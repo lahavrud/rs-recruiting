@@ -1,6 +1,5 @@
 """Tests for SQS task producer and task implementations."""
 
-import base64
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -12,7 +11,6 @@ from rs_shared.core.tasks import (
     build_data_export_task,
     embed_job_task,
     enqueue_data_export_task,
-    enqueue_email_task,
     match_candidate_task,
     nightly_cleanup_task,
     send_admin_digest_task,
@@ -25,94 +23,6 @@ from rs_shared.models import (
     User,
 )
 from rs_shared.services.candidate.data_export import has_pending_export
-
-# ---------------------------------------------------------------------------
-# enqueue_email_task — inline path (SQS_QUEUE_URL not configured)
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_enqueue_email_task_inline_when_no_queue_url():
-    """When SQS_QUEUE_URL is empty the task runs inline and returns 'inline'."""
-    with (
-        patch("rs_shared.core.tasks.settings") as mock_settings,
-        patch(
-            "rs_shared.core.tasks.send_email_task", new_callable=AsyncMock
-        ) as mock_send,
-    ):
-        mock_settings.sqs_queue_url = ""
-        mock_send.return_value = True
-
-        result = await enqueue_email_task(
-            to="test@example.com",
-            subject="Subject",
-            body="Body",
-        )
-
-    assert result == "inline"
-    mock_send.assert_awaited_once_with(
-        to="test@example.com",
-        subject="Subject",
-        body="Body",
-        html_body=None,
-        attachments=None,
-        from_email=None,
-    )
-
-
-# ---------------------------------------------------------------------------
-# enqueue_email_task — SQS path
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_enqueue_email_task_sends_to_sqs():
-    """When SQS_QUEUE_URL is set, a message is sent and the MessageId returned."""
-    with (
-        patch("rs_shared.core.tasks.settings") as mock_settings,
-        patch("rs_shared.core.tasks._sqs_send", new_callable=AsyncMock) as mock_sqs,
-    ):
-        mock_settings.sqs_queue_url = "https://sqs.us-east-1.amazonaws.com/123/queue"
-        mock_sqs.return_value = "msg-id-abc"
-
-        result = await enqueue_email_task(
-            to="test@example.com",
-            subject="Subject",
-            body="Body",
-        )
-
-    assert result == "msg-id-abc"
-    payload = mock_sqs.call_args[0][0]
-    assert payload["task"] == "send_email"
-    assert payload["to"] == "test@example.com"
-    assert payload["attachments"] is None
-
-
-@pytest.mark.asyncio
-async def test_enqueue_email_task_base64_encodes_attachments():
-    """Attachment bytes are base64-encoded for JSON-safe transport over SQS."""
-    pdf_bytes = b"%PDF-1.4 fake pdf content"
-
-    with (
-        patch("rs_shared.core.tasks.settings") as mock_settings,
-        patch("rs_shared.core.tasks._sqs_send", new_callable=AsyncMock) as mock_sqs,
-    ):
-        mock_settings.sqs_queue_url = "https://sqs.us-east-1.amazonaws.com/123/queue"
-        mock_sqs.return_value = "msg-id-xyz"
-
-        await enqueue_email_task(
-            to="test@example.com",
-            subject="Contract",
-            body="See attached.",
-            attachments=[("contract.pdf", pdf_bytes, "application/pdf")],
-        )
-
-    payload = mock_sqs.call_args[0][0]
-    name, encoded, mime = payload["attachments"][0]
-    assert name == "contract.pdf"
-    assert mime == "application/pdf"
-    assert base64.b64decode(encoded) == pdf_bytes
-
 
 # ---------------------------------------------------------------------------
 # enqueue_data_export_task
@@ -297,9 +207,7 @@ async def test_build_data_export_task_noops_when_pending_export_exists(
             "rs_shared.core.services.storage.get_storage_provider",
             return_value=storage,
         ),
-        patch(
-            "rs_shared.core.tasks.enqueue_email_task", new_callable=AsyncMock
-        ) as mock_email,
+        patch("rs_shared.core.tasks.queue_email", new_callable=AsyncMock) as mock_email,
     ):
         await build_data_export_task(user.id)
 
@@ -313,7 +221,7 @@ async def test_build_data_export_task_noops_when_pending_export_exists(
 
 
 def test_task_registry_contains_expected_tasks():
-    assert "send_email" in TASK_REGISTRY
+    assert "send_outbox_email" in TASK_REGISTRY
     assert "build_data_export" in TASK_REGISTRY
     # Still registered under the old key for EventBridge backward compat.
     assert "purge_expired_candidates" in TASK_REGISTRY

@@ -1,13 +1,11 @@
 """Email-sending task implementations (consumer side).
 
-``send_outbox_email_task`` delivers one ``email_outbox`` row; ``send_email_task``
-is the legacy direct-send consumer kept to drain in-flight messages (see
-CLAUDE.md). Producers (``queue_email``, ``enqueue_*``) and the sweeper stay in
+``send_outbox_email_task`` delivers one ``email_outbox`` row.
+Producers (``queue_email``, ``enqueue_*``) and the sweeper stay in
 ``tasks.py``. Split out of it to keep it under the 300-line cap.
 """
 
 import logging
-from typing import List, Optional
 
 from rs_shared.core.infrastructure.database import async_session
 from rs_shared.core.infrastructure.transactions import (
@@ -15,7 +13,6 @@ from rs_shared.core.infrastructure.transactions import (
 )
 from rs_shared.core.services import email_outbox
 from rs_shared.core.services.email import get_email_provider
-from rs_shared.core.services.email_quota import increment_and_alert
 from rs_shared.core.task_contract import (
     decode_attachments,
 )
@@ -104,45 +101,3 @@ async def send_outbox_email_task(outbox_id: int) -> bool:
         "email_sent", extra={"outbox_id": outbox_id, "to": mask_email(to_addrs)}
     )
     return True
-
-
-async def send_email_task(
-    to: str | List[str],
-    subject: str,
-    body: str,
-    html_body: Optional[str] = None,
-    attachments: Optional[List[tuple]] = None,
-    from_email: Optional[str] = None,
-) -> bool:
-    """Legacy send path — payload carried on the wire, no outbox row.
-
-    Superseded by ``send_outbox_email_task``. Kept only to drain ``send_email``
-    messages already in flight during the rolling deploy (rules/worker.md:
-    message-format changes must be consumed-side backward-compatible). Delete
-    once the queue has drained; nothing enqueues this any more.
-    """
-    logger.info("sending_email", extra={"to": mask_email(to), "subject": subject})
-    try:
-        provider = get_email_provider()
-        success = await provider.send_email(
-            to=to,
-            subject=subject,
-            body=body,
-            html_body=html_body,
-            attachments=attachments,
-            from_email=from_email,
-        )
-        if success:
-            logger.info("email_sent", extra={"to": mask_email(to)})
-            async with async_session() as session:
-                async with transactional(session):
-                    await increment_and_alert(session)
-        else:
-            logger.warning("email_send_failed", extra={"to": mask_email(to)})
-            raise RuntimeError(f"Email provider returned False for {mask_email(to)}")
-        return success
-    except Exception as e:
-        logger.error(
-            "email_error", extra={"to": mask_email(to), "error": str(e)}, exc_info=True
-        )
-        raise
