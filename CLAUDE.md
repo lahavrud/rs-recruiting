@@ -98,11 +98,6 @@ admin email about applications — there is no per-application one), both in
 
 ### Email goes through the outbox
 
-**Never call `enqueue_email_task` in new code** — it is the legacy producer, kept
-only to drain in-flight `send_email` messages across one rolling deploy, and it
-carries none of the guarantees below. Delete it (and `send_email_task`, and
-`TaskName.SEND_EMAIL`) once the queue has drained.
-
 `queue_email(session, ...)` is the producer. It writes an `email_outbox` row in
 the **caller's transaction** and defers only the SQS nudge, so committing a
 domain change and queueing its email are one atomic act. Two consequences:

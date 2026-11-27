@@ -117,7 +117,7 @@ These principles guide all architectural decisions:
 **Implementation:**
 - Abstract base class: `EmailProvider` in `libs/shared/rs_shared/core/services/email.py`
 - Implementations: `SESEmailProvider`, `SMTPEmailProvider`
-- Task producer: `enqueue_email_task()` in `libs/shared/rs_shared/core/tasks.py` — call sites unchanged from Arq era
+- Task producer: `queue_email()` in `libs/shared/rs_shared/core/tasks.py`
 - Worker: `services/worker/rs_worker/worker.py` — polls SQS, dispatches to `TASK_REGISTRY`
 - Configuration: `libs/shared/rs_shared/core/infrastructure/config.py`
 
@@ -172,8 +172,8 @@ These principles guide all architectural decisions:
 
 **Implementation:**
 - `libs/shared/rs_shared/core/services/email_quota.py` — `increment_and_alert(session)`
-- `libs/shared/rs_shared/core/tasks.py` — `send_email_task` calls `increment_and_alert` after each successful send
-- `services/worker/rs_worker/worker.py` — sleep after `delete_message` for `send_email` tasks only
+- `libs/shared/rs_shared/core/services/email_outbox.py` — `email_outbox.mark_sent()` calls `increment_and_alert` in the same transaction that marks the row sent.
+- `services/worker/rs_worker/worker.py` — sleep after `delete_message` for `send_outbox_email` tasks only
 - `alembic/versions/e03b8aa073a3_add_email_quota_table.py` — creates `email_quota`
 
 **Status:** ✅ Implemented
