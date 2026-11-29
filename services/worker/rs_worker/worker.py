@@ -23,6 +23,11 @@ from opentelemetry import trace as otel_trace
 from pythonjsonlogger import json as jsonlogger
 
 from rs_shared.core.infrastructure.config import settings
+from rs_shared.core.infrastructure.process_metrics import (
+    start_memory_log,
+    stop_memory_log,
+    track_event_loop,
+)
 from rs_shared.core.infrastructure.request_context import RequestIdFilter
 from rs_shared.core.infrastructure.telemetry import (
     configure_telemetry,
@@ -162,9 +167,12 @@ def main() -> None:
     signal.signal(signal.SIGTERM, _handle_sigterm)
     signal.signal(signal.SIGINT, _handle_sigterm)
 
+    track_event_loop(loop)
+    start_memory_log()
     try:
         loop.run_until_complete(run(stop_event))
     finally:
+        stop_memory_log()
         shutdown_telemetry()
         loop.close()
 
