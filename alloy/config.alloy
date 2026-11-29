@@ -12,10 +12,11 @@
 // every metric/log so prod alert rules and the ops dashboard can scope by it.
 //
 // This file is the OTLP pipeline, loaded by every sidecar. The AWS CloudWatch
-// scrape lives in cloudwatch.alloy and is loaded ONLY by the single web task
-// (which loads the whole /etc/alloy directory) to avoid duplicate series — see
-// the ecs-service module. Alloy merges all *.alloy files in a directory, so
-// cloudwatch.alloy resolves prometheus.remote_write.mimir from here.
+// scrape (cloudwatch.alloy) and Alloy's self-monitoring (selfmonitor.alloy)
+// are loaded ONLY by the single web task (which loads the whole /etc/alloy
+// directory) to avoid duplicate series — see the ecs-service module. Alloy
+// merges all *.alloy files in a directory, so both resolve
+// prometheus.remote_write.mimir from here.
 
 // ── 1. OTLP receiver — traces, metrics, logs from the app container ───────────
 
