@@ -1,3 +1,5 @@
+import { AxiosError } from "axios";
+
 import type { CursorPage } from "@/hooks/useInfiniteList";
 import api from "@/services/api";
 import type { ApplicationSubmitted, CandidateApplicationForm } from "@/types/candidates";
@@ -13,6 +15,20 @@ export async function getPublicJobs(cursor: string | null = null): Promise<Curso
 /** Fetch a single published job by ID. Throws AxiosError 404 if not found. */
 export async function getPublicJob(id: number): Promise<JobPublicRead> {
   const response = await api.get<JobPublicRead>(`/api/public/jobs/${id}`);
+  // CloudFront's SPA fallback (distribution-wide custom_error_response in the
+  // infra repo's edge module) rewrites an API 404 into a 200 carrying
+  // index.html, so "not found" can arrive as an HTML string (#1217). Anything
+  // that isn't a job object is surfaced as the 404 the page already handles.
+  const data: unknown = response.data;
+  if (typeof data !== "object" || data === null || typeof (data as { id?: unknown }).id !== "number") {
+    throw new AxiosError(
+      "job not found",
+      AxiosError.ERR_BAD_RESPONSE,
+      response.config,
+      response.request,
+      { ...response, status: 404, statusText: "Not Found" },
+    );
+  }
   return response.data;
 }
 
