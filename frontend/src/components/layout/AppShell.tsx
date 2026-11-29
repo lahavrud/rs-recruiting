@@ -357,10 +357,7 @@ function ShellContent({ children }: Props) {
   const { pathname } = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  // Auth pages and the triage reviewer manage their own full-screen layout.
-  // Triage uses `fixed inset-0` which would otherwise be contained by the
-  // transformed AppShell main element (page-enter animation creates a
-  // containing block, so the fixed overlay can't escape it).
+  // Auth pages manage their own full-screen layout.
   if (
     pathname === "/login" ||
     pathname === "/register" ||
@@ -372,7 +369,6 @@ function ShellContent({ children }: Props) {
     // so a signed-in candidate confirms deletion inside the dashboard chrome —
     // sidebar, and a "log out" button, wrapped around a full-screen auth card.
     pathname === "/candidate/delete-account" ||
-    pathname === "/admin/applications/triage" ||
     // The forced MFA enrolment is a gate, not a page among others: no nav
     // that could leave the one-time recovery codes behind (#1177).
     pathname === MFA_SETUP_PATH

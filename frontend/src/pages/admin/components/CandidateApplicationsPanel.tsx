@@ -11,7 +11,7 @@ import { getActiveCompanies } from "@/services/adminCompanies";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { formatDate } from "@/utils/formatDate";
 
-import { IconArrowRight } from "./TriageIcons";
+import { IconArrowRight } from "./AdminIcons";
 
 const STATUS_COLORS: Record<string, string> = {
   PENDING_ADMIN_REVIEW: "bg-copper/10 text-copper",

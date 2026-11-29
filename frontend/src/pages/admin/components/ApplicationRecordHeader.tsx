@@ -18,6 +18,7 @@ import { ApplicationStatus } from "@/types/enums";
 import { formatDate } from "@/utils/formatDate";
 import { sanitizeLinkedInUrl } from "@/utils/validators";
 
+import { IconArrowRight } from "./AdminIcons";
 import ApplicationAnswerFields from "./ApplicationAnswerFields";
 import ApplicationRelationsPanel from "./ApplicationRelationsPanel";
 import {
@@ -25,7 +26,6 @@ import {
   APPLICATION_STATUS_SEGMENT_CONFIG,
   TERMINAL_STATUSES,
 } from "./applicationStatusOptions";
-import { IconArrowRight } from "./TriageIcons";
 
 type AppPatch = Pick<ApplicationWithDetails, "id"> &
   Partial<Pick<ApplicationWithDetails, "status" | "admin_notes" | "updated_at">>;
