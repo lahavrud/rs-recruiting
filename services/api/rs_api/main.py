@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 from collections.abc import AsyncGenerator
@@ -71,6 +72,11 @@ from rs_api.infrastructure.middleware import (
 from rs_shared.core.infrastructure.config import settings, validate_settings
 from rs_shared.core.infrastructure.database import engine, init_db, warm_up_pool
 from rs_shared.core.infrastructure.health import run_health_checks
+from rs_shared.core.infrastructure.process_metrics import (
+    start_memory_log,
+    stop_memory_log,
+    track_event_loop,
+)
 from rs_shared.core.infrastructure.telemetry import (
     configure_telemetry,
     shutdown_telemetry,
@@ -109,7 +115,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Fill the connection pool up front so early requests don't each pay a
     # cold TCP+TLS connect to RDS on the request path.
     await warm_up_pool()
+    track_event_loop(asyncio.get_running_loop())
+    start_memory_log()
     yield
+    stop_memory_log()
     shutdown_telemetry()
 
 

@@ -37,10 +37,25 @@ def _validate_phone_value(v: str | None) -> str | None:
     return v
 
 
+_URL_SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://")
+
+
 def _validate_linkedin_url_value(v: str | None) -> str | None:
-    """Validate LinkedIn URL format."""
-    if v is None or v == "":
+    """Validate a LinkedIn URL, upgrading it to https.
+
+    Only https linkedin.com URLs are ever stored (stored-XSS hardening, #775),
+    but candidates type ``http://...`` or a bare ``linkedin.com/in/...``.
+    Upgrade those instead of rejecting them (#1216); every other scheme
+    (``javascript:``, ``ftp://``) still fails, and a bare value that isn't a
+    linkedin.com address fails the host check after the upgrade.
+    """
+    if v is None or not v.strip():
         return None
+    v = v.strip()
+    if v.lower().startswith("http://"):
+        v = "https://" + v[len("http://") :]
+    elif not _URL_SCHEME_RE.match(v):
+        v = "https://" + v
     parsed = urlparse(v)
     if parsed.scheme != "https":
         raise ValueError("LinkedIn URL must start with https://")

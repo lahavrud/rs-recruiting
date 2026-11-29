@@ -104,6 +104,9 @@ export default function ResetPasswordPage() {
               password: t("auth:resetPassword.validation.passwordComplexity"),
             }));
           else setError(t("auth:resetPassword.errors.failed"));
+        } else if (status !== undefined && status >= 500) {
+          // Outage → "service unavailable, try again shortly" (apiErrorKey).
+          setError(t(apiErrorKey(err)));
         } else setError(t("auth:resetPassword.errors.failed"));
       } else {
         setError(t("auth:resetPassword.errors.unexpected"));

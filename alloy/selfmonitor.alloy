@@ -1,0 +1,35 @@
+// Alloy self-monitoring — loaded ONLY by the single web task, like
+// cloudwatch.alloy (the web sidecar runs against the whole /etc/alloy
+// directory; worker sidecars load config.alloy alone). Keeping it web-only
+// keeps these series single-sourced: with no per-sidecar label, web and worker
+// copies would be indistinguishable.
+//
+// Why it exists: the web task runs the API and this sidecar in one 512 MB
+// Fargate task with no per-container limits, and ECS reports memory for the
+// task as a whole. In the 2026-11-29 outage the task filled up and nothing
+// said whether the app or Alloy was growing. The app now reports its own RSS
+// (process_memory_rss_bytes); this reports Alloy's, plus how much telemetry
+// is queued waiting to be pushed — the buffers that grow while Grafana Cloud
+// pushes time out.
+//
+// Allowlist only: Alloy exposes hundreds of internal series, and every kept
+// series counts against the Grafana Cloud active-series limit. Add a name
+// here when you need it; don't widen the regex to .*.
+
+prometheus.exporter.self "alloy" {}
+
+prometheus.scrape "alloy_self" {
+  targets         = prometheus.exporter.self.alloy.targets
+  forward_to      = [prometheus.relabel.alloy_self.receiver]
+  scrape_interval = "60s"
+}
+
+prometheus.relabel "alloy_self" {
+  forward_to = [prometheus.remote_write.mimir.receiver]
+
+  rule {
+    action        = "keep"
+    source_labels = ["__name__"]
+    regex         = "alloy_resources_process_resident_memory_bytes|go_memstats_heap_inuse_bytes|go_goroutines|prometheus_remote_storage_samples_pending|prometheus_remote_write_wal_storage_active_series|otelcol_exporter_queue_size"
+  }
+}

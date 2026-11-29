@@ -226,6 +226,22 @@ def test_invalid_phone(schema_class, phone, error_match):
         ),
         (CandidateProfileCreate, None, None),
         (CandidateProfileCreate, "", None),
+        # http and a missing scheme are upgraded to https, not rejected (#1216)
+        (
+            CandidateProfileCreate,
+            "http://linkedin.com/in/janedoe",
+            "https://linkedin.com/in/janedoe",
+        ),
+        (
+            CandidateProfileCreate,
+            "linkedin.com/in/foo",
+            "https://linkedin.com/in/foo",
+        ),
+        (
+            CandidateProfileCreate,
+            "  www.linkedin.com/in/foo ",
+            "https://www.linkedin.com/in/foo",
+        ),
     ],
 )
 def test_valid_linkedin_url(schema_class, url, expected):
@@ -237,17 +253,17 @@ def test_valid_linkedin_url(schema_class, url, expected):
 @pytest.mark.parametrize(
     "schema_class,url,error_match",
     [
-        # Wrong scheme (http is no longer accepted — https only)
-        (CandidateProfileCreate, "http://linkedin.com/in/janedoe", "https"),
+        # Schemes other than http(s) are rejected, never upgraded
         (CandidateProfileCreate, "ftp://linkedin.com/in/foo", "https"),
+        (CandidateProfileCreate, "javascript:alert(1)", "linkedin.com"),
         # Not a linkedin.com host (substring bypass attempt)
         (
             CandidateProfileCreate,
             "https://evil.com/linkedin.com/in/foo",
             "linkedin.com",
         ),
-        # Missing scheme
-        (CandidateProfileCreate, "linkedin.com/in/foo", "https"),
+        # Missing scheme on a non-LinkedIn host still fails after the upgrade
+        (CandidateProfileCreate, "evil.com/in/foo", "linkedin.com"),
     ],
 )
 def test_invalid_linkedin_url(schema_class, url, error_match):

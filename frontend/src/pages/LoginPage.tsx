@@ -151,6 +151,10 @@ export default function LoginPage() {
             ? t("auth:login.errors.tooManyAttemptsFor", { count: minutes })
             : t(apiErrorKey(err, { 429: "auth:login.errors.tooManyAttempts" })),
         );
+      } else if (status !== undefined && status >= 500) {
+        // A server outage must not read as bad credentials (2026-11-29: users
+        // were told their password was wrong while the API was down).
+        setError(t(apiErrorKey(err)));
       } else if (status !== undefined) {
         setError(t("auth:login.errors.loginFailed"));
       } else {

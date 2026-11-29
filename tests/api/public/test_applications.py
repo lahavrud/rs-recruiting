@@ -1265,3 +1265,62 @@ async def test_apply_endpoints_share_a_per_ip_rate_limit(
             assert resp.json() == {"detail": "too_many_requests"}
     finally:
         limiter.reset()
+
+
+# ── Schema validation on the apply form (issue #1216) ────────────────────────
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("linkedin_url", "https://evillinkedin.com/in/someone"),
+        ("linkedin_url", "ftp://linkedin.com/in/someone"),
+        ("phone", "123"),
+    ],
+)
+@pytest.mark.parametrize("path", ["/api/candidates/apply", "/api/jobs/{job_id}/apply"])
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_apply_invalid_profile_field_returns_422_not_500(
+    mock_enqueue_email,
+    public_client: AsyncClient,
+    published_job: Job,
+    field: str,
+    value: str,
+    path: str,
+):
+    """A field rejected by CandidateProfileCreate is a 422 naming the field,
+    never an unhandled ValidationError (500)."""
+    mock_enqueue_email.return_value = "test-job-id"
+    form_data = {**_SUCCESS_FORM_DATA, "job_id": published_job.id, field: value}
+    resp = await public_client.post(
+        path.format(job_id=published_job.id), data=form_data, files=FAKE_RESUME
+    )
+    assert resp.status_code == 422
+    assert resp.json()["detail"] == {"error_code": "invalid_fields", "fields": [field]}
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_apply_upgrades_http_linkedin_url_to_https(
+    mock_enqueue_email,
+    public_client: AsyncClient,
+    published_job: Job,
+):
+    """The exact Sentry case from #1216: http:// is stored as https://."""
+    mock_enqueue_email.return_value = "test-job-id"
+    form_data = {
+        **_SUCCESS_FORM_DATA,
+        "email": "httplinkedin@example.com",
+        "linkedin_url": "http://linkedin.com/in/someone",
+    }
+    resp = await public_client.post(
+        f"/api/jobs/{published_job.id}/apply", data=form_data, files=FAKE_RESUME
+    )
+    assert resp.status_code == 201
+    async with TestSessionLocal() as session:
+        profile = await session.get(
+            CandidateProfile, await _profile_id_by_email("httplinkedin@example.com")
+        )
+        assert profile is not None
+        assert profile.linkedin_url == "https://linkedin.com/in/someone"
