@@ -22,9 +22,9 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Literal
 
-import aioboto3
 from sqlalchemy import text
 
+from rs_shared.core.infrastructure.aws import get_aws_session
 from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.infrastructure.database import engine
 from rs_shared.core.services.storage import get_storage_provider
@@ -55,7 +55,7 @@ async def check_queue() -> CheckResult:
     # No queue configured means tasks run inline (local dev): nothing to reach.
     if not settings.sqs_queue_url:
         return "skipped"
-    session = aioboto3.Session()
+    session = get_aws_session()
     async with session.client(  # type: ignore[attr-defined]  # aioboto3 session.client() is untyped; stubs incomplete
         "sqs",
         region_name=settings.aws_region,
