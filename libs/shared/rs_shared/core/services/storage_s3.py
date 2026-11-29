@@ -4,9 +4,9 @@ from pathlib import Path
 from typing import Optional
 from uuid import uuid4
 
-import aioboto3
 from botocore.exceptions import ClientError
 
+from rs_shared.core.infrastructure.aws import get_aws_session
 from rs_shared.core.services.storage import StorageProvider
 
 
@@ -26,7 +26,7 @@ class S3StorageProvider(StorageProvider):
         self.access_key_id = access_key_id
         self.secret_access_key = secret_access_key
         self.endpoint_url = endpoint_url
-        self.session = aioboto3.Session()
+        self.session = get_aws_session()
 
     def _client_kwargs(self) -> dict:
         kwargs: dict = {

@@ -27,6 +27,8 @@ from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
+from rs_shared.core.infrastructure.process_metrics import register_process_metrics
+
 logger = logging.getLogger(__name__)
 
 _tracer_provider: TracerProvider | None = None
@@ -81,6 +83,9 @@ def configure_telemetry(
         ),
     )
     metrics.set_meter_provider(_meter_provider)
+    # Per-process RSS / peak RSS / asyncio tasks: ECS only reports memory for
+    # the whole task, which can't tell the app from the Alloy sidecar.
+    register_process_metrics(_meter_provider.get_meter(__name__))
 
     # Logs — bridge Python logging → OTel so existing logger.info(...) calls
     # are forwarded to Loki without changing any call sites.

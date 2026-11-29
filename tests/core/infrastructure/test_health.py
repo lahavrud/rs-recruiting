@@ -34,12 +34,32 @@ async def test_queue_check_reads_the_configured_queue(monkeypatch):
     sqs = AsyncMock()
     session = MagicMock()
     session.client.return_value.__aenter__.return_value = sqs
-    monkeypatch.setattr(health.aioboto3, "Session", lambda: session)
+    monkeypatch.setattr(health, "get_aws_session", lambda: session)
 
     assert await health.check_queue() == "ok"
     sqs.get_queue_attributes.assert_awaited_once_with(
         QueueUrl="https://sqs.test/q", AttributeNames=["QueueArn"]
     )
+
+
+async def test_queue_check_reuses_the_process_session(monkeypatch):
+    """A new aioboto3 Session per check leaked ~0.5 MB each (2026-11-29 outage)."""
+    monkeypatch.setattr(health.settings, "sqs_queue_url", "https://sqs.test/q")
+    session = MagicMock()
+    session.client.return_value.__aenter__.return_value = AsyncMock()
+    calls = {"n": 0}
+
+    def shared_session():
+        calls["n"] += 1
+        return session
+
+    monkeypatch.setattr(health, "get_aws_session", shared_session)
+
+    for _ in range(3):
+        assert await health.check_queue() == "ok"
+
+    assert calls["n"] == 3  # always asks the shared accessor, never builds one
+    assert session.client.call_count == 3
 
 
 async def test_failing_check_reports_fail_and_others_still_run(monkeypatch):
