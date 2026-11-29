@@ -14,6 +14,22 @@ const STEP_3_FIELDS = [
   "growth_area",
 ] as const;
 
+const URL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
+
+/**
+ * Upgrades `http://…` and scheme-less `linkedin.com/…` input to https, the
+ * same way the server does (`_validate_linkedin_url_value`), so candidates
+ * aren't told to retype a link we can fix ourselves (#1216). Other schemes
+ * are left as typed so validation still rejects them.
+ */
+export function normalizeLinkedInUrl(value: string): string {
+  const v = value.trim();
+  if (!v) return v;
+  if (/^http:\/\//i.test(v)) return `https://${v.slice("http://".length)}`;
+  if (!URL_SCHEME_RE.test(v)) return `https://${v}`;
+  return v;
+}
+
 /**
  * Per-field validation rules for the application wizard.
  * Returns a translated error string, or null when the value is valid.
@@ -48,14 +64,18 @@ export function validateField(
   if (name === "linkedin_url" && value.trim()) {
     let parsed: URL;
     try {
-      parsed = new URL(value);
+      parsed = new URL(normalizeLinkedInUrl(value));
     } catch {
       return t("publicJobs:application.validation.urlInvalid");
     }
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    // Mirror the server rule (_validate_linkedin_url_value): https only, and
+    // linkedin.com or a subdomain. Anything looser passes here and then fails
+    // on submit (issue #1216).
+    if (parsed.protocol !== "https:") {
       return t("publicJobs:application.validation.urlProtocol");
     }
-    if (!parsed.hostname.endsWith("linkedin.com")) {
+    const host = parsed.hostname;
+    if (host !== "linkedin.com" && !host.endsWith(".linkedin.com")) {
       return t("publicJobs:application.validation.urlLinkedin");
     }
   }
@@ -76,6 +96,14 @@ export function validateClaimPassword(t: TFunction, val: string): string | null 
   const key = checkPasswordComplexity(val);
   return key ? t(key) : null;
 }
+
+/** Server `invalid_fields` 422 → the same message the field's client rule shows. */
+const INVALID_FIELD_MESSAGES: Record<string, string> = {
+  full_name: "publicJobs:application.validation.fullNameMin",
+  email: "publicJobs:application.validation.emailInvalid",
+  phone: "publicJobs:application.validation.phoneFormat",
+  linkedin_url: "publicJobs:application.validation.urlLinkedin",
+};
 
 /**
  * Maps a FastAPI error response to a translated Hebrew message.
@@ -105,6 +133,15 @@ export function describeServerError(t: TFunction, err: unknown): string {
   }
   if (httpStatus === 429) {
     return t("publicJobs:application.errors.tooManyAttempts");
+  }
+  if (httpStatus === 422) {
+    const fields =
+      typeof detail === "object" && detail?.error_code === "invalid_fields"
+        ? (detail.fields as string[])
+        : [];
+    const key = INVALID_FIELD_MESSAGES[fields[0]];
+    if (key) return t(key);
+    return t("publicJobs:application.errors.generic");
   }
   if (httpStatus === 400) {
     if (detail === "privacy_consent_required") {

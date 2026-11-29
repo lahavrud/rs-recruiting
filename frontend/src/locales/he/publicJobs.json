@@ -97,7 +97,7 @@
       "phoneRequired": "מספר טלפון נדרש",
       "phoneFormat": "מספר נייד ישראלי תקין (05X-XXXXXXX)",
       "urlInvalid": "נא להזין כתובת URL תקינה",
-      "urlProtocol": "כתובת LinkedIn חייבת להתחיל ב-http:// או https://",
+      "urlProtocol": "כתובת LinkedIn צריכה להתחיל ב-https://",
       "urlLinkedin": "כתובת LinkedIn חייבת להיות בכתובת linkedin.com",
       "textMax": "שדה זה לא יכול להכיל יותר מ-2000 תווים",
       "privacyRequired": "יש לאשר את מדיניות הפרטיות לפני שליחת המועמדות",

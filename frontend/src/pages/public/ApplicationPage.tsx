@@ -30,6 +30,7 @@ import {
 
 import ApplicationStatus from "./components/ApplicationStatus";
 import {
+  normalizeLinkedInUrl,
   validateField,
   validateClaimPassword,
   describeServerError,
@@ -193,7 +194,13 @@ export default function ApplicationPage() {
   }
 
   function handleBlur(e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) {
-    const { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
+    // Show the candidate the https:// form we'll actually save.
+    if (name === "linkedin_url") {
+      value = normalizeLinkedInUrl(value);
+      setForm((prev) => ({ ...prev, linkedin_url: value }));
+    }
     const error = validateField(t, name, value);
     setFieldErrors((prev) => ({ ...prev, [name]: error || "" }));
   }
