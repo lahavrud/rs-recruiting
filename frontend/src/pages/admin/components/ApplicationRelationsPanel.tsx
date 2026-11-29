@@ -5,7 +5,7 @@ import CompanyName from "@/components/ui/CompanyName";
 import Eyebrow from "@/components/ui/Eyebrow";
 import type { ApplicationWithDetails } from "@/types/candidates";
 
-import { IconArrowRight } from "./TriageIcons";
+import { IconArrowRight } from "./AdminIcons";
 
 interface Props {
   application: ApplicationWithDetails;
