@@ -24,10 +24,10 @@ import json
 import logging
 from typing import List, Optional
 
-import aioboto3
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.email_tasks import send_email_task, send_outbox_email_task
+from rs_shared.core.infrastructure.aws import get_aws_session
 from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.infrastructure.database import async_session
 from rs_shared.core.infrastructure.transactions import (
@@ -61,7 +61,7 @@ logger = logging.getLogger(__name__)
 
 async def _sqs_send(message: dict) -> str:
     """Serialize and send one message to the configured SQS queue."""
-    session = aioboto3.Session()
+    session = get_aws_session()
     async with session.client(
         "sqs",
         region_name=settings.aws_region,
