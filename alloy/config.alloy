@@ -12,10 +12,11 @@
 // every metric/log so prod alert rules and the ops dashboard can scope by it.
 //
 // This file is the OTLP pipeline, loaded by every sidecar. The AWS CloudWatch
-// scrape lives in cloudwatch.alloy and is loaded ONLY by the single web task
-// (which loads the whole /etc/alloy directory) to avoid duplicate series — see
-// the ecs-service module. Alloy merges all *.alloy files in a directory, so
-// cloudwatch.alloy resolves prometheus.remote_write.mimir from here.
+// scrape (cloudwatch.alloy) and Alloy's self-monitoring (selfmonitor.alloy)
+// are loaded ONLY by the single web task (which loads the whole /etc/alloy
+// directory) to avoid duplicate series — see the ecs-service module. Alloy
+// merges all *.alloy files in a directory, so both resolve
+// prometheus.remote_write.mimir from here.
 
 // ── 1. OTLP receiver — traces, metrics, logs from the app container ───────────
 
@@ -125,9 +126,11 @@ loki.write "grafana_cloud" {
     }
   }
 
-  // Persist queued-but-unsent entries to disk (--storage.path) so a task
-  // restart doesn't drop logs not yet pushed to Grafana Cloud.
-  wal {
-    enabled = true
-  }
+  // No `wal {}` block, on purpose. It was added for the EC2/compose setup,
+  // where a named volume kept it across reboots. On Fargate the task has no
+  // volume, so the WAL never survived a restart, and it is an experimental
+  // feature: Alloy >= v1.22 refuses to start with it unless run with
+  // --stability.level=experimental. Logs also reach CloudWatch through the
+  // awslogs driver, which is the durable copy. See docs/INFRASTRUCTURE.md,
+  // 2026-11-29.
 }

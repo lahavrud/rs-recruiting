@@ -5,9 +5,9 @@ import io
 import logging
 from datetime import datetime
 
-import aioboto3
 import pymupdf as fitz
 
+from rs_shared.core.infrastructure.aws import get_aws_session
 from rs_shared.core.infrastructure.config import settings
 
 logger = logging.getLogger(__name__)
@@ -64,7 +64,7 @@ async def _fetch_asset(key: str) -> bytes:
             )
         return await loop.run_in_executor(None, local_path.read_bytes)
 
-    session = aioboto3.Session()
+    session = get_aws_session()
     bucket = settings.aws_s3_bucket_name
     async with session.client(  # type: ignore[attr-defined]  # aioboto3 session.client() is untyped; stubs incomplete
         "s3",

@@ -7,10 +7,10 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import List, Optional
 
-import aioboto3
 import aiosmtplib
 from botocore.exceptions import ClientError
 
+from rs_shared.core.infrastructure.aws import get_aws_session
 from rs_shared.core.infrastructure.config import settings
 
 logger = logging.getLogger(__name__)
@@ -49,7 +49,7 @@ class SESEmailProvider(EmailProvider):
         self.from_email = from_email
         self.access_key_id = access_key_id
         self.secret_access_key = secret_access_key
-        self.session = aioboto3.Session()
+        self.session = get_aws_session()
 
     async def send_email(
         self,
