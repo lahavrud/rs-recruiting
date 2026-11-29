@@ -2,11 +2,11 @@
 
 Never create ``aioboto3.Session()`` per call or per request. Each new Session
 builds its own botocore loader, credential resolver and parsed service models
-(several MB of objects), and that memory is not handed back to the OS: on
-2026-11-29 the API grew ~35 MB/min at idle, mostly from ``/health`` building
-two Sessions per check, until the 512 MB task stalled and the site went down
-(504s, "wrong password" on login). Locally, 120 storage+queue checks grew RSS
-by ~55 MB with a Session per check and ~1 MB with one shared Session.
+(several MB of objects), and much of that memory is not handed back to the OS.
+``/health`` built two Sessions per check: reproduced locally over HTTPS, 120
+storage+queue checks grew RSS by ~55 MB that way and by ~1.3 MB with one
+shared Session. That inflated footprint helped push the 512 MB web task into
+the stall of 2026-11-29 (504s, "wrong password" on login).
 
 A Session is safe to share across coroutines: it only hands out clients, and
 clients stay per use (``async with get_aws_session().client(...)``). Credential
