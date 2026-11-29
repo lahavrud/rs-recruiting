@@ -356,10 +356,7 @@ function ShellContent({ children }: Props) {
   const { pathname } = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  // Auth pages and the triage reviewer manage their own full-screen layout.
-  // Triage uses `fixed inset-0` which would otherwise be contained by the
-  // transformed AppShell main element (page-enter animation creates a
-  // containing block, so the fixed overlay can't escape it).
+  // Auth pages manage their own full-screen layout.
   if (
     pathname === "/login" ||
     pathname === "/register" ||
@@ -370,8 +367,7 @@ function ShellContent({ children }: Props) {
     // AuthShell. Without this it inherits whatever shell the auth state implies,
     // so a signed-in candidate confirms deletion inside the dashboard chrome —
     // sidebar, and a "log out" button, wrapped around a full-screen auth card.
-    pathname === "/candidate/delete-account" ||
-    pathname === "/admin/applications/triage"
+    pathname === "/candidate/delete-account"
   ) {
     return <>{children}</>;
   }
