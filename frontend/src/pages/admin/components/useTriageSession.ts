@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import { updateApplicationStatus } from "@/services/adminApplications";
 import { ApplicationStatus } from "@/types/enums";
@@ -307,52 +307,61 @@ export function useTriageSession({
     }
   }, [dragX, nextApp, prevApp]);
 
-  // Keyboard shortcuts
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      const target = e.target as HTMLElement | null;
-      const isTyping =
-        target?.tagName === "TEXTAREA" || target?.tagName === "INPUT";
-      if (isTyping) {
-        if (e.key === "Escape") (target as HTMLElement).blur();
-        return;
-      }
-      if (e.key === "Escape") {
-        if (isResumeOpen) onCloseResume();
-        else onExit();
-        return;
-      }
-      // When the resume modal is open, only Esc (handled above) and ? matter.
-      // Decisions and nav should not fire underneath an open modal.
-      if (isResumeOpen) {
-        if (e.key !== "?") return;
-      }
-      if (e.key === "?") {
-        setIsHelpOpen((s) => !s);
-        return;
-      }
-      const k = e.key.toLowerCase();
-      if (k === "a") {
-        e.preventDefault();
-        decide("APPROVED_BY_ADMIN");
-      } else if (k === "r") {
-        e.preventDefault();
-        decide("REJECTED_BY_ADMIN");
-      } else if (k === "z" && pendingUndo) {
-        e.preventDefault();
-        undo();
-      } else if (k === "n" || e.key === "ArrowRight") {
-        // LTR-style: ArrowRight = next (matches strip order 1→6 left-to-right)
-        e.preventDefault();
-        goNext();
-      } else if (k === "p" || e.key === "ArrowLeft") {
-        e.preventDefault();
-        goPrev();
-      }
+  // Keyboard shortcuts.
+  // The handler is an effect event: React swaps in the latest version during
+  // commit, while the window listener below is registered once. Re-registering
+  // the listener in a passive effect on every render left a gap after each
+  // commit where the *previous* handler (stale `current`/`decide`) still ran:
+  // a key pressed right after the queue loaded hit the loading-state handler,
+  // whose `current` was null, and the decision was silently dropped. That gap
+  // is what made the keyboard decision tests flaky under CPU load.
+  const onKey = useEffectEvent((e: KeyboardEvent) => {
+    const target = e.target as HTMLElement | null;
+    const isTyping =
+      target?.tagName === "TEXTAREA" || target?.tagName === "INPUT";
+    if (isTyping) {
+      if (e.key === "Escape") (target as HTMLElement).blur();
+      return;
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [decide, goNext, goPrev, onExit, onCloseResume, undo, pendingUndo, isResumeOpen]);
+    if (e.key === "Escape") {
+      if (isResumeOpen) onCloseResume();
+      else onExit();
+      return;
+    }
+    // When the resume modal is open, only Esc (handled above) and ? matter.
+    // Decisions and nav should not fire underneath an open modal.
+    if (isResumeOpen) {
+      if (e.key !== "?") return;
+    }
+    if (e.key === "?") {
+      setIsHelpOpen((s) => !s);
+      return;
+    }
+    const k = e.key.toLowerCase();
+    if (k === "a") {
+      e.preventDefault();
+      decide("APPROVED_BY_ADMIN");
+    } else if (k === "r") {
+      e.preventDefault();
+      decide("REJECTED_BY_ADMIN");
+    } else if (k === "z" && pendingUndo) {
+      e.preventDefault();
+      undo();
+    } else if (k === "n" || e.key === "ArrowRight") {
+      // LTR-style: ArrowRight = next (matches strip order 1→6 left-to-right)
+      e.preventDefault();
+      goNext();
+    } else if (k === "p" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      goPrev();
+    }
+  });
+
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => onKey(e);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
 
   return {
     index,
