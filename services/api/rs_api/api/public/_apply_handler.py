@@ -12,6 +12,7 @@ domain exceptions only.
 """
 
 from fastapi import HTTPException, Request, UploadFile, status
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_api.api.uploads import validate_upload
@@ -138,12 +139,23 @@ async def apply_to_job(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="resume_required",
         )
-    candidate_data = CandidateProfileCreate(
-        full_name=full_name,
-        email=email,
-        phone=phone,
-        linkedin_url=linkedin_url,
-    )
+    # Built by hand from multipart form fields, so FastAPI's request
+    # validation never sees this schema: an invalid field would escape as an
+    # unhandled ValidationError (500). Map it to a 422 naming the fields only,
+    # since pydantic's messages echo the submitted values.
+    try:
+        candidate_data = CandidateProfileCreate(
+            full_name=full_name,
+            email=email,
+            phone=phone,
+            linkedin_url=linkedin_url,
+        )
+    except ValidationError as e:
+        fields = sorted({str(err["loc"][0]) for err in e.errors() if err["loc"]})
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"error_code": "invalid_fields", "fields": fields},
+        ) from e
 
     try:
         async with transactional(session):
