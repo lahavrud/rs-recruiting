@@ -1,5 +1,9 @@
 import { apiErrorKey } from "@/utils/apiError";
 
+// Statuses under test that aren't in the lint allow-list.
+const TEAPOT = 418;
+const GATEWAY_STATUSES = [502, 503, 504]; // eslint-disable-line no-magic-numbers
+
 function makeAxiosError(status: number): unknown {
   return { isAxiosError: true, response: { status } };
 }
@@ -22,7 +26,15 @@ describe("apiErrorKey", () => {
   });
 
   it("returns genericError for an unmapped status", () => {
+    expect(apiErrorKey(makeAxiosError(TEAPOT))).toBe("common:genericError");
+  });
+
+  it("keeps genericError for a plain 500 (a bug, not an outage)", () => {
     expect(apiErrorKey(makeAxiosError(500))).toBe("common:genericError");
+  });
+
+  it.each(GATEWAY_STATUSES)("returns serviceUnavailable for %s", (status) => {
+    expect(apiErrorKey(makeAxiosError(status))).toBe("common:errors.serviceUnavailable");
   });
 
   it("returns genericError for a non-axios error", () => {
