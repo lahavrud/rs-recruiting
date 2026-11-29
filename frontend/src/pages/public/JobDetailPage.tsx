@@ -208,9 +208,12 @@ export default function JobDetailPage() {
   const applyDisabled = Boolean(myApp && !myApp.editable);
   const salaryStr = formatSalary(job.salary_min, job.salary_max);
 
-  const validThrough = new Date(
-    new Date(job.created_at).getTime() + JOB_POSTING_VALID_DAYS * 86_400_000,
-  ).toISOString();
+  // toISOString() throws on an invalid date, which would take the whole page
+  // down for a JSON-LD hint; drop validThrough instead (#1217).
+  const createdMs = new Date(job.created_at).getTime();
+  const validThrough = Number.isNaN(createdMs)
+    ? undefined
+    : new Date(createdMs + JOB_POSTING_VALID_DAYS * 86_400_000).toISOString();
 
   const jobPosting = {
     "@type": "JobPosting",
