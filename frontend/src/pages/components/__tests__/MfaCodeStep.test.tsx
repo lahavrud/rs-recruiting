@@ -132,6 +132,24 @@ describe("MfaCodeStep", () => {
     expect(await screen.findByText(/הקוד שגוי/)).toBeDefined();
   });
 
+  // A server outage at the code step must never read as a wrong code
+  // (2026-11-29: the password step told users their password was wrong
+  // while the API was down).
+  it.each([500, 502, 503, 504])( // eslint-disable-line no-magic-numbers
+    "doesn't call a %s a wrong code and stays on the step",
+    async (status) => {
+      const complete = vi.fn().mockRejectedValue(apiError(status, "server_error"));
+      const { onDone, onRestart } = renderStep(complete);
+
+      submit("123456");
+
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).not.toMatch(/הקוד שגוי/);
+      expect(onDone).not.toHaveBeenCalled();
+      expect(onRestart).not.toHaveBeenCalled();
+    },
+  );
+
   it("goes back to the password step when the challenge expired", async () => {
     const complete = vi.fn().mockRejectedValue(apiError(401, "mfa_challenge_expired"));
     const { onRestart } = renderStep(complete);
