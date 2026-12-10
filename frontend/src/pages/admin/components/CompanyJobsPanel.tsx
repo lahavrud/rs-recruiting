@@ -11,7 +11,7 @@ import { JobStatus } from "@/types/enums";
 import type { JobRead } from "@/types/jobs";
 import { formatDate } from "@/utils/formatDate";
 
-import { IconArrowRight } from "./TriageIcons";
+import { IconArrowRight } from "./AdminIcons";
 
 interface Props {
   companyId: number;
