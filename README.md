@@ -18,7 +18,7 @@ Four actors, one pipeline.
 
 - **Candidates** self-register, verify by email, upload a résumé, apply to jobs, track application status, and export their data (GDPR ZIP) or have it purged.
 - **Companies** are invited by an admin, post jobs, and watch applications land per posting.
-- **Admins** approve invites and job postings, triage applications through their lifecycle, browse the candidate directory, and see every action they take written to an append-only audit log.
+- **Admins** approve invites and job postings, move applications through their lifecycle, browse the candidate directory, and see every action they take written to an append-only audit log.
 - **The public** browses an SEO-indexed job board — server-prerendered Open Graph pages and JSON-LD `JobPosting` data so a job link unfurls and ranks like a real page, not a blank SPA shell.
 
 Under the hood, a **résumé-matching engine** embeds jobs and résumés (Cohere multilingual, strong on Hebrew) into pgvector and ranks candidate–job fit by cosine similarity — computed off the request path by the background worker.
@@ -30,7 +30,7 @@ Under the hood, a **résumé-matching engine** embeds jobs and résumés (Cohere
 | **Public** | Job board + per-job detail pages · résumé upload (PDF/DOCX → S3, magic-byte validated) · GDPR consent captured per submission (timestamp, policy version, IP, UA) · sitemap.xml, robots.txt, OG prerender |
 | **Candidate** | Email-verified signup (2h window) · profile + résumé management · application tracking · GDPR export & retention purge · forgot-password flow |
 | **Company** | Job posting & management · applications per job |
-| **Admin** | Invite → approve → activate onboarding · job approval queue · application triage (New → Approved → Hired / Rejected / Withdrawn) · candidate directory · audit log |
+| **Admin** | Invite → approve → activate onboarding · job approval queue · application lifecycle (New → Approved → Hired / Rejected / Withdrawn) · candidate directory · audit log |
 | **Auth** | 10-min JWT access + 7-day HttpOnly refresh cookie · role guards (admin / company / candidate / public) · single-use rotating refresh tokens · 5-strike account lockout (15-min, DB-backed) |
 
 ---

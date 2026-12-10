@@ -52,9 +52,6 @@ const AdminJobsPage = lazyWithRetry(() => import("@/pages/admin/AdminJobsPage"))
 const AdminApplicationsPage = lazyWithRetry(
   () => import("@/pages/admin/AdminApplicationsPage"),
 );
-const AdminApplicationsTriagePage = lazyWithRetry(
-  () => import("@/pages/admin/AdminApplicationsTriagePage"),
-);
 const AdminReviewQueuePage = lazyWithRetry(
   () => import("@/pages/admin/AdminReviewQueuePage"),
 );
@@ -259,16 +256,6 @@ export default function App() {
                     <AdminRoute>
                       <RouteErrorBoundary>
                         <AdminReviewQueuePage />
-                      </RouteErrorBoundary>
-                    </AdminRoute>
-                  }
-                />
-                <Route
-                  path="/admin/applications/triage"
-                  element={
-                    <AdminRoute>
-                      <RouteErrorBoundary>
-                        <AdminApplicationsTriagePage />
                       </RouteErrorBoundary>
                     </AdminRoute>
                   }
