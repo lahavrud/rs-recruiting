@@ -17,18 +17,15 @@ a git hook that keeps it fresh).
 
 Use plan mode before starting any change that touches `alembic/`, `libs/shared/rs_shared/services/auth/`, `.github/workflows/`, `libs/shared/rs_shared/models/`, or `libs/shared/rs_shared/core/task_contract.py`. These areas have non-obvious invariants and hard-to-reverse consequences.
 
-> **Backend layout (uv workspace).** The backend is split into three workspace
-> members: `libs/shared` (`rs_shared` — the framework-free domain), `services/api`
-> (`rs_api` — FastAPI routers + web infra), and `services/worker` (`rs_worker` —
-> the SQS consumer). Import roots are `rs_shared` / `rs_api` / `rs_worker` (no more
-> top-level `src.`). See `docs/service-data-ownership.md`.
-
 ## Path-scoped rules
 
 Load the relevant rule file before planning changes in these areas. (A
 PreToolUse hook — `.claude/hooks/inject_rules.sh` — also injects the matching
 rule file automatically on the first edit in each area; the list below is its
 path map, so keep the two in sync. Still load rules up front when planning.)
+Hook logic always goes in a script under `.claude/hooks/` with cases in
+`scripts/test_claude_hooks.sh` (the first step of `make check`), never inline
+in `settings.json`: two inline hooks once rotted silently for weeks.
 
 - **Frontend** (design system, components, i18n, linting): `.claude/rules/frontend.md`  
   → any change touching `frontend/`
@@ -51,35 +48,15 @@ path map, so keep the two in sync. Still load rules up front when planning.)
 - **i18n**: react-i18next, Hebrew-only, RTL forced globally via `<html dir="rtl" lang="he">`
 - **Routing**: React Router v7
 
----
-
 ## Backend architecture
 
-```
-libs/shared/rs_shared/           # framework-free domain (installed into BOTH images)
-├── models/  enums.py  schemas/  templates/  assets/
-├── services/                    # business logic — one package per actor:
-│   │                            #   auth/ admin/ company/ candidate/ public/ utils/
-│   │                            #   (underscore-prefixed modules are package-private helpers)
-│   └── exceptions.py            # flat — imported by 15+ files
-└── core/
-    ├── tasks.py  task_contract.py  matching.py   # task queue (see rules/worker.md)
-    ├── email_tasks.py  scheduled_tasks.py        # task implementations split out of tasks.py
-    ├── infrastructure/          # config, database, security, pagination, telemetry, …
-    └── services/                # provider abstractions: email, storage, file
-                                 # validation, embeddings, cv_extraction, generation
-
-services/api/rs_api/             # FastAPI service (web stack: fastapi, uvicorn, slowapi)
-├── main.py
-├── infrastructure/              # web-only plumbing: auth deps, error→HTTP mapping,
-│                                # slowapi limiter, request middleware
-└── api/                         # routers mirror services/: auth/ admin/ company/
-                                 #   candidate/ public/ seo/ + uploads, analytics,
-                                 #   sentry_tunnel, _resume_streaming
-
-services/worker/rs_worker/
-└── worker.py                    # SQS consumer entry point (console script: rs-worker)
-```
+A uv workspace of three members: `libs/shared` (`rs_shared`, the framework-free
+domain, installed into both images), `services/api` (`rs_api`, FastAPI routers +
+web infra) and `services/worker` (`rs_worker`, the SQS consumer). Import roots are
+`rs_shared` / `rs_api` / `rs_worker` (no top-level `src.`); see
+`docs/service-data-ownership.md`. `rs_shared/services/` holds business logic, one
+package per actor (underscore-prefixed modules are package-private); `rs_api/api/`
+routers mirror it.
 
 Non-obvious constraints in `core/`:
 
@@ -148,68 +125,12 @@ The sweeper runs every 5 minutes on an EventBridge schedule that lives in
 nightly purge), so a PENDING row whose nudge was lost goes out within ~20
 minutes (15-minute staleness threshold + one tick).
 
----
-
 ## Frontend architecture
 
-```
-frontend/src/
-├── components/       guards/ layout/ dashboard/ admin/ shared/ ui/
-├── pages/            admin/ candidate/ company/ public/ + auth pages
-│                     (per-page components co-located in pages/<section>/components/)
-├── hooks/  services/  types/  utils/  contexts/  constants/
-├── content/          articles (static content + registry)
-├── locales/he/       one JSON per i18n namespace
-├── styles/forms.ts   inputCls, textareaCls, selectCls
-└── index.css         Tailwind @theme tokens + global utilities
-```
-
-Routes live in `App.tsx`. Guard mapping: `/admin/*` → `AdminRoute`,
-`/company/*` → `CompanyRoute`, `/candidate/*` → `CandidateRoute`,
-`/dashboard` → `ProtectedRoute` (role-aware); everything else is public.
-Guards live in `components/guards/` — always import from there.
-
-### AppShell routing logic
-
-| Condition | Shell |
-|---|---|
-| `/`, auth pages (`/login`, `/register`, …), `/admin/mfa-setup` | Bare |
-| Authenticated (any role) | Header + Sidebar + `bg-page` |
-| Unauthenticated (public) | `PublicHeader` + `bg-page` |
-
-`/admin/mfa-setup` is bare so no nav can leave the one-time recovery codes
-behind; it also holds Back until they're saved (`BrowserRouter` has no
-`useBlocker`).
-
-`/jobs/*` always renders the public shell regardless of auth state.
-
-### Non-obvious frontend invariants
-
-- **Services** (`services/`): one file per backend domain, all built on the
-  shared `axios` instance in `api.ts` (JWT bearer header + token storage via
-  `@/utils/token`). Add new endpoints to the matching domain file, not a new
-  ad-hoc client.
-- **Types** (`types/`): mirror backend schemas, split by domain. `enums.ts`
-  holds const-object mirrors of `rs_shared/enums.py` — plain objects, not TS
-  `enum`, since `erasableSyntaxOnly` forbids enum runtime code.
-- **Toast context split**: `ToastContext.tsx` owns state/timers and renders the
-  provider; `toastContext.ts` holds the `createContext` call + types, so
-  `useToast` can import the context without pulling in the provider component
-  (keeps `react-refresh/only-export-components` happy).
-- **AuthContext**: resolves initial state synchronously from `localStorage`,
-  then verifies via `/api/auth/me` — see `.claude/rules/auth.md`.
-- **`lazyWithRetry`**: drop-in `React.lazy` replacement that recovers from
-  stale-chunk errors after a deploy invalidates hashed chunk filenames — use it
-  for all route-level lazy imports.
-- **`useInfiniteList`** pairs with the backend's `CursorPage[T]` keyset-pagination
-  envelope — use both ends together for any new infinite list.
-- **`passwordComplexity.ts`** is a client-side mirror of the backend rule and
-  returns an i18n key for the first failing rule — change both sides together.
-- **`ResumeButton`** (from `ResumeViewer`): portals to `document.body`; iOS uses
-  `navigator.share()` because Safari ignores `download` on blob URLs. Never
-  build a custom resume-viewing flow.
-
----
+Routing, shells, guards and the frontend invariants are in
+`.claude/rules/frontend.md`. Two rules cross the stack: `passwordComplexity.ts`
+mirrors the backend password rule, and `useInfiniteList` pairs with the backend's
+`CursorPage[T]` envelope. Change both sides together.
 
 ## Running Locally
 
@@ -230,10 +151,6 @@ make down                # stops everything
 cd frontend && npm run dev                         # frontend (Vite, :3000)
 ```
 
-The api + worker carry compose `profiles: ["app"]`, so a bare `docker compose up`
-starts only the backing services. Use `make up` for the full stack, `make services`
-(or plain `uvicorn`) for day-to-day backend work.
-
 Adding deps: `uv add <pkg> --package rs-recruiting-{shared,api,worker}` (pick the
 narrowest member — keep the web stack out of `shared`/`worker`). No
 `requirements.txt`. Always commit `uv.lock` after touching any `pyproject.toml`.
@@ -242,23 +159,15 @@ Per-member dependency boundaries are enforced by import-linter (contracts in the
 root `pyproject.toml`, run via `uv run lint-imports` locally (`make check`) and
 in CI).
 
----
-
 ## GitHub Conventions — MUST follow
 
-### Branches
-`<type>/<short-kebab-summary>` — types: `feat`, `fix`, `chore`, `docs`, `hotfix`, `feature`, `refactor`. Match existing types.
-
-### Commits
-Conventional Commits: `feat(auth): ...`, `fix(email): ...`, `chore: ...`
+Branches and commits: Conventional Commits, `<type>/<short-kebab>` branches.
 
 ### Pull requests
 Title = Conventional Commit style. Body **must** follow `.github/pull_request_template.md` (Summary / Why / Changes / How to Test / Related Issue). Write `N/A` if no issue. No extra sections.
 
 ### Issues
 Use matching template from `.github/ISSUE_TEMPLATE/` (`bug_report.md`, `feature_request.md`, `task.md`). Fill every section including Milestone.
-
----
 
 ## Validation — MUST run before every commit
 
@@ -273,3 +182,16 @@ validator scripts, and both test suites):
 ```bash
 make check
 ```
+
+`make check` misses two CI contract gates. After touching anything under
+`services/api/rs_api/api/` (even a docstring, which becomes the OpenAPI
+description), regenerate and commit both:
+
+```bash
+PYTHONPATH=. uv run python scripts/export_openapi.py   # → frontend/openapi.json
+cd frontend && npm run gen:types                       # → src/types/generated.ts
+```
+
+CI diff-checks both files. A fresh worktree has no `node_modules`: symlink one
+from a worktree whose `package-lock.json` matches main (remove the link before
+committing) instead of a full `npm ci` on a slow link.

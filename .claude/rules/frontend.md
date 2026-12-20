@@ -22,8 +22,20 @@ Dark luxury boutique aesthetic. Every color from the token system — **no hardc
 Status tokens: `success`, `warning`, `danger`, `info`, `hired`.
 
 ### Typography
-- Inter (weights 300–600) — weight hierarchy only, no display face
-- `font-wordmark` (Cormorant Garamond) — **only** LogoBanner and landing hero. Never on body or UI headings.
+- Inter (weights 300–600) for body and UI text.
+- `font-display` (Heebo, up to 900) for display headings: the landing page today, and the language new admin UI should follow.
+- `font-wordmark` (Playfair Display): **only** LogoBanner and the landing hero. Never on body or UI headings.
+
+### Look and feel
+
+Lahav rejected a first admin mockup as "AI slop" (2026-11-22). New UI follows the landing page's language:
+
+- Near-black surfaces, brass (copper→gold) hairlines, light body text, tracked copper eyebrows, square corners (2px). No pill/chip clutter.
+- Strict alignment: one control height, a shared content edge, column headers aligned with row values, actions placed next to what they act on.
+- Icons over text labels for actions like WhatsApp and phone; a circled + adds a note. No keyboard shortcuts unless asked.
+- Quiet focus states (no copper/orange glow). Small, purposeful animations, so every press visibly does something.
+- Hebrew must read as native: avoid forms like "בשלב בבדיקה" or "עבר לשיחה"; prefer impersonal phrasing ("הוגשה") over /ה.
+- Render it (headless `chromium --screenshot`) and check desktop and 400px widths before showing it.
 
 ### UI primitives — always import, never redefine locally
 
@@ -43,6 +55,42 @@ Status tokens: `success`, `warning`, `danger`, `info`, `hired`.
 ### Component co-location
 
 ESLint 600-line hard limit. Extract to `pages/<section>/components/`. Parent owns all state/fetching/handlers. Non-React helpers → sibling `*Utils.ts` (never exported from component files — `react-refresh/only-export-components` errors). Cross-page components → `components/ui/` or `components/admin/`.
+
+## Routing and shells
+
+Routes live in `App.tsx`. Guards (`components/guards/`, always import from there):
+`/admin/*` → `AdminRoute`, `/company/*` → `CompanyRoute`, `/candidate/*` →
+`CandidateRoute`, `/dashboard` → `ProtectedRoute` (role-aware); everything else is public.
+
+| Condition | Shell |
+|---|---|
+| `/`, auth pages (`/login`, `/register`, …), `/admin/mfa-setup` | Bare |
+| Authenticated (any role) | Header + Sidebar + `bg-page` |
+| Unauthenticated (public) | `PublicHeader` + `bg-page` |
+
+`/admin/mfa-setup` is bare so no nav can leave the one-time recovery codes behind; it also
+holds Back until they're saved (`BrowserRouter` has no `useBlocker`). `/jobs/*` always
+renders the public shell regardless of auth state.
+
+## Non-obvious invariants
+
+- **Services** (`services/`): one file per backend domain, all on the shared `axios`
+  instance in `api.ts` (JWT bearer header + token storage via `@/utils/token`). Add new
+  endpoints to the matching domain file, not a new ad-hoc client.
+- **Types** (`types/`): mirror backend schemas, split by domain. `enums.ts` holds
+  const-object mirrors of `rs_shared/enums.py`: plain objects, not TS `enum`, since
+  `erasableSyntaxOnly` forbids enum runtime code.
+- **Toast context split**: `ToastContext.tsx` owns state/timers and renders the provider;
+  `toastContext.ts` holds `createContext` + types, so `useToast` imports the context
+  without the provider component (keeps `react-refresh/only-export-components` happy).
+- **AuthContext**: resolves initial state synchronously from `localStorage`, then
+  verifies via `/api/auth/me` (see `auth.md`).
+- **`lazyWithRetry`**: drop-in `React.lazy` that recovers from stale-chunk errors after a
+  deploy invalidates hashed filenames. Use it for all route-level lazy imports.
+- **`useInfiniteList`** pairs with the backend's `CursorPage[T]` keyset-pagination
+  envelope; use both ends together.
+- **`passwordComplexity.ts`** mirrors the backend password rule and returns an i18n key
+  for the first failing rule; change both sides together.
 
 ## Error Handling
 

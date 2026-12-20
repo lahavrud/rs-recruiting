@@ -14,6 +14,14 @@ Never hardcode a value that should be in SSM. Never commit `.env` files that con
 - Never run `alembic upgrade head` directly against the production database — the `_deploy.yml` migrate gate runs it as a one-off ECS task on the released image
 - Production deploys only happen through `deliver.yml`'s **manual approval gate** (the `production` GitHub Environment's required reviewer), or a manual `rollback.yml` run. See `docs/release-process.md` for the full flow.
 - An ECS rollback restores previous **app code only** — it does not undo a migration. Migrations must stay backward-compatible (expand now, contract a release later).
+- One-off tasks against prod data (queries, backfills): the `prod-oneoff-task` skill.
+
+## The prod approval gate
+
+- **Check what's live before any gate action or "what's live" claim:** `gh run list --workflow deliver.yml`, `gh release list` and the ECS task-def. Lahav sometimes approves a gate himself mid-batch (2026-11-29). Treat his approval like your own: watch the run, verify the rollout, report it.
+- **Approvals expire silently after 30 days.** Each expiry files a "Delivery failed: <sha>" issue that ran zero steps; check the prod job's step count before treating one as a real failure. From 2026-07-28 to 2026-10-13 nothing shipped this way, and an unapproved gate hid infra #119 breaking the migrate gate.
+- **One slot:** a run parked at the gate holds the `deploy-production` concurrency slot, and a newer main commit's run cancels the queued one. So "deploy my merge" really ships main HEAD and everything merged since; check what that includes before approving. Rejecting a stale gate marks the run failed and files a "Delivery failed" issue (close it as noise). Claude's auto-mode blocks rejecting via the `pending_deployments` API, so either approve the stale run or ask Lahav to reject it.
+- **`tag-release` 403** ("Resource not accessible by integration"): `GITHUB_TOKEN` can't tag a commit whose `.github/workflows/` differs from main HEAD, which happens when a workflow change merges during a deploy. Prod is deployed; recover with `gh release create vX.Y.Z --target <sha> --generate-notes`. Don't `gh run rerun --failed`: it re-queues the gated `deploy-prod` job.
 
 ## CI/CD workflows (`.github/workflows/`)
 
@@ -46,3 +54,4 @@ Images are built once into the **ops account** ECR and pulled cross-account by p
 - Sentry: backend DSN in SSM, frontend DSN in build args
 - Alerting is Grafana Cloud: rules, dashboards and the uptime probe are code in the infra repo (`tofu/modules/observability`). The only CloudWatch alarms are the two the worker's SQS-depth autoscaling policy creates; they scale, they don't page.
 - Inspector2 scans ECR images on push
+- To investigate prod, query Grafana Cloud first (Loki, Tempo, Mimir; RDS metrics are scraped in too), not `aws logs`. Endpoints and the token recipe: the `grafana-query` skill in `rs-recruiting-infra`. CloudWatch is for what Grafana lacks (ECS config, one-off task logs).
