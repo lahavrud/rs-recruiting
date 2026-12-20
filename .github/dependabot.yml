@@ -1,29 +1,34 @@
 version: 2
+
+# One weekly PR for all three ecosystems. Every merge to main is a production
+# deploy that needs approval, so separate PRs meant rolling them up by hand each
+# time. The cost: one broken bump holds back the whole PR. To get the rest out,
+# add an `ignore` for the broken one.
+multi-ecosystem-groups:
+  all-dependencies:
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "build(deps)"
+
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule:
-      interval: "weekly"
-    labels: ["dependencies", "ci"]
-    groups:
-      github-actions:
-        patterns:
-          - "*"
+    patterns: ["*"]
+    multi-ecosystem-group: "all-dependencies"
+    labels: ["ci"]
 
   - package-ecosystem: "npm"
     directory: "/frontend"
-    schedule:
-      interval: "weekly"
-    labels: ["dependencies", "frontend"]
-    groups:
-      npm-all:
-        patterns:
-          - "*"
+    patterns: ["*"]
+    multi-ecosystem-group: "all-dependencies"
+    labels: ["frontend"]
     # No typescript-eslint release accepts TypeScript >= 6.1: 8.65.0 (latest,
     # and there is no v9) still peers `typescript: >=4.8.4 <6.1.0`. A grouped
     # bump that raises frontend's `~6.0.2` pin fails `npm ci` with ERESOLVE
-    # before a single check runs, which takes the whole npm-all PR down with
-    # it — one unsatisfiable dependency blocks every other update in the batch.
+    # before a single check runs, which takes the whole combined PR down
+    # with it — one unsatisfiable dependency blocks every other update.
     # Hold typescript until typescript-eslint ships support, then drop this
     # block and bump the two together.
     ignore:
@@ -32,13 +37,9 @@ updates:
 
   - package-ecosystem: "uv"
     directory: "/"
-    schedule:
-      interval: "weekly"
-    labels: ["dependencies", "backend"]
-    groups:
-      python-all:
-        patterns:
-          - "*"
+    patterns: ["*"]
+    multi-ecosystem-group: "all-dependencies"
+    labels: ["backend"]
     # aioboto3 pins an exact aiobotocore, which pins a narrow botocore range
     # (e.g. aiobotocore 2.25.1 → botocore <1.40.62). Bumping boto3/botocore on
     # their own makes the lock unresolvable, and the failed update job fails
