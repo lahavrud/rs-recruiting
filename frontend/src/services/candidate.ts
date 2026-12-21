@@ -176,6 +176,7 @@ export interface CandidateApplicationDetail {
   id: number;
   submitted_at: string;
   editable: boolean;
+  withdrawable: boolean;
   job: CandidateApplicationJobDetail;
   my_answers: CandidateApplicationMyAnswers;
   resume: CandidateApplicationResumeMeta | null;

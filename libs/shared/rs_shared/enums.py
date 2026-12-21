@@ -28,11 +28,21 @@ class ApplicationStatus(str, Enum):
 
     The lifecycle (in pipeline order):
 
-        PENDING_ADMIN_REVIEW → APPROVED_BY_ADMIN → INTERVIEWING → OFFER → HIRED
-                                                                → REJECTED_BY_COMPANY
-        PENDING_ADMIN_REVIEW / APPROVED_BY_ADMIN → REJECTED_BY_ADMIN
-                                                     (RS screen-out, pre-employer)
+        PENDING_ADMIN_REVIEW → PENDING_CONTACT → IN_ADMIN_REVIEW
+            → APPROVED_BY_ADMIN → INTERVIEWING → OFFER → HIRED
+                                                      → REJECTED_BY_COMPANY
+        PENDING_ADMIN_REVIEW → PENDING_CONTACT | REJECTED_BY_ADMIN
+        PENDING_CONTACT      → IN_ADMIN_REVIEW | APPROVED_BY_ADMIN | REJECTED_BY_ADMIN
+        IN_ADMIN_REVIEW      → APPROVED_BY_ADMIN | REJECTED_BY_ADMIN
+        PENDING_ADMIN_REVIEW / PENDING_CONTACT / IN_ADMIN_REVIEW /
+        APPROVED_BY_ADMIN → REJECTED_BY_ADMIN (RS screen-out, pre-employer)
         any active → WITHDRAWN (candidate) / JOB_CLOSED (admin closes the job)
+
+    ``PENDING_CONTACT`` (admin approved the CV, a call is due) and
+    ``IN_ADMIN_REVIEW`` (call done, admin judging) are internal RS stages: the
+    employer sees an application only from ``APPROVED_BY_ADMIN`` on. The
+    forward graph above is documented, not enforced; admin status changes are
+    deliberately permissive (only a WITHDRAWN application is frozen).
 
     Rejection is split by actor: ``REJECTED_BY_ADMIN`` is an RS screen-out
     before the employer ever sees the candidate; ``REJECTED_BY_COMPANY`` is an
@@ -43,6 +53,8 @@ class ApplicationStatus(str, Enum):
     """
 
     PENDING_ADMIN_REVIEW = "PENDING_ADMIN_REVIEW"
+    PENDING_CONTACT = "PENDING_CONTACT"
+    IN_ADMIN_REVIEW = "IN_ADMIN_REVIEW"
     APPROVED_BY_ADMIN = "APPROVED_BY_ADMIN"
     INTERVIEWING = "INTERVIEWING"
     OFFER = "OFFER"
@@ -73,6 +85,11 @@ class ApplicationStatus(str, Enum):
         return self in _COMPANY_SETTABLE_STATUSES
 
     @property
+    def candidate_withdrawable(self) -> bool:
+        """The candidate may withdraw: not yet sent to the company."""
+        return self in _CANDIDATE_WITHDRAWABLE_STATUSES
+
+    @property
     def sort_weight(self) -> int:
         """Display ordering for status-grouped lists (pipeline order)."""
         return _STATUS_SORT_ORDER.index(self)
@@ -81,6 +98,8 @@ class ApplicationStatus(str, Enum):
 # Pipeline order — drives ``sort_weight`` and the migration's enum definition.
 _STATUS_SORT_ORDER: tuple[ApplicationStatus, ...] = (
     ApplicationStatus.PENDING_ADMIN_REVIEW,
+    ApplicationStatus.PENDING_CONTACT,
+    ApplicationStatus.IN_ADMIN_REVIEW,
     ApplicationStatus.APPROVED_BY_ADMIN,
     ApplicationStatus.INTERVIEWING,
     ApplicationStatus.OFFER,
@@ -94,6 +113,8 @@ _STATUS_SORT_ORDER: tuple[ApplicationStatus, ...] = (
 _ACTIVE_STATUSES: frozenset[ApplicationStatus] = frozenset(
     {
         ApplicationStatus.PENDING_ADMIN_REVIEW,
+        ApplicationStatus.PENDING_CONTACT,
+        ApplicationStatus.IN_ADMIN_REVIEW,
         ApplicationStatus.APPROVED_BY_ADMIN,
         ApplicationStatus.INTERVIEWING,
         ApplicationStatus.OFFER,
@@ -126,6 +147,16 @@ _COMPANY_SETTABLE_STATUSES: frozenset[ApplicationStatus] = frozenset(
         ApplicationStatus.OFFER,
         ApplicationStatus.HIRED,
         ApplicationStatus.REJECTED_BY_COMPANY,
+    }
+)
+
+# Until the CV is approved and sent to the employer (APPROVED_BY_ADMIN onwards)
+# a candidate may withdraw. Editing is narrower: PENDING_ADMIN_REVIEW only.
+_CANDIDATE_WITHDRAWABLE_STATUSES: frozenset[ApplicationStatus] = frozenset(
+    {
+        ApplicationStatus.PENDING_ADMIN_REVIEW,
+        ApplicationStatus.PENDING_CONTACT,
+        ApplicationStatus.IN_ADMIN_REVIEW,
     }
 )
 

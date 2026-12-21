@@ -38,6 +38,8 @@ const CHART_WARNING = cssVar("--color-warning");
 
 const PIPELINE_FILL: Record<string, string> = {
   [ApplicationStatus.PENDING_ADMIN_REVIEW]: CHART_COPPER,
+  [ApplicationStatus.PENDING_CONTACT]: CHART_INFO,
+  [ApplicationStatus.IN_ADMIN_REVIEW]: CHART_WARNING,
   [ApplicationStatus.APPROVED_BY_ADMIN]: CHART_SUCCESS,
   [ApplicationStatus.INTERVIEWING]: CHART_INFO,
   [ApplicationStatus.OFFER]: CHART_WARNING,
@@ -239,6 +241,8 @@ function TrendChart({ points }: { points: TrendPoint[] | null }) {
 
 const PIPELINE_STATUSES = [
   ApplicationStatus.PENDING_ADMIN_REVIEW,
+  ApplicationStatus.PENDING_CONTACT,
+  ApplicationStatus.IN_ADMIN_REVIEW,
   ApplicationStatus.APPROVED_BY_ADMIN,
   ApplicationStatus.INTERVIEWING,
   ApplicationStatus.OFFER,

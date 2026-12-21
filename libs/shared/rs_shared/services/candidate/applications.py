@@ -174,6 +174,7 @@ def _build_detail(app: Application) -> CandidateApplicationDetail:
         id=app.id,  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
         submitted_at=app.created_at,
         editable=app.status == ApplicationStatus.PENDING_ADMIN_REVIEW,
+        withdrawable=app.status.candidate_withdrawable,
         job=_job_detail(app.job),
         my_answers=CandidateApplicationMyAnswers(
             service_concept=app.service_concept,
@@ -207,7 +208,7 @@ async def edit_my_application(
 ) -> CandidateApplicationDetail:
     """Partially update text answers and/or replace the resume snapshot.
 
-    Gates: foreign/non-existent → 404, WITHDRAWN → 404, non-NEW → 409.
+    Gates: foreign/non-existent → 404, WITHDRAWN → 404, not editable → 409.
     Empty-body (no text fields, no resume) → ValueError so the router can
     return 400 without special-casing service exceptions.
     """
@@ -302,7 +303,8 @@ async def withdraw_my_application(
 ) -> None:
     """Set the application status to WITHDRAWN.
 
-    Gates: foreign/non-existent → 404, already WITHDRAWN → 404, non-NEW → 409.
+    Gates: foreign/non-existent → 404, already WITHDRAWN → 404, not
+    ``candidate_withdrawable`` (sent to the company or decided) → 409.
     The row is preserved for admin visibility; only the candidate's list
     filters it out.
     """
@@ -315,7 +317,7 @@ async def withdraw_my_application(
         raise ApplicationNotFoundError("Application not found")
     if app.status == ApplicationStatus.WITHDRAWN:
         raise ApplicationNotFoundError("Application not found")
-    if app.status != ApplicationStatus.PENDING_ADMIN_REVIEW:
+    if not app.status.candidate_withdrawable:
         raise ApplicationNotEditableError("Application is no longer editable")
 
     old_status = app.status

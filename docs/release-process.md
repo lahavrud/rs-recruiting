@@ -67,6 +67,15 @@ merge to main → CI green → build image (by SHA)
 > version (**expand now, contract a release later**), or a rollback will run old
 > code against a new schema. See `.claude/rules/migrations.md`.
 
+**Rolling back code across the application-stages release.** The schema
+migration `e5a1c7d93b04` adds the `PENDING_CONTACT` and `IN_ADMIN_REVIEW`
+application statuses; Postgres cannot drop enum values, so its downgrade is a
+logged no-op and rows keep them. Old code does not know these values. If any
+application holds one when you roll the code back, first return them to the
+start of the pipeline (the audit log keeps the history):
+`UPDATE application SET status='PENDING_ADMIN_REVIEW' WHERE status IN ('PENDING_CONTACT','IN_ADMIN_REVIEW');`
+Run it as a one-off task (the `prod-oneoff-task` skill), not by hand on the DB.
+
 ## Workflow reference
 
 | Workflow | Trigger | Does |

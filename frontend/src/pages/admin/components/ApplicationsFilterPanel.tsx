@@ -14,6 +14,8 @@ type FilterValue = string;
 
 const ALL_STATUSES = [
   ApplicationStatus.PENDING_ADMIN_REVIEW,
+  ApplicationStatus.PENDING_CONTACT,
+  ApplicationStatus.IN_ADMIN_REVIEW,
   ApplicationStatus.APPROVED_BY_ADMIN,
   ApplicationStatus.INTERVIEWING,
   ApplicationStatus.OFFER,

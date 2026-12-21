@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.enums import ApplicationStatus, JobStatus
@@ -887,3 +888,52 @@ async def test_update_status_company_decline_no_admin_email(
     )
 
     assert email_payloads == []
+
+
+# ==================== admin stages ====================
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "target", [ApplicationStatus.PENDING_CONTACT, ApplicationStatus.IN_ADMIN_REVIEW]
+)
+async def test_update_status_to_admin_stage_sends_no_email_and_audits(
+    session: AsyncSession, company_with_user: CompanyProfile, target
+):
+    """The new stages are RS-internal: no email, and the change is audited."""
+    candidate = await _make_candidate(session)
+    app = await _make_application(session, company_with_user, candidate)
+
+    result, email_payloads = await update_application_status(app.id, target, session)
+
+    assert result.status == target
+    assert email_payloads == []
+    rows = (
+        (
+            await session.execute(
+                select(AuditLog).where(
+                    AuditLog.action == "application.status_change"  # pyright: ignore[reportArgumentType]
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert [r.detail for r in rows] == [f"PENDING_ADMIN_REVIEW->{target.value}"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "start", [ApplicationStatus.PENDING_CONTACT, ApplicationStatus.IN_ADMIN_REVIEW]
+)
+async def test_reject_from_admin_stage_still_emails_candidate(
+    session: AsyncSession, company_with_user: CompanyProfile, start
+):
+    candidate = await _make_candidate(session, email="stage@test.com")
+    app = await _make_application(session, company_with_user, candidate, status=start)
+
+    _, email_payloads = await update_application_status(
+        app.id, ApplicationStatus.REJECTED_BY_ADMIN, session
+    )
+
+    assert [p["to"] for p in email_payloads] == ["stage@test.com"]

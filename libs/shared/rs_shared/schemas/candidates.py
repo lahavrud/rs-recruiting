@@ -504,6 +504,9 @@ class CandidateApplicationDetail(BaseModel):
     id: int
     submitted_at: datetime
     editable: bool
+    # Derived from status like ``editable``; a separate flag because withdrawal
+    # stays open for longer than editing, without exposing the status itself.
+    withdrawable: bool
     job: CandidateApplicationJobDetail
     my_answers: CandidateApplicationMyAnswers
     resume: CandidateApplicationResumeMeta | None

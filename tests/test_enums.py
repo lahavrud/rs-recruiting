@@ -26,6 +26,8 @@ def test_active_and_terminal_partition_the_enum():
 def test_active_statuses():
     assert {s for s in S if s.is_active} == {
         S.PENDING_ADMIN_REVIEW,
+        S.PENDING_CONTACT,
+        S.IN_ADMIN_REVIEW,
         S.APPROVED_BY_ADMIN,
         S.INTERVIEWING,
         S.OFFER,
@@ -74,3 +76,35 @@ def test_sort_weight_is_a_stable_total_order():
     assert S.PENDING_ADMIN_REVIEW.sort_weight < S.APPROVED_BY_ADMIN.sort_weight
     assert S.APPROVED_BY_ADMIN.sort_weight < S.HIRED.sort_weight
     assert S.HIRED.sort_weight < S.JOB_CLOSED.sort_weight
+
+
+def test_admin_stages_sort_between_pending_review_and_approved():
+    order = sorted(S, key=lambda s: s.sort_weight)
+    assert order[:4] == [
+        S.PENDING_ADMIN_REVIEW,
+        S.PENDING_CONTACT,
+        S.IN_ADMIN_REVIEW,
+        S.APPROVED_BY_ADMIN,
+    ]
+
+
+def test_candidate_withdrawable_until_sent_to_company():
+    assert {s for s in S if s.candidate_withdrawable} == {
+        S.PENDING_ADMIN_REVIEW,
+        S.PENDING_CONTACT,
+        S.IN_ADMIN_REVIEW,
+    }
+    # Never withdrawable once the employer can see it (or it is over).
+    assert not any(s.candidate_withdrawable for s in S if s.company_visible)
+    assert not S.APPROVED_BY_ADMIN.candidate_withdrawable
+    assert all(s.is_active for s in S if s.candidate_withdrawable)
+
+
+def test_admin_stages_are_internal_to_rs():
+    """The employer must never see, nor be able to set, the pre-approval stages."""
+    for stage in (S.PENDING_CONTACT, S.IN_ADMIN_REVIEW):
+        assert stage.is_active
+        assert not stage.is_terminal
+        assert not stage.company_visible
+        assert not stage.company_settable
+        assert stage in ACTIVE_APPLICATION_STATUSES

@@ -14,6 +14,8 @@ so the DDL those migrations emit is verified by the model tests instead.
 
 import importlib.util
 import re
+import subprocess
+import sys
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -23,7 +25,7 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.enums import ApplicationStatus, JobStatus
+from rs_shared.enums import _STATUS_SORT_ORDER, ApplicationStatus, JobStatus
 from rs_shared.models import (
     AuditLog,
     CompanyProfile,
@@ -448,3 +450,112 @@ async def test_normalize_audit_user_target_type(session: AsyncSession):
         .all()
     )
     assert types == ["User", "User", "job"]
+
+
+# ── e5a1c7d93b04: application stages ─────────────────────────────────────────
+#
+# The test DB is built by create_all from the model enum, which already holds
+# the new labels, so the migration's ALTER TYPE would be a no-op there. Instead
+# the pre-migration type is rebuilt in a scratch schema (search_path decides
+# which ``applicationstatus`` the migration's unqualified DDL hits) and the
+# migration's own statements run against that.
+
+_STAGES_REVISION = "e5a1c7d93b04"
+_NEW_STAGES = ("PENDING_CONTACT", "IN_ADMIN_REVIEW")
+_SCRATCH_SCHEMA = "scratch_stages_mig"
+
+
+async def _scratch_labels(session: AsyncSession) -> list[str]:
+    result = await session.execute(
+        text(
+            "SELECT e.enumlabel FROM pg_enum e "
+            "JOIN pg_type t ON e.enumtypid = t.oid "
+            "JOIN pg_namespace n ON t.typnamespace = n.oid "
+            "WHERE t.typname = 'applicationstatus' AND n.nspname = :schema "
+            "ORDER BY e.enumsortorder"
+        ),
+        {"schema": _SCRATCH_SCHEMA},
+    )
+    return list(result.scalars().all())
+
+
+@pytest.mark.asyncio
+async def test_application_stages_added_at_the_intended_positions(
+    session: AsyncSession,
+):
+    """Both labels land before APPROVED_BY_ADMIN, in model order, and keep rows."""
+    migration = _load_migration(_STAGES_REVISION)
+    before = [s.value for s in _STATUS_SORT_ORDER if s.value not in _NEW_STAGES]
+    labels = ", ".join(f"'{label}'" for label in before)
+    await session.execute(text(f"CREATE SCHEMA {_SCRATCH_SCHEMA}"))
+    try:
+        await session.execute(text(f"SET LOCAL search_path TO {_SCRATCH_SCHEMA}"))
+        await session.execute(text(f"CREATE TYPE applicationstatus AS ENUM ({labels})"))
+        await session.execute(
+            text("CREATE TABLE app_probe (id int, status applicationstatus)")
+        )
+        await session.execute(
+            text(
+                "INSERT INTO app_probe VALUES (1, 'PENDING_ADMIN_REVIEW'), (2, 'HIRED')"
+            )
+        )
+        assert await _scratch_labels(session) == before
+
+        for statement in migration.ADD_VALUE_STATEMENTS:
+            await session.execute(text(statement))
+
+        # The model's order is the intended one, and prod gets exactly it.
+        assert await _scratch_labels(session) == [s.value for s in _STATUS_SORT_ORDER]
+        labels_now = await _scratch_labels(session)
+        approved = labels_now.index("APPROVED_BY_ADMIN")
+        assert labels_now[approved - 2 : approved] == list(_NEW_STAGES)
+
+        # Re-running is a no-op (IF NOT EXISTS): same labels, same order.
+        for statement in migration.ADD_VALUE_STATEMENTS:
+            await session.execute(text(statement))
+        assert await _scratch_labels(session) == [s.value for s in _STATUS_SORT_ORDER]
+
+        # Existing rows are untouched.
+        rows = (
+            await session.execute(
+                text("SELECT id, status::text FROM app_probe ORDER BY id")
+            )
+        ).all()
+        assert [tuple(r) for r in rows] == [(1, "PENDING_ADMIN_REVIEW"), (2, "HIRED")]
+    finally:
+        await session.rollback()
+        await session.execute(text(f"DROP SCHEMA IF EXISTS {_SCRATCH_SCHEMA} CASCADE"))
+        await session.commit()
+
+
+def test_application_stages_downgrade_warns_and_does_not_raise(caplog):
+    migration = _load_migration(_STAGES_REVISION)
+    with caplog.at_level("WARNING"):
+        migration.downgrade()
+    message = " ".join(r.getMessage() for r in caplog.records)
+    assert "UPDATE application SET status='PENDING_ADMIN_REVIEW'" in message
+    assert "PENDING_CONTACT" in message and "IN_ADMIN_REVIEW" in message
+
+
+def test_application_stages_render_offline():
+    """``upgrade --sql`` prints both statements (no bind result is used)."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "alembic",
+            "upgrade",
+            f"a7c4e91b2d58:{_STAGES_REVISION}",
+            "--sql",
+        ],
+        cwd=Path(__file__).resolve().parents[1],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    for value in _NEW_STAGES:
+        assert (
+            f"ALTER TYPE applicationstatus ADD VALUE IF NOT EXISTS '{value}' "
+            "BEFORE 'APPROVED_BY_ADMIN'"
+        ) in result.stdout

@@ -961,3 +961,31 @@ async def test_delete_job_audits_with_title(
     assert (row.target_type, row.target_id) == ("job", created.id)
     assert row.detail == f"title={created.title}"
     assert row.actor_user_id == company_with_user.user_id
+
+
+@pytest.mark.asyncio
+async def test_closing_job_sweeps_admin_stage_applications(
+    session: AsyncSession, company_with_user: CompanyProfile, make_application
+):
+    """PENDING_CONTACT and IN_ADMIN_REVIEW are active: a job close ends them."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    await session.flush()
+    contact = await make_application(
+        session, job_id, "contact@test.com", ApplicationStatus.PENDING_CONTACT
+    )
+    review = await make_application(
+        session, job_id, "review@test.com", ApplicationStatus.IN_ADMIN_REVIEW
+    )
+    await session.commit()
+
+    with (
+        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
+        patch(_PATCH_EMAIL, new_callable=AsyncMock),
+    ):
+        await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)
+        await session.commit()
+
+    await session.refresh(contact)
+    await session.refresh(review)
+    assert contact.status == ApplicationStatus.JOB_CLOSED
+    assert review.status == ApplicationStatus.JOB_CLOSED

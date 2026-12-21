@@ -56,6 +56,8 @@ JOBS_LIMIT = 5
 # Mirrors frontend/src/locales/he/admin.json → applications.statusLabels.
 STATUS_LABELS: dict[ApplicationStatus, str] = {
     ApplicationStatus.PENDING_ADMIN_REVIEW: "ממתין לבדיקה",
+    ApplicationStatus.PENDING_CONTACT: "לשיחה",
+    ApplicationStatus.IN_ADMIN_REVIEW: "בבדיקה",
     ApplicationStatus.APPROVED_BY_ADMIN: "אושר",
     ApplicationStatus.INTERVIEWING: "בראיונות",
     ApplicationStatus.OFFER: "הצעה",
