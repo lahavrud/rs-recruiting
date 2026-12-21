@@ -46,7 +46,8 @@ The api (producer) and worker (consumer) communicate **only** over SQS, never by
 calling each other's code. The message wire format is defined once in
 `rs_shared/core/task_contract.py` (`TaskName` + `build_*_message` /
 `decode_message`) and shared by both, so the two sides cannot drift. Tasks:
-`send_email`, `build_data_export`, `purge_expired_candidates`, `embed_job`,
+`send_outbox_email`, `sweep_email_outbox`, `build_data_export`,
+`purge_expired_candidates`, `send_admin_digest`, `embed_job`,
 `match_candidate`.
 
 ## Service-domain independence (within the api)

@@ -15,9 +15,7 @@ Public API:
 ``queue_email`` is the producer for email: it writes an ``email_outbox`` row in
 the caller's transaction and defers only the SQS nudge, so a committed domain
 change can never be left without its email. It must be called from inside a
-``transactional()`` block. ``enqueue_email_task`` / ``send_email_task`` are the
-legacy pre-outbox path, retained for one release to drain in-flight
-``send_email`` messages — do not call them from new code.
+``transactional()`` block.
 """
 
 import json
@@ -26,7 +24,7 @@ from typing import List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.core.email_tasks import send_email_task, send_outbox_email_task
+from rs_shared.core.email_tasks import send_outbox_email_task
 from rs_shared.core.infrastructure.aws import get_aws_session
 from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.infrastructure.database import async_session
@@ -44,12 +42,10 @@ from rs_shared.core.task_contract import (
     Attachment,
     TaskName,
     build_data_export_message,
-    build_email_message,
     build_embed_job_message,
     build_match_candidate_message,
     build_send_outbox_email_message,
 )
-from rs_shared.core.utils import mask_email
 
 logger = logging.getLogger(__name__)
 
@@ -185,7 +181,7 @@ async def queue_email(
     The SQS nudge is deferred to after the commit — it must not fire for a
     transaction that rolls back. If the nudge fails, the committed PENDING row
     is still there and ``sweep_email_outbox_task`` re-enqueues it; that is the
-    difference from the old ``defer_after_commit(enqueue_email_task)``, where a
+    difference from the old direct-enqueue path, where a
     failed enqueue meant the email was simply never sent.
 
     ``dedup_key`` is optional business-level idempotency: pass a deterministic
@@ -224,47 +220,6 @@ async def enqueue_send_outbox_email_task(outbox_id: int) -> str:
     message_id = await _sqs_send(build_send_outbox_email_message(outbox_id))
     logger.info(
         "email_enqueued", extra={"message_id": message_id, "outbox_id": outbox_id}
-    )
-    return message_id
-
-
-async def enqueue_email_task(
-    to: str | List[str],
-    subject: str,
-    body: str,
-    html_body: Optional[str] = None,
-    attachments: Optional[List[tuple]] = None,
-    from_email: Optional[str] = None,
-) -> str:
-    """Legacy producer — enqueues the payload on the wire, with no outbox row.
-
-    Superseded by ``queue_email``. Retained only because it has no session to
-    write a row with; any remaining caller gets the old at-least-once, no-record
-    behaviour. Prefer ``queue_email`` for anything transactional.
-    """
-    if not settings.sqs_queue_url:
-        await send_email_task(
-            to=to,
-            subject=subject,
-            body=body,
-            html_body=html_body,
-            attachments=attachments,
-            from_email=from_email,
-        )
-        return "inline"
-
-    message_id = await _sqs_send(
-        build_email_message(
-            to=to,
-            subject=subject,
-            body=body,
-            html_body=html_body,
-            attachments=attachments,
-            from_email=from_email,
-        )
-    )
-    logger.info(
-        "email_enqueued", extra={"message_id": message_id, "to": mask_email(to)}
     )
     return message_id
 
@@ -328,9 +283,6 @@ async def enqueue_match_candidate_task(candidate_id: int) -> str:
 TASK_REGISTRY: dict = {
     TaskName.SEND_OUTBOX_EMAIL: send_outbox_email_task,
     TaskName.SWEEP_EMAIL_OUTBOX: sweep_email_outbox_task,
-    # Legacy — drains send_email messages still in flight from the previous
-    # release. Nothing produces these any more; remove next release.
-    TaskName.SEND_EMAIL: send_email_task,
     TaskName.BUILD_DATA_EXPORT: build_data_export_task,
     # Wire-format key kept as PURGE_EXPIRED_CANDIDATES for backward compatibility
     # with the existing EventBridge Scheduler rule. Update the rule to send

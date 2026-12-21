@@ -6,10 +6,9 @@ module is the single source of truth for that contract so the two services can
 never drift:
 
 - ``TaskName`` — the registry keys (the ``"task"`` field values).
-- ``build_*_message(...)`` — construct the exact wire dict for each task,
-  including base64 transport-encoding of email attachments.
-- ``decode_message(body)`` — the inverse used by the worker: pop the task name
-  and decode attachments back to bytes.
+- ``build_*_message(...)`` — construct the exact wire dict for each task.
+- ``decode_message(body)`` — the inverse used by the worker: pop the task
+  name and return the remaining keys as the task's kwargs.
 
 The wire format is intentionally plain JSON (not pickled/typed on the wire) so
 it stays language-agnostic and stable; the typing here is a producer/consumer
@@ -20,14 +19,12 @@ breaking change to a live queue — keep producer and consumer in lockstep.
 from __future__ import annotations
 
 import base64
-from typing import Optional, TypedDict, Union
+from typing import Optional, TypedDict
 
-# Recipient may be a single address or a list of them.
-Recipients = Union[str, list[str]]
 # An attachment in memory: (filename, raw_bytes, mime_type).
 Attachment = tuple[str, bytes, str]
 # An attachment on the wire: [filename, base64_str, mime_type] (JSON has no bytes).
-WireAttachment = list  # [str, str, str]
+WireAttachment = list[str]  # [str, str, str]
 
 
 class TaskName:
@@ -37,12 +34,6 @@ class TaskName:
     ``rs_shared.core.tasks``). They are plain strings so they serialize as-is.
     """
 
-    # Legacy: carries the whole email payload on the wire. Superseded by
-    # SEND_OUTBOX_EMAIL, but kept registered for one release so messages
-    # already in flight during the rolling deploy still dispatch (the api and
-    # worker ship as separate images — see rules/worker.md). Remove once the
-    # queue has drained.
-    SEND_EMAIL = "send_email"
     SEND_OUTBOX_EMAIL = "send_outbox_email"
     SWEEP_EMAIL_OUTBOX = "sweep_email_outbox"
     BUILD_DATA_EXPORT = "build_data_export"
@@ -55,16 +46,6 @@ class TaskName:
 
 
 # --- Typed message shapes (producer/consumer convenience; not on the wire) ---
-
-
-class EmailMessage(TypedDict):
-    task: str
-    to: Recipients
-    subject: str
-    body: str
-    html_body: Optional[str]
-    attachments: Optional[list[WireAttachment]]
-    from_email: Optional[str]
 
 
 class SendOutboxEmailMessage(TypedDict):
@@ -126,25 +107,6 @@ def decode_attachments(
 # --- Message builders (the canonical wire shapes) ------------------------
 
 
-def build_email_message(
-    to: Recipients,
-    subject: str,
-    body: str,
-    html_body: Optional[str] = None,
-    attachments: Optional[list[Attachment]] = None,
-    from_email: Optional[str] = None,
-) -> EmailMessage:
-    return {
-        "task": TaskName.SEND_EMAIL,
-        "to": to,
-        "subject": subject,
-        "body": body,
-        "html_body": html_body,
-        "attachments": encode_attachments(attachments),
-        "from_email": from_email,
-    }
-
-
 def build_send_outbox_email_message(outbox_id: int) -> SendOutboxEmailMessage:
     """Nudge the worker to send one outbox row.
 
@@ -186,12 +148,9 @@ def build_send_admin_digest_message() -> SendAdminDigestMessage:
 def decode_message(body: dict) -> tuple[str, dict]:
     """Split a parsed SQS body into ``(task_name, kwargs)`` for dispatch.
 
-    Pops the ``"task"`` field and decodes any base64 ``attachments`` back to
-    ``(name, bytes, mime)`` tuples. The returned kwargs are passed straight to
-    the registered task coroutine. Does not mutate the caller's dict.
+    Pops the ``"task"`` field; the remaining keys are the kwargs which are passed
+    straight to the registered task coroutine. Does not mutate the caller's dict.
     """
     body = dict(body)
     task_name = body.pop("task")
-    if "attachments" in body and body["attachments"]:
-        body["attachments"] = decode_attachments(body["attachments"])
     return task_name, body
