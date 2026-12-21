@@ -6,8 +6,13 @@ from unittest.mock import AsyncMock
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_shared.enums import ApplicationStatus as S
 from rs_shared.models import CompanyProfile, Job, User
-from rs_shared.services.company.profile import _resolve_url, export_company_data
+from rs_shared.services.company.profile import (
+    _resolve_url,
+    export_company_data,
+    get_company_stats,
+)
 
 
 @pytest.mark.asyncio
@@ -81,3 +86,31 @@ async def test_update_company_profile_audits_changed_field_names(
     assert (row.target_type, row.target_id) == ("CompanyProfile", company_profile.id)
     assert row.detail == "fields=address"
     assert row.actor_user_id == approved_company_user.id
+
+
+@pytest.mark.asyncio
+async def test_company_stats_count_only_company_visible_statuses(
+    session: AsyncSession,
+    company_profile: CompanyProfile,
+    pending_job: Job,
+    make_application,
+):
+    """Pre-push stages and RS screen-outs are internal: they must not show up in
+    the employer's totals or per-status counts."""
+    for i, status in enumerate(S):
+        await make_application(session, pending_job.id, f"stats{i}@test.com", status)
+    await session.commit()
+
+    stats = await get_company_stats(company_profile.id, session)
+
+    visible = {s.value for s in S if s.company_visible}
+    assert set(stats.applications_by_status) == visible
+    assert all(count == 1 for count in stats.applications_by_status.values())
+    assert stats.total_applications == len(visible)
+    for hidden in (
+        S.PENDING_ADMIN_REVIEW,
+        S.PENDING_CONTACT,
+        S.IN_ADMIN_REVIEW,
+        S.REJECTED_BY_ADMIN,
+    ):
+        assert hidden.value not in stats.applications_by_status

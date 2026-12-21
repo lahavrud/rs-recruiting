@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.services.storage import StorageProvider
-from rs_shared.enums import JobStatus
+from rs_shared.enums import ApplicationStatus, JobStatus
 from rs_shared.models import Application, CompanyProfile, Job, User
 from rs_shared.schemas import (
     CompanyDataExport,
@@ -24,6 +24,10 @@ from rs_shared.services.utils.audit import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Same allow-list the company application views use: pre-push stages (pending
+# review, contact, admin review) and RS screen-outs are internal to RS.
+_COMPANY_VISIBLE_STATUSES = tuple(s for s in ApplicationStatus if s.company_visible)
 
 
 async def get_company_profile(profile: CompanyProfile) -> CompanyProfileRead:
@@ -96,7 +100,10 @@ async def get_company_stats(company_id: int, session: AsyncSession) -> CompanySt
             (
                 await session.execute(
                     select(Application.status, func.count().label("cnt"))
-                    .where(Application.job_id.in_(job_ids))  # pyright: ignore[reportArgumentType]
+                    .where(
+                        Application.job_id.in_(job_ids),  # pyright: ignore[reportArgumentType]
+                        Application.status.in_(_COMPANY_VISIBLE_STATUSES),  # pyright: ignore[reportAttributeAccessIssue]
+                    )
                     .group_by(Application.status)
                 )
             ).all()
