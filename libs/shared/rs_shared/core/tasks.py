@@ -109,30 +109,35 @@ async def build_data_export_task(user_id: int) -> None:
     """Assemble a candidate GDPR export ZIP and email the download link.
 
     Idempotent guard: if a pending export already exists the task is a no-op
-    so SQS redelivery is safe. The export row and the email that carries its
-    download link commit together, so that guard can never outlive the link.
+    so SQS redelivery is safe; a per-user advisory lock makes the check and the
+    insert atomic against concurrent copies (#1212). The export row and the
+    email that carries its download link commit together, so that guard can
+    never outlive the link.
     """
     from rs_shared.core.services.storage import get_storage_provider
     from rs_shared.services.candidate.data_export import (
         DATA_EXPORT_TTL_HOURS,
         build_and_persist_export,
         has_pending_export,
+        lock_user_export,
     )
     from rs_shared.templates.email import build_data_export_ready_html
-
-    # Idempotency guard — SQS is at-least-once
-    async with async_session() as session:
-        if await has_pending_export(user_id, session):
-            logger.info(
-                "data_export_skipped_pending_exists", extra={"user_id": user_id}
-            )
-            return
 
     # The export row and the email announcing it commit together — the ZIP is
     # useless to the candidate if the link never reaches them, and this used to
     # enqueue afterwards behind a try/except that swallowed the failure.
     async with async_session() as session:
         async with transactional(session):
+            # Idempotency guard — SQS is at-least-once, and copies can overlap.
+            # The check and the insert share this transaction under a per-user
+            # lock, so a concurrent copy waits, then sees the row and no-ops
+            # (no ZIP, no email, no exception, so no DLQ).
+            await lock_user_export(session, user_id)
+            if await has_pending_export(user_id, session):
+                logger.info(
+                    "data_export_skipped_pending_exists", extra={"user_id": user_id}
+                )
+                return
             raw_token, candidate_email = await build_and_persist_export(
                 user_id, session, get_storage_provider()
             )

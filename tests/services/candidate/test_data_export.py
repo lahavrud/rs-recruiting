@@ -93,6 +93,25 @@ async def test_has_pending_export_true_when_unused_active(
 
 
 @pytest.mark.asyncio
+async def test_has_pending_export_does_not_raise_on_duplicate_legacy_rows(
+    session: AsyncSession, company_with_user
+):
+    """Pre-#1212 races left two live rows; the guard must still answer."""
+    user, _, _ = await _seed_candidate(session, company_with_user, "dupes@test.com")
+    for n in range(2):
+        session.add(
+            DataExportRequest(
+                token_hash=f"h-dupe-{n}",
+                user_id=user.id,
+                download_path="exports/x.zip",
+                expires_at=datetime.now(timezone.utc) + timedelta(hours=24),
+            )
+        )
+    await session.commit()
+    assert await has_pending_export(user.id, session) is True
+
+
+@pytest.mark.asyncio
 async def test_has_pending_export_false_when_used(
     session: AsyncSession, company_with_user
 ):
