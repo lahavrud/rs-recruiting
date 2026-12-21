@@ -243,6 +243,92 @@
         "title": "AnalyticsEvent",
         "type": "object"
       },
+      "ApplicationNoteBody": {
+        "description": "Request body for creating or editing a note.\n\nThe text is stripped before it is validated and stored, so a note of only\nwhitespace is rejected rather than saved as an empty row.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "ApplicationNoteBody",
+        "type": "object"
+      },
+      "ApplicationNoteRead": {
+        "description": "A note with its author's email (None once the author is deleted).",
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "integer"
+          },
+          "author_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Email"
+          },
+          "author_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author User Id"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_legacy": {
+            "title": "Is Legacy",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "application_id",
+          "author_user_id",
+          "author_email",
+          "body",
+          "is_legacy",
+          "created_at",
+          "edited_at"
+        ],
+        "title": "ApplicationNoteRead",
+        "type": "object"
+      },
       "ApplicationNotesUpdate": {
         "description": "Schema for updating only the admin_notes field on an application.",
         "properties": {
@@ -274,6 +360,7 @@
                 "type": "null"
               }
             ],
+            "description": "Deprecated: the single legacy note, kept during the expand phase. Use /applications/{id}/notes.",
             "title": "Admin Notes"
           },
           "candidate_id": {
@@ -442,6 +529,7 @@
                 "type": "null"
               }
             ],
+            "description": "Deprecated: the single legacy note, kept during the expand phase. Use /applications/{id}/notes.",
             "title": "Admin Notes"
           },
           "ai_score": {
@@ -4619,6 +4707,112 @@
       }
     },
     "/api/admin/applications/{application_id}/notes": {
+      "get": {
+        "description": "Notes on an application, newest first (a plain list: there are few).",
+        "operationId": "list_application_notes_endpoint_api_admin_applications__application_id__notes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ApplicationNoteRead"
+                  },
+                  "title": "Response List Application Notes Endpoint Api Admin Applications  Application Id  Notes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Application Notes Endpoint",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Add a note authored by the calling admin.",
+        "operationId": "create_application_note_endpoint_api_admin_applications__application_id__notes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationNoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationNoteRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Application Note Endpoint",
+        "tags": [
+          "admin"
+        ]
+      },
       "put": {
         "description": "Update only the admin_notes field. Does not change status or send email.",
         "operationId": "update_application_notes_endpoint_api_admin_applications__application_id__notes_put",
@@ -4671,6 +4865,121 @@
           }
         ],
         "summary": "Update Application Notes Endpoint",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/applications/{application_id}/notes/{note_id}": {
+      "delete": {
+        "description": "Delete a note. Any admin may delete any note.",
+        "operationId": "delete_application_note_endpoint_api_admin_applications__application_id__notes__note_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "title": "Note Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Application Note Endpoint",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Edit a note's text. Any admin may edit any note.",
+        "operationId": "update_application_note_endpoint_api_admin_applications__application_id__notes__note_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "title": "Note Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationNoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationNoteRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Application Note Endpoint",
         "tags": [
           "admin"
         ]

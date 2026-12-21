@@ -10,6 +10,11 @@ through this barrel.
 """
 
 from rs_shared.schemas.admin_job_counts import JobApplicationCounts, NewCandidate
+from rs_shared.schemas.application_notes import (
+    NOTE_MAX_LENGTH,
+    ApplicationNoteBody,
+    ApplicationNoteRead,
+)
 from rs_shared.schemas.audit import AuditLogRead, CandidateActivityEvent
 from rs_shared.schemas.auth import (
     AccessTokenResponse,
@@ -137,6 +142,9 @@ __all__ = [
     "JobRequirementItem",
     "JobUpdate",
     # candidates
+    "NOTE_MAX_LENGTH",
+    "ApplicationNoteBody",
+    "ApplicationNoteRead",
     "ApplicationCreate",
     "ApplicationNotesUpdate",
     "ApplicationRead",

@@ -15,6 +15,7 @@ relationships reference; importing this package pulls them all in.
 
 from sqlmodel import SQLModel
 
+from rs_shared.models.application_notes import ApplicationNote
 from rs_shared.models.applications import Application
 from rs_shared.models.audit import AuditLog
 from rs_shared.models.auth_tokens import (
@@ -43,6 +44,7 @@ __all__ = [
     # jobs / applications / matching
     "Job",
     "Application",
+    "ApplicationNote",
     "MatchSuggestion",
     # auth tokens
     "InviteToken",
