@@ -338,6 +338,8 @@
     },
     "statusLabels": {
       "PENDING_ADMIN_REVIEW": "ממתין לבדיקה",
+      "PENDING_CONTACT": "לשיחה",
+      "IN_ADMIN_REVIEW": "בבדיקה",
       "APPROVED_BY_ADMIN": "אושר",
       "INTERVIEWING": "בראיונות",
       "OFFER": "הצעה",

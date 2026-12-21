@@ -722,6 +722,29 @@ def _status_history(
     if app_status == _PENDING:
         return [], applied_at, None
 
+    # RS-internal stages between pending review and approval.
+    contact_at = applied_at + timedelta(days=1)
+    if app_status == ApplicationStatus.PENDING_CONTACT:
+        return (
+            [(contact_at, _PENDING, ApplicationStatus.PENDING_CONTACT)],
+            contact_at,
+            None,
+        )
+    if app_status == ApplicationStatus.IN_ADMIN_REVIEW:
+        review_at = applied_at + timedelta(days=2)
+        return (
+            [
+                (contact_at, _PENDING, ApplicationStatus.PENDING_CONTACT),
+                (
+                    review_at,
+                    ApplicationStatus.PENDING_CONTACT,
+                    ApplicationStatus.IN_ADMIN_REVIEW,
+                ),
+            ],
+            review_at,
+            None,
+        )
+
     if app_status == _APPROVED:
         return approved_leg, approved_at, ADMIN_NOTES_BY_OUTCOME["approved"]
 
@@ -982,6 +1005,8 @@ async def seed(resume_fixtures: list[Path] | None = None) -> None:
         # every stage and both rejection actors.
         statuses = [
             ApplicationStatus.PENDING_ADMIN_REVIEW,
+            ApplicationStatus.PENDING_CONTACT,
+            ApplicationStatus.IN_ADMIN_REVIEW,
             ApplicationStatus.APPROVED_BY_ADMIN,
             ApplicationStatus.INTERVIEWING,
             ApplicationStatus.OFFER,

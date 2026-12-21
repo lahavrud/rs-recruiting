@@ -1150,3 +1150,24 @@ async def test_score_sort_without_job_falls_back_to_recency(session: AsyncSessio
 
     # The fallback is always newest-first, whatever order was asked for.
     assert [c.full_name for c in page.items] == ["Unembedded", "Worst", "Best"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "stage", [ApplicationStatus.PENDING_CONTACT, ApplicationStatus.IN_ADMIN_REVIEW]
+)
+async def test_purge_preserves_candidate_in_admin_stage(
+    session: AsyncSession, company_profile: CompanyProfile, stage
+):
+    """A candidate mid-process (call due / being judged) is never purged."""
+    old_closed = await _make_closed_job(
+        session, company_profile, closed_days_ago=CANDIDATE_RETENTION_DAYS + 30
+    )
+    candidate = await _make_candidate(session, email=f"{stage.value}@test.com")
+    await _make_app(session, job=old_closed, candidate=candidate, status=stage)
+
+    with patch(
+        "rs_shared.services.admin._candidates_purge.get_storage_provider"
+    ) as factory:
+        factory.return_value.delete_file = AsyncMock()
+        assert await purge_expired_candidates(session) == 0

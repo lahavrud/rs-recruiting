@@ -281,3 +281,35 @@ async def test_edit_my_application_audits_changed_field_names(test_db):
     assert row.detail == "fields=salary_expectations"
     assert row.actor_user_id == cand.user_id
     assert "15-18" not in (row.detail or "")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "stage", [ApplicationStatus.PENDING_CONTACT, ApplicationStatus.IN_ADMIN_REVIEW]
+)
+async def test_admin_stages_leak_no_status_to_candidate(test_db, stage):
+    """The candidate API shows only ``editable``; the new stages expose no status
+    and are not editable or withdrawable (behaviour unchanged for now)."""
+    from rs_shared.services.candidate.applications import withdraw_my_application
+    from rs_shared.services.exceptions import ApplicationNotEditableError
+
+    async with TestSessionLocal() as session:
+        j = await _company_and_job(session)
+        cand = await _candidate(session, f"{stage.value}@test.com")
+        a = await _app(session, candidate_id=cand.id, job_id=j.id, status=stage)
+        await session.commit()
+
+        page = await list_my_applications(session, candidate_id=cand.id)
+        detail = await get_my_application(
+            session, candidate_id=cand.id, application_id=a.id
+        )
+
+        assert [i.editable for i in page.items] == [False]
+        assert detail.editable is False
+        for payload in (page.items[0].model_dump_json(), detail.model_dump_json()):
+            assert stage.value not in payload
+            assert "status" not in payload.lower()
+        with pytest.raises(ApplicationNotEditableError):
+            await withdraw_my_application(
+                session, candidate_id=cand.id, application_id=a.id, actor_user_id=1
+            )

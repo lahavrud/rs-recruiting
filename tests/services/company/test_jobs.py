@@ -14,6 +14,7 @@ from rs_shared.services.company.jobs import (
     delete_job,
     get_job,
     list_company_jobs,
+    list_job_applications,
     update_application_status,
     update_job,
 )
@@ -480,6 +481,8 @@ async def test_company_can_set_pipeline_status(
         ApplicationStatus.APPROVED_BY_ADMIN,
         ApplicationStatus.REJECTED_BY_ADMIN,
         ApplicationStatus.PENDING_ADMIN_REVIEW,
+        ApplicationStatus.PENDING_CONTACT,
+        ApplicationStatus.IN_ADMIN_REVIEW,
         ApplicationStatus.JOB_CLOSED,
     ],
 )
@@ -657,6 +660,8 @@ async def test_delete_job_is_audited(
     "hidden_status",
     [
         ApplicationStatus.PENDING_ADMIN_REVIEW,
+        ApplicationStatus.PENDING_CONTACT,
+        ApplicationStatus.IN_ADMIN_REVIEW,
         ApplicationStatus.REJECTED_BY_ADMIN,
         ApplicationStatus.WITHDRAWN,
         ApplicationStatus.JOB_CLOSED,
@@ -712,3 +717,30 @@ async def test_company_can_still_correct_its_own_decision(
     )
 
     assert result.status == ApplicationStatus.INTERVIEWING.value
+
+
+@pytest.mark.asyncio
+async def test_company_list_hides_admin_stages(
+    session: AsyncSession, job: Job, company_with_user: CompanyProfile
+):
+    """Applications in the RS-internal stages never appear in the company's list."""
+    assert company_with_user.id is not None
+    visible = await _make_approved_application(session, job)
+    for i, status in enumerate(
+        (ApplicationStatus.PENDING_CONTACT, ApplicationStatus.IN_ADMIN_REVIEW)
+    ):
+        candidate = CandidateProfile(
+            full_name=f"Hidden {i}",
+            email=f"hidden{i}@applicant.com",
+            phone="0501234567",
+        )
+        session.add(candidate)
+        await session.flush()
+        session.add(
+            Application(job_id=job.id, candidate_id=candidate.id, status=status)
+        )
+    await session.commit()
+
+    apps = await list_job_applications(job.id, company_with_user.id, session)
+
+    assert [a.id for a in apps] == [visible.id]

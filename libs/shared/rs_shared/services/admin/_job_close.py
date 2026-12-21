@@ -29,8 +29,9 @@ async def close_active_applications(
     "Active" means still in flight — pre-decision, so the closing job is the
     thing that ends them. Terminal applications are left alone: their outcome
     already happened and is not the job's to overwrite. The set is
-    ``ACTIVE_APPLICATION_STATUSES``, derived from ``ApplicationStatus.is_active``
-    so it cannot drift from the enum.
+    ``ACTIVE_APPLICATION_STATUSES`` (pending review, pending contact, in admin
+    review, approved, interviewing, offer), derived from
+    ``ApplicationStatus.is_active`` so it cannot drift from the enum.
     """
     apps_result = await session.execute(
         select(Application)

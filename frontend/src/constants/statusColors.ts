@@ -8,6 +8,8 @@ export const JOB_STATUS_COLORS: Record<string, string> = {
 
 export const APPLICATION_STATUS_COLORS: Record<string, string> = {
   [ApplicationStatus.PENDING_ADMIN_REVIEW]: "bg-copper/10 text-copper",
+  [ApplicationStatus.PENDING_CONTACT]: "bg-info/10 text-info",
+  [ApplicationStatus.IN_ADMIN_REVIEW]: "bg-warning/10 text-warning",
   [ApplicationStatus.APPROVED_BY_ADMIN]: "bg-success/10 text-success",
   [ApplicationStatus.INTERVIEWING]: "bg-info/10 text-info",
   [ApplicationStatus.OFFER]: "bg-warning/10 text-warning",
@@ -25,6 +27,14 @@ export const APPLICATION_STATUS_META: Record<
   [ApplicationStatus.PENDING_ADMIN_REVIEW]: {
     barClass: "bg-copper/85",
     dotClass: "bg-copper/85",
+  },
+  [ApplicationStatus.PENDING_CONTACT]: {
+    barClass: "bg-info/85",
+    dotClass: "bg-info/85",
+  },
+  [ApplicationStatus.IN_ADMIN_REVIEW]: {
+    barClass: "bg-warning/85",
+    dotClass: "bg-warning/85",
   },
   [ApplicationStatus.APPROVED_BY_ADMIN]: {
     barClass: "bg-success/85",

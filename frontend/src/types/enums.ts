@@ -20,6 +20,8 @@ export type JobStatus = (typeof JobStatus)[keyof typeof JobStatus];
 
 export const ApplicationStatus = {
   PENDING_ADMIN_REVIEW: "PENDING_ADMIN_REVIEW",
+  PENDING_CONTACT: "PENDING_CONTACT",
+  IN_ADMIN_REVIEW: "IN_ADMIN_REVIEW",
   APPROVED_BY_ADMIN: "APPROVED_BY_ADMIN",
   INTERVIEWING: "INTERVIEWING",
   OFFER: "OFFER",
