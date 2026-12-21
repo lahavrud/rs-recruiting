@@ -1,5 +1,6 @@
 """Tests for SQS task producer and task implementations."""
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -213,6 +214,76 @@ async def test_build_data_export_task_noops_when_pending_export_exists(
 
     storage.upload_file.assert_not_awaited()
     mock_email.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_build_data_export_task_concurrent_copies_create_one_export(
+    session, session_local_factory
+):
+    """#1212: two copies running at once must yield one row and one email.
+
+    Each copy opens its own connection, so this is a real Postgres race. The
+    slow upload keeps the first copy inside its transaction while the second
+    arrives, which is what made check-then-act lose.
+    """
+    user = await _seed_export_candidate(session, "race@test.com")
+    storage = _fake_export_storage()
+
+    async def slow_upload(**_kwargs):
+        await asyncio.sleep(0.3)
+        return "exports/1/export.zip"
+
+    storage.upload_file = AsyncMock(side_effect=slow_upload)
+
+    with (
+        patch("rs_shared.core.tasks.async_session", session_local_factory),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider",
+            return_value=storage,
+        ),
+        patch(
+            "rs_shared.core.tasks.enqueue_send_outbox_email_task",
+            new_callable=AsyncMock,
+        ),
+    ):
+        await asyncio.gather(
+            build_data_export_task(user.id), build_data_export_task(user.id)
+        )
+
+    assert storage.upload_file.await_count == 1
+    async with session_local_factory() as fresh:
+        rows = (await fresh.execute(select(DataExportRequest))).scalars().all()
+        assert len(rows) == 1
+        assert len((await fresh.execute(select(EmailOutbox))).scalars().all()) == 1
+
+
+@pytest.mark.asyncio
+async def test_build_data_export_task_redelivery_after_success_is_a_noop(
+    session, session_local_factory
+):
+    user = await _seed_export_candidate(session, "redeliver@test.com")
+    storage = _fake_export_storage()
+
+    with (
+        patch("rs_shared.core.tasks.async_session", session_local_factory),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider",
+            return_value=storage,
+        ),
+        patch(
+            "rs_shared.core.tasks.enqueue_send_outbox_email_task",
+            new_callable=AsyncMock,
+        ),
+    ):
+        await build_data_export_task(user.id)
+        await build_data_export_task(user.id)
+
+    assert storage.upload_file.await_count == 1
+    async with session_local_factory() as fresh:
+        assert (
+            len((await fresh.execute(select(DataExportRequest))).scalars().all()) == 1
+        )
+        assert len((await fresh.execute(select(EmailOutbox))).scalars().all()) == 1
 
 
 # ---------------------------------------------------------------------------

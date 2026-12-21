@@ -107,6 +107,28 @@ async def test_post_export_blocks_when_pending_request_exists(test_db):
 
 
 @pytest.mark.asyncio
+async def test_post_export_returns_429_not_500_with_duplicate_pending_rows(test_db):
+    async with TestSessionLocal() as session:
+        user, profile = await _seed_candidate(session, "dupes@test.com")
+        for n in range(2):
+            session.add(
+                DataExportRequest(
+                    token_hash=f"dupe-h-{n}",
+                    user_id=user.id,
+                    download_path="exports/p.zip",
+                    expires_at=datetime.now(timezone.utc) + timedelta(hours=12),
+                )
+            )
+        await session.commit()
+    _override_candidate(user, profile)
+
+    async with await _client() as client:
+        resp = await client.post("/api/candidate/me/export")
+    assert resp.status_code == 429
+    assert resp.json()["detail"] == "export_already_pending"
+
+
+@pytest.mark.asyncio
 async def test_get_export_streams_zip_and_marks_used(test_db):
     """Valid token → ZIP body returned and row.used flips to True."""
     raw_token = "valid-export-token"

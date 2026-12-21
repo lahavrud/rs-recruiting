@@ -1,25 +1,15 @@
 """Candidate GDPR data export.
 
-Flow:
+1. ``POST /api/candidate/me/export`` enqueues ``build_data_export_task`` and
+   returns 202 (429 while an unused, unexpired ``DataExportRequest`` exists:
+   the row IS the rate limit).
+2. The task builds a ZIP, uploads it, mints a ``DataExportRequest`` with a
+   hashed token and queues the download email in the same transaction, so the
+   guard can never outlive the link. ``lock_user_export`` serialises creation.
+3. ``GET /api/candidate/me/export/{token}`` verifies the token is unused and
+   unexpired, streams the ZIP and marks ``used=True``.
 
-1. ``POST /api/candidate/me/export`` enqueues ``build_data_export_task``
-   and returns 202. Rate limit: at most one *unused* ``DataExportRequest``
-   per user in the last 24 hours — enforced by counting DB rows rather
-   than touching Redis (the row IS the rate limit; one less moving
-   piece).
-2. ``build_data_export_task`` (SQS) assembles a ZIP containing
-   ``data.json`` (profile + applications + non-PII audit slice) and
-   per-application resume binaries fetched from storage. Uploads the ZIP
-   to storage with a ``exports/{user_id}/{uuid}.zip`` key, mints a
-   ``DataExportRequest`` carrying a hashed download token, and queues the
-   candidate's download link in the same transaction — the row and the
-   email that makes it useful commit together, so the guard can never
-   outlive the link.
-3. ``GET /api/candidate/me/export/{token}`` looks the token up by hash,
-   verifies it's unused + unexpired, streams the ZIP, and marks
-   ``used=True``.
-
-Expired / used rows and their ZIP objects are swept by
+Expired / used rows and their ZIPs are swept by
 ``admin.maintenance.purge_expired_data_export_zips`` in the nightly cleanup.
 """
 
@@ -33,7 +23,7 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -321,18 +311,33 @@ async def get_export_request_by_token_hash(
     return result.scalar_one_or_none()
 
 
+async def lock_user_export(session: AsyncSession, user_id: int) -> None:
+    """Hold a per-user advisory lock until the transaction ends (#1212).
+
+    Not a unique index: expired-but-unused rows linger until the nightly purge,
+    so an index on ``used = false`` would refuse a legitimate re-request. Every
+    path creating a ``DataExportRequest`` must take this, then re-check
+    ``has_pending_export``, in the insert's transaction.
+    """
+    await session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"data_export:{user_id}"},
+    )
+
+
 async def has_pending_export(user_id: int, session: AsyncSession) -> bool:
     """Per-user rate limit: is there an unused, unexpired export?
 
-    Rather than introduce a Redis counter, count the unused rows that
-    haven't timed out yet. One per 24h matches the issue spec.
+    One per 24h. Never raises on several matches (pre-#1212 duplicates).
     """
     now = datetime.now(timezone.utc)
     result = await session.execute(
-        select(DataExportRequest).where(  # pyright: ignore[reportArgumentType]
+        select(DataExportRequest.id)  # pyright: ignore[reportArgumentType]
+        .where(  # pyright: ignore[reportArgumentType]
             DataExportRequest.user_id == user_id,
             DataExportRequest.used == False,  # noqa: E712
             DataExportRequest.expires_at > now,
         )
+        .limit(1)
     )
-    return result.scalar_one_or_none() is not None
+    return result.first() is not None
