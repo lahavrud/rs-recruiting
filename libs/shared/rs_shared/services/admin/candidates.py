@@ -39,6 +39,7 @@ from rs_shared.services.exceptions import (
     CandidateNotFoundError,
 )
 from rs_shared.services.utils.application_audit import deleted_application_ids
+from rs_shared.services.utils.application_notes import delete_notes_for_candidate
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.candidate_profiles import scrub_candidate_pii
 
@@ -251,12 +252,19 @@ async def admin_tombstone_candidate(
             f"Candidate {candidate_id} is already tombstoned"
         )
 
-    # NULL application resume snapshots (preserve application rows).
+    # NULL application resume snapshots and notes (preserve application rows).
     await session.execute(
         update(Application)
         .where(Application.candidate_id == candidate_id)  # pyright: ignore[reportArgumentType]
-        .values(resume_path=None, resume_filename=None, resume_hash=None)
+        .values(
+            resume_path=None,
+            resume_filename=None,
+            resume_hash=None,
+            admin_notes=None,
+        )
     )
+    # Admin notes are free-form personal data: erase them with the candidate.
+    await delete_notes_for_candidate(session, candidate_id)
 
     # Best-effort resume storage delete.
     _storage = storage or get_storage_provider()

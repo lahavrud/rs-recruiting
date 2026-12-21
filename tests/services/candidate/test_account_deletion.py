@@ -15,6 +15,7 @@ from rs_shared.enums import ApplicationStatus, UserRole
 from rs_shared.models import (
     AccountDeletionToken,
     Application,
+    ApplicationNote,
     AuditLog,
     CandidateProfile,
     Job,
@@ -471,3 +472,34 @@ async def test_confirm_deletion_token_reuse_raises(session_local_factory):
     async with session_local_factory() as s3:
         with pytest.raises(InvalidAccountDeletionTokenError):
             await confirm_deletion(raw, s3, storage=storage)
+
+
+@pytest.mark.asyncio
+async def test_confirm_deletion_erases_notes_and_scrubs_admin_notes(
+    session, company_with_user
+):
+    user = await _make_user(session, email="notes@test.com")
+    profile = await _make_profile(session, user=user, email="notes@test.com")
+    job = await _make_job(session, company_with_user)
+    app = await _make_application(session, profile=profile, job=job)
+    app.admin_notes = "private remark"
+    session.add_all(
+        [
+            ApplicationNote(application_id=app.id, body="native"),
+            ApplicationNote(
+                application_id=app.id, body="private remark", is_legacy=True
+            ),
+        ]
+    )
+    app_id = app.id
+    raw, rec = _make_deletion_token_row(profile)
+    session.add(rec)
+    await session.flush()
+
+    await confirm_deletion(raw, session, storage=_mock_storage())
+    await session.flush()
+    session.expire_all()
+
+    assert (await session.execute(select(ApplicationNote))).first() is None
+    kept = await session.get(Application, app_id)
+    assert kept is not None and kept.admin_notes is None

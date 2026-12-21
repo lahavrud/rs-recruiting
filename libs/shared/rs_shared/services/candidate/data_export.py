@@ -43,11 +43,8 @@ logger = logging.getLogger(__name__)
 # 24h TTL on the signed download link.
 DATA_EXPORT_TTL_HOURS = 24
 
-# Audit actions the candidate is allowed to see in their own export. We pick
-# from the set of actions whose ``actor_user_id`` would be the candidate
-# themselves. Deletion-related actions are listed here pre-emptively;
-# they're harmless when they don't exist yet (the SELECT just returns 0
-# rows for them).
+# Audit actions the candidate may see in their own export (those whose actor
+# is the candidate). Actions that don't exist yet are harmless: 0 rows.
 CANDIDATE_VISIBLE_AUDIT_ACTIONS = (
     "candidate_register_requested",
     "candidate_resend_activation_requested",
@@ -67,9 +64,8 @@ async def _gather_candidate_data(
     """One pass to read everything the export touches.
 
     Returns ``(user, profile, applications, audit_entries)``. The profile may
-    be ``None`` if the candidate hasn't activated yet — defensive; the
-    endpoint should reject pre-activation users earlier, but the task is
-    callable from a worker so it shouldn't crash on that path.
+    be ``None`` if the candidate hasn't activated yet (defensive: callable from
+    a worker, so it must not crash on that path).
     """
     user_row = await session.execute(
         select(User).where(User.id == user_id)  # pyright: ignore[reportArgumentType]
@@ -115,6 +111,10 @@ def _serialize_export(
 
     Schema is intentionally explicit + versioned so future tooling can
     parse historic exports.
+
+    Admin notes (``application.admin_notes`` and ``application_note``) are
+    deliberately NOT exported: internal staff annotations (Lahav, 2026-12-21).
+    Do not "fix" this by adding them.
     """
     return {
         "schema_version": "1.0",
