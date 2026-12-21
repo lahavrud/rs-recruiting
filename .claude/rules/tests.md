@@ -35,6 +35,14 @@ uv run pytest -x                   # stop on first failure
 make check                         # full CI-parity gate (lint + validators + both test suites)
 ```
 
+### Concurrent runs share one database
+
+Each run derives its DB name from `DATABASE_URL` (`<db>_test` solo, `<db>_gwN` per xdist worker) and starts with `DROP DATABASE IF EXISTS` + `CREATE DATABASE`. Every worktree uses the same Postgres container, so **two runs at once drop each other's databases** and gridlock: it looks like flaky tests, or a hang with no progress (seen at ~21 min). Before blaming your change, check `ps -eo args | grep bin/pytest`. To run in parallel, give the run its own base name:
+
+```bash
+DATABASE_URL="postgresql+asyncpg://postgres:postgres@localhost:5432/rs_rec_<tag>" uv run pytest ...
+```
+
 ## Patterns
 - Database tests use the `session` fixture — never open a session manually
 - SQS/S3/email use fakes — see `tests/conftest.py` for the fake implementations
