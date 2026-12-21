@@ -206,14 +206,18 @@ export default function CandidateApplicationDetailPage() {
           ← {t("candidate:applications.detail.back")}
         </Link>
 
-        {data.editable && !isEditing && (
+        {!isEditing && (data.editable || data.withdrawable) && (
           <div className="flex gap-3">
-            <Button variant="primary" size="sm" onClick={startEditing}>
-              {t("candidate:applications.edit.button")}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setWithdrawOpen(true)}>
-              {t("candidate:applications.withdraw.button")}
-            </Button>
+            {data.editable && (
+              <Button variant="primary" size="sm" onClick={startEditing}>
+                {t("candidate:applications.edit.button")}
+              </Button>
+            )}
+            {data.withdrawable && (
+              <Button variant="ghost" size="sm" onClick={() => setWithdrawOpen(true)}>
+                {t("candidate:applications.withdraw.button")}
+              </Button>
+            )}
           </div>
         )}
       </div>

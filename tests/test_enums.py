@@ -88,6 +88,18 @@ def test_admin_stages_sort_between_pending_review_and_approved():
     ]
 
 
+def test_candidate_withdrawable_until_sent_to_company():
+    assert {s for s in S if s.candidate_withdrawable} == {
+        S.PENDING_ADMIN_REVIEW,
+        S.PENDING_CONTACT,
+        S.IN_ADMIN_REVIEW,
+    }
+    # Never withdrawable once the employer can see it (or it is over).
+    assert not any(s.candidate_withdrawable for s in S if s.company_visible)
+    assert not S.APPROVED_BY_ADMIN.candidate_withdrawable
+    assert all(s.is_active for s in S if s.candidate_withdrawable)
+
+
 def test_admin_stages_are_internal_to_rs():
     """The employer must never see, nor be able to set, the pre-approval stages."""
     for stage in (S.PENDING_CONTACT, S.IN_ADMIN_REVIEW):

@@ -2213,6 +2213,8 @@ export interface components {
              * Format: date-time
              */
             submitted_at: string;
+            /** Withdrawable */
+            withdrawable: boolean;
         };
         /**
          * CandidateApplicationJobDetail

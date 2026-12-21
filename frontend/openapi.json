@@ -1361,12 +1361,17 @@
             "format": "date-time",
             "title": "Submitted At",
             "type": "string"
+          },
+          "withdrawable": {
+            "title": "Withdrawable",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "submitted_at",
           "editable",
+          "withdrawable",
           "job",
           "my_answers",
           "resume"

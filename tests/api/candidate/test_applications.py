@@ -803,6 +803,59 @@ async def test_withdraw_on_non_new_returns_409(test_db, status):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "status",
+    [ApplicationStatus.PENDING_CONTACT, ApplicationStatus.IN_ADMIN_REVIEW],
+)
+async def test_withdraw_from_admin_stage_succeeds(test_db, status):
+    async with TestSessionLocal() as session:
+        _, job = await _seed_company_and_job(session, company_name=f"st-{status.value}")
+        await session.commit()
+        user, profile = await _seed_candidate(session, f"wd6-{status.value}@test.com")
+        a = await _make_app(
+            session, candidate_id=profile.id, job_id=job.id, status=status
+        )
+    _override_user(user.id, user.email)
+
+    async with await _client() as client:
+        resp = await client.post(f"/api/candidate/me/applications/{a.id}/withdraw")
+        assert resp.status_code == 204
+        assert (await client.get("/api/candidate/me/applications")).json()[
+            "items"
+        ] == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "status,editable,withdrawable",
+    [
+        (ApplicationStatus.PENDING_ADMIN_REVIEW, True, True),
+        (ApplicationStatus.PENDING_CONTACT, False, True),
+        (ApplicationStatus.IN_ADMIN_REVIEW, False, True),
+        (ApplicationStatus.APPROVED_BY_ADMIN, False, False),
+        (ApplicationStatus.REJECTED_BY_ADMIN, False, False),
+    ],
+)
+async def test_detail_withdrawable_flag_maps_from_status(
+    test_db, status, editable, withdrawable
+):
+    async with TestSessionLocal() as session:
+        _, job = await _seed_company_and_job(session, company_name=f"dw-{status.value}")
+        await session.commit()
+        user, profile = await _seed_candidate(session, f"dw-{status.value}@test.com")
+        a = await _make_app(
+            session, candidate_id=profile.id, job_id=job.id, status=status
+        )
+    _override_user(user.id, user.email)
+
+    async with await _client() as client:
+        body = (await client.get(f"/api/candidate/me/applications/{a.id}")).json()
+    assert body["editable"] is editable
+    assert body["withdrawable"] is withdrawable
+    assert status.value not in str(body)
+
+
+@pytest.mark.asyncio
 async def test_withdraw_on_already_withdrawn_returns_404(test_db):
     async with TestSessionLocal() as session:
         _, job = await _seed_company_and_job(session)

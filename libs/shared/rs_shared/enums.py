@@ -85,6 +85,11 @@ class ApplicationStatus(str, Enum):
         return self in _COMPANY_SETTABLE_STATUSES
 
     @property
+    def candidate_withdrawable(self) -> bool:
+        """The candidate may withdraw: not yet sent to the company."""
+        return self in _CANDIDATE_WITHDRAWABLE_STATUSES
+
+    @property
     def sort_weight(self) -> int:
         """Display ordering for status-grouped lists (pipeline order)."""
         return _STATUS_SORT_ORDER.index(self)
@@ -142,6 +147,16 @@ _COMPANY_SETTABLE_STATUSES: frozenset[ApplicationStatus] = frozenset(
         ApplicationStatus.OFFER,
         ApplicationStatus.HIRED,
         ApplicationStatus.REJECTED_BY_COMPANY,
+    }
+)
+
+# Until the CV is approved and sent to the employer (APPROVED_BY_ADMIN onwards)
+# a candidate may withdraw. Editing is narrower: PENDING_ADMIN_REVIEW only.
+_CANDIDATE_WITHDRAWABLE_STATUSES: frozenset[ApplicationStatus] = frozenset(
+    {
+        ApplicationStatus.PENDING_ADMIN_REVIEW,
+        ApplicationStatus.PENDING_CONTACT,
+        ApplicationStatus.IN_ADMIN_REVIEW,
     }
 )
 
