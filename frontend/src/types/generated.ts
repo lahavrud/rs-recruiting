@@ -488,6 +488,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/jobs/application-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Job Application Counts
+         * @description Jobs ordered by what needs attention, each with pipeline counts.
+         */
+        get: operations["list_job_application_counts_api_admin_jobs_application_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/jobs/pending": {
         parameters: {
             query?: never;
@@ -2864,6 +2884,25 @@ export interface components {
             title?: string | null;
         };
         /**
+         * JobApplicationCounts
+         * @description One job's active-pipeline counts plus its pending candidates.
+         */
+        JobApplicationCounts: {
+            /** Company Name */
+            company_name: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Job Id */
+            job_id: number;
+            job_status: components["schemas"]["JobStatus"];
+            /** New Candidates */
+            new_candidates: components["schemas"]["NewCandidate"][];
+            /** Title */
+            title: string;
+        };
+        /**
          * JobCandidateMatchRead
          * @description One ranked candidate match for the admin job view.
          *
@@ -3168,6 +3207,23 @@ export interface components {
             editable: boolean;
             /** Id */
             id: number;
+        };
+        /**
+         * NewCandidate
+         * @description A candidate whose application is waiting for first admin review.
+         */
+        NewCandidate: {
+            /** Application Id */
+            application_id: number;
+            /**
+             * Applied At
+             * Format: date-time
+             */
+            applied_at: string;
+            /** Candidate Id */
+            candidate_id: number;
+            /** Full Name */
+            full_name: string;
         };
         /**
          * PendingCompanyRead
@@ -4235,6 +4291,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_job_application_counts_api_admin_jobs_application_counts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobApplicationCounts"][];
                 };
             };
         };
