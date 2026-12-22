@@ -61,6 +61,18 @@ export function errorKeyFor(err: unknown): string {
   return "generic";
 }
 
+/**
+ * i18n key (under `jobPage.approval.errors`) for a failed job approve or reject.
+ * 400 is the backend's "job is not pending approval" (decided elsewhere meanwhile).
+ */
+export function approvalErrorKeyFor(err: unknown): string {
+  const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+  if (status === 404) return "notFound";
+  if (status === 400) return "notPending";
+  if (status === 429) return "tooMany";
+  return "generic";
+}
+
 export function applicationsOfStage(items: ApplicationWithDetails[], stage: JobStageKey): ApplicationWithDetails[] {
   return items.filter((a) => stageOf(a.status) === stage);
 }

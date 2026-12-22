@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
-import { FADE, PAGE_IN_S, PAGE_OUT_S, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
+import { FADE, PAGE_IN_S, PAGE_OUT_S, SETTLE, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
 import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
 import { UP_STATE } from "@/components/layout/routeDirection";
@@ -17,12 +17,13 @@ import { useIsWide } from "@/hooks/useIsWide";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToastOffset } from "@/hooks/useToastOffset";
-import type { ApplicationStatus } from "@/types/enums";
+import { JobStatus, type ApplicationStatus } from "@/types/enums";
 
 import { AnnounceContext } from "./announce";
 import CandidatePage from "./components/CandidatePage";
 import JobDialogs from "./components/JobDialogs";
 import JobHeader from "./components/JobHeader";
+import PendingApproval from "./components/PendingApproval";
 import StageColumn, { type StageColumnHandle } from "./components/StageColumn";
 import Verdict from "./components/Verdict";
 import { applicationsOfStage, stageCounts } from "./jobPageUtils";
@@ -170,6 +171,27 @@ function JobWorkspace({ jobId }: { jobId: number }) {
 
   return (
     <AnnounceContext.Provider value={setAnnouncement}>
+    <div className="flex min-h-0 flex-1 flex-col">
+    {/* A job waiting for approval says so above everything, until it is decided. */}
+    <AnimatePresence initial={false}>
+      {job?.status === JobStatus.PENDING_APPROVAL && (
+        <motion.div
+          key="approval"
+          exit={reduced ? { opacity: 0, transition: FADE } : { opacity: 0, height: 0, transition: SETTLE }}
+          className="shrink-0 overflow-hidden"
+        >
+          <div className="pb-4">
+            <PendingApproval
+              job={job}
+              onDecided={(next) => {
+                setJob(next);
+                reloadCounts();
+              }}
+            />
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
     <div className={JOB_GRID_CLS}>
       {/* One live region for the whole page: it outlives the candidate pages that fade in and out. */}
       <p role="status" aria-live="polite" className="sr-only">
@@ -289,6 +311,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
           reloadCounts();
         }}
       />
+    </div>
     </div>
     </AnnounceContext.Provider>
   );
