@@ -47,6 +47,11 @@ export default function PdfSheet({ blob, title, onFail }: { blob: Blob; title: s
         const data = await blob.arrayBuffer();
         const loading = getDocument({ data });
         task = loading;
+        // Unmounted while the chunk and bytes were loading: the cleanup ran before there was a task.
+        if (cancelled) {
+          void loading.destroy();
+          return;
+        }
         doc = await loading.promise;
         if (cancelled) return;
         const host = pages.current;
