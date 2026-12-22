@@ -136,6 +136,8 @@
   /* Corner radii by role: containers (dialogs, panels) and controls (buttons, inputs). */
   --radius-container: 0.75rem;
   --radius-control: var(--radius-sm);
+  /* The one easing of interaction feedback (press, wash): quick out, no bounce. */
+  --ease-calm: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Admin theme: the shell root carries data-theme="admin" (AppShell). Warm
