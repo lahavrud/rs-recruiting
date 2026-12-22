@@ -144,3 +144,19 @@ describe("interaction feedback", () => {
     expect((await lint(FEATURE, preset)).filter((m) => m.rule === "layers/interactive-onclick")).toHaveLength(0);
   });
 });
+
+describe("removed tokens", () => {
+  it("is an error anywhere, LEGACY included, for a colour or breakpoint that no longer exists", async () => {
+    for (const path of [FEATURE, SITE, LEGACY[0]]) {
+      for (const c of ["text-ink", "hover:bg-ink/14", "bg-canvas", "border-line-2", "xwide:px-4"]) {
+        expect(await ruleErrors(path, cls(c), "layers/no-removed-token"), `${path}: ${c}`).toHaveLength(1);
+      }
+    }
+  });
+
+  it("leaves live tokens and prose alone", async () => {
+    for (const c of ["text-fg hover:bg-fg/14", "bg-surface", "border-line", "text-ink-muted-but-not", "No ink on the sheet"]) {
+      expect(await ruleErrors(FEATURE, cls(c), "layers/no-removed-token"), c).toHaveLength(0);
+    }
+  });
+});

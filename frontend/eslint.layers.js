@@ -268,7 +268,39 @@ const interactiveOnClick = {
   },
 };
 
-export const layersPlugin = { rules: { "interactive-onclick": interactiveOnClick } };
+/**
+ * Colour names DS-1 removed. Tailwind emits nothing for a utility with no token behind it
+ * and says nothing, so `hover:bg-ink/14` silently lost its hover; this makes it an error.
+ */
+const REMOVED_TOKEN =
+  /(?:^|[\s:"'`])(?:text|bg|border|ring|divide|outline|fill|stroke|placeholder|decoration|caret|accent|from|via|to|shadow)-(ink(?:-[23])?|canvas|subtle|line-2|surface-dark)(?![\w-])|\bxwide:/;
+
+const noRemovedToken = {
+  meta: {
+    type: "problem",
+    docs: { description: "No utilities on colour tokens or breakpoints that no longer exist." },
+    messages: { removed: "`{{name}}` no longer exists, so Tailwind emits nothing for it. Use a semantic token (text-fg, bg-surface, …)." },
+    schema: [],
+  },
+  create(context) {
+    function check(node, text) {
+      const m = REMOVED_TOKEN.exec(text);
+      if (m) context.report({ node, messageId: "removed", data: { name: m[1] ?? "xwide" } });
+    }
+    return {
+      Literal(node) {
+        if (typeof node.value === "string") check(node, node.value);
+      },
+      TemplateElement(node) {
+        check(node, node.value.raw);
+      },
+    };
+  },
+};
+
+export const layersPlugin = {
+  rules: { "interactive-onclick": interactiveOnClick, "no-removed-token": noRemovedToken },
+};
 
 // ── The config blocks ──────────────────────────────────────────────────────
 
@@ -339,6 +371,9 @@ export const layerConfigs = [
   { files: STAGE_OK, ignores: [...LEGACY, ...TESTS], rules: { "no-restricted-syntax": syntax(without("stage")) } },
   { files: [ICON], ignores: [...LEGACY, ...TESTS], rules: { "no-restricted-syntax": syntax(without("svg")) } },
   ...(LEGACY.length ? [{ files: LEGACY, rules: { "no-restricted-syntax": syntax(ALL, "warn") } }] : []),
+
+  // Removed colour tokens and breakpoints, everywhere (an error: the class silently does nothing).
+  { files: [`src/${TS}`], ignores: TESTS, plugins: { layers: layersPlugin }, rules: { "layers/no-removed-token": "error" } },
 
   // Clickable DOM elements in the admin take their feedback from a preset (a warning while the admin moves).
   {
