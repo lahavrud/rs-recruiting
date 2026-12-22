@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_api.api.auth.login import _clear_refresh_cookie
+from rs_api.api.auth.refresh_cookie import RefreshCookie, clear_refresh_cookie
 from rs_api.infrastructure.dependencies import client_ip, get_current_user
 from rs_api.infrastructure.limiter import get_limiter
 from rs_shared.core.infrastructure.database import get_session
@@ -24,7 +24,6 @@ from rs_shared.services.utils.audit import record_audit_event
 logger = logging.getLogger(__name__)
 
 limiter = get_limiter()
-_REFRESH_COOKIE = "refresh_token"
 
 
 _NO_STORE = {"Cache-Control": "no-store"}
@@ -43,8 +42,7 @@ router = APIRouter(tags=["auth"], dependencies=[Depends(no_store)])
 _CANON = "/auth/sessions"
 
 
-def _current_hash(request: Request) -> str | None:
-    raw_refresh = request.cookies.get(_REFRESH_COOKIE)
+def _current_hash(raw_refresh: str | None) -> str | None:
     return hash_token(raw_refresh) if raw_refresh else None
 
 
@@ -52,6 +50,7 @@ def _current_hash(request: Request) -> str | None:
 @limiter.shared_limit("60/minute", scope="sessions-list")
 async def list_sessions(
     request: Request,
+    raw_refresh: RefreshCookie,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> list[SessionRead]:
@@ -71,7 +70,7 @@ async def list_sessions(
     )
     tokens = list(result.scalars().all())
 
-    current_hash = _current_hash(request)
+    current_hash = _current_hash(raw_refresh)
 
     return [
         SessionRead(
@@ -89,6 +88,7 @@ async def list_sessions(
 @limiter.shared_limit("10/minute", scope="sessions-revoke-others")
 async def revoke_other_sessions(
     request: Request,
+    raw_refresh: RefreshCookie,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> None:
@@ -100,7 +100,7 @@ async def revoke_other_sessions(
     admin session stays verified. Declared before ``/{session_id}`` so
     ``others`` is not parsed as an id.
     """
-    current_hash = _current_hash(request)
+    current_hash = _current_hash(raw_refresh)
     async with transactional(session):
         # Session lock before the cookie-row lock (#1252, see auth.md): a
         # refresh holds the user row, then waits on its token row, so the
@@ -149,6 +149,7 @@ async def revoke_session(
     request: Request,
     response: Response,
     session_id: int,
+    raw_refresh: RefreshCookie,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> None:
@@ -180,7 +181,7 @@ async def revoke_session(
         # (not the "replay" path), so _nuke_user_refresh_tokens is never
         # triggered and other sessions are not affected.
         # Revoking this device's own row also drops its (now dead) cookie.
-        is_current = token.token_hash == _current_hash(request)
+        is_current = token.token_hash == _current_hash(raw_refresh)
         await session.delete(token)
         await record_audit_event(
             session,
@@ -193,7 +194,7 @@ async def revoke_session(
         )
 
     if is_current:
-        _clear_refresh_cookie(response)
+        clear_refresh_cookie(response)
 
     logger.info(
         "session_revoked",

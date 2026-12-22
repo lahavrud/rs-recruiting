@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_api.api.auth.refresh_cookie import RefreshCookie
 from rs_api.infrastructure.dependencies import get_current_user
 from rs_api.infrastructure.limiter import get_limiter
 from rs_shared.core.infrastructure.database import get_session
@@ -17,14 +18,13 @@ from rs_shared.services.exceptions import InvalidCredentialsError
 router = APIRouter(prefix="/auth/me", tags=["auth"])
 limiter = get_limiter()
 
-_REFRESH_COOKIE = "refresh_token"
-
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
 @limiter.limit("5/hour")
 async def change_password(
     request: Request,
     body: ChangePasswordRequest,
+    raw_refresh: RefreshCookie,
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> None:
@@ -35,7 +35,6 @@ async def change_password(
     session is preserved so the request that submitted the change
     continues working.
     """
-    raw_refresh = request.cookies.get(_REFRESH_COOKIE)
     try:
         async with transactional(session):
             await change_user_password(
