@@ -1,11 +1,11 @@
 {
   "heading": "עוגיות",
   "banner": "אנחנו משתמשים בעוגיות לניתוח תנועה ושיפור החוויה. אפשר לבחור מה לאשר.",
-  "acceptAll": "אשר הכל",
+  "acceptAll": "אישור הכל",
   "essentialOnly": "חיוניות בלבד",
   "settings": "הגדרות",
   "alwaysOn": "חובה",
-  "savePreferences": "שמור",
+  "savePreferences": "שמירה",
   "necessary": {
     "title": "חיוניות",
     "description": "נדרשות לכניסה לאתר, אבטחה וניטור שגיאות. לא ניתן להשבית."
