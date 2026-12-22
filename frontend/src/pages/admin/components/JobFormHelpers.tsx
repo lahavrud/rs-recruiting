@@ -70,7 +70,7 @@ const STATUS_SEGMENT_CONFIG: Record<JobStatus, StatusSegmentConfig> = {
   },
 };
 
-/** Status as a segmented control — sliding highlight encodes selection independent of color. */
+/** Status as a segmented control: the selected option's pill and dot show selection without relying on colour. */
 export function StatusPills({
   value,
   onChange,

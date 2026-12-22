@@ -9,7 +9,7 @@ import Logo from "@/components/ui/Logo";
 import PageHeader from "@/components/ui/PageHeader";
 import { useAuth } from "@/hooks/useAuth";
 import AuthShell from "@/pages/components/AuthShell";
-import { MFA_SETUP_PATH } from "@/services/api";
+import { ADMIN_HOME_PATH, MFA_SETUP_PATH } from "@/services/api";
 import { confirmMfaEnrolment, startMfaEnrolment } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS, warningAlertCls } from "@/styles/forms";
 import type { MfaEnrolmentStart } from "@/types/auth";
@@ -82,7 +82,7 @@ export default function MfaSetupPage() {
         // Already enrolled (stale token): nothing to set up here.
         if (apiErrorInfo(err).status === 409) {
           adoptStoredToken();
-          navigate("/dashboard", { replace: true });
+          navigate(ADMIN_HOME_PATH, { replace: true });
           return;
         }
         setState({ step: "error" });
@@ -292,7 +292,7 @@ export default function MfaSetupPage() {
             <Button
               type="button"
               disabled={!isAcknowledged}
-              onClick={() => navigate("/dashboard", { replace: true })}
+              onClick={() => navigate(ADMIN_HOME_PATH, { replace: true })}
               className="w-full"
             >
               {t("admin:mfa.setup.done.continue")}

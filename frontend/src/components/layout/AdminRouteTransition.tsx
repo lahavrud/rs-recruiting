@@ -3,7 +3,7 @@ import { useLayoutEffect, type ReactNode } from "react";
 import { useAnimate, useReducedMotion } from "motion/react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
-import { calm, FADE, SLIDE_PX } from "@/components/admin/workspace/adminMotion";
+import { calm, FADE, PAGE_START_OPACITY, SLIDE_PX } from "@/components/admin/workspace/adminMotion";
 
 import { routeDirection, travelFrom } from "./routeDirection";
 
@@ -18,8 +18,7 @@ function historyIdx(): number {
   return (window.history.state as { idx?: number } | null)?.idx ?? 0;
 }
 
-/** The new page starts this opaque (never blank) and settles in about 200 ms. */
-const START_OPACITY = 0.3;
+/** The new page starts at PAGE_START_OPACITY (never blank) and settles in about 200 ms. */
 const PAGE_SWITCH = calm(0.2);
 
 /**
@@ -50,7 +49,7 @@ export default function AdminRouteTransition({
     lastIdx = idx.to;
     if (from === pathname || !scope.current) return;
     const x = reduce ? 0 : travelFrom(routeDirection(navType, idx, state), SLIDE_PX);
-    animate(scope.current, { opacity: [START_OPACITY, 1], x: [x, 0] }, reduce ? FADE : PAGE_SWITCH);
+    animate(scope.current, { opacity: [PAGE_START_OPACITY, 1], x: [x, 0] }, reduce ? FADE : PAGE_SWITCH);
   }, [pathname, animate, scope, reduce, navType, state]);
 
   return (

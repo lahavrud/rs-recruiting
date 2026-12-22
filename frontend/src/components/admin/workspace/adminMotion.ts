@@ -35,6 +35,9 @@ export const OPEN = calm(0.28);
 export const NUDGE = calm(0.22);
 export const SETTLE = calm(0.26);
 
+/** A page that replaces another starts this opaque, never from a blank frame. */
+export const PAGE_START_OPACITY = 0.3;
+
 /** Distances and durations. */
 export const SLIDE_PX = 8;
 export const ROLL_PX = 10;

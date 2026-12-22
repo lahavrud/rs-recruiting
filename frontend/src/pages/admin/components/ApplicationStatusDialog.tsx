@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { statusLabelKey } from "@/components/admin/workspace/workspaceStages";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import { updateApplicationStatus } from "@/services/adminApplications";
@@ -112,7 +113,7 @@ export default function ApplicationStatusDialog({
           >
             {ALL_STATUSES.map((s) => (
               <option key={s} value={s} className="bg-well">
-                {t(`admin:applications.statusLabels.${s}`)}
+                {t(statusLabelKey(s))}
               </option>
             ))}
           </select>

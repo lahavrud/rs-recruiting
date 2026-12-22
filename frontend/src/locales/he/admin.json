@@ -271,9 +271,9 @@
     "savedToast": "המשרה עודכנה",
     "createdToast": "המשרה נוצרה",
     "statusLabels": {
-      "PENDING_APPROVAL": "ממתין לאישור",
-      "PUBLISHED": "פורסם",
-      "CLOSED": "סגור"
+      "PENDING_APPROVAL": "ממתינה לאישור",
+      "PUBLISHED": "פורסמה",
+      "CLOSED": "סגורה"
     },
     "fields": {
       "company": "חברה",
@@ -335,19 +335,6 @@
       "job": "משרה",
       "status": "סטטוס",
       "date": "תאריך"
-    },
-    "statusLabels": {
-      "PENDING_ADMIN_REVIEW": "ממתין לבדיקה",
-      "PENDING_CONTACT": "לשיחה",
-      "IN_ADMIN_REVIEW": "בבדיקה",
-      "APPROVED_BY_ADMIN": "אושר",
-      "INTERVIEWING": "בראיונות",
-      "OFFER": "הצעה",
-      "REJECTED_BY_COMPANY": "נדחה ע״י החברה",
-      "REJECTED_BY_ADMIN": "נדחה",
-      "HIRED": "גיוס",
-      "JOB_CLOSED": "משרה נסגרה",
-      "WITHDRAWN": "בוטלה מועמדות"
     },
     "closedSection": "סגורות ומבוטלות",
     "modal": {
@@ -680,6 +667,10 @@
       "company": {
         "label": "הועברו לחברה",
         "short": "הועברו"
+      },
+      "closed": {
+        "label": "סגורים",
+        "short": "סגורים"
       }
     },
     "status": {
@@ -693,7 +684,8 @@
       "REJECTED_BY_ADMIN": "נדחתה",
       "REJECTED_BY_COMPANY": "נדחתה בחברה",
       "WITHDRAWN": "בוטלה",
-      "JOB_CLOSED": "המשרה נסגרה"
+      "JOB_CLOSED": "המשרה נסגרה",
+      "unknown": "סטטוס לא מוכר"
     }
   },
   "jobPage": {
@@ -706,13 +698,6 @@
     "switcherNew": "{{count}} חדשים",
     "switcherNone": "אין משרות פתוחות",
     "stagesLabel": "שלבים ומועמדויות",
-    "stages": {
-      "new": "חדשים",
-      "contact": "לשיחה",
-      "review": "בבדיקה",
-      "company": "הועברו לחברה",
-      "closed": "סגורים"
-    },
     "empty": {
       "new": "אין קורות חיים חדשים במשרה הזו.",
       "contact": "אין מי שמחכה לשיחה.",
@@ -834,7 +819,14 @@
     "saved": "המשרה עודכנה",
     "saveFailed": "שמירת המשרה נכשלה. נסו שוב.",
     "record": {
-      "label": "רישום המועמדות"
+      "label": "רישום המועמדות",
+      "legacy": "בעמוד הישן"
     }
+  },
+  "notFound": {
+    "title": "הדף לא נמצא",
+    "headline": "הדף לא נמצא",
+    "description": "ייתכן שהקישור ישן או שהוקלד לא נכון.",
+    "back": "חזרה למשרות"
   }
 }

@@ -1,25 +1,12 @@
 import { useTranslation } from "react-i18next";
 
+import { statusBadgeCls, statusLabelKey } from "@/components/admin/workspace/workspaceStages";
 import StatusBadge from "@/components/ui/StatusBadge";
-
-const STATUS_COLORS: Record<string, string> = {
-  PENDING_ADMIN_REVIEW: "bg-copper/10 text-copper",
-  APPROVED_BY_ADMIN: "bg-success/10 text-success",
-  INTERVIEWING: "bg-info/10 text-info",
-  OFFER: "bg-warning/10 text-warning",
-  REJECTED_BY_COMPANY: "bg-danger/10 text-danger",
-  REJECTED_BY_ADMIN: "bg-danger/10 text-danger",
-  HIRED: "bg-hired/10 text-hired",
-  JOB_CLOSED: "bg-white/8 text-white/45",
-  WITHDRAWN: "bg-white/3 text-white/25",
-};
 
 interface Props {
   /** Audit row `detail` string in the `"FROM->TO"` shape written by `application.status_change`. */
   detail: string | null;
 }
-
-const NEUTRAL_COLOR = "bg-white/8 text-white/45";
 
 /**
  * Renders the "FROM ← TO" status badge pair for an `application.status_change` audit row.
@@ -37,8 +24,8 @@ export default function StatusChangeBadges({ detail }: Props) {
 
   const badge = (status: string) => (
     <StatusBadge
-      label={t(`admin:applications.statusLabels.${status}`, status)}
-      colorCls={STATUS_COLORS[status] ?? NEUTRAL_COLOR}
+      label={t(statusLabelKey(status))}
+      colorCls={statusBadgeCls(status)}
     />
   );
 

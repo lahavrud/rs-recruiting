@@ -1,4 +1,5 @@
 import type { StatusSegmentConfig } from "@/components/admin/StatusSegmentedControl";
+import { statusHue } from "@/components/admin/workspace/workspaceStages";
 import { ApplicationStatus } from "@/types/enums";
 
 /** Admin-settable statuses — excludes the system-driven JOB_CLOSED/WITHDRAWN. */
@@ -16,36 +17,10 @@ export const TERMINAL_STATUSES = new Set<string>([
   ApplicationStatus.HIRED,
 ]);
 
-/** Segment styling for the status pills, mirroring Jobs' STATUS_SEGMENT_CONFIG palette. */
-export const APPLICATION_STATUS_SEGMENT_CONFIG: Record<string, StatusSegmentConfig> = {
-  [ApplicationStatus.PENDING_ADMIN_REVIEW]: {
-    sliderCls: "bg-copper/10 border-copper/25",
-    activeCls: "text-copper",
-    dotCls: "bg-copper/65",
-  },
-  [ApplicationStatus.PENDING_CONTACT]: {
-    sliderCls: "bg-info/10 border-info/25",
-    activeCls: "text-info",
-    dotCls: "bg-info/65",
-  },
-  [ApplicationStatus.IN_ADMIN_REVIEW]: {
-    sliderCls: "bg-warning/10 border-warning/25",
-    activeCls: "text-warning",
-    dotCls: "bg-warning/65",
-  },
-  [ApplicationStatus.APPROVED_BY_ADMIN]: {
-    sliderCls: "bg-success/10 border-success/25",
-    activeCls: "text-success",
-    dotCls: "bg-success/65",
-  },
-  [ApplicationStatus.REJECTED_BY_ADMIN]: {
-    sliderCls: "bg-danger/10 border-danger/25",
-    activeCls: "text-danger",
-    dotCls: "bg-danger/65",
-  },
-  [ApplicationStatus.HIRED]: {
-    sliderCls: "bg-hired/10 border-hired/25",
-    activeCls: "text-hired",
-    dotCls: "bg-hired/65",
-  },
-};
+/** Segment styling for the status pills: each status in its stage's hue (`workspaceStages.ts`). */
+export const APPLICATION_STATUS_SEGMENT_CONFIG: Record<string, StatusSegmentConfig> = Object.fromEntries(
+  Object.values(ApplicationStatus).map((status) => {
+    const hue = statusHue(status);
+    return [status, { sliderCls: `${hue.tint} border-transparent`, activeCls: hue.text, dotCls: hue.bar }];
+  }),
+);

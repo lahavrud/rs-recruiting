@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useMatch, useNavigate } from "react-router-dom";
 
+import { jobPath } from "@/components/admin/workspace/workspaceStages";
 import AutoGrowTextarea from "@/components/ui/AutoGrowTextarea";
 import Eyebrow from "@/components/ui/Eyebrow";
 import JobRequirementsInput from "@/components/ui/JobRequirementsInput";
@@ -40,6 +41,8 @@ export default function JobEditForm({
   const { t } = useTranslation(["admin", "common"]);
   const navigate = useNavigate();
   const currentStatus = (form.status ?? job.status) as JobStatus;
+  // Opened from this job's own page the candidates are already beside the dialog: the count is just a count.
+  const isOnJobPage = useMatch("/admin/jobs/:jobId")?.params.jobId === String(job.id);
 
   const [appCount, setAppCount] = useState<{ n: number; isCapped: boolean } | null>(null);
   useEffect(() => {
@@ -69,10 +72,10 @@ export default function JobEditForm({
             {companyName ?? t("admin:jobs.companyLabel", { id: job.company_id })}
           </button>
           {appCount !== null &&
-            (appCount.n > 0 ? (
+            (appCount.n > 0 && !isOnJobPage ? (
               <button
                 type="button"
-                onClick={() => navigate(`/admin/applications?job=${job.id}`)}
+                onClick={() => navigate(jobPath(job.id))}
                 className="rounded border border-white/12 bg-white/4 px-2.5 py-1 text-white/55 transition hover:border-copper/30 hover:bg-copper/8 hover:text-copper active:scale-[0.97] sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-white/40 sm:hover:bg-transparent sm:hover:text-copper sm:hover:underline"
               >
                 {appCount.isCapped ? `${appCount.n}+` : appCount.n}{" "}
@@ -80,7 +83,7 @@ export default function JobEditForm({
               </button>
             ) : (
               <span className="px-2.5 py-1 text-white/30 sm:px-0 sm:py-0">
-                0 {t("admin:jobs.candidatesLabel")}
+                {appCount.isCapped ? `${appCount.n}+` : appCount.n} {t("admin:jobs.candidatesLabel")}
               </span>
             ))}
         </div>

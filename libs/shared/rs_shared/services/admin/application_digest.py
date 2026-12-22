@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
-from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -40,6 +39,7 @@ from rs_shared.models import (
     Job,
 )
 from rs_shared.services.admin._filters import candidate_not_deleted
+from rs_shared.services.utils.admin_links import admin_login_url
 from rs_shared.services.utils.recipients import get_admin_notification_recipients
 from rs_shared.templates.email import build_admin_application_digest_html
 
@@ -74,13 +74,10 @@ STATUS_LABELS: dict[ApplicationStatus, str] = {
 def _job_login_url(base: str, job_id: int) -> str:
     """Login link that lands on the job's new-applicants page after sign-in.
 
-    The redirect holds a ``?``, so it is fully percent-encoded; LoginPage
-    decodes it and accepts any value starting with ``/``. ``stage=new`` is read
-    by ``stageFromParam`` in ``frontend/src/pages/admin/job/jobStages.ts``;
-    keep the two in sync.
+    ``stage=new`` is read by ``stageFromParam`` in
+    ``frontend/src/pages/admin/job/jobStages.ts``; keep the two in sync.
     """
-    path = f"/admin/jobs/{job_id}?stage=new"
-    return f"{base}/login?redirect=" + quote(path, safe="")
+    return admin_login_url(base, f"/admin/jobs/{job_id}?stage=new")
 
 
 async def send_application_digest(
