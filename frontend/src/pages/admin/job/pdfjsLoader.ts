@@ -18,8 +18,8 @@ export const DOCUMENT_OPTIONS = {
   cMapUrl: `${DATA}cmaps/`,
   cMapPacked: true,
   // JPEG2000, JBIG2 and CCITT images (scanned CVs) decode through this folder; without it the page draws
-  // without the image and nothing reports a failure. Under the production CSP (no wasm-unsafe-eval)
-  // pdf.js uses the JS fallbacks in the same folder.
+  // without the image and nothing reports a failure. The CSP's 'wasm-unsafe-eval' lets pdf.js compile
+  // the wasm decoders; where wasm is blocked, it uses the JS fallbacks in the same folder (much slower).
   wasmUrl: `${DATA}wasm/`,
   // Glyphs are drawn as paths, not through the browser's FontFace: Chromium rejects some embedded
   // TrueType subsets (hinting programs) and then falls back to a system font with the wrong metrics,
