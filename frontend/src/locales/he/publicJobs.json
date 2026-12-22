@@ -108,7 +108,8 @@
       "passwordLowercase": "הסיסמה חייבת להכיל לפחות אות קטנה אחת באנגלית",
       "passwordDigit": "הסיסמה חייבת להכיל לפחות ספרה אחת",
       "passwordSpecial": "הסיסמה חייבת להכיל לפחות תו מיוחד אחד",
-      "passwordMismatch": "הסיסמאות אינן תואמות"
+      "passwordMismatch": "הסיסמאות אינן תואמות",
+      "fixBeforeSubmit": "יש לתקן את השדות המסומנים לפני השליחה."
     },
     "resumeErrors": {
       "required": "קורות חיים נדרשים להגשת מועמדות.",

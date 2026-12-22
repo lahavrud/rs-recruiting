@@ -97,6 +97,33 @@ export function validateClaimPassword(t: TFunction, val: string): string | null 
   return key ? t(key) : null;
 }
 
+export type ClaimField = "claim_password" | "claim_password_confirm";
+export interface ClaimSubmitError {
+  field: ClaimField;
+  message: string;
+}
+
+/**
+ * Submit-time check of the claim-account fields. Complexity first, so an
+ * empty or weak password points at the password field rather than at its
+ * (equally empty) confirmation; a mismatch points at the confirmation.
+ */
+export function checkClaimPasswords(
+  t: TFunction,
+  password: string,
+  passwordConfirm: string,
+): ClaimSubmitError | null {
+  const complexityError = validateClaimPassword(t, password);
+  if (complexityError) return { field: "claim_password", message: complexityError };
+  if (password !== passwordConfirm) {
+    return {
+      field: "claim_password_confirm",
+      message: t("publicJobs:application.validation.passwordMismatch"),
+    };
+  }
+  return null;
+}
+
 /** Server `invalid_fields` 422 → the same message the field's client rule shows. */
 const INVALID_FIELD_MESSAGES: Record<string, string> = {
   full_name: "publicJobs:application.validation.fullNameMin",
