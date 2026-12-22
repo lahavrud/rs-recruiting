@@ -3,7 +3,9 @@
 ## Token model
 - Access token: 10min TTL, stored in `localStorage`
 - Refresh token: 1-day TTL (30 days with "remember me"), HttpOnly cookie, **single-use** — deleted on use and on logout
-- Multi-session: one `RefreshToken` row per session; users list/revoke sessions via `GET/DELETE /api/auth/sessions`. Revoking deletes the row directly (never through the replay-nuke path, which would kill the user's other sessions).
+- Multi-session: one `RefreshToken` row per session; users list/revoke sessions via `GET /auth/sessions`, `DELETE /auth/sessions/{id}`, `DELETE /auth/sessions/others` ("sign out everywhere else", what the SPA uses) and `DELETE /auth/sessions` (revokes every session including this one; kept for compatibility). Revoking deletes the row directly (never through the replay-nuke path, which would kill the user's other sessions). All sessions responses are `Cache-Control: no-store`.
+- **Anything that reads the refresh cookie lives under `/auth`.** The cookie is `Path=/auth`, so the browser never sends it to `/api/...`; sessions once sat at `/api/auth/sessions` and `is_current` was always false because of it. CloudFront and the vite proxy pass `/auth/*` and `/api/*` through 1:1, with no rewrite. Do not widen the cookie path: existing browsers would keep the old `/auth` cookie next to the new one, the stale one is read first, and the replay check then nukes every session. `/api/auth/sessions*` survives only as a deprecated alias (remove it one release after the `/auth/sessions` SPA ships).
+- `DELETE /auth/sessions/others` identifies this device by the refresh cookie. A missing or unknown cookie is 409 `current_session_unknown` and deletes nothing (never degrade into log-out-everywhere). It keeps the current row untouched, so a verified admin session stays `mfa_verified` (no re-MFA). Revoking your own row via `DELETE /auth/sessions/{id}` also clears the cookie.
 - Password reset deletes **all** of the user's refresh tokens; password change deletes all **except** the session that submitted the change. Both also clear the MFA code lock and delete pending MFA login challenges.
 - No blacklist — short access TTL is the post-logout tolerance window
 - Refresh rotation: delete consumed token, issue new pair; replay of a consumed token nukes all the user's refresh tokens
@@ -43,7 +45,7 @@ The `@limiter.limit` decorators in `services/api/rs_api/api/auth/` are the sourc
 | register (company + candidate) | 3/hour |
 | activate · resend-activation · password change · forgot-password | 5/hour |
 | reset-password | 10/hour (validate: 30/hour) |
-| sessions: list / revoke one / revoke all | 60 / 30 / 10 per minute |
+| sessions: list / revoke one / revoke all / revoke others | 60 / 30 / 10 / 10 per minute |
 | mfa verify | 10/minute |
 | mfa enrol start / confirm | 10/hour |
 | mfa recovery-codes | 5/hour |
