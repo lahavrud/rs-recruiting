@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
@@ -53,20 +54,31 @@ NAMES_PER_JOB = 10
 # busy day doesn't produce a wall of names. The total still counts them all.
 JOBS_LIMIT = 5
 
-# Mirrors frontend/src/locales/he/admin.json → applications.statusLabels.
+# Mirrors frontend/src/locales/he/admin.json → workspace.status (the admin's
+# workspace is where the digest links land). Keep the two in sync.
 STATUS_LABELS: dict[ApplicationStatus, str] = {
-    ApplicationStatus.PENDING_ADMIN_REVIEW: "ממתין לבדיקה",
+    ApplicationStatus.PENDING_ADMIN_REVIEW: "חדש",
     ApplicationStatus.PENDING_CONTACT: "לשיחה",
     ApplicationStatus.IN_ADMIN_REVIEW: "בבדיקה",
-    ApplicationStatus.APPROVED_BY_ADMIN: "אושר",
+    ApplicationStatus.APPROVED_BY_ADMIN: "הועבר לחברה",
     ApplicationStatus.INTERVIEWING: "בראיונות",
     ApplicationStatus.OFFER: "הצעה",
-    ApplicationStatus.REJECTED_BY_COMPANY: "נדחה ע״י החברה",
-    ApplicationStatus.REJECTED_BY_ADMIN: "נדחה",
     ApplicationStatus.HIRED: "גויס",
-    ApplicationStatus.JOB_CLOSED: "משרה נסגרה",
-    ApplicationStatus.WITHDRAWN: "בוטלה מועמדות",
+    ApplicationStatus.REJECTED_BY_ADMIN: "נדחה",
+    ApplicationStatus.REJECTED_BY_COMPANY: "נדחה בחברה",
+    ApplicationStatus.WITHDRAWN: "ביטל מועמדות",
+    ApplicationStatus.JOB_CLOSED: "המשרה נסגרה",
 }
+
+
+def _job_login_url(base: str, job_id: int) -> str:
+    """Login link that lands on the job's new-applicants page after sign-in.
+
+    The redirect holds a ``?``, so it is fully percent-encoded; LoginPage
+    decodes it and accepts any value starting with ``/``.
+    """
+    path = f"/admin/jobs/{job_id}?stage=new"
+    return f"{base}/login?redirect=" + quote(path, safe="")
 
 
 async def send_application_digest(
@@ -93,7 +105,13 @@ async def send_application_digest(
     all_jobs = _group_by_job(rows)
     jobs, others = all_jobs[:JOBS_LIMIT], _others_phrase(all_jobs[JOBS_LIMIT:])
     total = len(rows)
-    admin_url = f"{settings.frontend_base_url}/login?redirect=/admin/applications"
+    base = settings.frontend_base_url
+    for job in all_jobs:
+        job["url"] = _job_login_url(base, job["job_id"])
+    # One job: skip the home and open it directly.
+    admin_url = (
+        all_jobs[0]["url"] if len(all_jobs) == 1 else f"{base}/login?redirect=/admin"
+    )
     day = now.astimezone(DIGEST_TZ).date().isoformat()
 
     outbox_id = await queue_email(
@@ -159,7 +177,12 @@ def _group_by_job(rows: list) -> list[dict]:
     for job_id, title, company_name, candidate_name, status in rows:
         group = groups.setdefault(
             job_id,
-            {"title": title, "company_name": company_name or "", "names": []},
+            {
+                "job_id": job_id,
+                "title": title,
+                "company_name": company_name or "",
+                "names": [],
+            },
         )
         group["names"].append(
             {"name": candidate_name, "status_label": STATUS_LABELS.get(status, "")}
@@ -200,6 +223,7 @@ def _plain_text(
     lines = [f"סיכום מועמדויות יומי — {_count_phrase(total)}", ""]
     for job in jobs:
         lines.append(f"{job['title']} ({job['company_name']}) — {job['count']}")
+        lines.append(f"  {job['url']}")
         lines.extend(
             f"  • {a['name']} — {a['status_label']}" for a in job["applicants"]
         )

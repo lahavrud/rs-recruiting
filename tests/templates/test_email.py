@@ -35,6 +35,7 @@ def test_build_admin_application_digest_html_lists_jobs_and_overflow():
         jobs=[
             {
                 "title": "Backend <Engineer>",
+                "url": "https://rs.test/login?redirect=%2Fadmin%2Fjobs%2F1%3Fstage%3Dnew",
                 "company_name": "Acme",
                 "count": 12,
                 "applicants": [
@@ -44,13 +45,14 @@ def test_build_admin_application_digest_html_lists_jobs_and_overflow():
             },
             {
                 "title": "Designer",
+                "url": "https://rs.test/login?redirect=%2Fadmin%2Fjobs%2F2%3Fstage%3Dnew",
                 "company_name": "Beta",
                 "count": 1,
                 "applicants": [{"name": "Noa Cohen", "status_label": "נדחה"}],
                 "more": 0,
             },
         ],
-        admin_url="https://rs.test/login?redirect=/admin/applications",
+        admin_url="https://rs.test/login?redirect=/admin",
     )
 
     assert 'dir="rtl"' in html
@@ -59,7 +61,13 @@ def test_build_admin_application_digest_html_lists_jobs_and_overflow():
     assert "Dana Levi" in html and "Noa Cohen" in html
     assert "ועוד 11" in html
     assert "ועוד 0" not in html
-    assert "https://rs.test/login?redirect=/admin/applications" in html
+    assert 'href="https://rs.test/login?redirect=/admin"' in html
+    for job_id in (1, 2):
+        href = (
+            f"https://rs.test/login?redirect=%2Fadmin%2Fjobs%2F{job_id}%3Fstage%3Dnew"
+        )
+        assert f'href="{href}"' in html
+    assert "/admin/applications" not in html
 
 
 def test_build_mfa_security_notice_html_escapes_and_shows_ip():

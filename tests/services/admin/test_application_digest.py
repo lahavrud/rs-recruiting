@@ -3,11 +3,13 @@
 from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
+from urllib.parse import quote
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.infrastructure.security import get_password_hash
 from rs_shared.core.infrastructure.transactions import transactional
 from rs_shared.enums import ApplicationStatus, JobStatus, UserRole
@@ -77,6 +79,11 @@ async def _apply(
     session.add(application)
     await session.flush()
     return application
+
+
+def _job_url(job: Job) -> str:
+    redirect = quote(f"/admin/jobs/{job.id}?stage=new", safe="")
+    return f"{settings.frontend_base_url}/login?redirect={redirect}"
 
 
 async def _prior_digest(session: AsyncSession, sent_at: datetime) -> None:
@@ -238,7 +245,16 @@ async def test_groups_by_job_and_truncates_long_lists(
     assert html.index(published_job.title) < html.index("Quiet Role")
     assert "ועוד 2" in html  # "+2 more" for the busy job
     assert "נדחה" in html  # current status shown in Hebrew
-    assert "/admin/applications" in html
+    assert "/admin/applications" not in html
+    assert "/admin/applications" not in digest.body
+    # Several jobs: the button goes to the admin home, each title to its job.
+    home = f"{settings.frontend_base_url}/login?redirect=/admin"
+    assert f'href="{home}"' in html
+    assert digest.body.endswith(f"מעבר לניהול: {home}")
+    for job in (published_job, quiet_job):
+        url = _job_url(job)
+        assert f'href="{url}"' in html
+        assert url in digest.body
 
 
 @pytest.mark.asyncio
@@ -322,3 +338,19 @@ async def test_no_summary_line_when_jobs_fit(
     [digest] = await _digests(session)
     assert "משרות עם" not in (digest.html_body or "")
     assert "משרות עם" not in digest.body
+
+
+@pytest.mark.asyncio
+async def test_single_job_button_opens_that_job(
+    session: AsyncSession, admin: User, published_job: Job
+):
+    """With exactly one job listed the button skips the home for the job page."""
+    await _apply(session, published_job, "Solo", NOW - timedelta(hours=1))
+
+    await _run(session)
+
+    [digest] = await _digests(session)
+    url = _job_url(published_job)
+    assert "%3Fstage%3Dnew" in url  # the redirect's own "?" is encoded
+    assert (digest.html_body or "").count(f'href="{url}"') == 2  # title + button
+    assert digest.body.endswith(f"מעבר לניהול: {url}")
