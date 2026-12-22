@@ -31,7 +31,6 @@ export default function ApplicationRecord({ app }: { app: ApplicationWithDetails
         </Button>
         <Link
           to={`/admin/applications/${app.id}`}
-          title={t("admin:jobPage.record.legacyHint")}
           className={buttonClass({ variant: "quiet", size: "control-sm" })}
         >
           {t("admin:jobPage.record.legacy")}
