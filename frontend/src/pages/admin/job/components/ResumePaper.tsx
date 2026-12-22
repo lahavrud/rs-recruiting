@@ -62,7 +62,7 @@ function PaperPanel({ resumePath, name, message }: { resumePath: string; name: s
       <button
         type="button"
         onClick={reader.open}
-        className="inline-flex h-11 items-center rounded-sm bg-fg/8 px-4 text-[15px] font-medium text-ink outline-offset-2 transition-colors hover:bg-ink/14"
+        className="inline-flex h-11 items-center rounded-sm bg-fg/8 px-4 text-[15px] font-medium text-fg outline-offset-2 transition-colors hover:bg-fg/14"
       >
         {t("admin:jobPage.cv.read")}
       </button>
