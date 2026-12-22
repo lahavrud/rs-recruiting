@@ -509,12 +509,31 @@ describe("AdminJobPage", () => {
   it("offers a retry, not the not-found line, when the candidate fetch fails without an answer", async () => {
     mockGetApplication.mockRejectedValueOnce(Object.assign(new Error("net"), { isAxiosError: true, code: "ERR_NETWORK" }));
     renderPage("/admin/jobs/7?stage=new&candidate=999");
-    const alert = await screen.findByText("לא הצלחנו לטעון את המועמדות.");
+    const alert = await screen.findByText("בדקו את החיבור ונסו שוב.");
     expect(screen.queryByText("לא מצאנו את המועמדות הזו במשרה")).not.toBeInTheDocument();
     mockGetApplication.mockResolvedValueOnce(app(999, "דנה נטעמה", ApplicationStatus.PENDING_ADMIN_REVIEW));
     fireEvent.click(within(alert.closest("[role=alert]") as HTMLElement).getByRole("button"));
     expect(await screen.findByRole("article", { name: "דנה נטעמה" })).toBeInTheDocument();
     expect(mockGetApplication).toHaveBeenCalledTimes(2);
+  });
+
+  it("says something went wrong, not to check the connection, for a server error, and offers the way back on a phone", async () => {
+    stubMatchMedia(false);
+    mockGetApplication.mockRejectedValue(Object.assign(new Error("5xx"), { isAxiosError: true, response: { status: 503 } }));
+    renderPage("/admin/jobs/7?stage=new&candidate=999");
+    expect(await screen.findByText("משהו השתבש בטעינה. נסו שוב.")).toBeInTheDocument();
+    expect(screen.queryByText("בדקו את החיבור ונסו שוב.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "נסו שוב" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "כל השלבים" }));
+    expect(await screen.findByRole("button", { name: /לשיחה/ })).toBeInTheDocument();
+  });
+
+  it("gives the network-error state a way back to the stages on a phone too", async () => {
+    stubMatchMedia(false);
+    mockGetApplication.mockRejectedValue(Object.assign(new Error("net"), { isAxiosError: true, code: "ERR_NETWORK" }));
+    renderPage("/admin/jobs/7?stage=new&candidate=999");
+    expect(await screen.findByText("בדקו את החיבור ונסו שוב.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "כל השלבים" })).toBeInTheDocument();
   });
 
   it("gives a way back to the stages when the candidate is not found on a phone", async () => {

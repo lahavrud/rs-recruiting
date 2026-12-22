@@ -12,3 +12,8 @@ export function isNotFoundError(err: unknown): boolean {
   const status = axios.isAxiosError(err) ? err.response?.status : undefined;
   return status === NOT_FOUND || status === UNPROCESSABLE;
 }
+
+/** True when no answer came back at all (offline, dropped connection, timeout): worth telling the user to check the connection. */
+export function isNetworkError(err: unknown): boolean {
+  return axios.isAxiosError(err) && err.response == null;
+}

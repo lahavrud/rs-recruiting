@@ -5,7 +5,7 @@ import { getApplication, getApplications } from "@/services/adminApplications";
 import type { ApplicationWithDetails } from "@/types/candidates";
 
 import { dedupeById } from "./jobPageUtils";
-import { isNotFoundError } from "./loadErrors";
+import { isNetworkError, isNotFoundError } from "./loadErrors";
 
 const PAGE_SIZE = 100;
 
@@ -25,7 +25,7 @@ export function useJobApplications(jobId: number, linkedId: number | null) {
   const { prependItem, isLoading } = list;
   // How the deep-linked candidate's own fetch ended, for that id: it does not exist in this job
   // (deleted, withdrawn, another job's), or the fetch failed and can be retried.
-  const [outcome, setOutcome] = useState<{ id: number; kind: "notFound" | "failed" } | null>(null);
+  const [outcome, setOutcome] = useState<{ id: number; kind: "notFound" | "failed" | "offline" } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const missing = linkedId != null && !isLoading && !items.some((a) => a.id === linkedId);
 
@@ -39,7 +39,7 @@ export function useJobApplications(jobId: number, linkedId: number | null) {
         else setOutcome({ id: linkedId, kind: "notFound" });
       })
       .catch((err: unknown) => {
-        if (alive) setOutcome({ id: linkedId, kind: isNotFoundError(err) ? "notFound" : "failed" });
+        if (alive) setOutcome({ id: linkedId, kind: isNotFoundError(err) ? "notFound" : isNetworkError(err) ? "offline" : "failed" });
       });
     return () => {
       alive = false;
@@ -53,7 +53,9 @@ export function useJobApplications(jobId: number, linkedId: number | null) {
     ...list,
     items,
     linkedGone: linkedOutcome === "notFound",
-    linkedFailed: linkedOutcome === "failed",
+    linkedFailed: linkedOutcome === "failed" || linkedOutcome === "offline",
+    /** The failure was no answer at all, not a server error. */
+    linkedOffline: linkedOutcome === "offline",
     retryLinked: () => setAttempt((n) => n + 1),
   };
 }

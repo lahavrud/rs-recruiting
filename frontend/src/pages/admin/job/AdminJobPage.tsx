@@ -209,7 +209,21 @@ function JobWorkspace({ jobId }: { jobId: number }) {
       {showCard && (
         <DeskPane ref={deskRef}>
           {linkedFailed ? (
-            <ErrorState variant="plain" message={t("admin:jobPage.load.candidateError")} onRetry={list.retryLinked} />
+            <>
+              <ErrorState
+                variant="plain"
+                className="pb-2"
+                message={t(list.linkedOffline ? "admin:jobPage.load.candidateOffline" : "admin:jobPage.load.candidateError")}
+                retryLabel={t("admin:jobPage.retry")}
+                onRetry={list.retryLinked}
+              />
+              {/* Below wide the stages are hidden while a candidate is in the URL, so this is the way back. */}
+              {!isWide && (
+                <Button type="button" variant="link" size="control-sm" onClick={backToStages}>
+                  {t("admin:jobPage.backToStages")}
+                </Button>
+              )}
+            </>
           ) : linkedGone ? (
             <EmptyState
               variant="plain"
