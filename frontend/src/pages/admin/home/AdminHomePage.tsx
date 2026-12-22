@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 
 import { splitJobs, totalNew } from "@/components/admin/workspace/jobCounts";
 import Button from "@/components/ui/Button";
@@ -27,7 +28,10 @@ export default function AdminHomePage() {
   const { t } = useTranslation(["admin", "common"]);
   usePageTitle(t("admin:home.title"));
   const toast = useToast();
-  const [tab, setTab] = useState<LedgerTab>("open");
+  // The tab is in the URL (`?tab=closed`), so a link (or a removed route's redirect) can open it.
+  const [params, setParams] = useSearchParams();
+  const tab: LedgerTab = params.get("tab") === "closed" ? "closed" : "open";
+  const setTab = (next: LedgerTab) => setParams(next === "closed" ? { tab: "closed" } : {}, { replace: true });
   const [isCreating, setIsCreating] = useState(false);
 
   const { data, loading, error, reload } = useJobCounts();

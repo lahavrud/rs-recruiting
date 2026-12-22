@@ -130,6 +130,20 @@ describe("AdminHomePage", () => {
     expect(order).toEqual(["/admin/jobs/12", "/admin/jobs/10", "/admin/jobs/11"]);
   });
 
+  it("opens the closed tab from the URL, and keeps the tab in the URL", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue(JOBS);
+    render(
+      <MemoryRouter initialEntries={["/admin?tab=closed"]}>
+        <AdminHomePage />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("משרה שנסגרה")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /סגורות/ })).toHaveAttribute("aria-pressed", "true");
+    screen.getByRole("button", { name: /פתוחות/ }).click();
+    expect(await screen.findByText("מנהל מבצעי ביטחון")).toBeInTheDocument();
+    expect(screen.queryByText("משרה שנסגרה")).not.toBeInTheDocument();
+  });
+
   it("invites the next action when there are no jobs", async () => {
     vi.mocked(getJobApplicationCounts).mockResolvedValue([]);
     renderPage();
