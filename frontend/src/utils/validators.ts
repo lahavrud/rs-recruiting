@@ -155,9 +155,15 @@ export function validateJob(
 }
 
 /**
- * A post-login redirect must stay on this site: a single leading "/" path.
- * "//host" and "/\host" are protocol-relative to browsers, so they're refused.
+ * A post-login redirect must stay on this site. Starting with "/" isn't enough:
+ * "//host", "/\\host" and "/<tab>/host" all resolve to another origin, so the
+ * value is resolved the way the browser will and must keep this origin.
  */
 export function isSafeRedirect(value: string | null | undefined): value is string {
-  return !!value && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\");
+  if (!value || !value.startsWith("/")) return false;
+  try {
+    return new URL(value, window.location.origin).origin === window.location.origin;
+  } catch {
+    return false;
+  }
 }

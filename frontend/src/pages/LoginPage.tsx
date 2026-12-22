@@ -31,7 +31,10 @@ export default function LoginPage() {
   const queryRedirect = searchParams.get("redirect");
   const stateFrom = (location.state as { from?: string } | null)?.from;
   // Query param wins (email links); only allow relative paths to prevent open redirect.
-  const from = (isSafeRedirect(queryRedirect) ? queryRedirect : null) ?? stateFrom ?? "/dashboard";
+  const from =
+    (isSafeRedirect(queryRedirect) ? queryRedirect : null) ??
+    (isSafeRedirect(stateFrom) ? stateFrom : null) ??
+    "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isRememberMeChecked, setIsRememberMeChecked] = useState(false);
