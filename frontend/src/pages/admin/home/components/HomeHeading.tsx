@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import { Trans, useTranslation } from "react-i18next";
 
+import RollingNumber from "@/components/admin/workspace/RollingNumber";
+
 import { dayPart } from "../homeUtils";
 
 const MAX_NUMBER_WORD = 10;
@@ -33,7 +35,14 @@ export default function HomeHeading({ totals }: Props) {
           <Trans
             i18nKey={`admin:home.status.${whoKey}`}
             count={totals.candidates}
-            components={{ hl: <strong className="text-[1.15em] font-bold text-stage-new-text" /> }}
+            components={{
+              hl: <strong className="text-[1.15em] font-bold text-stage-new-text" />,
+              num: (
+                <strong className="relative -top-[0.1em] inline-flex align-middle text-[1.15em] font-bold text-stage-new-text">
+                  <RollingNumber value={totals.candidates} />
+                </strong>
+              ),
+            }}
           />{" "}
           {where}
         </>
@@ -51,11 +60,17 @@ export default function HomeHeading({ totals }: Props) {
       </h1>
       {status != null ? (
         <>
-          <p className="mt-3 max-w-[56ch] text-base text-admin-muted">{status}</p>
+          <p className="mt-3 min-h-7 max-w-[56ch] text-base text-admin-muted">{status}</p>
           <span aria-hidden="true" className="brass-hairline mt-5 block h-px w-[min(420px,70%)]" />
         </>
       ) : (
-        <div aria-hidden="true" className="mt-4 h-4 w-64 animate-pulse rounded-sm bg-white/5" />
+        <>
+          {/* Same box as the status line and hairline, so the page does not move on load. */}
+          <div className="mt-3 flex h-7 items-center" aria-hidden="true">
+            <div className="h-4 w-64 animate-pulse rounded-sm bg-white/5" />
+          </div>
+          <span aria-hidden="true" className="mt-5 block h-px" />
+        </>
       )}
     </header>
   );

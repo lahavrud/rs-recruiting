@@ -3,10 +3,9 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 const SPRING = { type: "spring", stiffness: 420, damping: 38 } as const;
-const ROLL_PX = 10;
 // Exit and enter overlap a little, so the ring is never empty mid-roll.
 const ENTER = { y: SPRING, opacity: { duration: 0.15 } } as const;
-const EXIT = { y: SPRING, opacity: { duration: 0.15, delay: 0.05 } } as const;
+const EXIT = { y: SPRING, opacity: { duration: 0.12, delay: 0.08 } } as const;
 const FADE = { duration: 0.12 } as const;
 
 /**
@@ -22,7 +21,8 @@ export default function RollingNumber({ value }: { value: number }) {
     setDir(value > prev ? 1 : -1);
     setPrev(value);
   }
-  const shift = reduce ? 0 : ROLL_PX;
+  // A full box height, so the old digit clears the clip window completely.
+  const shift = reduce ? 0 : 100;
   return (
     <span className="relative inline-flex h-[1.25em] items-center overflow-hidden tabular-nums">
       <AnimatePresence initial={false} mode="popLayout" custom={dir}>
@@ -30,10 +30,10 @@ export default function RollingNumber({ value }: { value: number }) {
           key={value}
           custom={dir}
           variants={{
-            enter: (d: number) => ({ y: d * shift, opacity: 0 }),
-            center: { y: 0, opacity: 1, transition: reduce ? FADE : ENTER },
+            enter: (d: number) => ({ y: `${d * shift}%`, opacity: 0.4 }),
+            center: { y: "0%", opacity: 1, transition: reduce ? FADE : ENTER },
             exit: (d: number) => ({
-              y: -d * shift,
+              y: `${-d * shift}%`,
               opacity: 0,
               transition: reduce ? FADE : EXIT,
             }),

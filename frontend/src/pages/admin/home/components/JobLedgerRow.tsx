@@ -103,7 +103,10 @@ export default function JobLedgerRow({
     setPrevIndex(index);
   }
   const riseProps = {
-    style: isRising ? { zIndex: 10 } : undefined,
+    // Lifted while it moves, so it reads as a separate card over its neighbour.
+    style: isRising
+      ? { zIndex: 10, backgroundColor: "#272019", boxShadow: "0 10px 28px rgb(0 0 0 / 0.5)" }
+      : undefined,
     onLayoutAnimationComplete: () => setIsRising(false),
   };
 

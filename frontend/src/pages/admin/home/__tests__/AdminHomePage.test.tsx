@@ -70,7 +70,9 @@ describe("AdminHomePage", () => {
     expect(titles).toEqual(["מנהל מבצעי ביטחון", "רכז בטיחות אש", "טכנאי מיזוג"]);
     // Closed jobs live under their own tab.
     expect(screen.queryByText("משרה שנסגרה")).not.toBeInTheDocument();
-    expect(screen.getByText("2 מועמדים חדשים")).toBeInTheDocument();
+    expect(
+      screen.getByText((_, el) => el?.tagName === "P" && /^2\s*מועמדים חדשים/.test(el.textContent ?? "")),
+    ).toBeInTheDocument();
   });
 
   it("links the job, its stage nodes and each waiting candidate", async () => {

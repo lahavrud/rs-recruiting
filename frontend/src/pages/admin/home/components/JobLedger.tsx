@@ -43,8 +43,9 @@ function SectionHead({
       className={`grid min-h-12 items-end gap-x-8 pb-2 min-[900px]:pe-[29px] ${LEDGER_COLS} ${
         muted ? "mt-10" : ""
       } ${
-        // The stage key stays in view while the ledger scrolls.
-        heads ? "sticky top-0 z-20 bg-admin-page shadow-[0_-24px_0_var(--color-admin-page)]" : ""
+        // The stage key stays in view while the ledger scrolls (wide layout only).
+        // Its own top padding hides what scrolls past; z stays under the drawer backdrop.
+        heads ? "min-[900px]:sticky min-[900px]:-top-6 min-[900px]:z-[15] min-[900px]:bg-admin-page min-[900px]:pt-6" : ""
       }`}
     >
       {title ? (
