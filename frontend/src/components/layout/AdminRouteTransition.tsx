@@ -1,27 +1,29 @@
 import { useLayoutEffect, type ReactNode } from "react";
 
 import { useAnimate, useReducedMotion } from "motion/react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 
-import { FADE, SLIDE_PX, SPRING } from "@/components/admin/workspace/adminMotion";
+import { calm, FADE, SLIDE_PX } from "@/components/admin/workspace/adminMotion";
 
+import { routeDirection, travelFrom } from "./routeDirection";
 
 // Module-level on purpose: the shell re-keys <main> when the page family
 // changes (home to job), which remounts this component, so the previous path
 // has to outlive it.
 let lastPath: string | null = null;
 
-function depth(pathname: string): number {
-  return pathname.split("/").filter(Boolean).length;
-}
+/** The new page starts this opaque (never blank) and settles in about 200 ms. */
+const START_OPACITY = 0.3;
+const PAGE_SWITCH = calm(0.2);
 
 /**
  * Wraps the admin content area. On a route change it cross-fades the new
- * content in with a short slide: deeper routes ("forward", e.g. home to a job)
- * enter from the left edge, which is the direction reading proceeds in RTL;
- * shallower ones ("back") from the right. Same depth is a plain fade. It runs
- * on the existing element (no re-key), so no page remounts or refetches, and
- * it never blocks input. Only this content moves; header and sidebar stay.
+ * content in with a few px of travel in the reading direction (RTL: forward,
+ * i.e. deeper or sideways, enters from the left edge; Back reverses it). Every
+ * admin navigation (sidebar, home to job, job to job through the switcher)
+ * gets the same short transition. It runs on the existing element (no re-key),
+ * so no page remounts or refetches, never blocks input, and never starts from
+ * a blank frame. Only this content moves; header and sidebar stay.
  */
 export default function AdminRouteTransition({
   children,
@@ -33,16 +35,15 @@ export default function AdminRouteTransition({
   const { pathname } = useLocation();
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const reduce = useReducedMotion();
+  const navType = useNavigationType();
 
   useLayoutEffect(() => {
     const from = lastPath ?? pathname;
     lastPath = pathname;
     if (from === pathname || !scope.current) return;
-    const delta = Math.sign(depth(pathname) - depth(from));
-    // RTL: forward enters from the left (negative x), back from the right.
-    const x = reduce ? 0 : -delta * SLIDE_PX;
-    animate(scope.current, { opacity: [0, 1], x: [x, 0] }, reduce ? FADE : SPRING);
-  }, [pathname, animate, scope, reduce]);
+    const x = reduce ? 0 : travelFrom(routeDirection(from, pathname, navType), SLIDE_PX);
+    animate(scope.current, { opacity: [START_OPACITY, 1], x: [x, 0] }, reduce ? FADE : PAGE_SWITCH);
+  }, [pathname, animate, scope, reduce, navType]);
 
   return (
     <div ref={scope} className={className}>
