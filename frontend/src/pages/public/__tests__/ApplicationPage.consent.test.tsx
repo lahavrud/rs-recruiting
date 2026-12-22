@@ -55,6 +55,20 @@ const termsBox = () => screen.getByRole("checkbox", { name: t("publicJobs:applic
 const privacyBox = () =>
   screen.getByRole("checkbox", { name: t("publicJobs:application.privacyConsentCheckbox") });
 
+/**
+ * Enter in a text field, as the HTML spec's implicit submission has it (jsdom
+ * doesn't implement it): the form's default button, its first submit button,
+ * is activated; when that button is disabled, nothing happens at all. That
+ * is how the disabled button used to swallow Enter without a word.
+ */
+function pressEnterIn(form: HTMLFormElement) {
+  const defaultButton = [...form.elements].find(
+    (el): el is HTMLButtonElement => el instanceof HTMLButtonElement && el.type === "submit",
+  );
+  if (!defaultButton || defaultButton.disabled) return;
+  fireEvent.click(defaultButton);
+}
+
 describe("ApplicationPage consent before submit", () => {
   beforeEach(() => {
     mockSubmit.mockReset();
@@ -80,6 +94,23 @@ describe("ApplicationPage consent before submit", () => {
     await waitFor(() => expect(document.activeElement).toBe(termsBox()));
     expect(screen.getByText(t("publicJobs:application.validation.termsRequired"))).toBeInTheDocument();
     expect(mockSubmit).not.toHaveBeenCalled();
+  });
+
+  it("refuses an Enter-key submit the same way, then submits once both are ticked", async () => {
+    mockSubmit.mockResolvedValueOnce(undefined);
+    await reachStepThree();
+    const form = document.getElementById("apply-form") as HTMLFormElement;
+    pressEnterIn(form);
+
+    await waitFor(() => expect(document.activeElement).toBe(termsBox()));
+    expect(screen.getByText(t("publicJobs:application.validation.termsRequired"))).toBeInTheDocument();
+    expect(screen.getByText(t("publicJobs:application.validation.privacyRequired"))).toBeInTheDocument();
+    expect(mockSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(termsBox());
+    fireEvent.click(privacyBox());
+    pressEnterIn(form);
+    await waitFor(() => expect(mockSubmit).toHaveBeenCalledTimes(1));
   });
 
   it("clears the refusal once the missing box is ticked, then submits", async () => {
