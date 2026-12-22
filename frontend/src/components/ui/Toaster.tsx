@@ -1,4 +1,8 @@
+import Button from "@/components/ui/Button";
 import { useToast } from "@/hooks/useToast";
+
+/** Distance from the bottom edge unless a page lifts the viewport (`useToastOffset`). */
+const DEFAULT_BOTTOM = "1.5rem";
 
 const variantCls: Record<string, string> = {
   success: "border-success/40 bg-card-raised text-success",
@@ -12,19 +16,20 @@ const variantCls: Record<string, string> = {
  * physical right in our forced-RTL document, which reads naturally there.
  *
  * A toast with an `action` (e.g. "Undo") shows a button; the message itself
- * no longer dismisses it. `--toast-offset` lets a page lift the viewport above
- * its own fixed bar (the admin job page on a phone).
+ * no longer dismisses it. Its timer is held while it is hovered or focused
+ * (WCAG 2.2.1). `useToastOffset` lets a page lift the viewport above its own
+ * fixed bar (the admin job page on a phone).
  */
 export default function Toaster() {
-  const { toasts, dismiss } = useToast();
+  const { toasts, dismiss, pause, resume, bottomOffset } = useToast();
   if (toasts.length === 0) return null;
 
   return (
     <div
       role="region"
       aria-label="התראות"
-      style={{ bottom: "var(--toast-offset, 1.5rem)" }}
-      className="pointer-events-none fixed inset-inline-start-6 z-50 flex flex-col gap-2"
+      style={{ bottom: bottomOffset ?? DEFAULT_BOTTOM }}
+      className="pointer-events-none fixed start-6 z-50 flex flex-col gap-2"
     >
       {toasts.map((t) => {
         const cls = [
@@ -36,18 +41,29 @@ export default function Toaster() {
         if (t.action) {
           const { label, onClick } = t.action;
           return (
-            <div key={t.id} role="status" aria-live={live} className={`${cls} flex items-center gap-3`}>
+            <div
+              key={t.id}
+              role="status"
+              aria-live={live}
+              onMouseEnter={() => pause(t.id)}
+              onMouseLeave={() => resume(t.id)}
+              onFocus={() => pause(t.id)}
+              onBlur={() => resume(t.id)}
+              className={`${cls} flex items-center gap-3`}
+            >
               <span className="min-w-0">{t.message}</span>
-              <button
+              <Button
                 type="button"
+                variant="link"
+                size="control-sm"
                 onClick={() => {
                   dismiss(t.id);
                   onClick();
                 }}
-                className="-my-1.5 -me-2 h-10 shrink-0 rounded-sm px-3 font-semibold underline decoration-white/30 underline-offset-4 hover:bg-white/8"
+                className="-my-1.5 -me-2 shrink-0 font-semibold"
               >
                 {label}
-              </button>
+              </Button>
             </div>
           );
         }
