@@ -4,8 +4,8 @@ type Size = "sm" | "md";
 type Color = "copper" | "gold" | "nickel" | "danger";
 
 const sizeCls: Record<Size, string> = {
-  sm: "text-[10px]",
-  md: "text-[11px]",
+  sm: "text-(length:--fs-tag)",
+  md: "text-(length:--fs-label)",
 };
 
 const colorMap: Record<Color, string> = {

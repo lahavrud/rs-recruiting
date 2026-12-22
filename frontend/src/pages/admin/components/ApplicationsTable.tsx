@@ -92,7 +92,7 @@ export default function ApplicationsTable({
                     />
                   )}
                   {app.pushed_by_admin_id != null && (
-                    <span className="rounded-full bg-copper/10 px-2 py-0.5 text-[10px] font-semibold text-copper">
+                    <span className="rounded-full bg-copper/10 px-2 py-0.5 text-xs font-semibold text-copper">
                       {t("applications.pushedByAdmin")}
                     </span>
                   )}

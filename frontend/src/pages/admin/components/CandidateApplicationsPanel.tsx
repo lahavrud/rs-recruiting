@@ -111,7 +111,7 @@ export default function CandidateApplicationsPanel({ candidateId }: Props) {
                     <p className="mt-1 text-xs text-white/40">
                       {formatDate(a.created_at)}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-white/30">
+                    <p className="mt-0.5 text-xs text-white/30">
                       {companyNameById.get(a.job.company_id) ?? "—"}
                     </p>
                   </div>

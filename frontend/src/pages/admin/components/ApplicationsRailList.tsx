@@ -78,7 +78,7 @@ export default function ApplicationsRailList({
                   />
                 )}
                 {app.pushed_by_admin_id != null && (
-                  <span className="rounded-full bg-copper/10 px-2 py-0.5 text-[10px] font-semibold text-copper">
+                  <span className="rounded-full bg-copper/10 px-2 py-0.5 text-xs font-semibold text-copper">
                     {t("admin:applications.pushedByAdmin")}
                   </span>
                 )}
@@ -90,7 +90,7 @@ export default function ApplicationsRailList({
                 label={statusLabels[app.status]}
                 colorCls={statusColors[app.status]}
               />
-              <span className="text-[11px] text-white/40">
+              <span className="text-xs text-white/40">
                 {formatDate(app.created_at)}
               </span>
             </div>

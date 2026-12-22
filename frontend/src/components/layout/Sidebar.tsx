@@ -51,7 +51,7 @@ function NavRow({
     >
       <span>{t(item.labelKey)}</span>
       {item.badge != null && item.badge > 0 && (
-        <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-copper px-1 py-px text-[10px] font-semibold text-white">
+        <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-copper px-1 py-px text-(length:--fs-tag) font-semibold text-white">
           {item.badge}
         </span>
       )}

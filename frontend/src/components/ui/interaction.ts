@@ -49,7 +49,7 @@ const variantCls: Record<ButtonVariant, string> = {
 };
 
 const sizeCls: Record<ButtonSize, string> = {
-  xs: "px-2 py-1 text-[11px]",
+  xs: "px-2 py-1 text-(length:--fs-label)",
   sm: "px-3 py-1.5 text-sm",
   md: "px-4 py-2 text-sm",
   lg: "px-6 py-2.5 text-sm",

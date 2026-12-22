@@ -16,7 +16,7 @@ export default function JobPreview({ job, className = "" }: { job: JobRead; clas
     <article aria-label={t("admin:jobPage.preview.label")} className={`max-w-[768px] text-fg ${className}`}>
       {/* No title: the job header shows it, right beside or above. */}
       <Eyebrow>{t("admin:jobPage.preview.label")}</Eyebrow>
-      {job.short_description && <p className="mt-3 text-body leading-relaxed text-fg-muted">{job.short_description}</p>}
+      {job.short_description && <p className="mt-3 max-w-[70ch] text-body leading-relaxed">{job.short_description}</p>}
       <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-body">
         <dt className="text-fg-muted">{t("admin:jobPage.preview.salary")}</dt>
         <dd>{salary ?? t("admin:jobPage.preview.noSalary")}</dd>
@@ -27,7 +27,7 @@ export default function JobPreview({ job, className = "" }: { job: JobRead; clas
       <span aria-hidden="true" className="brass-hairline my-6 block h-px w-[min(420px,70%)]" />
       <section>
         <h3 className="text-body font-semibold">{t("admin:jobPage.preview.aboutRole")}</h3>
-        <p className="mt-2 whitespace-pre-wrap text-body leading-relaxed">{job.description}</p>
+        <p className="mt-2 max-w-[70ch] whitespace-pre-wrap text-body leading-relaxed">{job.description}</p>
       </section>
       {job.requirements.length > 0 && (
         <section className="mt-6">

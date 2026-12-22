@@ -177,4 +177,10 @@
   --press-sink: 1px;
   --duration-press: 100ms;
   --duration-hover: 120ms;
+
+  /* The two smallest sizes the shared primitives use (field hints, badges, eyebrows),
+     as `text-(length:--fs-label)`. The site keeps its 11px and 10px; the admin raises
+     both to its 12px floor. */
+  --fs-label: 11px;
+  --fs-tag: 10px;
 }

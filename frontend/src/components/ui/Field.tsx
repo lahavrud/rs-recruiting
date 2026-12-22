@@ -53,7 +53,7 @@ export default function Field({
       <span>{label}</span>
       {required && <span className="text-copper/80">*</span>}
       {optional && (
-        <span className="text-[10px] text-white/30">({t("common:optional")})</span>
+        <span className="text-(length:--fs-tag) text-white/30">({t("common:optional")})</span>
       )}
     </>
   );
@@ -69,7 +69,7 @@ export default function Field({
         </label>
         <div className="mt-1.5">{children}</div>
         {error && <p className="mt-1 text-xs text-danger">{error}</p>}
-        {hint && <p className="mt-1 text-[11px] text-white/30">{hint}</p>}
+        {hint && <p className="mt-1 text-(length:--fs-label) text-white/30">{hint}</p>}
       </div>
     );
   }
@@ -81,7 +81,7 @@ export default function Field({
       </span>
       <span className="mt-1 block">{children}</span>
       {error && <span className="mt-1 block text-xs text-danger">{error}</span>}
-      {hint && <span className="mt-1 block text-[11px] text-white/30">{hint}</span>}
+      {hint && <span className="mt-1 block text-(length:--fs-label) text-white/30">{hint}</span>}
     </label>
   );
 }

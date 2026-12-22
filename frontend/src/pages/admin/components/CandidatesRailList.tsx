@@ -99,7 +99,7 @@ export default function CandidatesRailList({
                 <p className="truncate text-xs text-white/40">{c.email}</p>
               )}
             </div>
-            <span className="shrink-0 text-[11px] text-white/40">
+            <span className="shrink-0 text-xs text-white/40">
               {formatDate(c.created_at)}
             </span>
           </RailRow>

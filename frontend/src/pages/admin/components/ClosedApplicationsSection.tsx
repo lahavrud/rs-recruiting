@@ -100,7 +100,7 @@ export default function ClosedApplicationsSection({
                       label={statusLabels[app.status]}
                       colorCls={statusColors[app.status]}
                     />
-                    <span className="text-[11px] text-white/40">
+                    <span className="text-xs text-white/40">
                       {formatDate(app.created_at)}
                     </span>
                   </div>

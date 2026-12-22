@@ -29,7 +29,7 @@ export default function SortableColumnHeader({
     >
       <span>{label}</span>
       {rank != null && (
-        <sup className="text-[9px] font-semibold text-copper/70">{rank}</sup>
+        <sup className="text-xs font-semibold text-copper/70">{rank}</sup>
       )}
       <svg
         xmlns="http://www.w3.org/2000/svg"

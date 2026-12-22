@@ -1,7 +1,7 @@
 export default function ErrorFallback() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-void px-6 text-center">
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-copper">
+      <p className="text-(length:--fs-tag) font-semibold uppercase tracking-widest text-copper">
         שגיאה
       </p>
       <h1 className="mt-4 text-xl font-semibold text-white/90">משהו השתבש</h1>

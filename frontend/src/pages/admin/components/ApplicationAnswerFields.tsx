@@ -35,10 +35,10 @@ export default function ApplicationAnswerFields({ app }: { app: ApplicationWithD
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {entries.map((entry) => (
         <div key={entry.key} className="rounded-lg border border-white/8 bg-well/40 p-3">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-white/35">
+          <p className="text-xs font-medium uppercase tracking-wider text-fg-muted">
             {entry.label}
           </p>
-          <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap text-white/75">
+          <p className="mt-1 max-w-[70ch] text-body leading-relaxed whitespace-pre-wrap text-fg">
             {entry.value}
           </p>
         </div>

@@ -30,7 +30,7 @@ const emptyRequirements = (): JobRequirementItem[] =>
   Array.from({ length: JOB_REQ_MIN_COUNT }, () => ({ text: "" }));
 
 const subLabelCls =
-  "mb-1 block text-[10px] font-medium uppercase tracking-wider text-white/35";
+  "mb-1 block text-xs font-medium uppercase tracking-wider text-white/35";
 
 interface CreateProps {
   open: boolean;
@@ -179,7 +179,7 @@ export default function JobCreateDialog({
             </div>
             {errors.title && <p className="mt-1 text-xs text-danger">{errors.title}</p>}
             {form.is_featured && (
-              <p className="mt-1 text-[11px] text-white/50">
+              <p className="mt-1 text-xs text-white/50">
                 {t("admin:jobs.featuredSetMessage")}
               </p>
             )}
@@ -310,7 +310,7 @@ export default function JobCreateDialog({
                 placeholder={t("admin:jobs.placeholders.shortDescription")}
                 className={ghostInputCls}
               />
-              <p className="mt-1 text-[11px] text-white/35">
+              <p className="mt-1 text-xs text-white/35">
                 <bdi>
                   {(form.short_description ?? "").length} / {JOB_SHORT_DESC_MAX}
                 </bdi>{" "}
