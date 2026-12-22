@@ -342,8 +342,12 @@ html {
   }
 }
 
-.page-enter {
-  animation: page-in 0.18s ease-out both;
+/* Route and wizard-step fade. Only with no motion preference: under
+   prefers-reduced-motion the new page simply appears. */
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter {
+    animation: page-in 0.18s ease-out both;
+  }
 }
 
 /* ── Boutique animations (About page) ────────────────────────────────────────

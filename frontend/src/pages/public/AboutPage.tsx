@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 
+import { useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
@@ -30,33 +31,45 @@ function useReveal(threshold = 0.12) {
 
 /* ── Animation helpers ───────────────────────────────────────────────────── */
 
-/** General reveal: fade + settle (body text, secondary elements) */
-function revealUp(isVisible: boolean, delay = "0s", duration = "0.8s"): CSSProperties {
-  return isVisible
-    ? { animation: `reveal-up ${duration} cubic-bezier(0.22, 1, 0.36, 1) ${delay} both` }
-    : { opacity: 0 };
-}
+/**
+ * The page's reveal styles. Under prefers-reduced-motion every helper returns
+ * no style at all: content is shown in place, with no rise, slide, fade or
+ * hidden-until-scrolled state.
+ */
+function makeReveal(isReduced: boolean) {
+  const still = (): CSSProperties => ({});
+  if (isReduced) return { revealUp: still, rise: still, ruleDraw: still, slideDir: still };
 
-/** Text-rise: slides up from below its overflow:hidden container (headings) */
-function rise(isVisible: boolean, delay = "0s", duration = "0.85s"): CSSProperties {
-  return isVisible
-    ? { animation: `text-rise ${duration} cubic-bezier(0.16, 1, 0.3, 1) ${delay} both` }
-    : { transform: "translateY(110%)" };
-}
+  /** General reveal: fade + settle (body text, secondary elements) */
+  function revealUp(isVisible: boolean, delay = "0s", duration = "0.8s"): CSSProperties {
+    return isVisible
+      ? { animation: `reveal-up ${duration} cubic-bezier(0.22, 1, 0.36, 1) ${delay} both` }
+      : { opacity: 0 };
+  }
 
-/** Copper rule expands from the reading-start side (right in RTL) */
-function ruleDraw(isVisible: boolean, delay = "0s"): CSSProperties {
-  return isVisible
-    ? { animation: `line-expand-h 0.75s cubic-bezier(0.22, 1, 0.36, 1) ${delay} both`, transformOrigin: "right" }
-    : { transform: "scaleX(0)" };
-}
+  /** Text-rise: slides up from below its overflow:hidden container (headings) */
+  function rise(isVisible: boolean, delay = "0s", duration = "0.85s"): CSSProperties {
+    return isVisible
+      ? { animation: `text-rise ${duration} cubic-bezier(0.16, 1, 0.3, 1) ${delay} both` }
+      : { transform: "translateY(110%)" };
+  }
 
-/** Directional slide for asymmetric value rows */
-function slideDir(isVisible: boolean, dir: "right" | "left", delay = "0s"): CSSProperties {
-  const name = dir === "right" ? "reveal-from-right" : "reveal-from-left";
-  return isVisible
-    ? { animation: `${name} 0.85s cubic-bezier(0.22, 1, 0.36, 1) ${delay} both` }
-    : { opacity: 0 };
+  /** Copper rule expands from the reading-start side (right in RTL) */
+  function ruleDraw(isVisible: boolean, delay = "0s"): CSSProperties {
+    return isVisible
+      ? { animation: `line-expand-h 0.75s cubic-bezier(0.22, 1, 0.36, 1) ${delay} both`, transformOrigin: "right" }
+      : { transform: "scaleX(0)" };
+  }
+
+  /** Directional slide for asymmetric value rows */
+  function slideDir(isVisible: boolean, dir: "right" | "left", delay = "0s"): CSSProperties {
+    const name = dir === "right" ? "reveal-from-right" : "reveal-from-left";
+    return isVisible
+      ? { animation: `${name} 0.85s cubic-bezier(0.22, 1, 0.36, 1) ${delay} both` }
+      : { opacity: 0 };
+  }
+
+  return { revealUp, rise, ruleDraw, slideDir };
 }
 
 /* ── Character-by-character text rise (hero headline) ───────────────────── */
@@ -65,14 +78,17 @@ function CharRise({
   baseDelay,
   gap = 0.045,
   isVisible,
+  isReduced,
   className = "",
 }: {
   text: string;
   baseDelay: number;
   gap?: number;
   isVisible: boolean;
+  isReduced: boolean;
   className?: string;
 }) {
+  const { rise } = makeReveal(isReduced);
   const words = text.split(" ");
   // Pre-compute where each word starts in the overall character sequence
   const wordOffsets = words.reduce<number[]>((acc, _w, i) => {
@@ -111,6 +127,10 @@ function CharRise({
 export default function AboutPage() {
   const { t } = useTranslation(['about', 'http', 'https']);
   const navigate = useNavigate();
+  // The theatrical reveals, the parallax and the bounce all stop under
+  // prefers-reduced-motion; the page renders in its settled state.
+  const isReduced = useReducedMotion() ?? false;
+  const { revealUp, rise, ruleDraw, slideDir } = makeReveal(isReduced);
 
   /* Reading progress bar */
   const [progress, setProgress] = useState(0);
@@ -122,11 +142,11 @@ export default function AboutPage() {
       const y = window.scrollY;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       setProgress(max > 0 ? (y / max) * 100 : 0);
-      setHeroShift(Math.min(y * 0.2, 100));
+      setHeroShift(isReduced ? 0 : Math.min(y * 0.2, 100));
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [isReduced]);
 
   const [storyRef, isStoryVisible] = useReveal(0.15);
   const [philosophyRef, isPhilosophyVisible] = useReveal(0.3);
@@ -198,7 +218,7 @@ export default function AboutPage() {
             backgroundSize: "cover",
             backgroundPosition: "center",
             opacity: heroBgLoaded ? undefined : 0,
-            animation: heroBgLoaded
+            animation: heroBgLoaded && !isReduced
               ? "focus-in 2s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both"
               : undefined,
           }}
@@ -240,6 +260,7 @@ export default function AboutPage() {
               baseDelay={0.65}
               gap={0.055}
               isVisible={true}
+              isReduced={isReduced}
               className="block text-white/90"
             />{" "}
             <CharRise
@@ -247,6 +268,7 @@ export default function AboutPage() {
               baseDelay={0.9}
               gap={0.04}
               isVisible={true}
+              isReduced={isReduced}
               className="block text-copper"
             />
           </h1>
@@ -261,7 +283,7 @@ export default function AboutPage() {
         </div>
 
         {/* Scroll indicator */}
-        <div className="absolute bottom-10 animate-bounce opacity-20">
+        <div className="absolute bottom-10 opacity-20 motion-safe:animate-bounce">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
             stroke="currentColor" strokeWidth={1.5} className="size-6 text-white">
             <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
@@ -278,7 +300,7 @@ export default function AboutPage() {
             backgroundSize: "cover",
             backgroundPosition: "center",
             animation:
-              isStoryVisible && isStoryBgLoaded
+              isStoryVisible && isStoryBgLoaded && !isReduced
                 ? "focus-in 1.8s cubic-bezier(0.22, 1, 0.36, 1) both"
                 : undefined,
             opacity: isStoryVisible && isStoryBgLoaded ? undefined : 0,
@@ -306,7 +328,7 @@ export default function AboutPage() {
             </div>
 
             <div className="hidden items-start justify-end pt-2 sm:flex"
-              style={{ animation: isStoryVisible ? "luxury-fade 2.5s ease-out 0.8s both" : undefined, opacity: isStoryVisible ? undefined : 0 }}>
+              style={isReduced ? undefined : { animation: isStoryVisible ? "luxury-fade 2.5s ease-out 0.8s both" : undefined, opacity: isStoryVisible ? undefined : 0 }}>
               <span className="font-wordmark select-none text-[7rem] font-light leading-none text-white/[0.04]">RS</span>
             </div>
           </div>
@@ -321,9 +343,7 @@ export default function AboutPage() {
               <span key={i} className="inline-block overflow-hidden align-bottom">
                 <span
                   className="inline-block"
-                  style={isPhilosophyVisible
-                    ? { animation: `text-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.08}s both` }
-                    : { transform: "translateY(110%)" }}
+                  style={rise(isPhilosophyVisible, `${i * 0.08}s`, "0.8s")}
                 >
                   {word}{i < quoteWords.length - 1 ? " " : ""}
                 </span>
@@ -333,7 +353,7 @@ export default function AboutPage() {
 
           <div
             className="mx-auto mt-10 h-px w-20 bg-copper/40"
-            style={isPhilosophyVisible
+            style={isReduced ? undefined : isPhilosophyVisible
               ? { animation: "line-expand-h 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.8s both", transformOrigin: "center" }
               : { transform: "scaleX(0)" }}
           />
@@ -414,7 +434,7 @@ export default function AboutPage() {
             backgroundSize: "cover",
             backgroundPosition: "center 45%",
             animation:
-              isProcessVisible && isProcessBgLoaded
+              isProcessVisible && isProcessBgLoaded && !isReduced
                 ? "focus-in 1.8s cubic-bezier(0.22, 1, 0.36, 1) both"
                 : undefined,
             opacity: isProcessVisible && isProcessBgLoaded ? undefined : 0,
