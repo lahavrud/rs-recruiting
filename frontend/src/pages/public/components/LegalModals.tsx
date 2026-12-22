@@ -3,14 +3,23 @@ import { useTranslation } from "react-i18next";
 
 import LegalProse from "@/components/ui/LegalProse";
 
+/**
+ * The full text behind a consent box. Only the accept button in its footer
+ * ticks the box: closing it (the X or a click outside) leaves the box as it
+ * was, since reading the text is not agreeing to it.
+ */
 function LegalModal({
   titleKey,
   bodyKey,
+  acceptKey,
   onClose,
+  onAccept,
 }: {
   titleKey: string;
   bodyKey: string;
+  acceptKey: string;
   onClose: () => void;
+  onAccept: () => void;
 }) {
   const { t } = useTranslation(["auth", "common", "publicJobs"]);
   return createPortal(
@@ -38,10 +47,10 @@ function LegalModal({
         <div className="shrink-0 border-t border-white/8 px-5 py-3 text-left">
           <button
             type="button"
-            onClick={onClose}
+            onClick={onAccept}
             className="rounded-sm bg-copper px-5 py-2 text-sm font-medium text-white transition hover:bg-gold"
           >
-            {t("common:close")}
+            {t(acceptKey)}
           </button>
         </div>
       </div>
@@ -50,22 +59,28 @@ function LegalModal({
   );
 }
 
-export function PrivacyModal({ onClose }: { onClose: () => void }) {
+type ConsentModalProps = { onClose: () => void; onAccept: () => void };
+
+export function PrivacyModal({ onClose, onAccept }: ConsentModalProps) {
   return (
     <LegalModal
       titleKey="publicJobs:application.privacyConsentTitle"
       bodyKey="legal:privacy.body"
+      acceptKey="publicJobs:application.privacyConsentAccept"
       onClose={onClose}
+      onAccept={onAccept}
     />
   );
 }
 
-export function TermsModal({ onClose }: { onClose: () => void }) {
+export function TermsModal({ onClose, onAccept }: ConsentModalProps) {
   return (
     <LegalModal
       titleKey="publicJobs:application.termsConsentTitle"
       bodyKey="legal:terms.body"
+      acceptKey="publicJobs:application.termsConsentAccept"
       onClose={onClose}
+      onAccept={onAccept}
     />
   );
 }

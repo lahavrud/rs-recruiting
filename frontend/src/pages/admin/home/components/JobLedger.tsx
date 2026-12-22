@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
 import { SPRING } from "@/components/admin/workspace/adminMotion";
-import { WORKSPACE_STAGES } from "@/components/admin/workspace/workspaceStages";
+import { stageLabelKey, WORKSPACE_STAGES } from "@/components/admin/workspace/workspaceStages";
 import { pressGive } from "@/components/ui/interaction";
 import type { JobApplicationCounts } from "@/types/jobs";
 
@@ -22,7 +22,7 @@ function StageHeads() {
     >
       {WORKSPACE_STAGES.map((s) => (
         <span key={s.key} className={s.hue.text}>
-          {t(`admin:workspace.stages.${s.key}.short`)}
+          {t(stageLabelKey(s.key, "short"))}
         </span>
       ))}
     </div>

@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 
 import { REST_MS, TRAVEL_MS, UNDO_MS } from "@/components/admin/workspace/adminMotion";
 import { nextJobWithNew } from "@/components/admin/workspace/jobCounts";
+import { stageOf, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
 import { useToast } from "@/hooks/useToast";
 import { updateApplicationStatus } from "@/services/adminApplications";
 import type { ApplicationWithDetails } from "@/types/candidates";
@@ -15,7 +16,6 @@ import type { JobApplicationCounts } from "@/types/jobs";
 import { formatTimeAgo } from "@/utils/formatDate";
 
 import { applicationsOfStage, nextAfter } from "./jobPageUtils";
-import { stageOf, type JobStageKey } from "./jobStages";
 import { prefetchResume } from "./resumeCache";
 
 import type { NextOfferTarget } from "./components/NextOffer";

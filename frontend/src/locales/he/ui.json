@@ -37,7 +37,9 @@
   "notFound": {
     "title": "404",
     "message": "הדף לא נמצא",
-    "goToDashboard": "עבור ללוח הבקרה"
+    "goToDashboard": "ללוח הבקרה",
+    "goHome": "לעמוד הבית",
+    "goToJobs": "למשרות"
   },
   "articles": {
     "relatedJobsCta": "משרות בתחום ניהול מבנים"

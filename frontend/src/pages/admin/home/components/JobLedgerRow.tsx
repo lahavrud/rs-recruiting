@@ -33,7 +33,7 @@ function PendingLabel() {
   return (
     <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-stage-new-text max-wide:basis-full">
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-stage-new" />
-      {t("admin:home.pendingApproval")}
+      {t("admin:jobs.statusLabels.PENDING_APPROVAL")}
     </span>
   );
 }

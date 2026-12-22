@@ -113,6 +113,9 @@ async def test_create_job_success(
 
     # Verify email was sent to admins (fires via defer_after_commit after commit)
     mock_enqueue_email.assert_called_once()
+    # The link opens the new job itself, not the old jobs list.
+    html = mock_enqueue_email.call_args.kwargs["html_body"]
+    assert f'/login?redirect=%2Fadmin%2Fjobs%2F{result.id}"' in html
 
 
 @pytest.mark.asyncio
@@ -221,6 +224,8 @@ async def test_update_job_success(
 
     # Verify email was sent to admins (fires via defer_after_commit after commit)
     mock_enqueue_email.assert_called_once()
+    html = mock_enqueue_email.call_args.kwargs["html_body"]
+    assert f'/login?redirect=%2Fadmin%2Fjobs%2F{job.id}"' in html
 
 
 @pytest.mark.asyncio

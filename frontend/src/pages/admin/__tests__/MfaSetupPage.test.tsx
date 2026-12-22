@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { vi } from "vitest";
 
 import "@/i18n";
@@ -38,7 +38,7 @@ async function confirmWith(value: string) {
   fireEvent.click(screen.getByRole("button", { name: /הפעלת אימות/ }));
 }
 
-function renderPage() {
+function renderPage(withRoutes = false) {
   const refreshUserFromToken = vi.fn();
   const logout = vi.fn();
   const ctx = {
@@ -52,9 +52,16 @@ function renderPage() {
     logout,
   } as AuthContextType;
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={withRoutes ? ["/admin/mfa-setup"] : undefined}>
       <AuthContext.Provider value={ctx}>
-        <MfaSetupPage />
+        {withRoutes ? (
+          <Routes>
+            <Route path="/admin/mfa-setup" element={<MfaSetupPage />} />
+            <Route path="/admin" element={<p>admin home</p>} />
+          </Routes>
+        ) : (
+          <MfaSetupPage />
+        )}
       </AuthContext.Provider>
     </MemoryRouter>,
   );
@@ -96,6 +103,15 @@ describe("MfaSetupPage", () => {
     expect(proceed).toBeDisabled();
     fireEvent.click(screen.getByRole("checkbox"));
     expect(proceed).toBeEnabled();
+  });
+
+  it("continues to the admin home once the codes are saved", async () => {
+    renderPage(true);
+    await confirmWith("123456");
+    await screen.findByTestId("recovery-codes");
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: /המשך/ }));
+    expect(await screen.findByText("admin home")).toBeDefined();
   });
 
   it("warns before the tab closes until the codes are saved", async () => {

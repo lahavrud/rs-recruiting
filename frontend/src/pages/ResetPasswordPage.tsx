@@ -131,9 +131,9 @@ export default function ResetPasswordPage() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-warning/30 bg-warning/10 text-lg text-warning">
             ✕
           </div>
-          <h2 className="mt-5 text-lg font-semibold text-white/90">
+          <h1 className="mt-5 text-lg font-semibold text-white/90">
             {t("auth:resetPassword.invalidToken.title")}
-          </h2>
+          </h1>
           <p className="mt-2 text-sm leading-relaxed text-white/50">
             {t("auth:resetPassword.invalidToken.message")}
           </p>
@@ -160,9 +160,9 @@ export default function ResetPasswordPage() {
           <div className="mx-auto mt-6 flex h-12 w-12 items-center justify-center rounded-full border border-success/30 bg-success/10 text-lg text-success">
             ✓
           </div>
-          <h2 className="mt-5 text-lg font-semibold text-white/90">
+          <h1 className="mt-5 text-lg font-semibold text-white/90">
             {t("auth:resetPassword.success.title")}
-          </h2>
+          </h1>
           <p className="mt-2 text-sm leading-relaxed text-white/50">
             {t("auth:resetPassword.success.message")}
           </p>

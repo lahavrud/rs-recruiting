@@ -9,12 +9,12 @@ import MobileListSkeleton from "@/components/admin/MobileListSkeleton";
 import SortControl from "@/components/admin/SortControl";
 import { formatSortValue } from "@/components/admin/sortControlUtils";
 import SplitPaneLayout from "@/components/admin/SplitPaneLayout";
+import { statusBadgeCls, statusLabelKey } from "@/components/admin/workspace/workspaceStages";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import InfiniteScrollFooter from "@/components/ui/InfiniteScrollFooter";
 import PageHeader from "@/components/ui/PageHeader";
 import SearchInput from "@/components/ui/SearchInput";
 import TableSkeleton from "@/components/ui/TableSkeleton";
-import { APPLICATION_STATUS_COLORS } from "@/constants/statusColors";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useInfiniteList, type CursorPage } from "@/hooks/useInfiniteList";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -40,6 +40,11 @@ const CLOSED_STATUSES = new Set<ApplicationStatus>([
   ApplicationStatus.JOB_CLOSED,
   ApplicationStatus.WITHDRAWN,
 ]);
+
+/** Badge colours by status, from the one stage map. */
+const STATUS_COLORS: Record<string, string> = Object.fromEntries(
+  Object.values(ApplicationStatus).map((st) => [st, statusBadgeCls(st)]),
+);
 
 const ALL_FILTER = "ALL";
 type FilterValue = string;
@@ -197,17 +202,9 @@ export default function AdminApplicationsPage() {
     companyFilter.length +
     (includeDeleted ? 1 : 0);
 
-  const STATUS_LABELS: Record<string, string> = {
-    PENDING_ADMIN_REVIEW: t("admin:applications.statusLabels.PENDING_ADMIN_REVIEW"),
-    APPROVED_BY_ADMIN: t("admin:applications.statusLabels.APPROVED_BY_ADMIN"),
-    INTERVIEWING: t("admin:applications.statusLabels.INTERVIEWING"),
-    OFFER: t("admin:applications.statusLabels.OFFER"),
-    HIRED: t("admin:applications.statusLabels.HIRED"),
-    REJECTED_BY_COMPANY: t("admin:applications.statusLabels.REJECTED_BY_COMPANY"),
-    REJECTED_BY_ADMIN: t("admin:applications.statusLabels.REJECTED_BY_ADMIN"),
-    JOB_CLOSED: t("admin:applications.statusLabels.JOB_CLOSED"),
-    WITHDRAWN: t("admin:applications.statusLabels.WITHDRAWN"),
-  };
+  const STATUS_LABELS: Record<string, string> = Object.fromEntries(
+    Object.values(ApplicationStatus).map((st) => [st, t(statusLabelKey(st))]),
+  );
 
   const [activeFiltered, closedFiltered] = useMemo(() => {
     const active: ApplicationWithDetails[] = [];
@@ -390,7 +387,7 @@ export default function AdminApplicationsPage() {
                 applications={activeFiltered}
                 selectedId={null}
                 statusLabels={STATUS_LABELS}
-                statusColors={APPLICATION_STATUS_COLORS}
+                statusColors={STATUS_COLORS}
                 onView={(app) => navigate(`/admin/applications/${app.id}`)}
                 onEditNotes={setNotesModal}
                 onDelete={setDeleteCandidate}
@@ -418,7 +415,7 @@ export default function AdminApplicationsPage() {
             <ClosedApplicationsSection
               apps={closedFiltered}
               statusLabels={STATUS_LABELS}
-              statusColors={APPLICATION_STATUS_COLORS}
+              statusColors={STATUS_COLORS}
               onView={(app) => navigate(`/admin/applications/${app.id}`)}
               onEditNotes={setNotesModal}
               onDelete={setDeleteCandidate}
@@ -467,7 +464,7 @@ export default function AdminApplicationsPage() {
                 applications={filteredApplications}
                 selectedId={selectedId}
                 statusLabels={STATUS_LABELS}
-                statusColors={APPLICATION_STATUS_COLORS}
+                statusColors={STATUS_COLORS}
                 onView={(app) => navigate(`/admin/applications/${app.id}`)}
                 onEditNotes={setNotesModal}
                 onDelete={setDeleteCandidate}

@@ -16,6 +16,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 // these in the main bundle is critical for LCP / Core Web Vitals on the
 // pages that receive organic search traffic.
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
+import { AdminJobRoute } from "@/pages/admin/job/preloadJobPage";
 import LegacyRedirect from "@/pages/admin/LegacyRedirect";
 import { LEGACY_ADMIN_ROUTES } from "@/pages/admin/legacyRoutes";
 import LoginPage from "@/pages/LoginPage";
@@ -49,11 +50,11 @@ const ForgotPasswordPage = lazyWithRetry(() => import("@/pages/ForgotPasswordPag
 const ResetPasswordPage = lazyWithRetry(() => import("@/pages/ResetPasswordPage"));
 const DashboardPage = lazyWithRetry(() => import("@/pages/DashboardPage"));
 const NotFoundPage = lazyWithRetry(() => import("@/pages/NotFoundPage"));
-const AdminJobPage = lazyWithRetry(() => import("@/pages/admin/job/AdminJobPage"));
 const AdminApplicationsPage = lazyWithRetry(
   () => import("@/pages/admin/AdminApplicationsPage"),
 );
 const MfaSetupPage = lazyWithRetry(() => import("@/pages/admin/MfaSetupPage"));
+const AdminNotFoundPage = lazyWithRetry(() => import("@/pages/admin/AdminNotFoundPage"));
 const CompanyJobsPage = lazyWithRetry(() => import("@/pages/company/CompanyJobsPage"));
 const CompanyPostJobPage = lazyWithRetry(() => import("@/pages/company/CompanyPostJobPage"));
 const CompanyEditJobPage = lazyWithRetry(() => import("@/pages/company/CompanyEditJobPage"));
@@ -220,7 +221,7 @@ export default function App() {
                   element={
                     <AdminRoute>
                       <RouteErrorBoundary>
-                        <AdminJobPage />
+                        <AdminJobRoute />
                       </RouteErrorBoundary>
                     </AdminRoute>
                   }
@@ -282,6 +283,18 @@ export default function App() {
                   element={
                     <AdminRoute>
                       <MfaSetupPage />
+                    </AdminRoute>
+                  }
+                />
+
+                {/* Any other admin address: a not-found page inside the admin shell, not the public 404. */}
+                <Route
+                  path="/admin/*"
+                  element={
+                    <AdminRoute>
+                      <RouteErrorBoundary>
+                        <AdminNotFoundPage />
+                      </RouteErrorBoundary>
                     </AdminRoute>
                   }
                 />

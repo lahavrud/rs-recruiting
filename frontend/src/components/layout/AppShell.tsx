@@ -391,7 +391,14 @@ function ShellContent({ children }: Props) {
     const theme = isAdminPath ? "admin" : undefined;
     return (
       <ThemeContext value={theme}>
-        <div data-theme={theme} className="flex h-screen flex-col">
+        {/* Viewport-tall, less the phone cookie sheet while it is open: <body>
+            pads its end by --cookie-sheet-h, so a plain h-screen made the
+            document scroll on top of <main>'s own scroll, and <main>'s end sat
+            under the sheet. */}
+        <div
+          data-theme={theme}
+          className="flex h-[calc(100vh-var(--cookie-sheet-h,0px))] flex-col"
+        >
           {!isAdminPath && <SkipLink />}
           <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} />
           <div className="flex flex-1 overflow-hidden">
@@ -425,10 +432,17 @@ function ShellContent({ children }: Props) {
   // Single-screen pages: constrain to viewport height so nothing scrolls
   const singleScreenRoutes = new Set(["/contact"]);
 
-  // All public pages: single shell — header and footer owned here (DRY)
+  // All public pages: single shell — header and footer owned here (DRY).
+  // Heights leave out the phone cookie sheet while it is open (body pads its
+  // end by --cookie-sheet-h), so a single-screen page doesn't scroll and a
+  // short page isn't pushed a sheet's height past the screen.
   return (
     <div
-      className={`flex flex-col bg-void ${singleScreenRoutes.has(pathname) ? "h-dvh overflow-hidden" : "min-h-screen"}`}
+      className={`flex flex-col bg-void ${
+        singleScreenRoutes.has(pathname)
+          ? "h-[calc(100dvh-var(--cookie-sheet-h,0px))] overflow-hidden"
+          : "min-h-[calc(100vh-var(--cookie-sheet-h,0px))]"
+      }`}
     >
       <SkipLink />
       <PublicHeader isTransparent={heroRoutes.has(pathname)} />

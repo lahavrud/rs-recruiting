@@ -1,55 +1,18 @@
 import {
+  JOB_STAGES,
   stageCount,
-  stageOfStatus,
-  WORKSPACE_STAGES,
-  type StageKey,
+  stageOf,
+  type JobStageKey,
   type WorkspaceStage,
 } from "@/components/admin/workspace/workspaceStages";
 import { ApplicationStatus } from "@/types/enums";
 import type { JobApplicationCounts } from "@/types/jobs";
 
 /**
- * The job page's stage column: the home's stages from `workspaceStages.ts`
- * (the single source for statuses and hues) plus "closed", which the home does
- * not show. Nothing else is declared here.
+ * The job page's reading of the stage map in `workspaceStages.ts` (the single
+ * source for statuses, stages, labels and hues): the URL parameter and the
+ * counts from the counts endpoint. Nothing is declared here.
  */
-export type JobStageKey = StageKey | "closed";
-
-/** The classes a stage paints with; wider than the home's literal hues so "closed" can have its own. */
-export interface StageHue {
-  ring: string;
-  bar: string;
-  tint: string;
-  wash: string;
-  text: string;
-}
-
-export interface JobStage {
-  key: JobStageKey;
-  hue: StageHue;
-  /** Statuses the stage sums over; empty for "closed" (everything else). */
-  statuses: readonly ApplicationStatus[];
-}
-
-const CLOSED: JobStage = {
-  key: "closed",
-  // Closed is outside the pipeline's colour story: muted, no hue of its own.
-  hue: {
-    ring: "border-admin-muted",
-    bar: "bg-admin-muted",
-    tint: "bg-wash-subtle",
-    wash: "bg-wash-subtle",
-    text: "text-admin-muted",
-  },
-  statuses: [],
-};
-
-export const JOB_STAGES: readonly JobStage[] = [...WORKSPACE_STAGES, CLOSED];
-
-/** Every status belongs to a stage; the terminal ones belong to "closed". */
-export function stageOf(status: string): JobStageKey {
-  return stageOfStatus(status) ?? "closed";
-}
 
 const VALID_STATUS = new Set<string>(Object.values(ApplicationStatus));
 

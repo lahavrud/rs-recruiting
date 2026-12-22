@@ -29,7 +29,8 @@ export default function Eyebrow({
   size?: Size;
   color?: Color;
   isDim?: boolean;
-  as?: "p" | "label";
+  /** "h1": the eyebrow is the page title (PageHeader `isPageTitle`); same look. */
+  as?: "p" | "label" | "h1";
   htmlFor?: string;
   className?: string;
   style?: CSSProperties;
@@ -39,6 +40,9 @@ export default function Eyebrow({
   const cls = `${sizeCls[size]} font-semibold uppercase tracking-widest ${colorCls}${className ? ` ${className}` : ""}`;
   if (Tag === "label") {
     return <label htmlFor={htmlFor} className={cls} style={style}>{children}</label>;
+  }
+  if (Tag === "h1") {
+    return <h1 className={cls} style={style}>{children}</h1>;
   }
   return <p className={cls} style={style}>{children}</p>;
 }

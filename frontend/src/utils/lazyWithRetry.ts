@@ -1,4 +1,4 @@
-import { lazy, type ComponentType } from "react";
+import { createElement, lazy, useState, type ComponentProps, type ComponentType } from "react";
 
 const RELOAD_FLAG = "rsr.lazy-reload";
 const IDLE_FALLBACK_MS = 1500;
@@ -19,15 +19,35 @@ const IDLE_FALLBACK_MS = 1500;
  * sessionStorage flag so a real (persistent) load failure can't loop
  * forever — the second time we just rethrow.
  */
-export function lazyWithRetry<T extends ComponentType<unknown>>(
+export function lazyWithRetry<T extends ComponentType<object>>(
   factory: () => Promise<{ default: T }>,
 ) {
-  const component = lazy(async () => {
+  // The module once it has loaded (by a preload or by the lazy path), so a later
+  // mount renders it directly instead of suspending.
+  let resolved: T | null = null;
+  // One fetch in flight, shared by preload and render. A failure clears it, so a
+  // failed preload never poisons the real load: the render path fetches again and
+  // gets the stale-chunk handling below.
+  let inFlight: Promise<{ default: T }> | null = null;
+  const load = () => {
+    inFlight ??= factory().then(
+      (mod) => {
+        resolved = mod.default;
+        // Successful load — clear any leftover flag from a previous deploy.
+        sessionStorage.removeItem(RELOAD_FLAG);
+        return mod;
+      },
+      (err: unknown) => {
+        inFlight = null;
+        throw err;
+      },
+    );
+    return inFlight;
+  };
+
+  const Lazy = lazy(async () => {
     try {
-      const mod = await factory();
-      // Successful load — clear any leftover flag from a previous deploy.
-      sessionStorage.removeItem(RELOAD_FLAG);
-      return mod;
+      return await load();
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       const isChunkLoadError = /dynamically imported module|Failed to fetch dynamically imported|Loading chunk \d+ failed|Importing a module script failed/i.test(
@@ -46,8 +66,20 @@ export function lazyWithRetry<T extends ComponentType<unknown>>(
       throw err;
     }
   });
+
+  /**
+   * React.lazy suspends on its first render even when the chunk is already
+   * here (its promise settles a tick later), which showed the route skeleton
+   * for ~300 ms after a preload. A mount that finds the module loaded renders
+   * it directly. The choice is fixed per mount (lazy and direct are different
+   * element types, so switching would remount the page).
+   */
+  function Route(props: ComponentProps<T>) {
+    const [Loaded] = useState(() => resolved);
+    return createElement((Loaded ?? Lazy) as ComponentType<ComponentProps<T>>, props);
+  }
   // Fetch the chunk ahead of the first render. A failure here is ignored: the render path retries and reports it.
-  return Object.assign(component, { preload: () => void factory().catch(() => undefined) });
+  return Object.assign(Route, { preload: () => void load().catch(() => undefined) });
 }
 
 /** Run `preload` of each lazy route once the browser is idle (a short timeout where there is no idle callback). */

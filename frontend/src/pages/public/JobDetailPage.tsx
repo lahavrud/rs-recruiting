@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import axios from "axios";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
@@ -38,7 +39,7 @@ function buildDescriptionHtml(job: JobPublicRead): string {
 
 function DetailSkeleton() {
   return (
-    <div className="mx-auto max-w-4xl animate-pulse px-6 pt-24 pb-24 lg:pb-0">
+    <div className="mx-auto max-w-4xl animate-pulse px-6 pt-24">
       {/* Back link */}
       <div className="mb-6 h-4 w-24 rounded bg-white/8 sm:mb-8" />
       <div className="lg:grid lg:grid-cols-[1fr_280px] lg:items-start lg:gap-8">
@@ -274,7 +275,7 @@ export default function JobDetailPage() {
 
   return (
     // pb-24 leaves room for the mobile fixed apply bar; cleared on lg.
-    <div className="mx-auto max-w-4xl px-6 pt-24 pb-24 lg:pb-0">
+    <div className="mx-auto max-w-4xl px-6 pt-24">
       <SeoHead
         title={job.title}
         description={job.short_description || job.description.slice(0, 160)}
@@ -427,31 +428,49 @@ export default function JobDetailPage() {
         </aside>
       </div>
 
-      {/* ── Fixed mobile apply bar ── */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-void/95 px-4 py-3 backdrop-blur-md lg:hidden">
-        <div className="mx-auto flex max-w-4xl items-center gap-3">
-          {salaryStr && (
-            <p className="truncate text-xs font-medium text-copper/80 sm:text-sm">
-              {salaryStr}
-            </p>
-          )}
-          {applyDisabled ? (
-            <div
-              aria-disabled="true"
-              className="flex-1 rounded-sm bg-white/10 py-3 text-center text-sm font-medium text-white/40"
-            >
-              {t(applyLabelKey)}
-            </div>
-          ) : (
-            <Link
-              to={applyHref}
-              className="flex-1 rounded-sm bg-copper py-3 text-center text-sm font-medium text-white transition hover:bg-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-void"
-            >
-              {t(applyLabelKey)}
-            </Link>
-          )}
-        </div>
-      </div>
+      {/* ── Mobile apply bar, pinned to the bottom of the screen ──
+          Portaled to <body> like MobileFilterDrawer: inside the route's
+          .page-enter wrapper (its transform animation makes it the containing
+          block) position:fixed pinned the bar to the end of the content, not
+          to the viewport. It is sticky, not fixed, as the last block of
+          <body>: it stays at the bottom while the page scrolls, and at the end
+          of the page it takes its own room below the footer, so the footer and
+          the last line of the job scroll clear of it. The shell is at least a
+          screen tall, so the bar's resting place is never on screen early. It
+          sits above the phone cookie sheet while that is open (CookieConsent). */}
+      {createPortal(
+        // A landmark of its own: portaled to the end of <body>, it sits
+        // outside <main>, after the footer.
+        <div
+          role="region"
+          aria-label={t("publicJobs:detail.applyBarLabel")}
+          className="sticky bottom-[var(--cookie-sheet-h,0px)] z-30 border-t border-white/10 bg-void/95 px-4 py-3 backdrop-blur-md lg:hidden"
+        >
+          <div className="mx-auto flex max-w-4xl items-center gap-3">
+            {salaryStr && (
+              <p className="truncate text-xs font-medium text-copper/80 sm:text-sm">
+                {salaryStr}
+              </p>
+            )}
+            {applyDisabled ? (
+              <div
+                aria-disabled="true"
+                className="flex-1 rounded-sm bg-white/10 py-3 text-center text-sm font-medium text-white/40"
+              >
+                {t(applyLabelKey)}
+              </div>
+            ) : (
+              <Link
+                to={applyHref}
+                className="flex-1 rounded-sm bg-copper py-3 text-center text-sm font-medium text-white transition hover:bg-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-void"
+              >
+                {t(applyLabelKey)}
+              </Link>
+            )}
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import RollingNumber from "./RollingNumber";
-import { jobPath, stageCount, WORKSPACE_STAGES } from "./workspaceStages";
+import { jobPath, stageCount, stageLabelKey, WORKSPACE_STAGES } from "./workspaceStages";
 
 interface Props {
   jobId: number;
@@ -34,8 +34,8 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
       />
       {WORKSPACE_STAGES.map((stage) => {
         const n = stageCount(counts, stage);
-        const label = t(`admin:workspace.stages.${stage.key}.label`);
-        const short = t(`admin:workspace.stages.${stage.key}.short`);
+        const label = t(stageLabelKey(stage.key));
+        const short = t(stageLabelKey(stage.key, "short"));
         const caption = (
           <small className={`mt-1.5 text-[13px] ${stage.hue.text} wide:hidden`}>
             {short}

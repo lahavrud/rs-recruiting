@@ -71,6 +71,7 @@ export default function CandidateApplicationsPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <PageHeader
+        isPageTitle
         eyebrow={t("candidate:applications.eyebrow")}
         subtitle={t("candidate:applications.subtitle")}
       />

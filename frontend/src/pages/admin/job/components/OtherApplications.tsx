@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { statusLabelKey } from "@/components/admin/workspace/workspaceStages";
 import { getApplications } from "@/services/adminApplications";
 import type { ApplicationWithDetails } from "@/types/candidates";
 
@@ -36,7 +37,7 @@ export default function OtherApplications({
           >
             {a.job.title}
           </Link>
-          <span>{t(`admin:workspace.status.${a.status}`)}</span>
+          <span>{t(statusLabelKey(a.status))}</span>
         </span>
       ))}
     </>

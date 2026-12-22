@@ -30,6 +30,7 @@ import {
   RESUME_MAX_FILE_SIZE_MB,
 } from "@/utils/resume";
 
+import AlreadyApplied from "./components/AlreadyApplied";
 import ApplicationStatus from "./components/ApplicationStatus";
 import {
   checkClaimPasswords,
@@ -207,6 +208,27 @@ export default function ApplicationPage() {
     return ok;
   }
 
+  // Ticking a consent box (directly, or with the accept button under its full
+  // text) clears that box's submit error, so the bar's message goes with it.
+  function acceptConsent(name: "terms" | "privacy", isAccepted: boolean) {
+    if (name === "terms") setIsTermsAccepted(isAccepted);
+    else setIsPrivacyAccepted(isAccepted);
+    if (isAccepted && fieldErrors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  }
+
+  // Closing a consent's full text hands focus back to the consent: to the box
+  // it just ticked after an accept, or to the link that opened it. Left
+  // alone, focus fell to <body> and the next Tab started over at the top.
+  function closeConsentText(name: "terms" | "privacy", isAccepted: boolean) {
+    if (isAccepted) acceptConsent(name, true);
+    if (name === "terms") setIsTermsOpen(false);
+    else setIsPrivacyOpen(false);
+    const target = isAccepted ? "input[type=checkbox]" : "button";
+    document.querySelector<HTMLElement>(`[data-field="${name}"] ${target}`)?.focus();
+  }
+
   function handleBlur(e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name } = e.target;
     let { value } = e.target;
@@ -300,7 +322,8 @@ export default function ApplicationPage() {
   });
 
   useEffect(() => {
-    if (!job) return;
+    // An already-applied candidate gets the notice below, not the wizard.
+    if (!job || job.my_application) return;
     trackEvent("apply_start", { job_id: job.id, job_title: job.title });
   }, [job]);
 
@@ -477,6 +500,19 @@ export default function ApplicationPage() {
     );
   }
 
+  // The job page offers "edit my application" for this case; a candidate who
+  // reaches the apply URL anyway (an old link, Back) must not get a blank
+  // form that the server only refuses after all three steps.
+  if (job?.my_application && !isSuccess) {
+    return (
+      <AlreadyApplied
+        jobId={job.id}
+        applicationId={job.my_application.id}
+        isEditable={job.my_application.editable}
+      />
+    );
+  }
+
   if (isSuccess) {
     return <SuccessScreen job={job} isClaimingAccount={isClaimingAccount} />;
   }
@@ -488,6 +524,19 @@ export default function ApplicationPage() {
   const hasStep3Error =
     step === TOTAL_STEPS &&
     (claimError !== null || STEP_3_FOCUS_ORDER.some((name) => fieldErrors[name]));
+
+  // Said next to the submit button before it is pressed: the consents are the
+  // only required part of step 3 and they sit far above the sticky bar.
+  const missingConsent =
+    step !== TOTAL_STEPS || isLoggedInCandidate
+      ? null
+      : !isTermsAccepted && !isPrivacyAccepted
+        ? "both"
+        : !isTermsAccepted
+          ? "terms"
+          : !isPrivacyAccepted
+            ? "privacy"
+            : null;
 
   const stepHint =
     step === 1
@@ -572,10 +621,10 @@ export default function ApplicationPage() {
                 onChange={handleChange}
                 onBlur={handleBlur}
                 isPrivacyAccepted={isPrivacyAccepted}
-                onPrivacyChange={setIsPrivacyAccepted}
+                onPrivacyChange={(v) => acceptConsent("privacy", v)}
                 onPrivacyOpen={() => setIsPrivacyOpen(true)}
                 isTermsAccepted={isTermsAccepted}
-                onTermsChange={setIsTermsAccepted}
+                onTermsChange={(v) => acceptConsent("terms", v)}
                 onTermsOpen={() => setIsTermsOpen(true)}
                 isConsentHidden={isLoggedInCandidate}
               />
@@ -607,10 +656,16 @@ export default function ApplicationPage() {
 
 
       {isPrivacyOpen && (
-        <PrivacyModal onClose={() => { setIsPrivacyAccepted(true); setIsPrivacyOpen(false); }} />
+        <PrivacyModal
+          onClose={() => closeConsentText("privacy", false)}
+          onAccept={() => closeConsentText("privacy", true)}
+        />
       )}
       {isTermsOpen && (
-        <TermsModal onClose={() => { setIsTermsAccepted(true); setIsTermsOpen(false); }} />
+        <TermsModal
+          onClose={() => closeConsentText("terms", false)}
+          onAccept={() => closeConsentText("terms", true)}
+        />
       )}
     </div>
     </div>
@@ -621,13 +676,12 @@ export default function ApplicationPage() {
     <StepNav
       step={step}
       isSubmitting={isSubmitting}
-      isPrivacyAccepted={isLoggedInCandidate ? true : isPrivacyAccepted}
-      isTermsAccepted={isLoggedInCandidate ? true : isTermsAccepted}
       onBack={handleBack}
       onNext={handleNext}
       blockedMessage={
         hasStep3Error ? t("publicJobs:application.validation.fixBeforeSubmit") : null
       }
+      hint={missingConsent ? t(`publicJobs:application.consentMissing.${missingConsent}`) : null}
     />
     </div>
   );

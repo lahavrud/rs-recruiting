@@ -1,9 +1,9 @@
 import axios from "axios";
 
+import { stageOf, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { ApplicationStatus } from "@/types/enums";
 
-import { stageOf, type JobStageKey } from "./jobStages";
 
 /** Per-status action config. Label keys live under `admin:jobPage.actions`. */
 export interface StatusAction {

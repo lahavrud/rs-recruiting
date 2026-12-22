@@ -45,6 +45,9 @@ function clearSession() {
 /** Where an admin without MFA must go; the guards route there too. */
 export const MFA_SETUP_PATH = "/admin/mfa-setup";
 
+/** Where an admin lands after setting up or passing the code step: the jobs home. */
+export const ADMIN_HOME_PATH = "/admin";
+
 // 401s that are an answer about a code, not an expired session: refreshing
 // and retrying would only bounce the user to /login mid-step.
 const MFA_CODE_ERRORS = new Set(["invalid_mfa_code", "mfa_challenge_expired"]);

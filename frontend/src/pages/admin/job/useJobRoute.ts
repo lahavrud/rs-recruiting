@@ -2,7 +2,9 @@ import { useCallback } from "react";
 
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-import { stageFromParam, type JobStageKey } from "./jobStages";
+import type { JobStageKey } from "@/components/admin/workspace/workspaceStages";
+
+import { stageFromParam } from "./jobStages";
 
 /**
  * The admin's place on the job page, kept in the URL: `?stage=<key>&candidate=<id>`.

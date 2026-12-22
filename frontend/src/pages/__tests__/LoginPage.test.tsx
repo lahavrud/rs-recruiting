@@ -21,7 +21,7 @@ function apiError(
   });
 }
 
-function renderLogin(overrides: Partial<AuthContextType>) {
+function renderLogin(overrides: Partial<AuthContextType>, entry = "/login") {
   const ctx = {
     user: null,
     isAuthenticated: false,
@@ -34,11 +34,13 @@ function renderLogin(overrides: Partial<AuthContextType>) {
     ...overrides,
   } as AuthContextType;
   render(
-    <MemoryRouter initialEntries={["/login"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <AuthContext.Provider value={ctx}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/dashboard" element={<p>dashboard</p>} />
+          <Route path="/admin" element={<p>admin home</p>} />
+          <Route path="/admin/jobs/:id" element={<p>job page</p>} />
         </Routes>
       </AuthContext.Provider>
     </MemoryRouter>,
@@ -73,8 +75,25 @@ describe("LoginPage with MFA", () => {
     expect(screen.getByText("admin@example.com")).toBeDefined();
 
     submitCode();
-    expect(await screen.findByText("dashboard")).toBeDefined();
+    // Straight to the admin home, not through /dashboard's redirect.
+    expect(await screen.findByText("admin home")).toBeDefined();
     expect(completeMfaLogin).toHaveBeenCalledWith("challenge", { code: "123456" });
+  });
+
+  it("keeps an emailed deep link through the code step", async () => {
+    renderLogin(
+      { login: vi.fn().mockResolvedValue({ mfaToken: "challenge" }), completeMfaLogin: vi.fn().mockResolvedValue(undefined) },
+      "/login?redirect=%2Fadmin%2Fjobs%2F5%3Fstage%3Dnew",
+    );
+    submitPassword();
+    await screen.findByLabelText("קוד אימות");
+    submitCode();
+    expect(await screen.findByText("job page")).toBeDefined();
+  });
+
+  it("sends a signed-in admin to the admin home", async () => {
+    renderLogin({ isAuthenticated: true, user: { role: "ADMIN" } as AuthContextType["user"] });
+    expect(await screen.findByText("admin home")).toBeDefined();
   });
 
   it("returns to the password step with the lock time", async () => {

@@ -42,13 +42,13 @@ Lahav rejected a first admin mockup as "AI slop" (2026-11-22). New UI follows th
 
 The admin shell (`/admin/*`) is warm, not near-black: `bg-admin-page`, rows `bg-admin-row`, text `text-admin-text`, secondary `text-admin-muted` (tokens in `index.css`; never white/NN on admin surfaces, never hex). Other roles and public pages keep the standard surfaces.
 
-- **One accent for the primary action** (copper button); colour may also carry **stage meaning**: each stage has a hue (`stage-new` gold, `-contact` copper, `-review` wine, `-sent` green) with `-text` and `-tint` variants, mapped in `components/admin/workspace/workspaceStages.ts` (`WORKSPACE_STAGES[i].hue`). Use that map for circles, labels and counts; no other decoration in those hues.
+- **One accent for the primary action** (copper button); colour may also carry **stage meaning**: each stage has a hue (`stage-new` gold, `-contact` copper, `-review` wine, `-sent` green) with `-text` and `-tint` variants, mapped in `components/admin/workspace/workspaceStages.ts` (`WORKSPACE_STAGES[i].hue`; a status's hue and label via `statusHue`/`statusBadgeCls`/`statusLabelKey`). Use that map for circles, labels and counts; no other decoration in those hues.
 - Company names are copper via `<CompanyName>` with no overrides. Don't use `!` utilities to fight a component's colour: they sit in a CSS layer and win over any later override.
 - Text must reach AA (4.5:1) on its real background; the lowest pair today is copper on `admin-row` (4.55), so don't darken the row token.
 
 ### Job page (`/admin/jobs/:jobId`)
 
-Layers: tokens (`index.css`) -> primitives (`components/ui/`, `Button` role variants) -> admin patterns (`components/admin/workspace/`: `adminMotion.ts` is the one motion module, `workspaceStages.ts` the one stage map, `jobCounts.ts` the open-job definitions) -> the feature (`pages/admin/job/`). Per feature: data hooks (`useJob`, `useJobApplications`, `hooks/useJobCounts` shared store, reset on logout), URL state (`useJobRoute`: `?stage=&candidate=`, a phone's list click pushes), the move/settle/undo machine (`useStageFlow`), pure helpers (`jobPageUtils`, `jobStages` = home stages plus "closed"), presentational components. `AdminJobPage` is layout and wiring only and is keyed by `jobId`. The 900px breakpoint is `wide:`/`max-wide:` (`--breakpoint-wide`). Undo is a Toaster action and the status endpoint takes `expected_status` (409 = changed since: say so quietly, never retry). A press confirms on the button (`ActionButton`, ~0.9s hold, no callbacks after unmount); `settled` only advances when the admin is still on that candidate. Hebrew labels are impersonal (no gendered forms). Status changes are free-form on the backend, so the forward moves live in `jobPageUtils.actionsFor`. The job's own actions live here too: a job in `PENDING_APPROVAL` shows `PendingApproval` above the columns and `JobPreview` (the job as candidates will read it) in the desk, or on the phone before the stages, since approving publishes it (approve, or reject behind `ConfirmDialog`; the endpoints email the company when it has an account; 400 means already decided), and the header opens `ContactCompanyDialog`. A company with no account has no inbox: `GET /api/admin/jobs/{id}` (`JobAdminDetail`) says `company_has_account` and gives the profile's contact person, so the header offers "פרטי איש הקשר" instead of a send, and `POST .../contact` answers 409 `company_has_no_account` rather than a silent no-op. Never show "sent" for a send that did not happen. The home's "סגורות" tab is every job that is not published, pending approval first with a label (and the status line names waiting jobs, so they aren't findable only there), so `GET /api/admin/jobs/application-counts` returns every job; the tab is in the URL (`?tab=closed`).
+Layers: tokens (`index.css`) -> primitives (`components/ui/`, `Button` role variants) -> admin patterns (`components/admin/workspace/`: `adminMotion.ts` is the one motion module, `workspaceStages.ts` the one stage map: every status → stage ("closed" included) → label key and hue, read by every admin status display, so none renders blank, `jobCounts.ts` the open-job definitions) -> the feature (`pages/admin/job/`). Per feature: data hooks (`useJob`, `useJobApplications`, `hooks/useJobCounts` shared store, reset on logout), URL state (`useJobRoute`: `?stage=&candidate=`, a phone's list click pushes), the move/settle/undo machine (`useStageFlow`), pure helpers (`jobPageUtils`, `jobStages` = the `?stage=` param and endpoint counts), presentational components. `AdminJobPage` is layout and wiring only and is keyed by `jobId`. The 900px breakpoint is `wide:`/`max-wide:` (`--breakpoint-wide`). Undo is a Toaster action and the status endpoint takes `expected_status` (409 = changed since: say so quietly, never retry). A press confirms on the button (`ActionButton`, ~0.9s hold, no callbacks after unmount); `settled` only advances when the admin is still on that candidate. Hebrew labels are impersonal (no gendered forms). Status changes are free-form on the backend, so the forward moves live in `jobPageUtils.actionsFor`. The job's own actions live here too: a job in `PENDING_APPROVAL` shows `PendingApproval` above the columns and `JobPreview` (the job as candidates will read it) in the desk, or on the phone before the stages, since approving publishes it (approve, or reject behind `ConfirmDialog`; the endpoints email the company when it has an account; 400 means already decided), and the header opens `ContactCompanyDialog`. A company with no account has no inbox: `GET /api/admin/jobs/{id}` (`JobAdminDetail`) says `company_has_account` and gives the profile's contact person, so the header offers "פרטי איש הקשר" instead of a send, and `POST .../contact` answers 409 `company_has_no_account` rather than a silent no-op. Never show "sent" for a send that did not happen. The home's "סגורות" tab is every job that is not published, pending approval first with a label (and the status line names waiting jobs, so they aren't findable only there), so `GET /api/admin/jobs/application-counts` returns every job; the tab is in the URL (`?tab=closed`).
 
 ### UI primitives — always import, never redefine locally
 
@@ -74,7 +74,9 @@ ESLint 600-line hard limit. Extract to `pages/<section>/components/`. Parent own
 
 Routes live in `App.tsx`. Guards (`components/guards/`, always import from there):
 `/admin/*` → `AdminRoute`, `/company/*` → `CompanyRoute`, `/candidate/*` →
-`CandidateRoute`, `/dashboard` → `ProtectedRoute` (role-aware); everything else is public.
+`CandidateRoute`, `/dashboard` → `ProtectedRoute` (role-aware); everything else is public. An unknown
+`/admin/*` address renders `AdminNotFoundPage` inside the admin shell (the `/admin/*`
+route), never the public 404.
 
 | Condition | Shell |
 |---|---|
@@ -102,7 +104,11 @@ renders the public shell regardless of auth state.
 - **AuthContext**: resolves initial state synchronously from `localStorage`, then
   verifies via `/api/auth/me` (see `auth.md`).
 - **`lazyWithRetry`**: drop-in `React.lazy` that recovers from stale-chunk errors after a
-  deploy invalidates hashed filenames. Use it for all route-level lazy imports.
+  deploy invalidates hashed filenames. Use it for all route-level lazy imports. Its
+  `preload()` shares the fetch with the render, and a mount that finds the module loaded
+  renders it without suspending (no route skeleton); a failed preload is forgotten, so
+  the render fetches again. Preload through the same route object the router renders
+  (e.g. `AdminJobRoute` in `preloadJobPage.ts`), not a bare `import()`.
 - **`useInfiniteList`** pairs with the backend's `CursorPage[T]` keyset-pagination
   envelope; use both ends together.
 - **`passwordComplexity.ts`** mirrors the backend password rule and returns an i18n key
