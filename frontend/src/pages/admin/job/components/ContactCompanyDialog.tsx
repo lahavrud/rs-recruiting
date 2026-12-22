@@ -3,11 +3,11 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { FADE, SETTLE } from "@/components/admin/workspace/adminMotion";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Field from "@/components/ui/Field";
 import { buttonClass } from "@/components/ui/interaction";
+import { FADE, SETTLE } from "@/design/motion";
 import { contactJob } from "@/services/adminJobs";
 import { TEXTAREA_CLS } from "@/styles/forms";
 import type { JobAdminDetail } from "@/types/jobs";
@@ -144,7 +144,7 @@ export default function ContactCompanyDialog({
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={reduced ? FADE : SETTLE}
-            className="overflow-hidden pt-3 text-[15px] text-fg"
+            className="overflow-hidden pt-3 text-body text-fg"
           >
             {t(`admin:jobPage.contactCompany.errors.${failure}`)}
           </motion.p>
@@ -163,7 +163,7 @@ function NoAccountBody({ job }: { job: JobAdminDetail }) {
   const wa = whatsappNumber(phone);
   const tel = telHref(phone);
   return (
-    <div className="text-[15px] text-fg">
+    <div className="text-body text-fg">
       <p role="status">
         {t("admin:jobPage.contactCompany.noAccount.body")}
         {(phone || email) && <> {t("admin:jobPage.contactCompany.noAccount.reach")}</>}
@@ -171,13 +171,13 @@ function NoAccountBody({ job }: { job: JobAdminDetail }) {
       <dl className="mt-4 grid grid-cols-[auto_1fr] items-center gap-x-6">
         {name && (
           <>
-            <dt className="text-admin-muted">{t("admin:jobPage.contactCompany.noAccount.contact")}</dt>
+            <dt className="text-fg-muted">{t("admin:jobPage.contactCompany.noAccount.contact")}</dt>
             <dd className="flex h-10 items-center">{name}</dd>
           </>
         )}
         {phone && (
           <>
-            <dt className="text-admin-muted">{t("admin:jobPage.contactCompany.noAccount.phone")}</dt>
+            <dt className="text-fg-muted">{t("admin:jobPage.contactCompany.noAccount.phone")}</dt>
             <dd className="flex items-center gap-1">
               {tel ? (
                 <a href={tel} dir="ltr" className={LINK_CLS}>
@@ -199,7 +199,7 @@ function NoAccountBody({ job }: { job: JobAdminDetail }) {
         )}
         {email && (
           <>
-            <dt className="text-admin-muted">{t("admin:jobPage.contactCompany.noAccount.email")}</dt>
+            <dt className="text-fg-muted">{t("admin:jobPage.contactCompany.noAccount.email")}</dt>
             <dd>
               <a href={`mailto:${email}`} dir="ltr" className={LINK_CLS}>
                 {email}

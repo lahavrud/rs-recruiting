@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-import { FADE, SPRING } from "./adminMotion";
+import { FADE, SPRING } from "@/design/motion";
 
 // Exit and enter overlap a little, so the ring is never empty mid-roll.
 const ENTER = { y: SPRING, opacity: { duration: 0.15 } } as const;

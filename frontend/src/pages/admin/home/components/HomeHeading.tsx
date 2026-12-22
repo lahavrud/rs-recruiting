@@ -85,13 +85,13 @@ export default function HomeHeading({ totals, pendingIds = [], failed = false }:
     <header className="mb-8 min-h-[84px] sm:mb-10">
       <h1
         data-page-heading
-        className="font-display text-[clamp(1.75rem,3.6vw,2.6rem)] leading-[1.1] font-black text-admin-text focus:outline-none"
+        className="font-display text-[clamp(1.75rem,3.6vw,2.6rem)] leading-[1.1] font-black text-fg focus:outline-none"
       >
         {t(`admin:home.greeting.${part}`)}
       </h1>
       {status != null ? (
         <>
-          <p className="mt-3 min-h-7 max-w-[56ch] text-base text-balance text-admin-muted">{status}</p>
+          <p className="mt-3 min-h-7 max-w-[56ch] text-base text-balance text-fg-muted">{status}</p>
           <span aria-hidden="true" className="brass-hairline mt-5 block h-px w-[min(420px,70%)]" />
         </>
       ) : (

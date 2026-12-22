@@ -60,8 +60,6 @@
   /* Where a screen goes from one column to two side by side, site-wide. Use
      `wide:`/`max-wide:` for that, not md/lg. */
   --breakpoint-wide: 900px;
-  /* Where the desk has a margin beside the CV sheet for its expand button. */
-  --breakpoint-xwide: 1360px;
 
   /* Admin workspace: warm browns instead of near-black. Read through the
      semantic tokens (theme-admin.css), not by utility. */

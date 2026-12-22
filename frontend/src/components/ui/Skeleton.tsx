@@ -16,6 +16,8 @@ interface SkeletonProps {
   shape?: SkeletonShape;
   /** Staggers the pulse of a list of skeletons (ms). */
   delayMs?: number;
+  /** `span` inside phrasing content (a button, a line of text); give it `inline-block`. */
+  as?: "div" | "span";
 }
 
 /**
@@ -23,9 +25,9 @@ interface SkeletonProps {
  * Decoration only (`aria-hidden`): the region around it says "loading". It pulses only when
  * the user allows motion.
  */
-export default function Skeleton({ className, shape = "block", delayMs }: SkeletonProps) {
+export default function Skeleton({ className, shape = "block", delayMs, as: Tag = "div" }: SkeletonProps) {
   return (
-    <div
+    <Tag
       aria-hidden="true"
       className={cx("motion-safe:animate-pulse", SHAPE[shape], className)}
       style={delayMs ? { animationDelay: `${delayMs}ms` } : undefined}

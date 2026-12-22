@@ -3,10 +3,10 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { calm, FADE, SETTLE } from "@/components/admin/workspace/adminMotion";
 import { statusHue } from "@/components/admin/workspace/workspaceStages";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { calm, FADE, SETTLE } from "@/design/motion";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { ApplicationStatus } from "@/types/enums";
 
@@ -123,13 +123,13 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
       className={
         bar
           ? "fixed inset-x-0 bottom-0 z-30 bg-void px-4 pb-3 pt-3 shadow-admin-bar"
-          : "sticky top-0 z-10 -mx-4 bg-admin-page px-4 py-3.5"
+          : "sticky top-0 z-10 -mx-4 bg-surface px-4 py-3.5"
       }
     >
       <div className={bar ? "" : "flex flex-wrap items-center gap-x-4 gap-y-3"}>
         {!bar && (
           <div className="grid min-w-0 gap-px">
-            <span className={`relative inline-grid h-5 overflow-hidden text-[13.5px] font-medium ${hue.text}`}>
+            <span className={`relative inline-grid h-5 overflow-hidden text-meta font-medium ${hue.text}`}>
               <AnimatePresence initial={false} mode="popLayout">
                 <motion.span
                   key={shown}
@@ -142,7 +142,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
                 </motion.span>
               </AnimatePresence>
             </span>
-            <p className="text-xl font-semibold leading-snug text-admin-text">
+            <p className="text-xl font-semibold leading-snug text-fg">
               {t(`admin:jobPage.ask.${askKeyFor(shown)}`, { first: name })}
             </p>
           </div>
@@ -173,7 +173,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
             transition={reduced ? FADE : SETTLE}
             className="overflow-hidden"
           >
-            <p role="alert" className="flex flex-wrap items-center justify-end gap-x-3 pt-2 text-[15px] text-admin-text">
+            <p role="alert" className="flex flex-wrap items-center justify-end gap-x-3 pt-2 text-body text-fg">
               <span>{t(`admin:jobPage.errors.${failure.code}`)}</span>
               {isRetryable(failure.code) && (
                 <Button type="button" variant="link" size="control-sm" onClick={failure.retry}>
@@ -191,7 +191,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
         message={t("admin:jobPage.decline.message", { name: app.candidate.full_name })}
         confirmLabel={t("admin:jobPage.decline.confirm")}
         cancelLabel={t("admin:jobPage.decline.cancel")}
-        variant="danger"
+        variant="destructive"
         isPending={declinePending}
         onConfirm={confirmDecline}
       />

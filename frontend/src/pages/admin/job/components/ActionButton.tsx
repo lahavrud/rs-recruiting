@@ -2,17 +2,15 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "reac
 
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
 
-import {
-  ARM_MS,
-  CHECK_DRAW,
-  HOLD_MS,
-  LABEL_FADE_S,
-  PUSH,
-  FADE_S,
-} from "@/components/admin/workspace/adminMotion";
 import Button from "@/components/ui/Button";
+import CheckDraw from "@/components/ui/Icon/CheckDraw";
+import { FADE_S, LABEL_FADE_S, PUSH } from "@/design/motion";
 
 import { useAnnounce } from "../announce";
+import { ARM_MS, HOLD_MS } from "../jobChoreography";
+
+/** The ✓ starts drawing just after the label has begun to change. */
+const CHECK_DELAY_S = 0.04;
 
 type Phase = "idle" | "pending" | "done";
 
@@ -132,14 +130,7 @@ export default function ActionButton({
           </motion.span>
         </AnimatePresence>
         {done && (
-          <svg viewBox="0 0 18 18" aria-hidden="true" className="size-[17px] fill-none stroke-current stroke-[2.2]" strokeLinecap="round" strokeLinejoin="round">
-            <motion.path
-              d="M3.5 9.5l3.5 3.5 7.5-8"
-              initial={{ pathLength: reduced ? 1 : 0 }}
-              animate={{ pathLength: 1 }}
-              transition={reduced ? { duration: 0 } : { ...CHECK_DRAW, delay: 0.04 }}
-            />
-          </svg>
+          <CheckDraw delay={CHECK_DELAY_S} />
         )}
       </span>
     </Button>

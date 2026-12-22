@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { SPRING } from "@/components/admin/workspace/adminMotion";
 import { stageLabelKey, WORKSPACE_STAGES } from "@/components/admin/workspace/workspaceStages";
 import { pressGive } from "@/components/ui/interaction";
+import { SPRING } from "@/design/motion";
 import type { JobApplicationCounts } from "@/types/jobs";
 
 import JobLedgerRow, { LEDGER_COLS } from "./JobLedgerRow";
@@ -18,7 +18,7 @@ function StageHeads() {
   return (
     <div
       aria-hidden="true"
-      className="hidden grid-cols-4 text-center text-[13px] font-medium wide:grid"
+      className="hidden grid-cols-4 text-center text-meta font-medium wide:grid"
     >
       {WORKSPACE_STAGES.map((s) => (
         <span key={s.key} className={s.hue.text}>
@@ -45,13 +45,13 @@ function SectionHead({
       } ${
         // The stage key stays in view while the ledger scrolls (wide layout only).
         // Its own top padding hides what scrolls past; z stays under the drawer backdrop.
-        heads ? "wide:sticky wide:-top-6 wide:z-[15] wide:bg-admin-page wide:pt-6" : ""
+        heads ? "wide:sticky wide:-top-6 wide:z-[15] wide:bg-surface wide:pt-6" : ""
       }`}
     >
       {title ? (
         <h2
-          className={`flex items-baseline gap-2.5 text-[15px] ${
-            muted ? "font-normal text-admin-muted" : "font-bold text-admin-text"
+          className={`flex items-baseline gap-2.5 text-body ${
+            muted ? "font-normal text-fg-muted" : "font-bold text-fg"
           }`}
         >
           {title}
@@ -94,13 +94,13 @@ export function LedgerTabs({ tab, onTab, openCount, closedCount, actions, failed
               type="button"
               aria-pressed={selected}
               onClick={() => onTab(key)}
-              className={`relative flex min-h-11 items-baseline gap-2 pb-4 text-[15px] ${pressGive} focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35 ${
-                selected ? "text-admin-text" : "text-admin-muted hover:text-admin-text"
+              className={`relative flex min-h-11 items-baseline gap-2 pb-4 text-body ${pressGive} focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35 ${
+                selected ? "text-fg" : "text-fg-muted hover:text-fg"
               }`}
             >
               {t(`admin:home.tabs.${key}`)}
               <b
-                className={`text-sm font-bold tabular-nums ${selected ? "text-admin-text" : "text-admin-muted"}`}
+                className={`text-sm font-bold tabular-nums ${selected ? "text-fg" : "text-fg-muted"}`}
               >
                 {count ?? (
                   <span

@@ -29,6 +29,7 @@ import {
   LogOut,
   Mail,
   MapPin,
+  Maximize2,
   Menu,
   Monitor,
   PanelLeftClose,
@@ -87,6 +88,7 @@ export const REGISTRY = {
   "panel-close": { glyph: PanelLeftClose, mirror: true },
   "panel-open": { glyph: PanelLeftOpen, mirror: true },
   external: { glyph: ExternalLink, mirror: true },
+  expand: { glyph: Maximize2 },
   // Contact
   phone: { glyph: Phone },
   mail: { glyph: Mail },

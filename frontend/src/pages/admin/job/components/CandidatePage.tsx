@@ -4,6 +4,7 @@ import { useIsPresent } from "motion/react";
 import { useTranslation } from "react-i18next";
 
 import { stageByKey, stageLabelKey, stageOf } from "@/components/admin/workspace/workspaceStages";
+import Icon from "@/components/ui/Icon";
 import { pressGive } from "@/components/ui/interaction";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import type { ApplicationStatus } from "@/types/enums";
@@ -53,29 +54,27 @@ export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, 
           <button
             type="button"
             onClick={onBack}
-            className={`-mx-2 inline-flex h-10 items-center gap-1.5 rounded-sm px-2 text-[15px] text-admin-muted hover:bg-wash-hover hover:text-admin-text active:bg-wash-selected ${pressGive}`}
+            className={`-mx-2 inline-flex h-10 items-center gap-1.5 rounded-sm px-2 text-body text-fg-muted hover:bg-wash-hover hover:text-fg active:bg-wash-selected ${pressGive}`}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[18px] fill-none stroke-current stroke-[1.7]" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
+            <Icon name="back" size="sm" />
             {t("admin:jobPage.backToStages")}
           </button>
-          <span className={`text-[15px] font-medium ${stage.hue.text}`}>{t(stageLabelKey(stage.key))}</span>
+          <span className={`text-body font-medium ${stage.hue.text}`}>{t(stageLabelKey(stage.key))}</span>
         </div>
       )}
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 pt-3 wide:pt-8">
         <h1
           ref={heading}
           tabIndex={-1}
-          className="text-[29px] leading-tight font-bold text-admin-text outline-none wide:text-[40px]"
+          className="text-headline leading-tight font-bold text-fg outline-none wide:text-display"
         >
           {c.full_name}
         </h1>
         <div className="max-wide:order-last max-wide:col-span-2 max-wide:mt-2">
           <ContactIcons app={app} />
         </div>
-        {c.resume_summary && <p className="col-span-full text-[17px] leading-relaxed text-admin-muted">{c.resume_summary}</p>}
-        <div className="col-span-full flex flex-wrap items-baseline gap-x-5 gap-y-1 text-[15px] text-admin-muted">
+        {c.resume_summary && <p className="col-span-full text-lead leading-relaxed text-fg-muted">{c.resume_summary}</p>}
+        <div className="col-span-full flex flex-wrap items-baseline gap-x-5 gap-y-1 text-body text-fg-muted">
           <span>{t("admin:jobPage.applied", { when: formatTimeAgo(app.created_at) })}</span>
           <OtherApplications candidateId={app.candidate_id} applicationId={app.id} />
         </div>

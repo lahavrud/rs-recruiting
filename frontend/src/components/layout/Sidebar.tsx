@@ -4,9 +4,9 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, matchPath, useLocation } from "react-router-dom";
 
-import { SPRING } from "@/components/admin/workspace/adminMotion";
 import { totalNew } from "@/components/admin/workspace/jobCounts";
 import { pressGive } from "@/components/ui/interaction";
+import { SPRING } from "@/design/motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
@@ -147,8 +147,8 @@ function AdminNavRow({
         isCollapsed ? "md:justify-center md:px-0" : ""
       } ${
         isActive
-          ? "font-medium text-admin-text"
-          : "text-admin-muted hover:bg-admin-row/60 hover:text-admin-text active:bg-admin-row"
+          ? "font-medium text-fg"
+          : "text-fg-muted hover:bg-surface-row/60 hover:text-fg active:bg-surface-row"
       }`}
     >
       {isActive && (
@@ -158,7 +158,7 @@ function AdminNavRow({
           data-indicator="nav"
           aria-hidden="true"
           transition={reduced ? { duration: 0 } : SPRING}
-          className="absolute inset-0 rounded-sm bg-admin-row"
+          className="absolute inset-0 rounded-sm bg-surface-row"
         />
       )}
       <span className="relative flex">

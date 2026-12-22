@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
-import { FADE, PAGE_IN_S, PAGE_OUT_S, PAGE_START_OPACITY, SETTLE, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
 import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
 import { JOB_STAGES, stageOf, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
@@ -14,6 +13,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import InfiniteScrollFooter from "@/components/ui/InfiniteScrollFooter";
 import { buttonClass } from "@/components/ui/interaction";
+import { FADE, PAGE_IN_S, PAGE_OUT_S, PAGE_START_OPACITY, SETTLE, SLIDE_PX, SWAP } from "@/design/motion";
 import { useIsWide } from "@/hooks/useIsWide";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
