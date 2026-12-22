@@ -402,24 +402,21 @@ def _tag_test_connections() -> None:
     _connection_tag = f"pytest-{os.getpid()}-{_tests_started}"
 
 
-async def _settle_leftover_tasks() -> None:
-    """Cancel and await every task the test left running.
+@pytest.fixture(autouse=True)
+async def _app_engine_closes_in_its_test_loop() -> AsyncIterator[None]:
+    """Close the app's pooled engine at the end of every test, in its loop.
 
-    A task abandoned mid-query (a race test that failed before awaiting its
-    request or refresh task) is otherwise cancelled when the test's loop
-    closes. asyncpg then schedules a ``Connection._cancel`` that never runs
-    and leaves the socket to the GC, which reports it as an unraisable
-    warning in whichever test happens to be running: a random victim.
-    Cancelling spawns new tasks (asyncpg's ``_cancel``), so repeat until none
-    are left."""
-    me = asyncio.current_task()
-    for _ in range(10):
-        left = [t for t in asyncio.all_tasks() if t is not me and not t.done()]
-        if not left:
-            return
-        for task in left:
-            task.cancel()
-        await asyncio.gather(*left, return_exceptions=True)
+    App code that opens its own sessions (the post-commit email send, the
+    login throttle, the replay nuke) uses the global pooled ``engine``
+    unless a test points it elsewhere. Each test runs in a new event loop, so
+    a connection pooled in one test and checked out in the next fails on
+    checkout and is terminated with a ``Connection._cancel`` that never runs:
+    an unraisable warning that fails whichever test the GC reports it in.
+    """
+    yield
+    from rs_shared.core.infrastructure.database import engine
+
+    await engine.dispose()
 
 
 async def audit_rows(action: str) -> list[AuditLog]:
@@ -693,7 +690,6 @@ async def test_db() -> AsyncGenerator[None, None]:
     inline.
     """
     yield
-    await _settle_leftover_tasks()
     sql = _truncate_sql()
     if sql is None:
         return

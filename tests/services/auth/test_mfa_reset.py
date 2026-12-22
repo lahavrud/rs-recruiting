@@ -96,9 +96,14 @@ async def _admin_with_verified_session(session: AsyncSession, admin: User) -> No
 
 
 async def _reset(email: str) -> None:
-    async with TestSessionLocal() as s:
-        async with transactional(s):
-            await reset_user_mfa(s, email, reason="lost phone", operator="lahav")
+    # The reset queues a notice email; its post-commit send isn't what these
+    # tests are about, so it doesn't run.
+    with patch(
+        "rs_shared.core.tasks.enqueue_send_outbox_email_task", new_callable=AsyncMock
+    ):
+        async with TestSessionLocal() as s:
+            async with transactional(s):
+                await reset_user_mfa(s, email, reason="lost phone", operator="lahav")
 
 
 @patch(
