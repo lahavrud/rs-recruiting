@@ -42,13 +42,24 @@ export function ContactItem({ kind, href, label, name }: { kind: keyof typeof IC
       <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-[1.6]" strokeLinecap="round" strokeLinejoin="round">
         {ICONS[kind]}
       </svg>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-full z-20 mt-1 whitespace-nowrap rounded-sm bg-admin-row px-2 py-1 text-[13px] text-admin-text opacity-0 shadow-admin-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-      >
-        {label}
-      </span>
+      <Tip label={label} />
     </a>
+  );
+}
+
+/**
+ * The tooltip of an icon control, under it on hover and keyboard focus. The
+ * control carries the name (`aria-label`) and the classes `group relative`.
+ */
+export function Tip({ label, align }: { label: string; align?: "start" }) {
+  return (
+    <span
+      aria-hidden="true"
+      // `start`: for a control at the content edge, so the tip opens inward instead of past the screen.
+      className={`${align === "start" ? "start-0 " : ""}pointer-events-none absolute top-full z-20 mt-1 whitespace-nowrap rounded-sm bg-admin-row px-2 py-1 text-[13px] text-admin-text opacity-0 shadow-admin-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100`}
+    >
+      {label}
+    </span>
   );
 }
 

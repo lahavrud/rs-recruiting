@@ -38,6 +38,7 @@ export default function ActionButton({
   onSettled,
   onFailed,
   variant = "primary",
+  disabled = false,
   ref,
 }: {
   label: string;
@@ -46,7 +47,10 @@ export default function ActionButton({
   onPress: () => Promise<void>;
   onSettled?: () => void;
   onFailed?: (error: unknown) => void;
-  variant?: "primary" | "quiet";
+  /** `outline`: a secondary save (a note) that must not compete with the page's one copper action. */
+  variant?: "primary" | "quiet" | "outline";
+  /** Nothing to send yet (an empty note). Only while idle: a pending or confirmed press keeps its look. */
+  disabled?: boolean;
   ref?: Ref<ActionButtonHandle>;
 }) {
   const reduced = useReducedMotion();
@@ -59,6 +63,10 @@ export default function ActionButton({
   const pointerAt = useRef(0);
   const settled = useRef(onSettled);
   const busy = useRef(false);
+  const disabledRef = useRef(disabled);
+  useEffect(() => {
+    disabledRef.current = disabled;
+  }, [disabled]);
 
   useEffect(() => {
     settled.current = onSettled;
@@ -73,7 +81,7 @@ export default function ActionButton({
   }, []);
 
   async function press() {
-    if (busy.current) return;
+    if (busy.current || disabledRef.current) return;
     busy.current = true;
     announce("");
     setPhase("pending");
@@ -102,7 +110,7 @@ export default function ActionButton({
   }
 
   const done = phase === "done";
-  const buttonVariant = variant === "quiet" ? "quiet" : done ? "confirmed" : "primary";
+  const buttonVariant = variant !== "primary" ? variant : done ? "confirmed" : "primary";
   return (
     <>
     <Button
@@ -115,9 +123,11 @@ export default function ActionButton({
       pending={phase === "pending"}
       // After success the button only holds its confirmation: not pressable, so it does not give.
       aria-disabled={done || undefined}
+      disabled={disabled && phase === "idle"}
       onPointerDown={() => (pointerAt.current = performance.now())}
       onClick={onClick}
-      className={variant === "primary" ? "min-w-[200px]" : ""}
+      // The outline role has no disabled look of its own; dim it as a pending label dims.
+      className={variant === "primary" ? "min-w-[200px]" : "disabled:opacity-45"}
     >
       <span className="inline-flex items-center gap-2">
         <AnimatePresence initial={false} mode="popLayout">
