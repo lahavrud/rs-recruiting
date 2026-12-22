@@ -12,8 +12,9 @@ import { contactJob } from "@/services/adminJobs";
 import { TEXTAREA_CLS } from "@/styles/forms";
 import type { JobAdminDetail } from "@/types/jobs";
 
-import { approvalErrorKeyFor, isNoAccountError } from "../jobPageUtils";
+import { approvalErrorKeyFor, isNoAccountError, telHref, whatsappNumber } from "../jobPageUtils";
 import ActionButton from "./ActionButton";
+import { ContactItem } from "./ContactIcons";
 
 /** The backend's limit on the note (`JobContactEmailRequest.admin_note`). */
 const NOTE_MAX = 2000;
@@ -159,10 +160,14 @@ const LINK_CLS = `${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`
 function NoAccountBody({ job }: { job: JobAdminDetail }) {
   const { t } = useTranslation("admin");
   const { name, phone, email } = job.company_contact;
+  const wa = whatsappNumber(phone);
+  const tel = telHref(phone);
   return (
     <div className="text-[15px] text-fg">
-      <p role="status">{t("admin:jobPage.contactCompany.noAccount.body")}</p>
-      {(phone || email) && <p className="mt-2">{t("admin:jobPage.contactCompany.noAccount.reach")}</p>}
+      <p role="status">
+        {t("admin:jobPage.contactCompany.noAccount.body")}
+        {(phone || email) && <> {t("admin:jobPage.contactCompany.noAccount.reach")}</>}
+      </p>
       <dl className="mt-4 grid grid-cols-[auto_1fr] items-center gap-x-6">
         {name && (
           <>
@@ -173,10 +178,22 @@ function NoAccountBody({ job }: { job: JobAdminDetail }) {
         {phone && (
           <>
             <dt className="text-admin-muted">{t("admin:jobPage.contactCompany.noAccount.phone")}</dt>
-            <dd>
-              <a href={`tel:${phone}`} dir="ltr" className={LINK_CLS}>
-                {phone}
-              </a>
+            <dd className="flex items-center gap-1">
+              {tel ? (
+                <a href={tel} dir="ltr" className={LINK_CLS}>
+                  {phone}
+                </a>
+              ) : (
+                <span dir="ltr">{phone}</span>
+              )}
+              {wa && (
+                <ContactItem
+                  kind="whatsapp"
+                  href={`https://wa.me/${wa}`}
+                  label={t("admin:jobPage.contact.whatsapp")}
+                  name={name}
+                />
+              )}
             </dd>
           </>
         )}

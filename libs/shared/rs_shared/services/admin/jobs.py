@@ -77,7 +77,8 @@ _EMBEDDABLE_FIELDS = frozenset(
 
 async def get_admin_job(job_id: int, session: AsyncSession) -> JobAdminDetail:
     """One job for the admin's job page, with whether its company has an account
-    and its contact person, in one query (company and user eager-loaded)."""
+    and its contact person. Three constant selects: the job, then its company and
+    the company's user through ``selectinload``."""
     job = (
         await session.execute(
             select(Job)

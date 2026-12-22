@@ -107,6 +107,14 @@ export function isolateRanges(text: string): string {
 }
 
 /** International digits for wa.me from an Israeli number; null when it has none. */
+/** A `tel:` href for a typed phone number: digits only, keeping a leading +. Null when nothing is left to dial. */
+export function telHref(phone: string | null | undefined): string | null {
+  const trimmed = (phone ?? "").trim();
+  const digits = trimmed.replace(/\D/g, "");
+  if (!digits) return null;
+  return `tel:${trimmed.startsWith("+") ? "+" : ""}${digits}`;
+}
+
 export function whatsappNumber(phone: string | null | undefined): string | null {
   const digits = (phone ?? "").replace(/\D/g, "");
   if (!digits) return null;

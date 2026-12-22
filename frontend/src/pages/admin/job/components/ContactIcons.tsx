@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { buttonClass } from "@/components/ui/interaction";
 import type { ApplicationWithDetails } from "@/types/candidates";
 
-import { whatsappNumber } from "../jobPageUtils";
+import { telHref, whatsappNumber } from "../jobPageUtils";
 
 const ICONS = {
   linkedin: (
@@ -29,7 +29,8 @@ const ICONS = {
   phone: <path d="M5 4h3.5l1.8 4.6-2.3 1.4a11 11 0 0 0 6 6l1.4-2.3 4.6 1.8V19a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2" />,
 } satisfies Record<string, ReactNode>;
 
-function Item({ kind, href, label, name }: { kind: keyof typeof ICONS; href: string; label: string; name: string }) {
+/** One contact way as an icon link with a tooltip; `name` completes its accessible name. */
+export function ContactItem({ kind, href, label, name }: { kind: keyof typeof ICONS; href: string; label: string; name: string }) {
   const external = href.startsWith("http");
   return (
     <a
@@ -60,12 +61,13 @@ export default function ContactIcons({ app }: { app: ApplicationWithDetails }): 
   const { t } = useTranslation("admin");
   const c = app.candidate;
   const wa = whatsappNumber(c.phone);
+  const tel = telHref(c.phone);
   return (
     <div role="group" aria-label={t("admin:jobPage.contact.label", { name: c.full_name })} className="flex items-center gap-0.5">
-      {c.linkedin_url && <Item kind="linkedin" href={c.linkedin_url} label={t("admin:jobPage.contact.linkedin")} name={c.full_name} />}
-      <Item kind="email" href={`mailto:${c.email}`} label={t("admin:jobPage.contact.email")} name={c.full_name} />
-      {wa && <Item kind="whatsapp" href={`https://wa.me/${wa}`} label={t("admin:jobPage.contact.whatsapp")} name={c.full_name} />}
-      {c.phone && <Item kind="phone" href={`tel:${c.phone}`} label={t("admin:jobPage.contact.phone")} name={c.full_name} />}
+      {c.linkedin_url && <ContactItem kind="linkedin" href={c.linkedin_url} label={t("admin:jobPage.contact.linkedin")} name={c.full_name} />}
+      <ContactItem kind="email" href={`mailto:${c.email}`} label={t("admin:jobPage.contact.email")} name={c.full_name} />
+      {wa && <ContactItem kind="whatsapp" href={`https://wa.me/${wa}`} label={t("admin:jobPage.contact.whatsapp")} name={c.full_name} />}
+      {tel && <ContactItem kind="phone" href={tel} label={t("admin:jobPage.contact.phone")} name={c.full_name} />}
     </div>
   );
 }

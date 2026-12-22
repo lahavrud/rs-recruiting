@@ -8,6 +8,7 @@ import {
   askKeyFor,
   errorKeyFor,
   isNoAccountError,
+  telHref,
   nextAfter,
   whatsappNumber,
 } from "../jobPageUtils";
@@ -70,6 +71,12 @@ describe("helpers", () => {
     expect(isNoAccountError(err(409, "job_not_published"))).toBe(false);
     expect(isNoAccountError(err(400, "company_has_no_account"))).toBe(false);
     expect(isNoAccountError(new Error("x"))).toBe(false);
+  });
+  it("builds a tel: href from digits only, keeping a leading +", () => {
+    expect(telHref("052-765 4321")).toBe("tel:0527654321");
+    expect(telHref(" +972 (52) 765-4321 ")).toBe("tel:+972527654321");
+    expect(telHref("—")).toBeNull();
+    expect(telHref(null)).toBeNull();
   });
   it("builds a wa.me number from an Israeli mobile", () => {
     expect(whatsappNumber("050-123 4567")).toBe("972501234567");

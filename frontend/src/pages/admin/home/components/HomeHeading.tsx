@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from "react";
 
 import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
+import { jobPath } from "@/components/admin/workspace/workspaceStages";
 
 import { dayPart } from "../homeUtils";
 
@@ -11,21 +13,45 @@ const MAX_NUMBER_WORD = 10;
 interface Props {
   /** null while loading: the block keeps its height so nothing shifts. */
   totals: { candidates: number; jobs: number } | null;
+  /** Jobs waiting for approval. They sit in the non-open tab, so the status line points at them. */
+  pendingIds?: number[];
   /** The load failed: stop the placeholder pulsing. */
   failed?: boolean;
 }
 
+const PENDING_LINK_CLS =
+  "font-medium text-stage-new-text underline decoration-stage-new/40 underline-offset-4 hover:decoration-stage-new-text focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35";
+
 /** Time-of-day greeting plus one status line about what is waiting. */
-export default function HomeHeading({ totals, failed = false }: Props) {
+export default function HomeHeading({ totals, pendingIds = [], failed = false }: Props) {
   const { t } = useTranslation("admin");
   // Read the clock once per mount, not on every render (a render must be pure and stable).
   const [part] = useState(() => dayPart(new Date()));
   const jobWords = t("admin:home.numbers.f", { returnObjects: true }) as string[];
 
+  // One waiting job links to it; several link to the tab where they lead.
+  const waiting = pendingIds.length;
+  const pending =
+    waiting === 0 ? null : (
+      <Link to={waiting === 1 ? jobPath(pendingIds[0]) : "/admin?tab=closed"} className={PENDING_LINK_CLS}>
+        {waiting === 1
+          ? t("admin:home.status.pendingOne")
+          : waiting <= MAX_NUMBER_WORD
+            ? t("admin:home.status.pendingWords", { n: jobWords[waiting] })
+            : t("admin:home.status.pendingDigits", { count: waiting })}
+      </Link>
+    );
+
   let status: ReactNode = null;
   if (totals) {
     if (totals.candidates === 0) {
-      status = t("admin:home.status.none");
+      status = pending ? (
+        <>
+          {t("admin:home.status.noneButPending")} {pending}.
+        </>
+      ) : (
+        t("admin:home.status.none")
+      );
     } else {
       const whoKey = totals.candidates === 1 ? "whoOne" : "whoMany";
       const where =
@@ -49,6 +75,7 @@ export default function HomeHeading({ totals, failed = false }: Props) {
             }}
           />{" "}
           {where}
+          {pending ? <>, {pending}.</> : "."}
         </>
       );
     }

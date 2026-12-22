@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
-import { splitJobs, totalNew } from "@/components/admin/workspace/jobCounts";
+import { isPendingApproval, splitJobs, totalNew } from "@/components/admin/workspace/jobCounts";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
@@ -85,7 +85,11 @@ export default function AdminHomePage() {
 
   return (
     <div className="mx-auto max-w-[1180px] pb-16 pt-2 sm:pt-6">
-      <HomeHeading totals={data ? totalNew(data) : null} failed={error != null} />
+      <HomeHeading
+        totals={data ? totalNew(data) : null}
+        pendingIds={data ? data.filter(isPendingApproval).map((j) => j.job_id) : []}
+        failed={error != null}
+      />
       <LedgerTabs
         tab={tab}
         onTab={setTab}

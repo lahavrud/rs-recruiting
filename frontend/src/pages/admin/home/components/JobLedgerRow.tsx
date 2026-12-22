@@ -24,10 +24,18 @@ export const LEDGER_COLS =
 const titleLink =
   "after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:outline-offset-2 focus-visible:after:outline-white/35";
 
-/** A company-posted job the admin has not approved yet: it waits in the non-open tab until approved on its page. */
+/**
+ * A company-posted job the admin has not approved yet: it waits in the non-open tab until approved on its page.
+ * A status, so it wears the stage map's "new" hue (a dot and the label); on the phone it takes its own line.
+ */
 function PendingLabel() {
   const { t } = useTranslation("admin");
-  return <span className="text-[13px] font-medium text-admin-text">{t("admin:home.pendingApproval")}</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-stage-new-text max-wide:basis-full">
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-stage-new" />
+      {t("admin:home.pendingApproval")}
+    </span>
+  );
 }
 
 function WaitingNames({ job }: { job: JobApplicationCounts }) {

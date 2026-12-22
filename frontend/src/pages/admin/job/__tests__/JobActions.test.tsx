@@ -38,6 +38,12 @@ const PENDING = {
   location: "חיפה",
   company_id: 1,
   status: "PENDING_APPROVAL",
+  short_description: "גיוס לצוות קטן בצפון.",
+  description: "ניהול תהליכי גיוס מקצה לקצה.",
+  requirements: [{ text: "ניסיון של שנתיים בגיוס" }, { text: "עברית ואנגלית ברמה גבוהה" }],
+  tags: ["משרה מלאה"],
+  salary_min: 12000,
+  salary_max: 15000,
   company_has_account: true,
   company_contact: CONTACT,
 };
@@ -94,6 +100,29 @@ describe("PendingApproval on the job page", () => {
     expect(screen.queryByRole("region", { name: "המשרה ממתינה לאישור" })).not.toBeInTheDocument();
   });
 
+  it("shows the job as candidates will read it while it waits, and not once published", async () => {
+    renderPage();
+    const preview = await screen.findByRole("article", { name: "כך המשרה תופיע באתר" });
+    for (const text of [
+      PENDING.short_description,
+      PENDING.description,
+      ...PENDING.requirements.map((r) => r.text),
+      "משרה מלאה",
+      "חיפה",
+    ]) {
+      expect(preview).toHaveTextContent(text);
+    }
+    expect(preview).toHaveTextContent(/12,000.+15,000/);
+    expect(within(preview).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("shows no preview for a published job", async () => {
+    mockGetJob.mockResolvedValue({ ...PENDING, status: "PUBLISHED" });
+    renderPage();
+    await screen.findByText("רכזת גיוס", { selector: "span" });
+    expect(screen.queryByRole("article", { name: "כך המשרה תופיע באתר" })).not.toBeInTheDocument();
+  });
+
   it("approves: confirms on the button, then the bar leaves", async () => {
     mockApprove.mockResolvedValue({ ...PENDING, status: "PUBLISHED" });
     renderPage();
@@ -105,6 +134,9 @@ describe("PendingApproval on the job page", () => {
     await waitFor(
       () => expect(screen.queryByRole("region", { name: "המשרה ממתינה לאישור" })).not.toBeInTheDocument(),
       HOLD_WAIT,
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("article", { name: "כך המשרה תופיע באתר" })).not.toBeInTheDocument(),
     );
   });
 
@@ -184,10 +216,16 @@ describe("contacting the company from the job page", () => {
     expect(screen.queryByRole("button", { name: "פנייה לחברה" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "פרטי איש הקשר" }));
     const dialog = await screen.findByRole("dialog", { name: "פרטי איש הקשר" });
-    expect(dialog).toHaveTextContent("לחברה אין עדיין חשבון במערכת, ולכן אין לאן לשלוח מייל.");
+    expect(dialog).toHaveTextContent(
+      "לחברה אין עדיין חשבון במערכת, ולכן אי אפשר לשלוח לה מייל מכאן. אפשר לפנות לאיש הקשר ישירות:",
+    );
     expect(dialog).toHaveTextContent(CONTACT.name);
     expect(within(dialog).getByRole("link", { name: CONTACT.phone })).toHaveAttribute("href", `tel:${CONTACT.phone}`);
     expect(within(dialog).getByRole("link", { name: CONTACT.email })).toHaveAttribute("href", `mailto:${CONTACT.email}`);
+    expect(within(dialog).getByRole("link", { name: `וואטסאפ: ${CONTACT.name}` })).toHaveAttribute(
+      "href",
+      "https://wa.me/972527654321",
+    );
     expect(within(dialog).queryByRole("button", { name: "שליחת המייל" })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
     expect(mockContact).not.toHaveBeenCalled();
@@ -201,7 +239,7 @@ describe("contacting the company from the job page", () => {
     const dialog = await screen.findByRole("dialog", { name: "פנייה לחברה" });
     press(within(dialog).getByRole("button", { name: "שליחת המייל" }));
     const told = await screen.findByRole("dialog", { name: "פרטי איש הקשר" });
-    expect(within(told).getByRole("status")).toHaveTextContent("אין לאן לשלוח מייל");
+    expect(within(told).getByRole("status")).toHaveTextContent("אי אפשר לשלוח לה מייל מכאן");
     expect(within(told).getByRole("link", { name: CONTACT.phone })).toBeInTheDocument();
     expect(screen.queryByText(/המייל נשלח/)).not.toBeInTheDocument();
   });
