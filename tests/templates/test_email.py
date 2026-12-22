@@ -48,7 +48,7 @@ def test_build_admin_application_digest_html_lists_jobs_and_overflow():
                 "url": "https://rs.test/login?redirect=%2Fadmin%2Fjobs%2F2%3Fstage%3Dnew",
                 "company_name": "Beta",
                 "count": 1,
-                "applicants": [{"name": "Noa Cohen", "status_label": "נדחה"}],
+                "applicants": [{"name": "Noa Cohen", "status_label": "נדחתה"}],
                 "more": 0,
             },
         ],

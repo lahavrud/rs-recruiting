@@ -244,7 +244,7 @@ async def test_groups_by_job_and_truncates_long_lists(
     assert str(total) in digest.subject
     assert html.index(published_job.title) < html.index("Quiet Role")
     assert "ועוד 2" in html  # "+2 more" for the busy job
-    assert "נדחה" in html  # current status shown in Hebrew
+    assert "נדחתה" in html  # current status shown in Hebrew
     assert "/admin/applications" not in html
     assert "/admin/applications" not in digest.body
     # Several jobs: the button goes to the admin home, each title to its job.

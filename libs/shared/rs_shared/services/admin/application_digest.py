@@ -57,16 +57,16 @@ JOBS_LIMIT = 5
 # Mirrors frontend/src/locales/he/admin.json → workspace.status (the admin's
 # workspace is where the digest links land). Keep the two in sync.
 STATUS_LABELS: dict[ApplicationStatus, str] = {
-    ApplicationStatus.PENDING_ADMIN_REVIEW: "חדש",
+    ApplicationStatus.PENDING_ADMIN_REVIEW: "חדשה",
     ApplicationStatus.PENDING_CONTACT: "לשיחה",
     ApplicationStatus.IN_ADMIN_REVIEW: "בבדיקה",
-    ApplicationStatus.APPROVED_BY_ADMIN: "הועבר לחברה",
+    ApplicationStatus.APPROVED_BY_ADMIN: "הועברה לחברה",
     ApplicationStatus.INTERVIEWING: "בראיונות",
     ApplicationStatus.OFFER: "הצעה",
-    ApplicationStatus.HIRED: "גויס",
-    ApplicationStatus.REJECTED_BY_ADMIN: "נדחה",
-    ApplicationStatus.REJECTED_BY_COMPANY: "נדחה בחברה",
-    ApplicationStatus.WITHDRAWN: "ביטל מועמדות",
+    ApplicationStatus.HIRED: "גיוס",
+    ApplicationStatus.REJECTED_BY_ADMIN: "נדחתה",
+    ApplicationStatus.REJECTED_BY_COMPANY: "נדחתה בחברה",
+    ApplicationStatus.WITHDRAWN: "בוטלה",
     ApplicationStatus.JOB_CLOSED: "המשרה נסגרה",
 }
 
