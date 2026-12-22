@@ -4111,7 +4111,7 @@
         "type": "object"
       },
       "SessionRead": {
-        "description": "One active session for the authenticated user.\n\nReturned by ``GET /api/auth/sessions``. Exposes only the DB id,\ntimestamps, and the raw User-Agent stored at login time \u2014 no token\nmaterial is ever returned.",
+        "description": "One active session for the authenticated user.\n\nReturned by ``GET /auth/sessions``. Exposes only the DB id,\ntimestamps, and the raw User-Agent stored at login time \u2014 no token\nmaterial is ever returned.",
         "properties": {
           "created_at": {
             "format": "date-time",
@@ -7194,96 +7194,6 @@
         ]
       }
     },
-    "/api/auth/sessions": {
-      "delete": {
-        "description": "Revoke all sessions for the current user (log out everywhere).",
-        "operationId": "revoke_all_sessions_api_auth_sessions_delete",
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Revoke All Sessions",
-        "tags": [
-          "auth"
-        ]
-      },
-      "get": {
-        "description": "List active (non-expired) sessions for the current user.\n\nThe session whose refresh-token cookie matches the current request is\nmarked ``is_current=True`` so the client can distinguish it.",
-        "operationId": "list_sessions_api_auth_sessions_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/SessionRead"
-                  },
-                  "title": "Response List Sessions Api Auth Sessions Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "List Sessions",
-        "tags": [
-          "auth"
-        ]
-      }
-    },
-    "/api/auth/sessions/{session_id}": {
-      "delete": {
-        "description": "Revoke a specific session by its DB id.\n\nReturns 404 when the session does not exist or belongs to another user \u2014\nthe two cases are intentionally indistinguishable to avoid oracle attacks.",
-        "operationId": "revoke_session_api_auth_sessions__session_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "session_id",
-            "required": true,
-            "schema": {
-              "title": "Session Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Revoke Session",
-        "tags": [
-          "auth"
-        ]
-      }
-    },
     "/api/candidate/deletion-confirm": {
       "get": {
         "description": "Validate an account deletion token without consuming it.\n\n200 if the token is valid; 400 if invalid / expired / already used.",
@@ -9412,6 +9322,116 @@
           }
         },
         "summary": "Validate Reset Token",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/sessions": {
+      "delete": {
+        "description": "Revoke all sessions for the current user, this device included.\n\nKept for API compatibility; the SPA uses ``/others`` instead.",
+        "operationId": "revoke_all_sessions_auth_sessions_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke All Sessions",
+        "tags": [
+          "auth"
+        ]
+      },
+      "get": {
+        "description": "List active (non-expired) sessions for the current user.\n\nThe session whose refresh-token cookie matches the current request is\nmarked ``is_current=True`` so the client can distinguish it.",
+        "operationId": "list_sessions_auth_sessions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionRead"
+                  },
+                  "title": "Response List Sessions Auth Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Sessions",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/sessions/others": {
+      "delete": {
+        "description": "Sign out everywhere else: revoke every session except this device's.\n\nThe current session is identified by the refresh cookie. If it is missing\nor isn't one of the user's sessions we delete nothing (409) rather than\ndegrade into \"log out everywhere\". MFA state is untouched, so a verified\nadmin session stays verified. Declared before ``/{session_id}`` so\n``others`` is not parsed as an id.",
+        "operationId": "revoke_other_sessions_auth_sessions_others_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Other Sessions",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/sessions/{session_id}": {
+      "delete": {
+        "description": "Revoke a specific session by its DB id.\n\nReturns 404 when the session does not exist or belongs to another user \u2014\nthe two cases are intentionally indistinguishable to avoid oracle attacks.",
+        "operationId": "revoke_session_auth_sessions__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Session",
         "tags": [
           "auth"
         ]
