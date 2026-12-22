@@ -75,7 +75,9 @@ def _job_login_url(base: str, job_id: int) -> str:
     """Login link that lands on the job's new-applicants page after sign-in.
 
     The redirect holds a ``?``, so it is fully percent-encoded; LoginPage
-    decodes it and accepts any value starting with ``/``.
+    decodes it and accepts any value starting with ``/``. ``stage=new`` is read
+    by ``stageFromParam`` in ``frontend/src/pages/admin/job/jobStages.ts``;
+    keep the two in sync.
     """
     path = f"/admin/jobs/{job_id}?stage=new"
     return f"{base}/login?redirect=" + quote(path, safe="")
