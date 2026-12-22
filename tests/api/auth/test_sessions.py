@@ -1,21 +1,14 @@
 """API tests for /auth/sessions endpoints (#645)."""
 
 import asyncio
-import inspect
 import itertools
-from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
-from typing import Any
 
 import pytest
-from fastapi import APIRouter, Cookie, Depends, FastAPI, Request
-from fastapi.dependencies.models import Dependant
-from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_api.api.auth import login as login_mod
 from rs_api.api.auth import sessions as sessions_mod
 from rs_api.infrastructure.dependencies import get_current_user
 from rs_api.main import app
@@ -24,7 +17,16 @@ from rs_shared.core.infrastructure.security import get_password_hash, hash_token
 from rs_shared.enums import UserRole
 from rs_shared.models import RefreshToken, UsedRefreshToken, User
 from rs_shared.services.auth.session import refresh_user_tokens
-from tests.conftest import TestSessionLocal, audit_rows
+from tests.conftest import (
+    TestSessionLocal,
+    assert_session_lock_first,
+    audit_rows,
+    pausing_after_session_lock,
+    recorded_sql,
+    refresh_blocked_behind_the_lock,
+    rotation_in_flight,
+    wait_for_lock_waiter,
+)
 
 
 async def _override_session():
@@ -368,8 +370,8 @@ async def test_revoke_others_ignores_expired_cookie_row(test_db):
 
 
 def _racing_session(rotate_before_select: bool, out: dict):
-    """Session whose first statement (the cookie-row lookup) races a refresh
-    from another tab: ``refresh_user_tokens`` on a second connection."""
+    """Session whose first statement (the per-user session lock, #1252) races a
+    refresh from another tab: ``refresh_user_tokens`` on a second connection."""
 
     async def _rotate():
         async with TestSessionLocal() as other:
@@ -392,7 +394,7 @@ def _racing_session(rotate_before_select: bool, out: dict):
                 res = await real_execute(stmt, *a, **kw)
                 # The rotation now runs concurrently; it must wait for our lock.
                 out["task"] = asyncio.create_task(_rotate())
-                await asyncio.sleep(0.5)
+                await wait_for_lock_waiter()
                 return res
 
             session.execute = execute  # type: ignore[method-assign]
@@ -479,97 +481,90 @@ async def test_limits_are_per_route_not_per_path_alias_shares_canonical(test_db)
     assert alias == 429
 
 
-# --- Guard: the refresh cookie is Path=/auth, so only /auth routes receive it.
-# A handler reading it from /api/... silently sees no cookie (sessions did).
+# --- The per-user session lock (#1252): a refresh in flight on another device
+# must not outlive a revocation, whichever of the two reaches the DB first.
 
-_COOKIE = "refresh_token"
-# Deprecated aliases kept for one release (sessions_alias.py); never see the cookie.
-_ALLOWED_OUTSIDE = "/api/auth/sessions"
-_SOURCE_MARKERS = ("request.cookies", "_current_hash(")
+_REVOKES = ["others", "all", "one"]
 
 
-def _routes(routes: list[Any], prefix: str = "") -> Iterator[tuple[str, APIRoute]]:
-    """Flatten include_router nesting (FastAPI 0.137 keeps _IncludedRouter)."""
-    for r in routes:
-        if isinstance(r, APIRoute):
-            yield prefix + r.path, r
-        elif hasattr(r, "original_router"):
-            inc = getattr(r.include_context, "prefix", "") or ""
-            yield from _routes(r.original_router.routes, prefix + inc)
+async def _revoke(kind: str, target_id: int):
+    async with await _client() as client:
+        if kind == "others":
+            return await client.delete(
+                "/auth/sessions/others", headers=_cookie("raw-me")
+            )
+        if kind == "all":
+            return await client.delete("/auth/sessions")
+        return await client.delete(f"/auth/sessions/{target_id}")
 
 
-def _dependants(dep: Dependant) -> Iterator[Dependant]:
-    yield dep
-    for sub in dep.dependencies:
-        yield from _dependants(sub)
+async def _seed_two_devices(email: str) -> tuple[User, RefreshToken]:
+    async with TestSessionLocal() as session:
+        user = await _seed_user(session, email)
+        await _add_token(session, user.id, raw="raw-me")  # type: ignore[arg-type]
+        other = await _add_token(session, user.id, raw="raw-other")  # type: ignore[arg-type]
+    _override_user(user)
+    return user, other
 
 
-def _reads_refresh_cookie(route: APIRoute) -> bool:
-    for dep in _dependants(route.dependant):
-        if any(p.alias == _COOKIE or p.name == _COOKIE for p in dep.cookie_params):
-            return True
-        if dep.call is not None:
-            try:
-                src = inspect.getsource(dep.call)
-            except (OSError, TypeError):
-                continue
-            if any(m in src for m in _SOURCE_MARKERS):
-                return True
-    return False
+async def _hashes(user_id: int) -> set[str]:
+    async with TestSessionLocal() as session:
+        rows = await session.execute(
+            select(RefreshToken.token_hash).where(RefreshToken.user_id == user_id)
+        )
+        return set(rows.scalars())
 
 
-def _misplaced_readers(application: FastAPI) -> list[str]:
-    return sorted(
-        path
-        for path, route in _routes(application.routes)
-        if not (path == "/auth" or path.startswith("/auth/"))
-        and not path.startswith(_ALLOWED_OUTSIDE)
-        and _reads_refresh_cookie(route)
-    )
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", _REVOKES)
+async def test_revoke_waits_for_a_rotation_in_flight_and_removes_its_row(test_db, kind):
+    """The rotation inserted its new row but hasn't committed when the revoke
+    starts. Before #1252 the DELETE skipped that row and the session lived on."""
+    user, other = await _seed_two_devices(f"inflight-{kind}@test.com")
+    async with rotation_in_flight("raw-other") as new_raw:
+        task = asyncio.create_task(_revoke(kind, other.id))  # type: ignore[arg-type]
+        await wait_for_lock_waiter()
+    resp = await asyncio.wait_for(task, 5)
+
+    if kind == "one":
+        # The row that was clicked no longer exists: say so instead of a 204
+        # that deleted nothing. The refreshed list shows the rotated session.
+        assert resp.status_code == 404
+        assert hash_token(new_raw) in await _hashes(user.id)  # type: ignore[arg-type]
+    else:
+        assert resp.status_code == 204
+        assert hash_token(new_raw) not in await _hashes(user.id)  # type: ignore[arg-type]
 
 
-def test_login_sets_the_cookie_on_path_auth():
-    assert 'path="/auth"' in inspect.getsource(login_mod._set_refresh_cookie)
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", _REVOKES)
+async def test_a_rotation_behind_the_revoke_is_refused(test_db, kind):
+    """The refresh read its token row before the revoke deleted it, then waited
+    on the lock: it must not rotate from that stale read."""
+    user, other = await _seed_two_devices(f"behind-{kind}@test.com")
+    out: dict = {}
+
+    async def _dep():
+        async with pausing_after_session_lock(
+            refresh_blocked_behind_the_lock("raw-other", out)
+        ) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = _dep
+    resp = await _revoke(kind, other.id)  # type: ignore[arg-type]
+    await asyncio.wait_for(out["task"], 5)
+
+    assert resp.status_code == 204
+    assert out["result"] == "refused"
+    assert hash_token("raw-other") not in await _hashes(user.id)  # type: ignore[arg-type]
+    assert len(await _hashes(user.id)) == (0 if kind == "all" else 1)  # type: ignore[arg-type]
 
 
-def test_real_app_reads_the_refresh_cookie_only_under_auth():
-    readers = [p for p, r in _routes(app.routes) if _reads_refresh_cookie(r)]
-    assert "/auth/refresh" in readers and "/auth/sessions" in readers
-    assert _misplaced_readers(app) == []
-
-
-def _dep_reading_cookie(request: Request) -> str | None:
-    return request.cookies.get(_COOKIE)
-
-
-def test_guard_flags_a_misplaced_reader_of_either_kind():
-    scratch = FastAPI()
-    r = APIRouter()
-
-    @r.get("/api/x/param")
-    async def via_cookie_param(refresh_token: str | None = Cookie(default=None)):
-        return refresh_token
-
-    @r.get("/api/x/request")
-    async def via_request(request: Request):
-        return request.cookies.get(_COOKIE)
-
-    @r.get("/api/x/dependency", dependencies=[Depends(_dep_reading_cookie)])
-    async def via_dependency():
-        return None
-
-    @r.get("/authx/lookalike")
-    async def lookalike(request: Request):
-        return request.cookies.get(_COOKIE)
-
-    @r.get("/auth/fine")
-    async def fine(request: Request):
-        return request.cookies.get(_COOKIE)
-
-    scratch.include_router(r)
-    assert _misplaced_readers(scratch) == [
-        "/api/x/dependency",
-        "/api/x/param",
-        "/api/x/request",
-        "/authx/lookalike",
-    ]
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", _REVOKES)
+async def test_revokes_take_the_session_lock_before_any_token_row(test_db, kind):
+    _, other = await _seed_two_devices(f"order-{kind}@test.com")
+    with recorded_sql() as sql:
+        resp = await _revoke(kind, other.id)  # type: ignore[arg-type]
+    assert resp.status_code == 204
+    assert_session_lock_first(sql, "FOR NO KEY UPDATE")

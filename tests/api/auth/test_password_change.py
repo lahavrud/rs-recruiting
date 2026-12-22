@@ -1,9 +1,11 @@
 """API tests for /auth/me/password (Sprint 11 / #608)."""
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select as sa_select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_api.infrastructure.dependencies import get_current_user
@@ -16,7 +18,15 @@ from rs_shared.core.infrastructure.security import (
 )
 from rs_shared.enums import UserRole
 from rs_shared.models import RefreshToken, User
-from tests.conftest import TestSessionLocal
+from tests.conftest import (
+    TestSessionLocal,
+    assert_session_lock_first,
+    pausing_after_session_lock,
+    recorded_sql,
+    refresh_blocked_behind_the_lock,
+    rotation_in_flight,
+    wait_for_lock_waiter,
+)
 
 
 async def _override_session():
@@ -199,3 +209,85 @@ async def test_change_password_works_for_admin(test_db):
             },
         )
     assert resp.status_code == 204
+
+
+# --- The per-user session lock (#1252): another device's refresh in flight
+# must not outlive the change, whichever reaches the DB first.
+
+
+async def _two_devices(email: str) -> User:
+    async with TestSessionLocal() as session:
+        user = await _make_user(session, email)
+        for raw in ("raw-me", "raw-other"):
+            session.add(
+                RefreshToken(
+                    token_hash=hash_token(raw),
+                    user_id=user.id,  # type: ignore[arg-type]
+                    expires_at=datetime.now(timezone.utc) + timedelta(days=7),
+                )
+            )
+        await session.commit()
+    _override_user(user)
+    return user
+
+
+async def _change():
+    async with await _client() as client:
+        client.cookies.set("refresh_token", "raw-me")
+        return await client.post(
+            "/auth/me/password",
+            json={
+                "current_password": "Original1!",  # pragma: allowlist secret
+                "new_password": "Rotated1!",  # pragma: allowlist secret
+            },
+        )
+
+
+async def _hashes(user_id: int) -> set[str]:
+    async with TestSessionLocal() as session:
+        rows = await session.execute(
+            sa_select(RefreshToken.token_hash).where(
+                RefreshToken.user_id == user_id  # type: ignore[arg-type]
+            )
+        )
+        return set(rows.scalars())
+
+
+@pytest.mark.asyncio
+async def test_change_password_removes_a_rotation_in_flight(test_db):
+    user = await _two_devices("inflight-change@test.com")
+    async with rotation_in_flight("raw-other") as new_raw:
+        task = asyncio.create_task(_change())
+        await wait_for_lock_waiter()
+    resp = await asyncio.wait_for(task, 10)
+    assert resp.status_code == 204
+    assert await _hashes(user.id) == {hash_token("raw-me")}  # type: ignore[arg-type]
+    assert hash_token(new_raw) not in await _hashes(user.id)  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_change_password_refuses_a_rotation_behind_it(test_db):
+    user = await _two_devices("behind-change@test.com")
+    out: dict = {}
+
+    async def _dep():
+        async with pausing_after_session_lock(
+            refresh_blocked_behind_the_lock("raw-other", out)
+        ) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = _dep
+    resp = await _change()
+    await asyncio.wait_for(out["task"], 5)
+    assert resp.status_code == 204
+    assert out["result"] == "refused"
+    assert await _hashes(user.id) == {hash_token("raw-me")}  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_change_password_takes_the_session_lock_first(test_db):
+    await _two_devices("order-change@test.com")
+    with recorded_sql() as sql:
+        resp = await _change()
+    assert resp.status_code == 204
+    assert_session_lock_first(sql, "FOR NO KEY UPDATE")

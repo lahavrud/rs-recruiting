@@ -12,7 +12,7 @@ Role-agnostic. Distinct from the forgot-password flow:
 import logging
 from datetime import datetime, timezone
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.security import (
@@ -20,8 +20,12 @@ from rs_shared.core.infrastructure.security import (
     hash_token,
     is_password_valid,
 )
-from rs_shared.models import RefreshToken, User
+from rs_shared.models import User
 from rs_shared.services.auth._mfa_lockout import reset_mfa_lock
+from rs_shared.services.auth.session_lock import (
+    lock_user_sessions,
+    revoke_user_sessions,
+)
 from rs_shared.services.exceptions import InvalidCredentialsError
 from rs_shared.services.utils.audit import record_audit_event
 
@@ -62,24 +66,25 @@ async def change_user_password(
 
     if not is_password_valid(current_password, persisted.hashed_password):
         raise InvalidCredentialsError("current_password_incorrect")
+    new_hash = get_password_hash(new_password)
 
-    persisted.hashed_password = get_password_hash(new_password)
+    # The per-user session lock (#1252) before any write, and after both
+    # bcrypt calls: every refresh of this user waits while we hold it.
+    assert persisted.id is not None
+    await lock_user_sessions(session, persisted.id)
+    persisted.hashed_password = new_hash
 
     # Drop every refresh token for this user except the one carrying the
     # current session's cookie — the user stays logged in here, every
     # other parallel session is forcibly signed out. Delete-on-rotate is
     # the project-wide refresh-token cleanup policy; rows no longer linger
     # with ``is_revoked = True``.
-    query = delete(RefreshToken).where(
-        RefreshToken.user_id == persisted.id,  # pyright: ignore[reportArgumentType]
+    await revoke_user_sessions(
+        session,
+        persisted.id,
+        keep_hash=hash_token(current_refresh_token) if current_refresh_token else None,
     )
-    if current_refresh_token:
-        query = query.where(
-            RefreshToken.token_hash != hash_token(current_refresh_token)
-        )
-    await session.execute(query)
     # The old password's MFA lock and pending code steps die with it.
-    assert persisted.id is not None
     await reset_mfa_lock(session, persisted.id)
 
     await record_audit_event(
