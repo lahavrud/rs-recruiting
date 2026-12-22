@@ -3,13 +3,13 @@ import { useNavigate } from "react-router-dom";
 
 import ScoreBadge from "@/components/admin/ScoreBadge";
 import SortableColumnHeader from "@/components/admin/SortableColumnHeader";
+import { statusBadgeCls } from "@/components/admin/workspace/workspaceStages";
 import DropdownMenu, {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/DropdownMenu";
 import KebabButton from "@/components/ui/KebabButton";
 import StatusBadge from "@/components/ui/StatusBadge";
-import { APPLICATION_STATUS_COLORS } from "@/constants/statusColors";
 import type { SortOrder } from "@/hooks/useColumnSort";
 import { type ApplicationWithDetails } from "@/types/candidates";
 import { formatDate } from "@/utils/formatDate";
@@ -118,7 +118,7 @@ export default function ApplicationsTable({
               <td className="px-4 py-3">
                 <StatusBadge
                   label={statusLabels[app.status]}
-                  colorCls={APPLICATION_STATUS_COLORS[app.status]}
+                  colorCls={statusBadgeCls(app.status)}
                 />
               </td>
               <td className="px-4 py-3 text-white/40">{formatDate(app.created_at)}</td>

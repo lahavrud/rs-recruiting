@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { stageOf } from "@/components/admin/workspace/workspaceStages";
 import { ApplicationStatus } from "@/types/enums";
 
 import { actionsFor, askKeyFor, errorKeyFor, nextAfter, whatsappNumber } from "../jobPageUtils";
-import { stageFromParam, stageOf } from "../jobStages";
+import { stageFromParam } from "../jobStages";
 
 describe("stages", () => {
   it("maps every status to a stage, terminal ones to closed", () => {

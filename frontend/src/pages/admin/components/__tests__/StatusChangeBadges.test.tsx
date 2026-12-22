@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import i18n from "@/i18n";
 import StatusChangeBadges from "@/pages/admin/components/StatusChangeBadges";
 
-const label = (status: string) => i18n.t(`admin:applications.statusLabels.${status}`);
+const label = (status: string) => i18n.t(`admin:workspace.status.${status}`);
 
 describe("StatusChangeBadges", () => {
   it("renders the from and to statuses of a FROM->TO detail", () => {

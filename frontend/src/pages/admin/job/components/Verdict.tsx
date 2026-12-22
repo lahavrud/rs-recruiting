@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
 import { calm, FADE, SETTLE } from "@/components/admin/workspace/adminMotion";
+import { statusHue } from "@/components/admin/workspace/workspaceStages";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import type { ApplicationWithDetails } from "@/types/candidates";
@@ -11,7 +12,6 @@ import { ApplicationStatus } from "@/types/enums";
 
 import { useAnnounce } from "../announce";
 import { actionsFor, askKeyFor, errorKeyFor, firstName, isRetryable, type StatusAction } from "../jobPageUtils";
-import { JOB_STAGES, stageOf } from "../jobStages";
 import ActionButton, { type ActionButtonHandle } from "./ActionButton";
 
 interface Props {
@@ -59,7 +59,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
   const shown = held ?? app.status;
   const actions = actionsFor(shown);
   // Held with `shown` like the question: the next page says the new state.
-  const hue = JOB_STAGES.find((s) => s.key === stageOf(shown))?.hue;
+  const hue = statusHue(shown);
   const name = firstName(app.candidate.full_name);
 
   function press(action: StatusAction) {
@@ -129,7 +129,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
       <div className={bar ? "" : "flex flex-wrap items-center gap-x-4 gap-y-3"}>
         {!bar && (
           <div className="grid min-w-0 gap-px">
-            <span className={`relative inline-grid h-5 overflow-hidden text-[13.5px] font-medium ${hue?.text ?? ""}`}>
+            <span className={`relative inline-grid h-5 overflow-hidden text-[13.5px] font-medium ${hue.text}`}>
               <AnimatePresence initial={false} mode="popLayout">
                 <motion.span
                   key={shown}

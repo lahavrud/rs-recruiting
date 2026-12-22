@@ -32,4 +32,17 @@ describe("CandidateApplicationsPanel", () => {
     const link = await screen.findByRole("link", { name: /טכנאי מיזוג אוויר/ });
     expect(link).toHaveAttribute("href", "/admin/jobs/2?stage=PENDING_CONTACT&candidate=57");
   });
+
+  it("labels every status, including the ones the panel once left blank", async () => {
+    mockGetApplications.mockResolvedValue({
+      items: [APP, { ...APP, id: 58, status: "IN_ADMIN_REVIEW" }],
+    });
+    render(
+      <MemoryRouter>
+        <CandidateApplicationsPanel candidateId={29} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText("לשיחה")).toBeInTheDocument();
+    expect(screen.getByText("בבדיקה")).toBeInTheDocument();
+  });
 });

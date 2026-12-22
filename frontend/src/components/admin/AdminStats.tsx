@@ -13,8 +13,8 @@ import {
   YAxis,
 } from "recharts";
 
+import { statusHue, statusLabelKey } from "@/components/admin/workspace/workspaceStages";
 import Eyebrow from "@/components/ui/Eyebrow";
-import { APPLICATION_STATUS_META } from "@/constants/statusColors";
 import { useAdminOverview } from "@/hooks/useAdminOverview";
 import { type TrendPoint } from "@/services/adminOverview";
 import { ApplicationStatus } from "@/types/enums";
@@ -312,15 +312,14 @@ function PipelineFunnel({ counts }: { counts: Record<string, number> | null }) {
             {PIPELINE_STATUSES.map((status) => {
               const n = counts[status] ?? 0;
               const pct = total ? Math.round((n / total) * 100) : 0;
-              const meta = APPLICATION_STATUS_META[status];
               return (
                 <li key={status} className="flex items-center gap-2">
                   <span
-                    className={`size-2 shrink-0 rounded-full ${meta.dotClass}`}
+                    className={`size-2 shrink-0 rounded-full ${statusHue(status).bar}`}
                     aria-hidden="true"
                   />
                   <span className="min-w-0 flex-1 truncate text-xs text-white/50">
-                    {t(`admin:applications.statusLabels.${status}`)}
+                    {t(statusLabelKey(status))}
                   </span>
                   <span className="shrink-0 text-[10px] tabular-nums text-white/35">
                     {pct}%

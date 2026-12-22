@@ -4,7 +4,7 @@ import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { jobPath } from "@/components/admin/workspace/workspaceStages";
+import { jobPath, statusBadgeCls, statusLabelKey } from "@/components/admin/workspace/workspaceStages";
 import Eyebrow from "@/components/ui/Eyebrow";
 import { interactiveOverlay, pressGive } from "@/components/ui/interaction";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -14,18 +14,6 @@ import type { ApplicationWithDetails } from "@/types/candidates";
 import { formatDate } from "@/utils/formatDate";
 
 import { IconArrowRight } from "./AdminIcons";
-
-const STATUS_COLORS: Record<string, string> = {
-  PENDING_ADMIN_REVIEW: "bg-copper/10 text-copper",
-  APPROVED_BY_ADMIN: "bg-success/10 text-success",
-  INTERVIEWING: "bg-info/10 text-info",
-  OFFER: "bg-warning/10 text-warning",
-  REJECTED_BY_COMPANY: "bg-danger/10 text-danger",
-  REJECTED_BY_ADMIN: "bg-danger/10 text-danger",
-  HIRED: "bg-hired/10 text-hired",
-  JOB_CLOSED: "bg-white/8 text-white/45",
-  WITHDRAWN: "bg-white/3 text-white/25",
-};
 
 interface Props {
   candidateId: number;
@@ -72,18 +60,6 @@ export default function CandidateApplicationsPanel({ candidateId }: Props) {
       });
     return () => ctrl.abort();
   }, []);
-
-  const STATUS_LABELS: Record<string, string> = {
-    PENDING_ADMIN_REVIEW: t("admin:applications.statusLabels.PENDING_ADMIN_REVIEW"),
-    APPROVED_BY_ADMIN: t("admin:applications.statusLabels.APPROVED_BY_ADMIN"),
-    INTERVIEWING: t("admin:applications.statusLabels.INTERVIEWING"),
-    OFFER: t("admin:applications.statusLabels.OFFER"),
-    REJECTED_BY_COMPANY: t("admin:applications.statusLabels.REJECTED_BY_COMPANY"),
-    REJECTED_BY_ADMIN: t("admin:applications.statusLabels.REJECTED_BY_ADMIN"),
-    HIRED: t("admin:applications.statusLabels.HIRED"),
-    JOB_CLOSED: t("admin:applications.statusLabels.JOB_CLOSED"),
-    WITHDRAWN: t("admin:applications.statusLabels.WITHDRAWN"),
-  };
 
   return (
     <div>
@@ -140,8 +116,8 @@ export default function CandidateApplicationsPanel({ candidateId }: Props) {
                     </p>
                   </div>
                   <StatusBadge
-                    label={STATUS_LABELS[a.status]}
-                    colorCls={STATUS_COLORS[a.status]}
+                    label={t(statusLabelKey(a.status))}
+                    colorCls={statusBadgeCls(a.status)}
                   />
                 </div>
 

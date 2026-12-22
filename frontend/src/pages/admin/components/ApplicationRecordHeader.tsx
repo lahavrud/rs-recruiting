@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import StatusSegmentedControl from "@/components/admin/StatusSegmentedControl";
-import { jobPath } from "@/components/admin/workspace/workspaceStages";
+import { jobPath, statusLabelKey } from "@/components/admin/workspace/workspaceStages";
 import Button from "@/components/ui/Button";
 import Eyebrow from "@/components/ui/Eyebrow";
 import ResumeButton from "@/components/ui/ResumeViewer";
@@ -194,7 +194,7 @@ export default function ApplicationRecordHeader({
             </label>
             {isWithdrawn ? (
               <p className="mt-1.5 text-sm text-white/50">
-                {t(`admin:applications.statusLabels.${app.status}`)}
+                {t(statusLabelKey(app.status))}
               </p>
             ) : (
               <StatusSegmentedControl
@@ -202,7 +202,7 @@ export default function ApplicationRecordHeader({
                 value={statusDraft}
                 onChange={setStatusDraft}
                 config={APPLICATION_STATUS_SEGMENT_CONFIG}
-                labelFor={(s) => t(`admin:applications.statusLabels.${s}`)}
+                labelFor={(s) => t(statusLabelKey(s))}
                 ariaLabel={t("admin:applications.table.status")}
               />
             )}

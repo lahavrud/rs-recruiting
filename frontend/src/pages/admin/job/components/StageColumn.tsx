@@ -5,13 +5,13 @@ import { useTranslation } from "react-i18next";
 
 import { ACCORDION, calm, INSTANT, SETTLE, TRAVEL_MS } from "@/components/admin/workspace/adminMotion";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
+import { JOB_STAGES, stageLabelKey, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
 import { interactiveRow, pressGive } from "@/components/ui/interaction";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { formatTimeAgo } from "@/utils/formatDate";
 
 
 import { flyerLayer } from "../flyerLayer";
-import { JOB_STAGES, type JobStageKey } from "../jobStages";
 
 /** The name that has just been moved: where it was, and the stage it is going to. */
 export interface Arriving {
@@ -245,7 +245,7 @@ export default function StageColumn({ ref, ...p }: Props) {
                   data-indicator={isOpen ? "stage" : undefined}
                   className={`h-[18px] w-1 rounded-sm transition-opacity duration-150 ${stage.hue.bar} ${isOpen ? "" : "opacity-55"}`}
                 />
-                <span>{t(`admin:jobPage.stages.${stage.key}`)}</span>
+                <span>{t(stageLabelKey(stage.key))}</span>
                 <span className={`ms-auto min-w-4 text-[15.5px] ${stage.hue.text}`}>
                   {shown == null ? (
                     <span className="inline-block h-4 w-4 animate-pulse rounded-sm bg-white/8 align-middle" />

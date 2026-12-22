@@ -3,12 +3,12 @@ import { useEffect, useRef } from "react";
 import { useIsPresent } from "motion/react";
 import { useTranslation } from "react-i18next";
 
+import { stageByKey, stageLabelKey, stageOf } from "@/components/admin/workspace/workspaceStages";
 import { pressGive } from "@/components/ui/interaction";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import type { ApplicationStatus } from "@/types/enums";
 import { formatTimeAgo } from "@/utils/formatDate";
 
-import { JOB_STAGES, stageOf } from "../jobStages";
 import AnswersLine from "./AnswersLine";
 import ApplicationRecord from "./ApplicationRecord";
 import ContactIcons from "./ContactIcons";
@@ -40,7 +40,7 @@ export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, 
   const present = useIsPresent();
   const heading = useRef<HTMLHeadingElement>(null);
   const c = app.candidate;
-  const stage = JOB_STAGES.find((s) => s.key === stageOf(app.status));
+  const stage = stageByKey(stageOf(app.status));
 
   useEffect(() => {
     if (focusNonce > 0) heading.current?.focus({ preventScroll: true });
@@ -60,7 +60,7 @@ export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, 
             </svg>
             {t("admin:jobPage.backToStages")}
           </button>
-          {stage && <span className={`text-[15px] font-medium ${stage.hue.text}`}>{t(`admin:jobPage.stages.${stage.key}`)}</span>}
+          <span className={`text-[15px] font-medium ${stage.hue.text}`}>{t(stageLabelKey(stage.key))}</span>
         </div>
       )}
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 pt-3 wide:pt-8">
