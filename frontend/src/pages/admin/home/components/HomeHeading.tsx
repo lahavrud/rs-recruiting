@@ -1,4 +1,6 @@
-import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
+
+import { Trans, useTranslation } from "react-i18next";
 
 import { dayPart } from "../homeUtils";
 
@@ -14,22 +16,28 @@ export default function HomeHeading({ totals }: Props) {
   const { t } = useTranslation("admin");
   const jobWords = t("admin:home.numbers.f", { returnObjects: true }) as string[];
 
-  let status: string | null = null;
+  let status: ReactNode = null;
   if (totals) {
     if (totals.candidates === 0) {
       status = t("admin:home.status.none");
     } else {
-      const who =
-        totals.candidates === 1
-          ? t("admin:home.status.whoOne")
-          : t("admin:home.status.whoMany", { count: totals.candidates });
+      const whoKey = totals.candidates === 1 ? "whoOne" : "whoMany";
       const where =
         totals.jobs === 1
           ? t("admin:home.status.whereOne")
           : totals.jobs <= MAX_NUMBER_WORD
             ? t("admin:home.status.whereWords", { n: jobWords[totals.jobs] })
             : t("admin:home.status.whereDigits", { count: totals.jobs });
-      status = `${who} ${where}`;
+      status = (
+        <>
+          <Trans
+            i18nKey={`admin:home.status.${whoKey}`}
+            count={totals.candidates}
+            components={{ hl: <strong className="text-[1.15em] font-bold text-stage-new-text" /> }}
+          />{" "}
+          {where}
+        </>
+      );
     }
   }
 
@@ -37,12 +45,15 @@ export default function HomeHeading({ totals }: Props) {
     <header className="mb-8 min-h-[84px] sm:mb-10">
       <h1
         data-page-heading
-        className="font-display text-[clamp(1.75rem,3.6vw,2.6rem)] leading-[1.1] font-black text-white/95 focus:outline-none"
+        className="font-display text-[clamp(1.75rem,3.6vw,2.6rem)] leading-[1.1] font-black text-admin-text focus:outline-none"
       >
         {t(`admin:home.greeting.${dayPart(new Date())}`)}
       </h1>
-      {status ? (
-        <p className="mt-3 max-w-[56ch] text-base text-white/70">{status}</p>
+      {status != null ? (
+        <>
+          <p className="mt-3 max-w-[56ch] text-base text-admin-muted">{status}</p>
+          <span aria-hidden="true" className="brass-hairline mt-5 block h-px w-[min(420px,70%)]" />
+        </>
       ) : (
         <div aria-hidden="true" className="mt-4 h-4 w-64 animate-pulse rounded-sm bg-white/5" />
       )}

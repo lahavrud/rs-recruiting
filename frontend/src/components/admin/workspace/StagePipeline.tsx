@@ -40,7 +40,7 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
         const label = t(`admin:workspace.stages.${stage.key}.label`);
         const short = t(`admin:workspace.stages.${stage.key}.short`);
         const caption = (
-          <small className="mt-1.5 text-[13px] text-white/65 min-[900px]:hidden">
+          <small className={`mt-1.5 text-[13px] ${stage.hue.text} min-[900px]:hidden`}>
             {short}
           </small>
         );
@@ -52,19 +52,14 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
             >
               <i
                 aria-hidden="true"
-                className="m-[14.5px] size-[7px] rounded-full border border-white/16 bg-page"
+                className="m-[14.5px] size-[7px] rounded-full border border-white/16 bg-admin-page"
               />
               {caption}
             </span>
           );
         }
-        const isNew = stage.key === "new";
         const size = tall ? "size-9 text-[15px]" : "m-1 size-7 text-[13px]";
-        const tone = isNew
-          ? "border-gold bg-gold text-ink"
-          : tall
-            ? "border-white/30 bg-card text-white"
-            : "border-white/20 bg-page text-white/75";
+        const tone = `${stage.hue.ring} ${stage.hue.tint} ${stage.hue.text}`;
         return (
           <Link
             key={stage.key}
@@ -75,7 +70,7 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
             <motion.i
               whileTap={reduce ? undefined : { scale: 0.92 }}
               transition={SPRING}
-              className={`grid place-items-center rounded-full border font-bold tabular-nums not-italic transition-colors group-hover/node:border-white/70 ${size} ${tone}`}
+              className={`grid place-items-center rounded-full border font-bold tabular-nums not-italic transition-colors group-hover/node:brightness-125 ${size} ${tone}`}
             >
               <RollingNumber value={n} />
             </motion.i>

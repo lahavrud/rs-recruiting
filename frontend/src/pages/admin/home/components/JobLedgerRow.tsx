@@ -42,12 +42,12 @@ function WaitingNames({ job }: { job: JobApplicationCounts }) {
                 status: ApplicationStatus.PENDING_ADMIN_REVIEW,
                 applicationId: c.application_id,
               })}
-              className="inline-flex min-h-9 items-baseline gap-2 py-1.5 text-[15px] text-white/90 underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35"
+              className="inline-flex min-h-9 items-baseline gap-2 py-1.5 text-[15px] text-admin-text underline-offset-4 transition-colors hover:underline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35"
             >
               {c.full_name}
               <small
                 className={`text-[13px] ${
-                  days >= LATE_AFTER_DAYS ? "font-medium text-white" : "text-white/65"
+                  days >= LATE_AFTER_DAYS ? "font-medium text-white" : "text-admin-muted"
                 }`}
               >
                 {wait}
@@ -57,7 +57,7 @@ function WaitingNames({ job }: { job: JobApplicationCounts }) {
         );
       })}
       {more > 0 && (
-        <li className="inline-flex min-h-9 items-center text-[13px] text-white/65">
+        <li className="inline-flex min-h-9 items-center text-[13px] text-admin-muted">
           {t("admin:home.more", { count: more })}
         </li>
       )}
@@ -91,16 +91,16 @@ export default function JobLedgerRow({
     return (
       <motion.li
         {...glide}
-        className={`group relative mb-3 grid gap-y-5 bg-card px-[18px] py-6 transition-colors hover:bg-card-raised min-[900px]:items-center min-[900px]:px-7 min-[900px]:py-6.5 ${LEDGER_COLS}`}
+        className={`group relative mb-3 grid gap-y-5 bg-admin-row px-[18px] py-6 min-[900px]:items-center min-[900px]:px-7 min-[900px]:py-6.5 ${LEDGER_COLS}`}
       >
         <div className="min-w-0">
           <Link to={to} className={`block ${titleLink}`}>
-            <span className="block text-[clamp(1.2rem,2vw,1.5rem)] leading-tight font-bold text-white/95">
+            <span className="block text-[clamp(1.2rem,2vw,1.5rem)] leading-tight font-bold text-admin-text">
               {job.title}
             </span>
           </Link>
           <p className="mt-1.5">
-            <CompanyName name={job.company_name} className="text-[15px] text-white/65!" />
+            <CompanyName name={job.company_name} className="text-[15px]" />
           </p>
           <WaitingNames job={job} />
         </div>
@@ -118,8 +118,8 @@ export default function JobLedgerRow({
         to={to}
         className={`flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-0.5 ${titleLink}`}
       >
-        <span className="text-base font-medium text-white/80">{job.title}</span>
-        <CompanyName name={job.company_name} className="text-[14px] text-white/60!" />
+        <span className="text-base font-medium text-admin-text">{job.title}</span>
+        <CompanyName name={job.company_name} className="text-[14px]" />
       </Link>
       <div className="hidden min-[900px]:block">
         <StagePipeline jobId={job.job_id} counts={job.counts} variant="slim" />

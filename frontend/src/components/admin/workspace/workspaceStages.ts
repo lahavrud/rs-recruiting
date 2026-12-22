@@ -5,24 +5,39 @@ import { ApplicationStatus } from "@/types/enums";
  * the backend statuses a stage sums over (the company stage covers everything
  * from "sent" to "offer"); `linkStatus` is what `?stage=` carries to the job page.
  */
+/**
+ * Stage hue classes (tokens in index.css). Literal strings so Tailwind sees
+ * them. `ring` is the circle border, `tint` its fill, `text` a label/count.
+ */
+const HUES = {
+  new: { ring: "border-stage-new", tint: "bg-stage-new-tint", text: "text-stage-new-text" },
+  contact: { ring: "border-stage-contact", tint: "bg-stage-contact-tint", text: "text-stage-contact-text" },
+  review: { ring: "border-stage-review", tint: "bg-stage-review-tint", text: "text-stage-review-text" },
+  sent: { ring: "border-stage-sent", tint: "bg-stage-sent-tint", text: "text-stage-sent-text" },
+} as const;
+
 export const WORKSPACE_STAGES = [
   {
     key: "new",
+    hue: HUES.new,
     statuses: [ApplicationStatus.PENDING_ADMIN_REVIEW],
     linkStatus: ApplicationStatus.PENDING_ADMIN_REVIEW,
   },
   {
     key: "contact",
+    hue: HUES.contact,
     statuses: [ApplicationStatus.PENDING_CONTACT],
     linkStatus: ApplicationStatus.PENDING_CONTACT,
   },
   {
     key: "review",
+    hue: HUES.review,
     statuses: [ApplicationStatus.IN_ADMIN_REVIEW],
     linkStatus: ApplicationStatus.IN_ADMIN_REVIEW,
   },
   {
     key: "company",
+    hue: HUES.sent,
     statuses: [
       ApplicationStatus.APPROVED_BY_ADMIN,
       ApplicationStatus.INTERVIEWING,

@@ -18,10 +18,12 @@ function StageHeads() {
   return (
     <div
       aria-hidden="true"
-      className="hidden grid-cols-4 text-center text-xs font-medium text-white/65 min-[900px]:grid"
+      className="hidden grid-cols-4 text-center text-xs font-medium min-[900px]:grid"
     >
       {WORKSPACE_STAGES.map((s) => (
-        <span key={s.key}>{t(`admin:workspace.stages.${s.key}.short`)}</span>
+        <span key={s.key} className={s.hue.text}>
+          {t(`admin:workspace.stages.${s.key}.short`)}
+        </span>
       ))}
     </div>
   );
@@ -47,12 +49,12 @@ function SectionHead({
       {title ? (
         <h2
           className={`flex items-baseline gap-2.5 text-[15px] ${
-            muted ? "font-normal text-white/75" : "font-bold text-white/95"
+            muted ? "font-normal text-admin-muted" : "font-bold text-admin-text"
           }`}
         >
           {title}
           <b
-            className={`font-normal tabular-nums ${muted ? "text-white/60" : "font-bold text-white/80"}`}
+            className={`font-normal tabular-nums ${muted ? "text-admin-muted" : "font-bold text-admin-text"}`}
           >
             {count}
           </b>
@@ -94,12 +96,12 @@ export function LedgerTabs({ tab, onTab, openCount, closedCount, actions }: Tabs
               aria-selected={selected}
               onClick={() => onTab(key)}
               className={`relative flex min-h-11 items-baseline gap-2 pb-4 text-[15px] transition-colors focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35 ${
-                selected ? "text-white/95" : "text-white/65 hover:text-white/85"
+                selected ? "text-admin-text" : "text-admin-muted hover:text-admin-text"
               }`}
             >
               {t(`admin:home.tabs.${key}`)}
               <b
-                className={`text-sm font-bold tabular-nums ${selected ? "text-white/80" : "text-white/55"}`}
+                className={`text-sm font-bold tabular-nums ${selected ? "text-admin-text" : "text-admin-muted"}`}
               >
                 {count}
               </b>

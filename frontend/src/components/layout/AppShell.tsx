@@ -397,7 +397,7 @@ function ShellContent({ children }: Props) {
           <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
           <main
             key={pageKey}
-            className={`${isAdminPath ? "" : "page-enter "}flex-1 bg-page p-4 sm:p-6 ${
+            className={`${isAdminPath ? "" : "page-enter "}flex-1 ${isAdminPath ? "bg-admin-page" : "bg-page"} p-4 sm:p-6 ${
               splitPane ? "flex min-h-0 flex-col overflow-hidden" : "overflow-y-auto"
             }`}
           >

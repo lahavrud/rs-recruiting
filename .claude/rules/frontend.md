@@ -30,12 +30,20 @@ Status tokens: `success`, `warning`, `danger`, `info`, `hired`.
 
 Lahav rejected a first admin mockup as "AI slop" (2026-11-22). New UI follows the landing page's language:
 
-- Near-black surfaces, brass (copper→gold) hairlines, light body text, tracked copper eyebrows, square corners (2px). No pill/chip clutter.
+- Near-black surfaces (admin: the warm palette below), brass (copper→gold) hairlines, light body text, tracked copper eyebrows, square corners (2px). No pill/chip clutter.
 - Strict alignment: one control height, a shared content edge, column headers aligned with row values, actions placed next to what they act on.
 - Icons over text labels for actions like WhatsApp and phone; a circled + adds a note. No keyboard shortcuts unless asked.
 - Quiet focus states (no copper/orange glow). Small, purposeful animations, so every press visibly does something.
 - Hebrew must read as native: avoid forms like "בשלב בבדיקה" or "עבר לשיחה"; prefer impersonal phrasing ("הוגשה") over /ה.
 - Render it (headless `chromium --screenshot`) and check desktop and 400px widths before showing it.
+
+### Admin palette and stage colours
+
+The admin shell (`/admin/*`) is warm, not near-black: `bg-admin-page`, rows `bg-admin-row`, text `text-admin-text`, secondary `text-admin-muted` (tokens in `index.css`; never white/NN on admin surfaces, never hex). Other roles and public pages keep the standard surfaces.
+
+- **One accent for the primary action** (copper button); colour may also carry **stage meaning**: each stage has a hue (`stage-new` gold, `-contact` copper, `-review` wine, `-sent` green) with `-text` and `-tint` variants, mapped in `components/admin/workspace/workspaceStages.ts` (`WORKSPACE_STAGES[i].hue`). Use that map for circles, labels and counts; no other decoration in those hues.
+- Company names are copper via `<CompanyName>` with no overrides. Don't use `!` utilities to fight a component's colour: they sit in a CSS layer and win over any later override.
+- Text must reach AA (4.5:1) on its real background; the lowest pair today is copper on `admin-row` (4.55), so don't darken the row token.
 
 ### UI primitives — always import, never redefine locally
 

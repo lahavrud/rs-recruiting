@@ -77,6 +77,28 @@
   --color-danger: #c72a2a;
   --color-info: #3b6b9a;
   --color-hired: #7c3aed;
+
+  /* Admin workspace: warm browns instead of near-black, used only inside the
+     admin shell (AppShell sets bg-admin-page for /admin paths). */
+  --color-admin-page: #16120e;
+  --color-admin-row: #1f1a15;
+  --color-admin-text: #f3ebdf; /* body and headings */
+  --color-admin-muted: #bcae9c; /* secondary text, AA on page and row */
+
+  /* Stage hues: ring + label/count text (lightened for AA) + soft tint fill.
+     Mapped per stage in components/admin/workspace/workspaceStages.ts. */
+  --color-stage-new: #c9a84c;
+  --color-stage-new-text: #e3c875;
+  --color-stage-new-tint: rgb(201 168 76 / 0.2);
+  --color-stage-contact: #c47f45;
+  --color-stage-contact-text: #e8a468;
+  --color-stage-contact-tint: rgb(184 115 51 / 0.22);
+  --color-stage-review: #b0687a;
+  --color-stage-review-text: #e6a9b6;
+  --color-stage-review-tint: rgb(140 74 85 / 0.3);
+  --color-stage-sent: #4f9a68;
+  --color-stage-sent-text: #8fd1a6;
+  --color-stage-sent-tint: rgb(45 125 70 / 0.26);
 }
 
 html {
