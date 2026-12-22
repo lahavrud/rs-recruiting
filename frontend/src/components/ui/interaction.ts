@@ -45,11 +45,6 @@ const sizeCls: Record<ButtonSize, string> = {
   icon: "size-10",
 };
 
-
-/**
- * The class string of a Button. Router `Link`s and anchors that look like
- * buttons use this instead of copying classes; `Button` itself is built on it.
- */
 /**
  * Interaction feedback presets, shared by every primitive (see frontend.md, "Look and feel").
  * Hover is a colour or wash change only, never motion. Press is the one physical "give":
@@ -71,6 +66,10 @@ export const interactiveRow =
 export const interactiveOverlay =
   "cursor-pointer before:pointer-events-none before:absolute before:inset-0 before:transition-colors before:duration-100 before:ease-calm hover:before:bg-white/4 active:before:bg-white/8";
 
+/**
+ * The class string of a Button. Router `Link`s and anchors that look like
+ * buttons use this instead of copying classes; `Button` itself is built on it.
+ */
 export function buttonClass({ variant = "primary", size = "md" }: { variant?: ButtonVariant; size?: ButtonSize } = {}): string {
   return `inline-flex items-center justify-center rounded-control outline-offset-2 ${pressGive} data-pending:cursor-default ${variantCls[variant]} ${sizeCls[size]}`;
 }
