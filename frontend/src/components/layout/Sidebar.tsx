@@ -176,7 +176,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       {user?.role === UserRole.ADMIN ? (
         <div className="space-y-1">
           <NavRow
-            item={{ labelKey: "nav:dashboard", to: "/dashboard" }}
+            item={{ labelKey: "nav:adminHome", to: "/admin" }}
             onClose={onClose}
           />
           <div className="my-2 border-t border-white/6" />

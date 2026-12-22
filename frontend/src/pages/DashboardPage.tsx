@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Navigate } from "react-router-dom";
 
 import AdminHotApplicationsFeed from "@/components/admin/AdminHotApplicationsFeed";
 import AdminInbox from "@/components/admin/AdminInbox";
@@ -35,6 +36,9 @@ export default function DashboardPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === UserRole.ADMIN;
   const isCandidate = user?.role === UserRole.CANDIDATE;
+
+  // Admins work from the jobs home; the old admin dashboard is removed in a later PR.
+  if (isAdmin) return <Navigate to="/admin" replace />;
 
   const greeting = t(getGreetingKey());
   const name = isAdmin ? "" : nameFromEmail(user?.email);

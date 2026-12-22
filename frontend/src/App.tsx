@@ -48,6 +48,7 @@ const NotFoundPage = lazyWithRetry(() => import("@/pages/NotFoundPage"));
 const AdminCompaniesPage = lazyWithRetry(
   () => import("@/pages/admin/AdminCompaniesPage"),
 );
+const AdminHomePage = lazyWithRetry(() => import("@/pages/admin/home/AdminHomePage"));
 const AdminJobsPage = lazyWithRetry(() => import("@/pages/admin/AdminJobsPage"));
 const AdminApplicationsPage = lazyWithRetry(
   () => import("@/pages/admin/AdminApplicationsPage"),
@@ -190,6 +191,16 @@ export default function App() {
                 />
 
                 {/* Admin-only routes */}
+                <Route
+                  path="/admin"
+                  element={
+                    <AdminRoute>
+                      <RouteErrorBoundary>
+                        <AdminHomePage />
+                      </RouteErrorBoundary>
+                    </AdminRoute>
+                  }
+                />
                 <Route
                   path="/admin/companies"
                   element={

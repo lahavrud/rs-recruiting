@@ -601,5 +601,107 @@
       "lockedFor_two": "יותר מדי קודים שגויים: האימות נעול לשתי דקות.",
       "lockedFor_other": "יותר מדי קודים שגויים: האימות נעול ל-{{count}} דקות."
     }
+  },
+  "home": {
+    "title": "משרות",
+    "greeting": {
+      "morning": "בוקר טוב",
+      "afternoon": "צהריים טובים",
+      "evening": "ערב טוב",
+      "night": "לילה טוב"
+    },
+    "status": {
+      "none": "אין מועמדים חדשים. הכול מטופל.",
+      "whoOne": "מועמד חדש אחד מחכה לך",
+      "whoMany": "{{count}} מועמדים חדשים מחכים לך",
+      "whereOne": "במשרה אחת.",
+      "whereWords": "ב{{n}} משרות.",
+      "whereDigits": "ב־{{count}} משרות."
+    },
+    "numbers": {
+      "f": [
+        "",
+        "אחת",
+        "שתי",
+        "שלוש",
+        "ארבע",
+        "חמש",
+        "שש",
+        "שבע",
+        "שמונה",
+        "תשע",
+        "עשר"
+      ]
+    },
+    "tabs": {
+      "label": "סטטוס משרה",
+      "open": "פתוחות",
+      "closed": "סגורות"
+    },
+    "sections": {
+      "waiting": "מחכות לך",
+      "quiet": "בלי משימות כרגע"
+    },
+    "newJob": "משרה חדשה",
+    "wait": {
+      "today": "היום",
+      "yesterday": "מאתמול",
+      "days_one": "יום",
+      "days_two": "יומיים",
+      "days_other": "{{count}} ימים"
+    },
+    "more_one": "ועוד אחד",
+    "more_two": "ועוד שניים",
+    "more_other": "ועוד {{count}}",
+    "empty": {
+      "openHeadline": "אין משרות פתוחות",
+      "openBody": "פרסמו משרה, וההגשות הראשונות יופיעו כאן.",
+      "closedHeadline": "אין משרות סגורות",
+      "closedBody": "משרה שנסגרה עם מועמדים פעילים תופיע כאן."
+    },
+    "error": "לא הצלחנו לטעון את המשרות. אפשר לנסות שוב."
+  },
+  "workspace": {
+    "stageLink": "{{stage}}: {{count}}",
+    "stages": {
+      "new": {
+        "label": "חדשים",
+        "short": "חדשים"
+      },
+      "contact": {
+        "label": "לשיחה",
+        "short": "לשיחה"
+      },
+      "review": {
+        "label": "בבדיקה",
+        "short": "בבדיקה"
+      },
+      "company": {
+        "label": "הועברו לחברה",
+        "short": "הועברו"
+      }
+    },
+    "status": {
+      "PENDING_ADMIN_REVIEW": "חדש",
+      "PENDING_CONTACT": "לשיחה",
+      "IN_ADMIN_REVIEW": "בבדיקה",
+      "APPROVED_BY_ADMIN": "הועבר לחברה",
+      "INTERVIEWING": "בראיונות",
+      "OFFER": "הצעה",
+      "HIRED": "גויס",
+      "REJECTED_BY_ADMIN": "נדחה",
+      "REJECTED_BY_COMPANY": "נדחה בחברה",
+      "WITHDRAWN": "ביטל מועמדות",
+      "JOB_CLOSED": "המשרה נסגרה"
+    }
+  },
+  "search": {
+    "open": "חיפוש מועמד",
+    "label": "חיפוש מועמד לפי שם או טלפון",
+    "placeholder": "שם או טלפון של מועמד",
+    "results": "תוצאות החיפוש",
+    "searching": "מחפש…",
+    "none": "לא נמצא מועמד שמתאים ל״{{q}}״. אפשר לנסות שם אחר או חלק מהטלפון.",
+    "error": "החיפוש לא הצליח. נסו שוב בעוד רגע."
   }
 }

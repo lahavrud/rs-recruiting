@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import CandidateSearch from "@/components/admin/workspace/CandidateSearch";
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { UserRole } from "@/types/enums";
@@ -33,13 +34,14 @@ export default function Header({ onMenuToggle }: HeaderProps) {
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <Link to="/dashboard" className="flex items-center gap-2.5 transition hover:opacity-80">
+        <Link to={user?.role === UserRole.ADMIN ? "/admin" : "/dashboard"} className="flex items-center gap-2.5 transition hover:opacity-80">
           <Logo size={26} />
           <span className="text-sm font-medium text-white/55">{t("auth:appName")}</span>
         </Link>
       </div>
 
       <div className="flex items-center gap-3 sm:gap-4">
+        {user?.role === UserRole.ADMIN && <CandidateSearch />}
         <span className="hidden max-w-[160px] truncate text-sm text-white/35 sm:block">
           {user?.email}
         </span>
