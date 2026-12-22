@@ -11,13 +11,12 @@ import {
   type CandidateApplicationListItem,
   type CandidateApplicationsPage as ApplicationsPageResult,
 } from "@/services/candidate";
-
-import type { TFunction } from "i18next";
+import { formatDaysAgo } from "@/utils/relativeTime";
 
 const BANNER_DISMISS_MS = 4000;
 
 export default function CandidateApplicationsPage() {
-  const { t, i18n } = useTranslation("candidate");
+  const { t } = useTranslation("candidate");
   const location = useLocation();
   const navigate = useNavigate();
   const [items, setItems] = useState<CandidateApplicationListItem[]>([]);
@@ -113,7 +112,7 @@ export default function CandidateApplicationsPage() {
                     {row.job.title}
                   </span>
                   <span className="shrink-0 text-xs text-white/50">
-                    {formatRelative(row.submitted_at, i18n.language, t)}
+                    {formatDaysAgo(row.submitted_at, t)}
                   </span>
                 </div>
                 {row.job.closed && (
@@ -143,33 +142,4 @@ export default function CandidateApplicationsPage() {
       )}
     </div>
   );
-}
-
-/**
- * Quick relative-time formatter for a small handful of buckets. Avoids
- * pulling in date-fns/Intl.RelativeTimeFormat for what is currently just
- * the applications list — keeps the page chunk small.
- */
-function formatRelative(
-  iso: string,
-  _locale: string,
-  t: TFunction,
-): string {
-  const submitted = new Date(iso).getTime();
-  const now = Date.now();
-  const days = Math.max(0, Math.floor((now - submitted) / 86_400_000));
-  if (days === 0) return t("candidate:applications.relative.today");
-  if (days === 1) return t("candidate:applications.relative.yesterday");
-  if (days < 7) return t("candidate:applications.relative.daysAgo", { count: days });
-  if (days < 30)
-    return t("candidate:applications.relative.weeksAgo", {
-      count: Math.floor(days / 7),
-    });
-  if (days < 365)
-    return t("candidate:applications.relative.monthsAgo", {
-      count: Math.floor(days / 30),
-    });
-  return t("candidate:applications.relative.yearsAgo", {
-    count: Math.floor(days / 365),
-  });
 }

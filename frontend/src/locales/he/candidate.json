@@ -164,10 +164,18 @@
     "relative": {
       "today": "היום",
       "yesterday": "אתמול",
-      "daysAgo": "לפני {{count}} ימים",
-      "weeksAgo": "לפני {{count}} שבועות",
-      "monthsAgo": "לפני {{count}} חודשים",
-      "yearsAgo": "לפני {{count}} שנים"
+      "daysAgo_one": "לפני יום",
+      "daysAgo_two": "לפני יומיים",
+      "daysAgo_other": "לפני {{count}} ימים",
+      "weeksAgo_one": "לפני שבוע",
+      "weeksAgo_two": "לפני שבועיים",
+      "weeksAgo_other": "לפני {{count}} שבועות",
+      "monthsAgo_one": "לפני חודש",
+      "monthsAgo_two": "לפני חודשיים",
+      "monthsAgo_other": "לפני {{count}} חודשים",
+      "yearsAgo_one": "לפני שנה",
+      "yearsAgo_two": "לפני שנתיים",
+      "yearsAgo_other": "לפני {{count}} שנים"
     }
   }
 }
