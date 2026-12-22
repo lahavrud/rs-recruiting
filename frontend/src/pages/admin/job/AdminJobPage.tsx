@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { cloneElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
-import { FADE, PAGE_IN_S, PAGE_OUT_S, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
+import { FADE, PAGE_IN_S, PAGE_OUT_S, PAGE_START_OPACITY, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
 import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
 import { JOB_STAGES, stageOf, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
@@ -113,7 +113,10 @@ function JobWorkspace({ jobId }: { jobId: number }) {
     if (next === stage && (isWide || route.candidate == null)) return;
     flow.reset();
     setBarId(null);
-    selectInUrl(null, next);
+    // Wide: open the stage's first candidate in the same navigation, so the list and the card change in one render
+    // (the effect above would otherwise pick it a render later, with a skeleton frame between).
+    const first = isWide && !list.isLoading ? (applicationsOfStage(items, next)[0]?.id ?? null) : null;
+    selectInUrl(first, next);
   }
   function backToStages() {
     if (openApp) setRestore({ id: openApp.id, nonce: Date.now() });
@@ -163,7 +166,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   const offer = flow.offer && openApp && flow.offer.forId === openApp.id ? flow.offer.target : null;
   const barApp = items.find((a) => a.id === (barId ?? openApp?.id));
   const pageMotion = reduced
-    ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: FADE } }
+    ? { initial: { opacity: PAGE_START_OPACITY }, animate: { opacity: 1, transition: FADE } }
     : {
         initial: { opacity: 0, x: -SLIDE_PX },
         animate: { opacity: 1, x: 0, transition: { opacity: { duration: PAGE_IN_S }, x: SWAP } },
@@ -242,9 +245,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
             // Outside the presence: the first candidate then mounts already in, with no blank between.
             <DeskSkeleton />
           ) : (
-            // The scroll goes back to the top once the old page is at zero opacity, before the next fades in.
-            // (Focus uses preventScroll, so nothing else would do it.)
-            <AnimatePresence mode="wait" initial={false} onExitComplete={resetScroll}>
+            <CandidateSwap reduced={reduced} onSwapped={resetScroll}>
               {openApp && (
                 <motion.div
                   key={openApp.id}
@@ -263,7 +264,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
                   />
                 </motion.div>
               )}
-            </AnimatePresence>
+            </CandidateSwap>
           )}
         </DeskPane>
       )}
@@ -292,6 +293,32 @@ function JobWorkspace({ jobId }: { jobId: number }) {
       />
     </div>
     </AnnounceContext.Provider>
+  );
+}
+
+/**
+ * One candidate's page replacing another's. Full motion: the old page fades out
+ * before the next fades in, and the scroll goes back to the top in between
+ * (focus uses preventScroll, so nothing else would do it). Reduced motion: no
+ * exit and no wait, so the old page leaves in the same commit the next one
+ * arrives (a zero-length exit still held it for a frame), and the scroll resets
+ * before that commit is painted.
+ */
+function CandidateSwap({ reduced, onSwapped, children }: { reduced: boolean | null; onSwapped: () => void; children: React.ReactElement | null | undefined | false }) {
+  const shownKey = useRef<React.Key | null>(null);
+  const key = children ? children.key : null;
+  // The first page to appear mounts already in (as AnimatePresence's initial={false} does); later ones fade in.
+  const [firstKey] = useState(key);
+  useLayoutEffect(() => {
+    if (!reduced) return;
+    if (shownKey.current != null && key != null && key !== shownKey.current) onSwapped();
+    shownKey.current = key;
+  }, [reduced, key, onSwapped]);
+  if (reduced) return children && key === firstKey ? cloneElement(children as React.ReactElement<{ initial?: boolean }>, { initial: false }) : <>{children}</>;
+  return (
+    <AnimatePresence mode="wait" initial={false} onExitComplete={onSwapped}>
+      {children}
+    </AnimatePresence>
   );
 }
 

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { ACCORDION, calm, INSTANT, SETTLE, TRAVEL_MS } from "@/components/admin/workspace/adminMotion";
+import { ACCORDION, calm, SETTLE, TRAVEL_MS } from "@/components/admin/workspace/adminMotion";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
 import { JOB_STAGES, stageLabelKey, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
 import { interactiveRow, pressGive } from "@/components/ui/interaction";
@@ -49,6 +49,8 @@ interface Props {
 }
 
 const SKELETON_MAX = 8;
+/** How far the slot of an arrived name lifts as it closes. */
+const LIFT_PX = 8;
 const SKELETON_DEFAULT = 3;
 /** The gap left by a row closes this long after its name has set off. */
 const GAP_CLOSE_DELAY_S = 0.06;
@@ -149,6 +151,48 @@ function Skeleton({ rows }: { rows: number }) {
 }
 
 /**
+ * A part of the column that opens and closes: its height glides with the
+ * accordion. Under reduced motion it is a plain element, mounted and removed in
+ * the same commit as the stage switch: an exit animation, even a zero-length
+ * one, keeps the old part until a later frame while the new one starts at zero
+ * height, so for a frame or two no list was open at all.
+ */
+function Unfold({
+  show,
+  reduced,
+  fade,
+  lift,
+  className,
+  children,
+}: {
+  show: boolean;
+  reduced: boolean | null;
+  /** Fades with its height, both ways. */
+  fade?: boolean;
+  /** Lifts away as it closes (the slot an arrived name leaves). */
+  lift?: boolean;
+  className: string;
+  children: ReactNode;
+}) {
+  if (reduced) return show ? <div className={className}>{children}</div> : null;
+  return (
+    <AnimatePresence initial={false}>
+      {show && (
+        <motion.div
+          initial={{ height: 0, ...(fade ? { opacity: 0 } : {}) }}
+          animate={{ height: "auto", ...(fade ? { opacity: 1 } : {}) }}
+          exit={{ height: 0, ...(fade || lift ? { opacity: 0 } : {}), ...(lift ? { y: -LIFT_PX } : {}) }}
+          transition={ACCORDION}
+          className={className}
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/**
  * One column that is both the stage tabs and the list: every stage is a row
  * with its hue and count; the open one unfolds to the candidates in it. The
  * headers sit above the rows (z-10) so a name travelling to its stage slides
@@ -175,8 +219,6 @@ export default function StageColumn({ ref, ...p }: Props) {
     },
   }));
   const [landed, setLanded] = useState<number | null>(null);
-  // Reduced motion: the column switches in one frame (no glide of headers, lists or bar).
-  const open = reduced ? INSTANT : ACCORDION;
 
   useEffect(() => {
     if (!p.arriving) return;
@@ -254,50 +296,30 @@ export default function StageColumn({ ref, ...p }: Props) {
                   )}
                 </span>
               </button>
-              <AnimatePresence initial={false}>
-                {isOpen && (
-                  <motion.div
-                    key="people"
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={open}
-                    className="overflow-hidden"
-                  >
-                    {p.error ? (
-                      <div role="alert" className="px-3 pb-2 pt-1 text-[15px] text-admin-muted">
-                        {t("admin:jobPage.listError")}{" "}
-                        <button type="button" onClick={p.onRetry} className={`h-10 text-admin-text underline underline-offset-4 ${pressGive}`}>
-                          {t("admin:jobPage.retry")}
-                        </button>
-                      </div>
-                    ) : p.isLoading ? (
-                      <Skeleton rows={skeletonRows} />
-                    ) : rows.length === 0 ? (
-                      <p className="px-3 pb-2 pt-1 text-[15px] text-admin-muted">{t(`admin:jobPage.empty.${stage.key}`)}</p>
-                    ) : (
-                      <ol className="grid gap-px px-1.5">{rows}</ol>
-                    )}
-                    {p.sentinel}
-                  </motion.div>
+              <Unfold show={isOpen} reduced={reduced} fade className="overflow-hidden">
+                {p.error ? (
+                  <div role="alert" className="px-3 pb-2 pt-1 text-[15px] text-admin-muted">
+                    {t("admin:jobPage.listError")}{" "}
+                    <button type="button" onClick={p.onRetry} className={`h-10 text-admin-text underline underline-offset-4 ${pressGive}`}>
+                      {t("admin:jobPage.retry")}
+                    </button>
+                  </div>
+                ) : p.isLoading ? (
+                  <Skeleton rows={skeletonRows} />
+                ) : rows.length === 0 ? (
+                  <p className="px-3 pb-2 pt-1 text-[15px] text-admin-muted">{t(`admin:jobPage.empty.${stage.key}`)}</p>
+                ) : (
+                  <ol className="grid gap-px px-1.5">{rows}</ol>
                 )}
-              </AnimatePresence>
-              <AnimatePresence initial={false}>
-                {receiving && a && (
-                  <motion.div
-                    key="arriving"
-                    initial={{ height: 0 }}
-                    animate={{ height: "auto" }}
-                    exit={{ height: 0, opacity: 0, y: reduced ? 0 : -8 }}
-                    transition={open}
-                    className="overflow-hidden px-1.5"
-                  >
-                    <ol>
-                      <Person name={a.name} ago={a.ago} slot hidden={landed !== a.id} register={(el) => (slotEl.current = el)} />
-                    </ol>
-                  </motion.div>
+                {p.sentinel}
+              </Unfold>
+              <Unfold show={receiving && a != null} reduced={reduced} lift className="overflow-hidden px-1.5">
+                {a && (
+                  <ol>
+                    <Person name={a.name} ago={a.ago} slot hidden={landed !== a.id} register={(el) => (slotEl.current = el)} />
+                  </ol>
                 )}
-              </AnimatePresence>
+              </Unfold>
             </li>
           );
         })}
