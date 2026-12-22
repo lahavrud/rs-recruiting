@@ -10,7 +10,7 @@ export type ButtonVariant =
   | "link"
   | "confirmed";
 /** `control` and `control-sm` are the two control heights (46px, 40px); `icon` is a square 40px. */
-export type ButtonSize = "xs" | "sm" | "md" | "lg" | "control" | "control-sm" | "icon";
+export type ButtonSize = "xs" | "sm" | "md" | "lg" | "control" | "control-sm" | "nav" | "icon";
 
 const variantCls: Record<ButtonVariant, string> = {
   primary:
@@ -40,6 +40,8 @@ const sizeCls: Record<ButtonSize, string> = {
   lg: "px-6 py-2.5 text-sm",
   control: "h-[46px] px-5 text-[15px]",
   "control-sm": "h-10 px-3 text-[15px]",
+  /** Control-sm height with the 14px text of a navigation link. */
+  nav: "h-10 px-3 text-[14px]",
   icon: "size-10",
 };
 

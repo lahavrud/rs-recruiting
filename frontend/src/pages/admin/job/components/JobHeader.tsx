@@ -25,7 +25,7 @@ export default function JobHeader({ jobId, title, company, location, jobs, onEdi
   const anchor = useRef<HTMLButtonElement>(null);
   return (
     <header className="relative pb-5">
-      <Link to="/admin" className={`${buttonClass({ variant: "quiet", size: "control-sm" })} -mx-3`}>
+      <Link to="/admin" className={`${buttonClass({ variant: "quiet", size: "nav" })} -mx-3`}>
         {t("admin:jobPage.back")}
       </Link>
       <div className="relative">
