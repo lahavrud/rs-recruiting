@@ -208,14 +208,25 @@ export default function ApplicationPage() {
     return ok;
   }
 
-  // Ticking a consent box (or closing its full text, which accepts it)
-  // clears that box's submit error, so the bar's message goes with it.
+  // Ticking a consent box (directly, or with the accept button under its full
+  // text) clears that box's submit error, so the bar's message goes with it.
   function acceptConsent(name: "terms" | "privacy", isAccepted: boolean) {
     if (name === "terms") setIsTermsAccepted(isAccepted);
     else setIsPrivacyAccepted(isAccepted);
     if (isAccepted && fieldErrors[name]) {
       setFieldErrors((prev) => ({ ...prev, [name]: "" }));
     }
+  }
+
+  // Closing a consent's full text hands focus back to the consent: to the box
+  // it just ticked after an accept, or to the link that opened it. Left
+  // alone, focus fell to <body> and the next Tab started over at the top.
+  function closeConsentText(name: "terms" | "privacy", isAccepted: boolean) {
+    if (isAccepted) acceptConsent(name, true);
+    if (name === "terms") setIsTermsOpen(false);
+    else setIsPrivacyOpen(false);
+    const target = isAccepted ? "input[type=checkbox]" : "button";
+    document.querySelector<HTMLElement>(`[data-field="${name}"] ${target}`)?.focus();
   }
 
   function handleBlur(e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) {
@@ -646,14 +657,14 @@ export default function ApplicationPage() {
 
       {isPrivacyOpen && (
         <PrivacyModal
-          onClose={() => setIsPrivacyOpen(false)}
-          onAccept={() => { acceptConsent("privacy", true); setIsPrivacyOpen(false); }}
+          onClose={() => closeConsentText("privacy", false)}
+          onAccept={() => closeConsentText("privacy", true)}
         />
       )}
       {isTermsOpen && (
         <TermsModal
-          onClose={() => setIsTermsOpen(false)}
-          onAccept={() => { acceptConsent("terms", true); setIsTermsOpen(false); }}
+          onClose={() => closeConsentText("terms", false)}
+          onAccept={() => closeConsentText("terms", true)}
         />
       )}
     </div>

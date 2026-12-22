@@ -133,18 +133,23 @@ describe("ApplicationPage consent before submit", () => {
     ["terms", "termsConsentReadFull", "termsConsentAccept", termsBox],
     ["privacy", "privacyConsentReadFull", "privacyConsentAccept", privacyBox],
   ] as const)(
-    "ticks the %s box only from the full text's accept button, not on close",
+    "ticks the %s box only from the full text's accept button, and returns focus to it",
     async (_name, readKey, acceptKey, box) => {
       await reachStepThree();
 
-      fireEvent.click(screen.getByRole("button", { name: t(`publicJobs:application.${readKey}`) }));
+      const trigger = screen.getByRole("button", { name: t(`publicJobs:application.${readKey}`) });
+      fireEvent.click(trigger);
       fireEvent.click(screen.getByRole("button", { name: t("common:close") }));
       expect(screen.queryByRole("button", { name: t(`publicJobs:application.${acceptKey}`) })).toBeNull();
       expect(box()).not.toBeChecked();
+      // Focus goes back to the link that opened the text, not to <body>.
+      expect(document.activeElement).toBe(trigger);
 
-      fireEvent.click(screen.getByRole("button", { name: t(`publicJobs:application.${readKey}`) }));
+      fireEvent.click(trigger);
       fireEvent.click(screen.getByRole("button", { name: t(`publicJobs:application.${acceptKey}`) }));
       expect(box()).toBeChecked();
+      // After an accept, to the box it just ticked.
+      expect(document.activeElement).toBe(box());
     },
   );
 });
