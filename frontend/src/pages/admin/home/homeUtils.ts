@@ -48,19 +48,18 @@ export function totalNew(jobs: JobApplicationCounts[]): {
   };
 }
 
-export type DayPart = "morning" | "afternoon" | "evening" | "night";
+export type DayPart = "morning" | "afternoon" | "evening";
 
 const MORNING_FROM = 5;
 const NOON = 12;
 const EVENING_FROM = 17;
-const NIGHT_FROM = 22;
 
 export function dayPart(date: Date): DayPart {
   const h = date.getHours();
   if (h >= MORNING_FROM && h < NOON) return "morning";
   if (h >= NOON && h < EVENING_FROM) return "afternoon";
-  if (h >= EVENING_FROM && h < NIGHT_FROM) return "evening";
-  return "night";
+  // "Good night" is a goodbye in Hebrew, so the evening greeting runs until morning.
+  return "evening";
 }
 
 /** Whole calendar days between two instants (0 = same day). */

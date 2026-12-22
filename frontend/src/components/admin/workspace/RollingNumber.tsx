@@ -4,6 +4,9 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 const SPRING = { type: "spring", stiffness: 420, damping: 38 } as const;
 const ROLL_PX = 10;
+// Exit and enter overlap a little, so the ring is never empty mid-roll.
+const ENTER = { y: SPRING, opacity: { duration: 0.15 } } as const;
+const EXIT = { y: SPRING, opacity: { duration: 0.15, delay: 0.05 } } as const;
 const FADE = { duration: 0.12 } as const;
 
 /**
@@ -28,13 +31,16 @@ export default function RollingNumber({ value }: { value: number }) {
           custom={dir}
           variants={{
             enter: (d: number) => ({ y: d * shift, opacity: 0 }),
-            center: { y: 0, opacity: 1 },
-            exit: (d: number) => ({ y: -d * shift, opacity: 0 }),
+            center: { y: 0, opacity: 1, transition: reduce ? FADE : ENTER },
+            exit: (d: number) => ({
+              y: -d * shift,
+              opacity: 0,
+              transition: reduce ? FADE : EXIT,
+            }),
           }}
           initial="enter"
           animate="center"
           exit="exit"
-          transition={reduce ? FADE : SPRING}
         >
           {value}
         </motion.span>

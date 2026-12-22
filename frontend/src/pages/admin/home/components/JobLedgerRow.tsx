@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -14,6 +16,7 @@ import { daysSince, LATE_AFTER_DAYS, MAX_NAMES } from "../homeUtils";
 export const LEDGER_COLS =
   "min-[900px]:grid-cols-[minmax(0,1fr)_440px] min-[900px]:gap-x-8";
 
+const GLIDE_DELAY = 0.2;
 const GLIDE = { type: "spring", stiffness: 420, damping: 38 } as const;
 
 const titleLink =
@@ -27,6 +30,9 @@ function WaitingNames({ job }: { job: JobApplicationCounts }) {
   if (shown.length === 0) return null;
   return (
     <ul className="relative z-10 mt-3 flex flex-wrap gap-x-6">
+      <li className="inline-flex min-h-9 items-center text-[13px] font-medium text-stage-new-text">
+        {t("admin:home.newLabel")}
+      </li>
       {shown.map((c) => {
         const days = daysSince(c.applied_at, now);
         const wait =
@@ -47,7 +53,7 @@ function WaitingNames({ job }: { job: JobApplicationCounts }) {
               {c.full_name}
               <small
                 className={`text-[13px] ${
-                  days >= LATE_AFTER_DAYS ? "font-medium text-white" : "text-admin-muted"
+                  days >= LATE_AFTER_DAYS ? "font-medium text-stage-contact-text" : "text-admin-muted"
                 }`}
               >
                 {wait}
@@ -73,7 +79,9 @@ function WaitingNames({ job }: { job: JobApplicationCounts }) {
 export default function JobLedgerRow({
   job,
   variant,
+  index,
 }: {
+  index: number;
   job: JobApplicationCounts;
   variant: "tall" | "slim";
 }) {
@@ -84,13 +92,26 @@ export default function JobLedgerRow({
   const glide = {
     layout: reduce ? false : ("position" as const),
     exit: { opacity: 0 },
-    transition: reduce ? { duration: 0.12 } : GLIDE,
+    // Wait for the route transition to settle before rows move.
+    transition: reduce ? { duration: 0.12 } : { ...GLIDE, delay: GLIDE_DELAY },
+  };
+  // A row that moves up must paint over the one it passes until it lands.
+  const [prevIndex, setPrevIndex] = useState(index);
+  const [isRising, setIsRising] = useState(false);
+  if (prevIndex !== index) {
+    setIsRising(index < prevIndex);
+    setPrevIndex(index);
+  }
+  const riseProps = {
+    style: isRising ? { zIndex: 10 } : undefined,
+    onLayoutAnimationComplete: () => setIsRising(false),
   };
 
   if (tall) {
     return (
       <motion.li
         {...glide}
+        {...riseProps}
         className={`group relative mb-3 grid gap-y-5 bg-admin-row px-[18px] py-6 min-[900px]:items-center min-[900px]:px-7 min-[900px]:py-6.5 ${LEDGER_COLS}`}
       >
         <div className="min-w-0">
@@ -112,6 +133,7 @@ export default function JobLedgerRow({
   return (
     <motion.li
       {...glide}
+      {...riseProps}
       className={`relative grid items-center gap-y-2 py-3.5 transition-colors hover:bg-white/3 min-[900px]:pe-[29px] ${LEDGER_COLS}`}
     >
       <Link

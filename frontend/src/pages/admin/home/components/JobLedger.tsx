@@ -18,7 +18,7 @@ function StageHeads() {
   return (
     <div
       aria-hidden="true"
-      className="hidden grid-cols-4 text-center text-xs font-medium min-[900px]:grid"
+      className="hidden grid-cols-4 text-center text-[13px] font-medium min-[900px]:grid"
     >
       {WORKSPACE_STAGES.map((s) => (
         <span key={s.key} className={s.hue.text}>
@@ -31,12 +31,10 @@ function StageHeads() {
 
 function SectionHead({
   title,
-  count,
   muted,
   heads,
 }: {
   title?: string;
-  count?: number;
   muted?: boolean;
   heads: boolean;
 }) {
@@ -44,6 +42,9 @@ function SectionHead({
     <div
       className={`grid min-h-12 items-end gap-x-8 pb-2 min-[900px]:pe-[29px] ${LEDGER_COLS} ${
         muted ? "mt-10" : ""
+      } ${
+        // The stage key stays in view while the ledger scrolls.
+        heads ? "sticky top-0 z-20 bg-admin-page shadow-[0_-24px_0_var(--color-admin-page)]" : ""
       }`}
     >
       {title ? (
@@ -53,11 +54,6 @@ function SectionHead({
           }`}
         >
           {title}
-          <b
-            className={`font-normal tabular-nums ${muted ? "text-admin-muted" : "font-bold text-admin-text"}`}
-          >
-            {count}
-          </b>
         </h2>
       ) : (
         <span />
@@ -70,8 +66,9 @@ function SectionHead({
 interface TabsProps {
   tab: LedgerTab;
   onTab: (tab: LedgerTab) => void;
-  openCount: number;
-  closedCount: number;
+  /** null while loading: show a placeholder, never a false 0. */
+  openCount: number | null;
+  closedCount: number | null;
   actions: ReactNode;
 }
 
@@ -79,7 +76,7 @@ interface TabsProps {
 export function LedgerTabs({ tab, onTab, openCount, closedCount, actions }: TabsProps) {
   const { t } = useTranslation("admin");
   const reduce = useReducedMotion();
-  const tabs: { key: LedgerTab; count: number }[] = [
+  const tabs: { key: LedgerTab; count: number | null }[] = [
     { key: "open", count: openCount },
     { key: "closed", count: closedCount },
   ];
@@ -103,7 +100,9 @@ export function LedgerTabs({ tab, onTab, openCount, closedCount, actions }: Tabs
               <b
                 className={`text-sm font-bold tabular-nums ${selected ? "text-admin-text" : "text-admin-muted"}`}
               >
-                {count}
+                {count ?? (
+                  <span aria-hidden="true" className="inline-block h-3 w-3 animate-pulse rounded-sm bg-white/10" />
+                )}
               </b>
               {selected && (
                 <motion.span
@@ -137,8 +136,8 @@ export default function JobLedger({ tab, waiting, quiet, closed }: LedgerProps) 
         <SectionHead heads />
         <ul>
           <AnimatePresence initial={false}>
-            {closed.map((j) => (
-              <JobLedgerRow key={j.job_id} job={j} variant="slim" />
+            {closed.map((j, i) => (
+              <JobLedgerRow key={j.job_id} index={i} job={j} variant="slim" />
             ))}
           </AnimatePresence>
         </ul>
@@ -149,11 +148,11 @@ export default function JobLedger({ tab, waiting, quiet, closed }: LedgerProps) 
     <div>
       {waiting.length > 0 && (
         <>
-          <SectionHead title={t("admin:home.sections.waiting")} count={waiting.length} heads />
+          <SectionHead title={t("admin:home.sections.waiting")} heads />
           <ul>
             <AnimatePresence initial={false}>
-              {waiting.map((j) => (
-                <JobLedgerRow key={j.job_id} job={j} variant="tall" />
+              {waiting.map((j, i) => (
+                <JobLedgerRow key={j.job_id} index={i} job={j} variant="tall" />
               ))}
             </AnimatePresence>
           </ul>
@@ -163,14 +162,13 @@ export default function JobLedger({ tab, waiting, quiet, closed }: LedgerProps) 
         <>
           <SectionHead
             title={t("admin:home.sections.quiet")}
-            count={quiet.length}
             muted
             heads={waiting.length === 0}
           />
           <ul>
             <AnimatePresence initial={false}>
-              {quiet.map((j) => (
-                <JobLedgerRow key={j.job_id} job={j} variant="slim" />
+              {quiet.map((j, i) => (
+                <JobLedgerRow key={j.job_id} index={i} job={j} variant="slim" />
               ))}
             </AnimatePresence>
           </ul>

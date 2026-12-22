@@ -116,7 +116,7 @@ describe("AdminHomePage", () => {
       .mockRejectedValueOnce(new Error("boom"))
       .mockResolvedValueOnce(JOBS);
     renderPage();
-    const retry = await screen.findByRole("button", { name: "ניסיון נוסף" });
+    const retry = await screen.findByRole("button", { name: "נסו שוב" });
     retry.click();
     await waitFor(() => expect(screen.getByText("רכז בטיחות אש")).toBeInTheDocument());
   });

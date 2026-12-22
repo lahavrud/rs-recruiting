@@ -1,17 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
-import TableSkeleton from "@/components/ui/TableSkeleton";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToast } from "@/hooks/useToast";
 
 import JobCreateDialog from "../components/JobCreateDialog";
 import HomeHeading from "./components/HomeHeading";
 import JobLedger, { LedgerTabs } from "./components/JobLedger";
+import LedgerSkeleton from "./components/LedgerSkeleton";
 import { splitJobs, totalNew, type LedgerTab } from "./homeUtils";
 import { useJobCounts } from "./useJobCounts";
 
@@ -30,6 +30,11 @@ export default function AdminHomePage() {
   const { data, loading, error, reload } = useJobCounts();
   const parts = data ? splitJobs(data) : null;
 
+  // Warm the job page chunk, so opening a job shows the page, not a spinner.
+  useEffect(() => {
+    void import("@/pages/admin/AdminJobsPage");
+  }, []);
+
   const newJobButton = (
     <Button variant="ghost" size="md" className="h-9 gap-2 py-0" onClick={() => setIsCreating(true)}>
       <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[15px] fill-none stroke-current stroke-[1.8]" strokeLinecap="round">
@@ -43,28 +48,26 @@ export default function AdminHomePage() {
   if (error != null) {
     body = (
       <ErrorState
-        className="mt-8 rounded-sm!"
+        variant="plain"
         message={t("admin:home.error")}
-        onRetry={() => reload()}
+        retryLabel={t("admin:home.retry")}
+        onRetry={reload}
       />
     );
   } else if (loading || !parts) {
-    body = <TableSkeleton className="mt-8 rounded-sm!" rows={5} columns={4} />;
+    body = <LedgerSkeleton />;
   } else if (tab === "open" && parts.open.length === 0) {
     body = (
       <EmptyState
-        className="mt-8 rounded-sm!"
-        eyebrow={t("admin:home.tabs.open")}
+        variant="plain"
         headline={t("admin:home.empty.openHeadline")}
         description={t("admin:home.empty.openBody")}
-        action={newJobButton}
       />
     );
   } else if (tab === "closed" && parts.closed.length === 0) {
     body = (
       <EmptyState
-        className="mt-8 rounded-sm!"
-        eyebrow={t("admin:home.tabs.closed")}
+        variant="plain"
         headline={t("admin:home.empty.closedHeadline")}
         description={t("admin:home.empty.closedBody")}
       />
@@ -79,8 +82,8 @@ export default function AdminHomePage() {
       <LedgerTabs
         tab={tab}
         onTab={setTab}
-        openCount={parts?.open.length ?? 0}
-        closedCount={parts?.closed.length ?? 0}
+        openCount={parts?.open.length ?? null}
+        closedCount={parts?.closed.length ?? null}
         actions={newJobButton}
       />
       {body}

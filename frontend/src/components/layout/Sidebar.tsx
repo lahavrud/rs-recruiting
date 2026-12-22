@@ -139,20 +139,26 @@ function AdminNavRow({
       title={label}
       aria-label={hasBadge ? `${label}, ${badge}` : label}
       className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-[15px] transition-colors focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
-          isActive
-            ? "bg-white/8 font-medium text-white"
-            : "text-white/65 hover:bg-white/4 hover:text-white/90"
-        }`}
+        isCollapsed ? "md:justify-center md:px-0" : ""
+      } ${
+        isActive
+          ? "bg-admin-row font-medium text-admin-text"
+          : "text-admin-muted hover:bg-admin-row/60 hover:text-admin-text"
+      }`}
     >
-      {item.icon}
+      <span className="relative flex">
+        {item.icon}
+        {hasBadge && isCollapsed && (
+          <span
+            aria-hidden="true"
+            className="absolute -end-1 -top-1 hidden size-2 rounded-full bg-stage-new md:block"
+          />
+        )}
+      </span>
       <span className={`flex-1 ${isCollapsed ? "md:hidden" : ""}`}>{label}</span>
       {hasBadge && (
         <span
-          className={
-            isCollapsed
-              ? "md:absolute md:end-2 md:top-2 md:size-1.5 md:rounded-full md:bg-white/80 md:text-[0px]"
-              : "text-[13px] tabular-nums text-white/70"
-          }
+          className={`text-[13px] tabular-nums text-stage-new-text ${isCollapsed ? "md:hidden" : ""}`}
         >
           {badge}
         </span>
@@ -233,7 +239,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       )}
       <aside
         className={`
-          fixed inset-y-0 start-0 z-30 flex w-52 flex-col md:transition-[width] md:duration-200 md:ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${isCollapsed ? "md:w-14" : ""} border-e border-white/8
+          fixed inset-y-0 start-0 z-30 flex w-52 flex-col overflow-hidden ${isCollapsed ? "md:w-14" : ""} border-e border-white/8
           bg-void transition-transform duration-200 ease-in-out
           md:static md:translate-x-0
           ${isOpen ? "translate-x-0" : "max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"}
