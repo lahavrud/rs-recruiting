@@ -23,10 +23,11 @@ export default function StepNav({
 }) {
   const { t } = useTranslation('publicJobs');
   const isFinal = step === TOTAL_STEPS;
-  // Sticky bottom-0 — works as sibling of content inside min-h-screen flex-col.
-  // Naturally stops before the footer (sticky can't extend past its parent).
+  // Sticky at the bottom — works as sibling of content inside min-h-screen
+  // flex-col. Naturally stops before the footer (sticky can't extend past its
+  // parent). Offset by the phone cookie sheet while it is open (CookieConsent).
   return (
-    <div className="sticky bottom-0 z-40 border-t border-white/8 bg-page/96 px-6 py-3 backdrop-blur-md">
+    <div className="sticky bottom-[var(--cookie-sheet-h,0px)] z-40 border-t border-white/8 bg-page/96 px-6 py-3 backdrop-blur-md">
       {blockedMessage && (
         <p role="alert" className="mx-auto mb-2 max-w-2xl text-xs text-danger">
           {blockedMessage}

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import axios from "axios";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
@@ -427,31 +428,39 @@ export default function JobDetailPage() {
         </aside>
       </div>
 
-      {/* ── Fixed mobile apply bar ── */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-void/95 px-4 py-3 backdrop-blur-md lg:hidden">
-        <div className="mx-auto flex max-w-4xl items-center gap-3">
-          {salaryStr && (
-            <p className="truncate text-xs font-medium text-copper/80 sm:text-sm">
-              {salaryStr}
-            </p>
-          )}
-          {applyDisabled ? (
-            <div
-              aria-disabled="true"
-              className="flex-1 rounded-sm bg-white/10 py-3 text-center text-sm font-medium text-white/40"
-            >
-              {t(applyLabelKey)}
-            </div>
-          ) : (
-            <Link
-              to={applyHref}
-              className="flex-1 rounded-sm bg-copper py-3 text-center text-sm font-medium text-white transition hover:bg-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-void"
-            >
-              {t(applyLabelKey)}
-            </Link>
-          )}
-        </div>
-      </div>
+      {/* ── Fixed mobile apply bar ──
+          Portaled to <body> like MobileFilterDrawer: inside the route's
+          .page-enter wrapper (its transform animation makes it the containing
+          block) position:fixed pinned the bar to the end of the content, not
+          to the viewport. It sits above the phone cookie sheet while that is
+          open (CookieConsent). */}
+      {createPortal(
+        <div className="fixed inset-x-0 bottom-[var(--cookie-sheet-h,0px)] z-30 border-t border-white/10 bg-void/95 px-4 py-3 backdrop-blur-md lg:hidden">
+          <div className="mx-auto flex max-w-4xl items-center gap-3">
+            {salaryStr && (
+              <p className="truncate text-xs font-medium text-copper/80 sm:text-sm">
+                {salaryStr}
+              </p>
+            )}
+            {applyDisabled ? (
+              <div
+                aria-disabled="true"
+                className="flex-1 rounded-sm bg-white/10 py-3 text-center text-sm font-medium text-white/40"
+              >
+                {t(applyLabelKey)}
+              </div>
+            ) : (
+              <Link
+                to={applyHref}
+                className="flex-1 rounded-sm bg-copper py-3 text-center text-sm font-medium text-white transition hover:bg-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-void"
+              >
+                {t(applyLabelKey)}
+              </Link>
+            )}
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

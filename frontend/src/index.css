@@ -162,6 +162,13 @@ html {
     sans-serif;
 }
 
+/* Room at the end of the page for the phone cookie sheet, so it never covers
+   a form's last field. CookieConsent sets the variable only while the sheet
+   is open; the sticky apply bars offset by it too. */
+body {
+  padding-bottom: var(--cookie-sheet-h, 0px);
+}
+
 .font-wordmark {
   font-family: "Playfair Display", Georgia, serif;
 }

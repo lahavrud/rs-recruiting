@@ -1,0 +1,96 @@
+/**
+ * Site audit B15: on a phone's first visit the cookie card covered about a
+ * third of the screen, sat over the apply bar until answered, and showed
+ * over the auth forms.
+ */
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, useNavigate } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import CookieConsent from "@/components/ui/CookieConsent";
+import i18n from "@/i18n";
+import { getConsent } from "@/utils/consent";
+
+const t = (key: string) => i18n.t(key);
+const SHEET_VAR = "--cookie-sheet-h";
+const SHEET_PX = 96;
+
+function ToJobs() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate("/jobs")}>
+      to-jobs
+    </button>
+  );
+}
+
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <ToJobs />
+      <CookieConsent />
+    </MemoryRouter>,
+  );
+}
+
+function setPhone(isPhone: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) => ({
+      matches: isPhone && query.includes("min-width: 40rem"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(SHEET_PX);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+  document.documentElement.style.removeProperty(SHEET_VAR);
+});
+
+describe("CookieConsent", () => {
+  it.each(["/login", "/register-candidate", "/register", "/forgot-password", "/reset-password", "/activate"])(
+    "waits out the auth form at %s and shows on the next page",
+    (path) => {
+      renderAt(path);
+      expect(screen.queryByRole("button", { name: t("cookies:acceptAll") })).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "to-jobs" }));
+      expect(screen.getByRole("button", { name: t("cookies:acceptAll") })).toBeInTheDocument();
+    },
+  );
+
+  it("on a phone, publishes its height so the page and the apply bars clear it", () => {
+    setPhone(true);
+    renderAt("/jobs/11");
+    expect(document.documentElement.style.getPropertyValue(SHEET_VAR)).toBe(`${SHEET_PX}px`);
+  });
+
+  it("clears the height once answered, with the same consent saved as before", () => {
+    vi.useFakeTimers();
+    setPhone(true);
+    renderAt("/jobs/11");
+
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:essentialOnly") }));
+    act(() => vi.runAllTimers());
+
+    expect(screen.queryByRole("button", { name: t("cookies:acceptAll") })).toBeNull();
+    expect(document.documentElement.style.getPropertyValue(SHEET_VAR)).toBe("");
+    expect(getConsent()?.analytics).toBe(false);
+  });
+
+  it("does not reserve room from sm up, where it is a corner card", () => {
+    setPhone(false);
+    renderAt("/jobs/11");
+    expect(screen.getByRole("button", { name: t("cookies:acceptAll") })).toBeInTheDocument();
+    expect(document.documentElement.style.getPropertyValue(SHEET_VAR)).toBe("");
+  });
+});
