@@ -310,7 +310,9 @@ export default function App() {
                   path="/admin/*"
                   element={
                     <AdminRoute>
-                      <AdminNotFoundPage />
+                      <RouteErrorBoundary>
+                        <AdminNotFoundPage />
+                      </RouteErrorBoundary>
                     </AdminRoute>
                   }
                 />
