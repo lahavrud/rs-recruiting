@@ -1,0 +1,67 @@
+/*
+ * The admin theme. `useThemeScope("admin")` (AppShell, on /admin/*) puts
+ * data-theme="admin" on <html>, so every portal (dialogs, menus, toasts, the CV
+ * overlays) is inside it with no code of its own. Warm surfaces and text; the
+ * copper action reads dark-on-copper. The disabled tokens are deliberately not
+ * remapped: a disabled action must look disabled. (A pending ActionButton keeps
+ * its copper through its own data-pending look.)
+ */
+[data-theme="admin"] {
+  --color-action-hover: var(--color-copper-light);
+  --color-on-action: var(--color-void);
+  --color-fg: var(--color-admin-text);
+  --color-fg-muted: var(--color-admin-muted);
+  --color-placeholder: color-mix(in oklab, var(--color-admin-muted) 55%, transparent);
+
+  --color-surface: var(--color-admin-page);
+  --color-surface-sunken: var(--color-admin-page);
+  --color-surface-panel: var(--color-admin-panel);
+  --color-surface-row: var(--color-admin-row);
+  --color-surface-raised: var(--color-admin-lift);
+  --color-surface-lift: var(--color-admin-lift);
+
+  --color-line: color-mix(in oklab, var(--color-admin-text) 10%, transparent);
+  --color-line-strong: color-mix(in oklab, var(--color-admin-text) 22%, transparent);
+  --color-skeleton: color-mix(in oklab, var(--color-admin-text) 7%, transparent);
+  --color-focus: color-mix(in oklab, var(--color-admin-text) 55%, transparent);
+  /* Danger lightened to reach AA (4.5:1) on admin-row; `danger` itself reads ~2.6:1 there. */
+  --color-destructive: #e0645a;
+  --color-on-destructive: var(--color-void);
+
+  --radius-container: 2px;
+  --radius-control: 2px;
+
+  --field-label: var(--color-fg-muted);
+  --field-hint: var(--color-fg-muted);
+  --input-border: var(--color-line-strong);
+  --input-focus-border: var(--color-focus);
+  --input-focus-ring: transparent;
+
+  /* Stage hues: admin only (tokens.css points the stage utilities here). */
+  --stage-new: #c9a84c;
+  --stage-new-text: #e3c875;
+  --stage-new-tint: rgb(201 168 76 / 0.2);
+  --stage-contact: #c47f45;
+  --stage-contact-text: #e8a468;
+  --stage-contact-tint: rgb(184 115 51 / 0.22);
+  --stage-review: #b0687a;
+  --stage-review-text: #e6a9b6;
+  --stage-review-tint: rgb(140 74 85 / 0.3);
+  --stage-sent: #4f9a68;
+  --stage-sent-text: #8fd1a6;
+  --stage-sent-tint: rgb(45 125 70 / 0.26);
+}
+
+/* Warm overscroll and no dark band behind a short page. */
+html[data-theme="admin"] body {
+  background: var(--color-surface);
+}
+
+/* A quiet, visible keyboard focus. In the base layer, so a component's own
+   focus utility still wins. */
+@layer base {
+  :where([data-theme="admin"]) :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}

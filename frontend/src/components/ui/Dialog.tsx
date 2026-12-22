@@ -1,9 +1,7 @@
-import { useContext, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
-
-import { ThemeContext } from "@/contexts/themeContext";
 
 type Size = "sm" | "md" | "lg";
 
@@ -57,14 +55,11 @@ export default function Dialog({
   headerContent,
 }: DialogProps) {
   const { t } = useTranslation(['common', 'http']);
-  // Portaled out of the shell, so it carries the shell's theme itself.
-  const theme = useContext(ThemeContext);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm" />
+        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-black/70 backdrop-blur-(--overlay-blur)" />
         <RadixDialog.Content
-          data-theme={theme}
           // Suppress Radix's default auto-focus on the first focusable child.
           // It tends to land on a destructive button (delete) in detail
           // modals, which both reads as urgency and shows the red focus ring
@@ -83,7 +78,7 @@ export default function Dialog({
           }
           className={[
             "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-1.5rem)] -translate-x-1/2 -translate-y-1/2 sm:w-[calc(100vw-2rem)]",
-            "rounded-container border border-white/8 bg-surface-raised p-4 text-white/85 shadow-2xl shadow-black/60 sm:p-6",
+            "rounded-container border border-white/8 bg-surface-raised p-4 text-white/85 shadow-(--shadow-container) sm:p-6",
             "max-h-[calc(100vh-1.5rem)] overflow-y-auto sm:max-h-[calc(100vh-2rem)]",
             sizeCls[size],
           ].join(" ")}

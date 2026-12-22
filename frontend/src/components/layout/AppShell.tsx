@@ -6,8 +6,8 @@ import { Link, useLocation } from "react-router-dom";
 
 import Logo from "@/components/ui/Logo";
 import Toaster from "@/components/ui/Toaster";
-import { ThemeContext } from "@/contexts/themeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
+import { useThemeScope } from "@/design/useThemeScope";
 import { useAuth } from "@/hooks/useAuth";
 import { MFA_SETUP_PATH } from "@/services/api";
 
@@ -358,6 +358,10 @@ function ShellContent({ children }: Props) {
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
+  // The admin theme sits on <html>, so portals (dialogs, menus, toasts) inherit
+  // it. Every signed-in /admin/* route, the bare MFA setup gate included.
+  useThemeScope(isAuthenticated && isAdminPath ? "admin" : undefined);
 
   // Auth pages manage their own full-screen layout.
   if (
@@ -390,18 +394,13 @@ function ShellContent({ children }: Props) {
     // page and lose list state/scroll position. Same for /admin/applications.
     const pageKey = pathname.replace(/\/\d+$/, "");
     const splitPane = isSplitPaneWorkspacePath(pathname);
-    const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
-    const theme = isAdminPath ? "admin" : undefined;
     return (
-      <ThemeContext value={theme}>
+      <>
         {/* Viewport-tall, less the phone cookie sheet while it is open: <body>
             pads its end by --cookie-sheet-h, so a plain h-screen made the
             document scroll on top of <main>'s own scroll, and <main>'s end sat
             under the sheet. */}
-        <div
-          data-theme={theme}
-          className="flex h-[calc(100vh-var(--cookie-sheet-h,0px))] flex-col"
-        >
+        <div className="flex h-[calc(100vh-var(--cookie-sheet-h,0px))] flex-col">
           {!isAdminPath && <SkipLink />}
           <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} />
           <div className="flex flex-1 overflow-hidden">
@@ -410,7 +409,7 @@ function ShellContent({ children }: Props) {
               key={pageKey}
               id="main-content"
               tabIndex={-1}
-              className={`${isAdminPath ? "" : "page-enter "}flex-1 focus:outline-none ${isAdminPath ? "bg-admin-page" : "bg-page"} p-4 sm:p-6 ${
+              className={`${isAdminPath ? "" : "page-enter "}flex-1 focus:outline-none bg-surface p-4 sm:p-6 ${
                 splitPane ? "flex min-h-0 flex-col overflow-hidden" : "overflow-y-auto"
               }`}
             >
@@ -426,7 +425,7 @@ function ShellContent({ children }: Props) {
             </main>
           </div>
         </div>
-      </ThemeContext>
+      </>
     );
   }
 
