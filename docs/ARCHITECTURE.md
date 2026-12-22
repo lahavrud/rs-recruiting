@@ -310,7 +310,8 @@ These principles guide all architectural decisions:
 | `/jobs/:id/apply` | ApplicationPage | — | Candidate application form (multipart upload) |
 | `/dashboard` | DashboardPage | `ProtectedRoute` | Role-aware authenticated landing |
 | `/admin/companies` | AdminCompaniesPage | `AdminRoute` | Manage companies + invites |
-| `/admin/jobs` | AdminJobsPage | `AdminRoute` | Pending-job approval queue |
+| `/admin` | AdminHomePage | `AdminRoute` | Jobs ledger (open / not open, incl. pending approval) |
+| `/admin/jobs/:jobId` | AdminJobPage | `AdminRoute` | One job's candidates by stage; approve a pending job, contact its company |
 | `/admin/applications` | AdminApplicationsPage | `AdminRoute` | Application management |
 | `/admin/candidates` | AdminCandidatesPage | `AdminRoute` | Candidate directory |
 | `/company/jobs` | CompanyJobsPage | `CompanyRoute` | Company's own jobs |
@@ -326,7 +327,7 @@ frontend/
 │   │   ├── guards/             # AdminRoute, CompanyRoute, CandidateRoute, ProtectedRoute
 │   │   ├── layout/             # AppShell, Header, Sidebar, PublicHeader
 │   │   ├── admin/              # Shared admin components (ActiveFilterChip, AdminField,
-│   │   │                       #   AnimatedAccordion, FunnelIcon, MobileEntityCard, …)
+│   │   │                       #   FunnelIcon, MobileEntityCard, workspace/, …)
 │   │   └── ui/                 # Shared UI primitives (Button, Dialog, Eyebrow, FormField,
 │   │                           #   StatusBadge, AutoGrowTextarea, PageHeader, …)
 │   ├── pages/
