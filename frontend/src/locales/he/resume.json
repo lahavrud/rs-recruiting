@@ -4,8 +4,8 @@
   "notFound": "קובץ קורות החיים אינו זמין",
   "notFoundDetail": "ייתכן שהקובץ נמחק או שלא הועלה כראוי.",
   "download": "הורדה",
-  "openNewTab": "פתח בכרטיסייה חדשה",
+  "openNewTab": "פתיחה בכרטיסייה חדשה",
   "unsupportedTitle": "אין תצוגה מקדימה לקובץ זה",
-  "unsupportedSubtitle": "ניתן להוריד את הקובץ ולפתוח אותו במכשיר שלך.",
+  "unsupportedSubtitle": "ניתן להוריד את הקובץ ולפתוח אותו במכשיר.",
   "triggerLabel": "קורות חיים"
 }
