@@ -113,12 +113,14 @@ async def test_tombstoned_candidates_excluded(
 
 
 @pytest.mark.asyncio
-async def test_job_inclusion_rules(
+async def test_every_job_listed_whatever_its_status(
     session: AsyncSession, company_with_user: CompanyProfile, make_job
 ):
+    """The home's non-open tab needs every job that isn't published: closed or
+    pending approval, with or without candidates in play."""
     published_empty = await _job(session, make_job, company_with_user, "pub-empty")
-    draft = await _job(
-        session, make_job, company_with_user, "draft", JobStatus.PENDING_APPROVAL
+    pending = await _job(
+        session, make_job, company_with_user, "pending", JobStatus.PENDING_APPROVAL
     )
     closed = await _job(
         session, make_job, company_with_user, "closed", JobStatus.CLOSED
@@ -126,18 +128,29 @@ async def test_job_inclusion_rules(
     closed_active = await _job(
         session, make_job, company_with_user, "closed-active", JobStatus.CLOSED
     )
-    draft_tombstoned = await _job(
-        session, make_job, company_with_user, "draft-gone", JobStatus.PENDING_APPROVAL
+    pending_tombstoned = await _job(
+        session, make_job, company_with_user, "pending-gone", JobStatus.PENDING_APPROVAL
     )
     await _app(session, closed, S.WITHDRAWN)
     await _app(session, closed_active, S.APPROVED_BY_ADMIN)
-    await _app(session, draft_tombstoned, S.OFFER, deleted=True)
+    await _app(session, pending_tombstoned, S.OFFER, deleted=True)
 
     result = await get_job_application_counts(session)
 
-    ids = {i.job_id for i in result}
-    assert ids == {published_empty.id, closed_active.id}
-    assert draft.id not in ids
+    by_id = {i.job_id: i for i in result}
+    assert set(by_id) == {
+        published_empty.id,
+        pending.id,
+        closed.id,
+        closed_active.id,
+        pending_tombstoned.id,
+    }
+    assert by_id[pending.id].job_status == JobStatus.PENDING_APPROVAL
+    assert by_id[closed.id].job_status == JobStatus.CLOSED
+    # A job with nobody in play is listed with zero counts, not dropped.
+    assert sum(by_id[closed.id].counts.values()) == 0
+    assert sum(by_id[pending_tombstoned.id].counts.values()) == 0
+    assert by_id[closed_active.id].counts[S.APPROVED_BY_ADMIN] == 1
 
 
 @pytest.mark.asyncio

@@ -106,6 +106,30 @@ describe("AdminHomePage", () => {
     expect(await screen.findByText("משרה שנסגרה")).toBeInTheDocument();
   });
 
+  it("lists every non-open job under the closed tab, pending approval first and labelled", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([
+      ...JOBS,
+      job({ job_id: 11, title: "משרה סגורה בלי מועמדים", job_status: "CLOSED" }),
+      job({ job_id: 12, title: "משרה של חברה", job_status: "PENDING_APPROVAL" }),
+    ]);
+    renderPage();
+    await screen.findByText("מנהל מבצעי ביטחון");
+    expect(screen.queryByText("משרה של חברה")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /סגורות/ })).toHaveTextContent("3");
+
+    screen.getByRole("button", { name: /סגורות/ }).click();
+    const pending = await screen.findByRole("link", { name: /משרה של חברה/ });
+    expect(pending).toHaveTextContent("ממתין לאישור");
+    expect(pending).toHaveAttribute("href", "/admin/jobs/12");
+    const closedRow = screen.getByRole("link", { name: /משרה סגורה בלי מועמדים/ });
+    expect(closedRow).not.toHaveTextContent("ממתין לאישור");
+    const order = screen
+      .getAllByRole("link")
+      .map((a) => a.getAttribute("href"))
+      .filter((h) => /^\/admin\/jobs\/\d+$/.test(h ?? ""));
+    expect(order).toEqual(["/admin/jobs/12", "/admin/jobs/10", "/admin/jobs/11"]);
+  });
+
   it("invites the next action when there are no jobs", async () => {
     vi.mocked(getJobApplicationCounts).mockResolvedValue([]);
     renderPage();

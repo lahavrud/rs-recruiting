@@ -28,12 +28,21 @@ export function needsAdmin(job: JobApplicationCounts): boolean {
   );
 }
 
-/** Keeps the API's order (it is already ordered by attention) within each group. */
+/** A company-posted job waiting for the admin's approval. */
+export function isPendingApproval(job: JobApplicationCounts): boolean {
+  return job.job_status === JobStatus.PENDING_APPROVAL;
+}
+
+/**
+ * Keeps the API's order (it is already ordered by attention) within each group.
+ * "closed" is every job that is not open; the ones waiting for approval lead it.
+ */
 export function splitJobs(jobs: JobApplicationCounts[]) {
   const open = jobs.filter(isOpenJob);
+  const notOpen = jobs.filter((j) => !isOpenJob(j));
   return {
     open,
-    closed: jobs.filter((j) => !isOpenJob(j)),
+    closed: [...notOpen.filter(isPendingApproval), ...notOpen.filter((j) => !isPendingApproval(j))],
     waiting: open.filter(needsAdmin),
     quiet: open.filter((j) => !needsAdmin(j)),
   };
