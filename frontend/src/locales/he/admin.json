@@ -174,56 +174,12 @@
     }
   },
   "jobs": {
-    "title": "משרות",
-    "subtitle": "ניהול פרסומי משרות בכל הסטטוסים.",
-    "empty": "לא נמצאו משרות.",
-    "noResults": "לא נמצאו משרות התואמות את הסינון שלכם.",
     "approve": "אישור",
     "reject": "דחייה",
     "companyLabel": "חברה #{{id}}",
-    "submittedLabel": "הוגש",
-    "sort": {
-      "label": "מיון",
-      "statusAsc": "סטטוס (ממתינים לאישור קודם)",
-      "statusDesc": "סטטוס (סגורים קודם)",
-      "nameAsc": "כותרת (א-ת)",
-      "nameDesc": "כותרת (ת-א)",
-      "dateDesc": "תאריך הגשה (החדש ביותר)",
-      "dateAsc": "תאריך הגשה (הישן ביותר)"
-    },
-    "approveError": "אישור המשרה נכשל.",
-    "rejectError": "דחיית המשרה נכשלה.",
-    "rejectConfirm": "לדחות פרסום משרה זה? הוא יסומן כסגור.",
-    "rejectConfirmTitle": "דחיית משרה",
-    "loadError": "טעינת המשרות נכשלה.",
-    "email": "שלח דוא״ל",
     "emailSubjectPrefix": "RS Recruiting — בנוגע למשרה: {{title}}",
     "emailNoAddress": "אין כתובת דוא״ל זמינה עבור החברה.",
-    "contactDialog": {
-      "title": "יצירת קשר עם החברה",
-      "noteLabel": "הערה לחברה (אופציונלי)",
-      "notePlaceholder": "הוסף הקשר או פרטים נוספים לחברה…",
-      "sendButton": "שלח",
-      "sendingButton": "שולח…",
-      "successToast": "ההודעה נשלחה בהצלחה.",
-      "errorToast": "שגיאה בשליחת ההודעה."
-    },
     "candidatesLabel": "מועמדים",
-    "candidatesView": "צפה ברשימה",
-    "matchesSection": "מועמדים",
-    "applicationsColumn": "בקשות שהוגשו",
-    "aiRecommendationsColumn": "המלצות מנוע AI",
-    "noApplicationsForJob": "אין בקשות שהוגשו עדיין.",
-    "applicationsAiOnlyNote": "מוצגים מועמדים עם ניתוח AI בלבד",
-    "noMatches": "אין המלצות AI להצגה כרגע.",
-    "matchesLoadError": "טעינת ההתאמות נכשלה.",
-    "applicationsLoadError": "טעינת הבקשות נכשלה.",
-    "filterAll": "הכול",
-    "searchPlaceholder": "חיפוש בשם משרה, מיקום, תיאור…",
-    "filters": "סינון",
-    "openFilters": "פתח סינון",
-    "companyAll": "כל החברות",
-    "featuredOnly": "משרות מומלצות בלבד",
     "featuredOnHint": "המשרה מסומנת כמומלצת",
     "featuredOffHint": "סמן כמשרה מומלצת",
     "featuredSetTitle": "סימון משרה כמומלצת",
@@ -245,30 +201,12 @@
       "applications": "כל הבקשות הפעילות ייסגרו ומועמדים יקבלו הודעה"
     },
     "notifyPublishedHint": "שמירה תשלח הודעה לחברה אם שונו פרטי המשרה",
-    "expandLabel": "פתח פרטים",
-    "collapseLabel": "סגור פרטים",
-    "newJob": "משרה חדשה",
     "newJobModalTitle": "יצירת משרה חדשה",
     "editModalTitle": "עריכת משרה",
-    "record": {
-      "eyebrow": "משרה",
-      "showList": "הצג רשימת משרות",
-      "hideList": "הסתר רשימת משרות",
-      "emptyHeadline": "בחר משרה לצפייה",
-      "emptyDescription": "בחר משרה מהרשימה כדי לצפות בפרטיה.",
-      "notFound": "המשרה לא נמצאה."
-    },
-    "rowActionsLabel": "פעולות נוספות",
-    "viewAction": "פרטים מלאים",
-    "editAction": "עריכת משרה",
     "deleteAction": "מחיקה",
     "deleteConfirmTitle": "מחיקת משרה",
     "deleteConfirmMessage": "פעולה זו תמחק את המשרה ואת כל המועמדויות שהוגשו אליה. לא ניתן לבטל.",
     "deleteConfirmYes": "כן, מחק",
-    "approvedToast": "המשרה אושרה",
-    "rejectedToast": "המשרה נדחתה",
-    "deletedToast": "המשרה נמחקה",
-    "savedToast": "המשרה עודכנה",
     "createdToast": "המשרה נוצרה",
     "statusLabels": {
       "PENDING_APPROVAL": "ממתין לאישור",
@@ -277,7 +215,6 @@
     },
     "fields": {
       "company": "חברה",
-      "title": "כותרת המשרה",
       "shortDescription": "תיאור קצר",
       "shortDescriptionHint": "תווים — מופיע על כרטיס המשרה",
       "description": "תיאור",
@@ -300,9 +237,7 @@
       "lists": "דרישות ותגיות"
     },
     "errors": {
-      "saveFailed": "שמירת המשרה נכשלה. נסה שוב.",
       "createFailed": "יצירת המשרה נכשלה. נסה שוב.",
-      "deleteFailed": "מחיקת המשרה נכשלה. נסה שוב.",
       "companiesLoadFailed": "טעינת רשימת החברות נכשלה."
     }
   },
@@ -351,10 +286,6 @@
     },
     "closedSection": "סגורות ומבוטלות",
     "modal": {
-      "title": "עדכון סטטוס מועמדות",
-      "candidateLabel": "מועמד",
-      "jobLabel": "משרה",
-      "newStatusLabel": "סטטוס חדש",
       "adminNotes": "הערות מנהל",
       "notesPlaceholder": "הוסף הערות גלויות לצוות…"
     },
@@ -440,10 +371,7 @@
       "nameAsc": "שם (א-ת)",
       "nameDesc": "שם (ת-א)",
       "dateDesc": "תאריך (החדש ביותר)",
-      "dateAsc": "תאריך (הישן ביותר)",
-      "aiScore": "דירוג AI",
-      "selectJob": "בחר משרה לדירוג...",
-      "searchJob": "חפש משרה..."
+      "dateAsc": "תאריך (הישן ביותר)"
     },
     "rowActionsLabel": "פעולות נוספות",
     "viewAction": "פרטים מלאים",
@@ -453,16 +381,6 @@
     "applicationsCount_two": "{{count}} מועמדויות",
     "applicationsCount_other": "{{count}} מועמדויות",
     "noApplications": "המועמד לא הגיש מועמדויות עדיין.",
-    "matchesSection": "משרות מתאימות",
-    "noMatches": "אין משרות תואמות להצגה כרגע.",
-    "matchesLoadError": "טעינת ההתאמות נכשלה.",
-    "pushAction": "קדם מועמדות",
-    "pushDismiss": "סגור",
-    "pushSuccess": "המועמדות נוצרה בהצלחה.",
-    "pushError": "יצירת המועמדות נכשלה. נסו שוב.",
-    "pushAlreadyApplied": "מועמדות כבר קיימת עבור צמד זה.",
-    "pushJobNotPublished": "המשרה נסגרה בינתיים ואינה מקבלת מועמדויות חדשות.",
-    "pushJobMissing": "המשרה כבר לא קיימת במערכת.",
     "deleteConfirmTitle": "מחיקת מועמד – {{name}}",
     "deleteConfirmMessage": "פעולה זו תמחק לצמיתות את כל הנתונים האישיים של המועמד ואת קורות החיים שלו. המועמדויות יישמרו ללא שם. לא ניתן לבטל פעולה זו.",
     "deleteConfirmYes": "כן, מחק",
@@ -518,40 +436,8 @@
     "statusLead": "ליד"
   },
   "reviewQueue": {
-    "title": "תור סקירה",
-    "subtitle": "פריטים הממתינים להחלטה",
-    "tabs": {
-      "applications": "מועמדויות",
-      "jobs": "משרות",
-      "companies": "חברות"
-    },
-    "empty": {
-      "applications": "אין מועמדויות חדשות הממתינות לסקירה",
-      "jobs": "אין משרות הממתינות לאישור",
-      "companies": "אין חברות הממתינות לאישור"
-    },
-    "keyboard": {
-      "hint": "A לאישור · R לדחייה"
-    },
     "approved": "אושר",
-    "rejected": "נדחה",
-    "undo": "בטל",
-    "inviteSent": "הזמנה נשלחה",
-    "inviteNotSent": "הזמנה לא נשלחה",
-    "errors": {
-      "approveFailed": "האישור נכשל, נסה שוב",
-      "rejectFailed": "הדחייה נכשלה, נסה שוב",
-      "undoFailed": "הביטול נכשל"
-    },
-    "record": {
-      "showList": "הצג תור",
-      "hideList": "הסתר תור",
-      "emptyHeadline": "בחר פריט לסקירה",
-      "emptyDescription": "לחץ על פריט בתור כדי לצפות בפרטיו."
-    }
-  },
-  "matches": {
-    "scoreTitle": "ציון התאמה: {{pct}}%"
+    "rejected": "נדחה"
   },
   "mfa": {
     "setup": {

@@ -5,12 +5,11 @@ import { useFetch, type UseFetchResult } from "./useFetch";
 /**
  * Shared, deduplicated read layer for `GET /api/admin/overview`.
  *
- * The overview payload (`{ inbox, stats, pulse }`) is consumed by several admin
- * surfaces at once — the layout Sidebar plus the dashboard widgets (AdminStats,
- * AdminRecentFeed, AdminInbox) all mount in the same commit. Each used to run
- * its own `getAdminOverview()` in a `useEffect`, firing N concurrent identical
+ * The overview payload (`{ inbox, stats, pulse }`) once fed several admin
+ * surfaces that mounted in the same commit (the old dashboard widgets), each
+ * running its own `getAdminOverview()` and so firing N concurrent identical
  * requests per page load, each re-running the full server-side aggregation
- * (#1051).
+ * (#1051). Today the companies page reads its tab counts from it.
  *
  * `getAdminOverviewShared` collapses that by sharing a single in-flight request
  * across concurrent callers. It deliberately does NOT cache the resolved

@@ -1,7 +1,7 @@
 import type { CursorPage } from "@/hooks/useInfiniteList";
 import api from "@/services/api";
 import type { CandidateActivityEvent } from "@/types/audit";
-import type { CandidateAdminRead, CandidateJobMatchRead } from "@/types/candidates";
+import type { CandidateAdminRead } from "@/types/candidates";
 
 export interface CandidateListParams {
   cursor?: string | null;
@@ -10,9 +10,8 @@ export interface CandidateListParams {
 
 export interface CandidateSearchParams extends CandidateListParams {
   q?: string;
-  sort?: "name" | "created_at" | "score";
+  sort?: "name" | "created_at";
   order?: "asc" | "desc";
-  job_id?: number | null;
   has_account?: boolean | null;
   include_deleted?: boolean;
 }
@@ -27,7 +26,6 @@ export async function getCandidates(
   if (params?.q) query.q = params.q;
   if (params?.sort) query.sort = params.sort;
   if (params?.order) query.order = params.order;
-  if (params?.job_id != null) query.job_id = params.job_id;
   if (params?.has_account != null) query.has_account = params.has_account;
   if (params?.include_deleted) query.include_deleted = true;
   const res = await api.get<CursorPage<CandidateAdminRead>>("/api/admin/candidates", {
@@ -49,17 +47,6 @@ export async function getCandidate(
 
 export async function deleteCandidate(id: number): Promise<void> {
   await api.delete(`/api/admin/candidates/${id}`);
-}
-
-export async function getCandidateJobMatches(
-  candidateId: number,
-  signal?: AbortSignal,
-): Promise<CandidateJobMatchRead[]> {
-  const res = await api.get<CandidateJobMatchRead[]>(
-    `/api/admin/candidates/${candidateId}/job-matches`,
-    { signal },
-  );
-  return res.data;
 }
 
 export async function getCandidateActivity(

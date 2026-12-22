@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 
 import RailRow from "@/components/admin/RailRow";
-import ScoreBadge from "@/components/admin/ScoreBadge";
 import DropdownMenu, {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -16,7 +15,6 @@ import { formatDate } from "@/utils/formatDate";
 interface CandidatesRailListProps {
   candidates: CandidateAdminRead[];
   selectedId?: number | null;
-  showScore?: boolean;
   onView: (c: CandidateAdminRead) => void;
   onDelete: (c: CandidateAdminRead) => void;
   sentinelRef: (node: HTMLElement | null) => void;
@@ -27,7 +25,6 @@ interface CandidatesRailListProps {
 export default function CandidatesRailList({
   candidates,
   selectedId,
-  showScore = false,
   onView,
   onDelete,
   sentinelRef,
@@ -89,7 +86,6 @@ export default function CandidatesRailList({
                     />
                   </span>
                 )}
-                {showScore && c.ai_score != null && <ScoreBadge score={c.ai_score} />}
               </div>
               {/* A tombstone has no summary, so the fallback would otherwise always
                   surface the synthetic deleted-<id>@deleted as the row's only line. */}
