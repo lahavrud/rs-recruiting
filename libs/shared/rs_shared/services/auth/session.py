@@ -259,28 +259,39 @@ async def logout_user(
     raw_refresh_token: str | None,
     session: AsyncSession,
 ) -> None:
-    """End the session: delete the refresh-token row.
+    """End the session: delete the refresh-token row and record its hash.
 
     The 10-minute access token TTL (shortened from 30 min as part of the
-    Redis removal) is the accepted tolerance window after logout.
+    Redis removal) is the accepted tolerance window after logout. A row
+    already consumed by a refresh in another tab is left alone.
     """
-    if raw_refresh_token:
-        token_hash = hash_token(raw_refresh_token)
-        result = await session.execute(
-            select(RefreshToken).where(
-                RefreshToken.token_hash == token_hash  # pyright: ignore[reportArgumentType]
+    if not raw_refresh_token:
+        return
+    token_hash = hash_token(raw_refresh_token)
+    # The refresh's order, or the two deadlock (#1256 review): the token
+    # owner's user row FOR SHARE, then the token row, then its hash. Without
+    # the user lock, account deletion (user row, then its cascade) deadlocks.
+    owner = select(RefreshToken.user_id).where(RefreshToken.token_hash == token_hash)  # pyright: ignore[reportArgumentType]
+    await session.execute(
+        select(User.id)
+        .where(User.id == owner.scalar_subquery())  # pyright: ignore[reportArgumentType]
+        .with_for_update(read=True)
+    )
+    consumed = (
+        await session.execute(
+            sa_delete(RefreshToken)
+            .where(RefreshToken.token_hash == token_hash)  # pyright: ignore[reportArgumentType]
+            .returning(RefreshToken.user_id, RefreshToken.expires_at)  # pyright: ignore[reportArgumentType]
+        )
+    ).first()
+    if consumed is not None:
+        session.add(
+            UsedRefreshToken(
+                token_hash=token_hash,
+                user_id=consumed.user_id,
+                expires_at=consumed.expires_at,
             )
         )
-        db_token = result.scalar_one_or_none()
-        if db_token is not None:
-            session.add(
-                UsedRefreshToken(
-                    token_hash=db_token.token_hash,
-                    user_id=db_token.user_id,
-                    expires_at=db_token.expires_at,
-                )
-            )
-            await session.delete(db_token)
 
 
 async def get_invite_by_hash(token: str, session: AsyncSession) -> InviteToken | None:

@@ -695,3 +695,92 @@ async def test_deleting_the_user_during_a_refresh_waits_and_cascades(test_db):
         await wait_for_lock_waiter()
     await asyncio.wait_for(deletion, 5)
     assert await _hashes(user_id) == set()
+
+
+def _pausing_after_first_delete(
+    session: AsyncSession, deleted: asyncio.Event, go: asyncio.Event
+):
+    """Make ``session`` stop right after its first DELETE, holding that row."""
+    real_execute = session.execute
+
+    async def execute(stmt, *args, **kwargs):
+        result = await real_execute(stmt, *args, **kwargs)
+        if getattr(stmt, "is_delete", False) and not deleted.is_set():
+            deleted.set()
+            await go.wait()
+        return result
+
+    session.execute = execute  # type: ignore[method-assign]
+
+
+@pytest.mark.asyncio
+async def test_logout_and_a_refresh_of_the_same_token_do_not_deadlock(test_db):
+    """Two tabs: one logs out while the other refreshes the shared cookie. Both
+    consume the token row before recording its hash in usedrefreshtoken; in
+    opposite orders they deadlock (#1256 review, M1)."""
+    user_id = await _user_with_tokens("logout-refresh@example.com", "raw-shared")
+    deleted, go = asyncio.Event(), asyncio.Event()
+    outcome: dict[str, str] = {}
+
+    async def _refresh() -> None:
+        async with TestSessionLocal() as s:
+            _pausing_after_first_delete(s, deleted, go)
+            await refresh_user_tokens("raw-shared", s)
+            await s.commit()
+            outcome["refresh"] = "rotated"
+
+    async def _logout() -> None:
+        async with TestSessionLocal() as s:
+            await logout_user("raw-shared", s)
+            await s.commit()
+            outcome["logout"] = "done"
+
+    refresh = asyncio.create_task(_refresh())
+    await asyncio.wait_for(deleted.wait(), 5)  # the refresh holds the token row
+    logout = asyncio.create_task(_logout())
+    await wait_for_lock_waiter()  # the logout waits on that row
+    go.set()
+    await asyncio.wait_for(asyncio.gather(refresh, logout), 10)
+
+    # The refresh got there first; the logout found the row consumed.
+    assert outcome == {"refresh": "rotated", "logout": "done"}
+    assert len(await _hashes(user_id)) == 1
+
+
+@pytest.mark.asyncio
+async def test_logout_and_deleting_the_user_do_not_deadlock(test_db):
+    """Account deletion locks the user row, then cascades to refreshtoken. A
+    logout holding its token row while waiting on the user row (its
+    usedrefreshtoken FK check) would close a cycle: logout locks the user row
+    first, like every other session flow."""
+    user_id = await _user_with_tokens("logout-delete@example.com", "raw-out")
+    deleted, go = asyncio.Event(), asyncio.Event()
+
+    async def _logout() -> None:
+        async with TestSessionLocal() as s:
+            _pausing_after_first_delete(s, deleted, go)
+            await logout_user("raw-out", s)
+            await s.commit()
+
+    async def _delete_user() -> None:
+        async with TestSessionLocal() as s:
+            await s.delete(await s.get(User, user_id))
+            await s.commit()
+
+    logout = asyncio.create_task(_logout())
+    await asyncio.wait_for(deleted.wait(), 5)  # the logout holds its token row
+    deletion = asyncio.create_task(_delete_user())
+    await wait_for_lock_waiter()
+    go.set()
+    await asyncio.wait_for(asyncio.gather(logout, deletion), 10)
+    assert await _hashes(user_id) == set()
+
+
+@pytest.mark.asyncio
+async def test_logout_takes_the_session_lock_before_its_token_row(test_db):
+    await _user_with_tokens("logout-order@example.com", "raw-order-out")
+    async with TestSessionLocal() as s:
+        with recorded_sql() as sql:
+            await logout_user("raw-order-out", s)
+            await s.commit()
+    assert_session_lock_first(sql, "FOR SHARE")
