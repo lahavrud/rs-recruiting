@@ -208,6 +208,16 @@ export default function ApplicationPage() {
     return ok;
   }
 
+  // Ticking a consent box (or closing its full text, which accepts it)
+  // clears that box's submit error, so the bar's message goes with it.
+  function acceptConsent(name: "terms" | "privacy", isAccepted: boolean) {
+    if (name === "terms") setIsTermsAccepted(isAccepted);
+    else setIsPrivacyAccepted(isAccepted);
+    if (isAccepted && fieldErrors[name]) {
+      setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  }
+
   function handleBlur(e: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name } = e.target;
     let { value } = e.target;
@@ -504,6 +514,19 @@ export default function ApplicationPage() {
     step === TOTAL_STEPS &&
     (claimError !== null || STEP_3_FOCUS_ORDER.some((name) => fieldErrors[name]));
 
+  // Said next to the submit button before it is pressed: the consents are the
+  // only required part of step 3 and they sit far above the sticky bar.
+  const missingConsent =
+    step !== TOTAL_STEPS || isLoggedInCandidate
+      ? null
+      : !isTermsAccepted && !isPrivacyAccepted
+        ? "both"
+        : !isTermsAccepted
+          ? "terms"
+          : !isPrivacyAccepted
+            ? "privacy"
+            : null;
+
   const stepHint =
     step === 1
       ? t("publicJobs:application.identityStepHint")
@@ -587,10 +610,10 @@ export default function ApplicationPage() {
                 onChange={handleChange}
                 onBlur={handleBlur}
                 isPrivacyAccepted={isPrivacyAccepted}
-                onPrivacyChange={setIsPrivacyAccepted}
+                onPrivacyChange={(v) => acceptConsent("privacy", v)}
                 onPrivacyOpen={() => setIsPrivacyOpen(true)}
                 isTermsAccepted={isTermsAccepted}
-                onTermsChange={setIsTermsAccepted}
+                onTermsChange={(v) => acceptConsent("terms", v)}
                 onTermsOpen={() => setIsTermsOpen(true)}
                 isConsentHidden={isLoggedInCandidate}
               />
@@ -622,10 +645,10 @@ export default function ApplicationPage() {
 
 
       {isPrivacyOpen && (
-        <PrivacyModal onClose={() => { setIsPrivacyAccepted(true); setIsPrivacyOpen(false); }} />
+        <PrivacyModal onClose={() => { acceptConsent("privacy", true); setIsPrivacyOpen(false); }} />
       )}
       {isTermsOpen && (
-        <TermsModal onClose={() => { setIsTermsAccepted(true); setIsTermsOpen(false); }} />
+        <TermsModal onClose={() => { acceptConsent("terms", true); setIsTermsOpen(false); }} />
       )}
     </div>
     </div>
@@ -636,13 +659,12 @@ export default function ApplicationPage() {
     <StepNav
       step={step}
       isSubmitting={isSubmitting}
-      isPrivacyAccepted={isLoggedInCandidate ? true : isPrivacyAccepted}
-      isTermsAccepted={isLoggedInCandidate ? true : isTermsAccepted}
       onBack={handleBack}
       onNext={handleNext}
       blockedMessage={
         hasStep3Error ? t("publicJobs:application.validation.fixBeforeSubmit") : null
       }
+      hint={missingConsent ? t(`publicJobs:application.consentMissing.${missingConsent}`) : null}
     />
     </div>
   );
