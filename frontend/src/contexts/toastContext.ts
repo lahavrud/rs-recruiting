@@ -1,5 +1,8 @@
 import { createContext } from "react";
 
+/** Why a toast timer is held: the pointer is over it, or focus is inside it. */
+export type ToastHold = "hover" | "focus";
+
 export type ToastVariant = "success" | "error" | "info";
 
 /** A button on the toast ("Undo"). Pressing it runs `onClick` and dismisses the toast. */
@@ -28,9 +31,12 @@ export interface ToastApi {
   error: (message: string, durationMs?: number) => number;
   info: (message: string, durationMs?: number, action?: ToastAction) => number;
   dismiss: (id: number) => void;
-  /** Hold a toast's timer while it is hovered or focused, and let it run again afterwards. */
-  pause: (id: number) => void;
-  resume: (id: number) => void;
+  /**
+   * Hold a toast timer while it is hovered or focused, and let it run again
+   * once every hold is released (hover and focus are counted separately).
+   */
+  pause: (id: number, hold: ToastHold) => void;
+  resume: (id: number, hold: ToastHold) => void;
 }
 
 export interface ToastContextValue extends ToastApi {

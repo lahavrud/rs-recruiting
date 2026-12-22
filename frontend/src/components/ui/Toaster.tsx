@@ -45,10 +45,10 @@ export default function Toaster() {
               key={t.id}
               role="status"
               aria-live={live}
-              onMouseEnter={() => pause(t.id)}
-              onMouseLeave={() => resume(t.id)}
-              onFocus={() => pause(t.id)}
-              onBlur={() => resume(t.id)}
+              onMouseEnter={() => pause(t.id, "hover")}
+              onMouseLeave={() => resume(t.id, "hover")}
+              onFocus={() => pause(t.id, "focus")}
+              onBlur={() => resume(t.id, "focus")}
               className={`${cls} flex items-center gap-3`}
             >
               <span className="min-w-0">{t.message}</span>

@@ -12,6 +12,7 @@ import {
   type Toast,
   type ToastAction,
   type ToastContextValue,
+  type ToastHold,
   type ToastVariant,
 } from "./toastContext";
 
@@ -23,6 +24,8 @@ interface Running {
   timer: number;
   startedAt: number;
   remaining: number;
+  /** Who is holding the timer; it runs only while this is empty. */
+  holds: Set<ToastHold>;
 }
 
 interface ProviderProps {
@@ -44,18 +47,24 @@ export function ToastProvider({ children }: ProviderProps) {
     }
   }, []);
 
-  const pause = useCallback((id: number) => {
+  const pause = useCallback((id: number, hold: ToastHold) => {
     const running = timers.current.get(id);
     if (!running) return;
+    running.holds.add(hold);
+    // Already stopped by the other hold: the elapsed time was counted then, not again.
+    if (running.timer === 0) return;
     window.clearTimeout(running.timer);
     running.remaining -= Date.now() - running.startedAt;
     running.timer = 0;
   }, []);
 
   const resume = useCallback(
-    (id: number) => {
+    (id: number, hold: ToastHold) => {
       const running = timers.current.get(id);
-      if (!running || running.timer !== 0) return;
+      if (!running) return;
+      running.holds.delete(hold);
+      // Still hovered or focused by the other hold: stay stopped.
+      if (running.holds.size > 0 || running.timer !== 0) return;
       running.remaining = Math.max(running.remaining, MIN_RESUME_MS);
       running.startedAt = Date.now();
       running.timer = window.setTimeout(() => dismiss(id), running.remaining);
@@ -74,7 +83,7 @@ export function ToastProvider({ children }: ProviderProps) {
       setToasts((prev) => [...prev, { id, message, variant, duration: durationMs, action }]);
       if (durationMs > 0) {
         const timer = window.setTimeout(() => dismiss(id), durationMs);
-        timers.current.set(id, { timer, startedAt: Date.now(), remaining: durationMs });
+        timers.current.set(id, { timer, startedAt: Date.now(), remaining: durationMs, holds: new Set() });
       }
       return id;
     },

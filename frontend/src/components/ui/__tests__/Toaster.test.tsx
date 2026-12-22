@@ -65,4 +65,33 @@ describe("Toaster", () => {
     setup(false);
     expect(screen.getByRole("region").style.bottom).toBe("1.5rem");
   });
+
+  it("does not count the elapsed time twice when focus follows hover", () => {
+    setup();
+    const toast = screen.getByRole("status");
+    act(() => vi.advanceTimersByTime(600));
+    fireEvent.mouseEnter(toast);
+    act(() => vi.advanceTimersByTime(2000));
+    fireEvent.focus(screen.getByRole("button", { name: "ביטול" }));
+    fireEvent.mouseLeave(toast);
+    // focus still holds it
+    act(() => vi.advanceTimersByTime(LONG_MS));
+    expect(screen.getByText("נשמר")).toBeInTheDocument();
+    fireEvent.blur(screen.getByRole("button", { name: "ביטול" }));
+    // 1000 - 600 = 400 ms were left, floored to the 3 s a held toast gets back: gone after 3 s, not before
+    act(() => vi.advanceTimersByTime(2900));
+    expect(screen.getByText("נשמר")).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(200));
+    expect(screen.queryByText("נשמר")).not.toBeInTheDocument();
+  });
+
+  it("stays held when the mouse leaves while focus is still inside", () => {
+    setup();
+    const toast = screen.getByRole("status");
+    fireEvent.focus(screen.getByRole("button", { name: "ביטול" }));
+    fireEvent.mouseEnter(toast);
+    fireEvent.mouseLeave(toast);
+    act(() => vi.advanceTimersByTime(LONG_MS * 2));
+    expect(screen.getByText("נשמר")).toBeInTheDocument();
+  });
 });
