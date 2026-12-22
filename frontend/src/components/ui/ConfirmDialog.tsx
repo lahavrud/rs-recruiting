@@ -10,8 +10,11 @@ interface ConfirmDialogProps {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  /** `danger` is the deprecated name of `destructive` (and keeps its legacy site look). */
-  variant?: "primary" | "destructive" | "danger";
+  variant?:
+    | "primary"
+    | "destructive"
+    /** @deprecated The site look of `destructive` (kept so the site renders as before); use `destructive`. */
+    | "danger";
   onConfirm: () => void | Promise<void>;
   isPending?: boolean;
 }
