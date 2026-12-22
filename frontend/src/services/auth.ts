@@ -156,3 +156,31 @@ export function logout(): void {
     // sendBeacon-style fire-and-forget — swallow sync errors too
   }
 }
+
+/* -------------------------------------------------------------------------
+ * Sessions (#645). They live under /auth, not /api: the refresh cookie is
+ * Path=/auth, so only /auth/* requests carry it and the server can mark the
+ * current device.
+ * ----------------------------------------------------------------------- */
+
+export interface SessionRead {
+  id: number;
+  created_at: string;
+  expires_at: string;
+  user_agent: string | null;
+  is_current: boolean;
+}
+
+export async function listSessions(): Promise<SessionRead[]> {
+  const res = await api.get<SessionRead[]>("/auth/sessions");
+  return res.data;
+}
+
+export async function revokeSession(sessionId: number): Promise<void> {
+  await api.delete(`/auth/sessions/${sessionId}`);
+}
+
+/** Signs out every device except this one. 409 when this device can't be identified. */
+export async function revokeOtherSessions(): Promise<void> {
+  await api.delete("/auth/sessions/others");
+}
