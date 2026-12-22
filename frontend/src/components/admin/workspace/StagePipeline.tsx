@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import RollingNumber from "./RollingNumber";
 import { jobPath, stageCount, WORKSPACE_STAGES } from "./workspaceStages";
 
 interface Props {
@@ -30,7 +31,7 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
         aria-hidden="true"
         className={`absolute inset-x-[12.5%] top-[18px] h-px ${
           tall
-            ? "bg-gradient-to-l from-gold via-copper/50 to-white/16"
+            ? "bg-white/20"
             : "bg-white/16"
         }`}
       />
@@ -39,7 +40,7 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
         const label = t(`admin:workspace.stages.${stage.key}.label`);
         const short = t(`admin:workspace.stages.${stage.key}.short`);
         const caption = (
-          <small className="mt-1.5 text-[11px] text-white/45 min-[900px]:hidden">
+          <small className="mt-1.5 text-[13px] text-white/65 min-[900px]:hidden">
             {short}
           </small>
         );
@@ -62,8 +63,8 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
         const tone = isNew
           ? "border-gold bg-gold text-ink"
           : tall
-            ? "border-copper/60 bg-card text-white"
-            : "border-white/16 bg-page text-white/65";
+            ? "border-white/30 bg-card text-white"
+            : "border-white/20 bg-page text-white/75";
         return (
           <Link
             key={stage.key}
@@ -74,11 +75,9 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
             <motion.i
               whileTap={reduce ? undefined : { scale: 0.92 }}
               transition={SPRING}
-              className={`grid place-items-center rounded-full border font-bold tabular-nums not-italic transition-colors group-hover/node:border-gold ${
-                isNew ? "" : "group-hover/node:text-gold"
-              } ${size} ${tone}`}
+              className={`grid place-items-center rounded-full border font-bold tabular-nums not-italic transition-colors group-hover/node:border-white/70 ${size} ${tone}`}
             >
-              {n}
+              <RollingNumber value={n} />
             </motion.i>
             {caption}
           </Link>

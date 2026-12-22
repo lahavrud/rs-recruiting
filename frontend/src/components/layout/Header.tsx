@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import CandidateSearch from "@/components/admin/workspace/CandidateSearch";
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { UserRole } from "@/types/enums";
@@ -41,7 +40,6 @@ export default function Header({ onMenuToggle }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-3 sm:gap-4">
-        {user?.role === UserRole.ADMIN && <CandidateSearch />}
         <span className="hidden max-w-[160px] truncate text-sm text-white/35 sm:block">
           {user?.email}
         </span>

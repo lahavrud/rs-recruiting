@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import AdminHomePage from "@/pages/admin/home/AdminHomePage";
+import { resetJobCountsCache } from "@/pages/admin/home/useJobCounts";
 import { getJobApplicationCounts } from "@/services/adminJobs";
 import type { JobApplicationCounts } from "@/types/jobs";
 
@@ -52,7 +53,10 @@ function renderPage() {
 }
 
 describe("AdminHomePage", () => {
-  beforeEach(() => vi.mocked(getJobApplicationCounts).mockReset());
+  beforeEach(() => {
+    vi.mocked(getJobApplicationCounts).mockReset();
+    resetJobCountsCache();
+  });
 
   it("lists jobs in API order, waiting jobs before quiet ones", async () => {
     vi.mocked(getJobApplicationCounts).mockResolvedValue(JOBS);

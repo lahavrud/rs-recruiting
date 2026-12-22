@@ -42,7 +42,7 @@ export default function HomeHeading({ totals }: Props) {
         {t(`admin:home.greeting.${dayPart(new Date())}`)}
       </h1>
       {status ? (
-        <p className="mt-3 max-w-[56ch] text-[15px] text-white/60">{status}</p>
+        <p className="mt-3 max-w-[56ch] text-base text-white/70">{status}</p>
       ) : (
         <div aria-hidden="true" className="mt-4 h-4 w-64 animate-pulse rounded-sm bg-white/5" />
       )}

@@ -10,6 +10,7 @@ import { ToastProvider } from "@/contexts/ToastContext";
 import { useAuth } from "@/hooks/useAuth";
 import { MFA_SETUP_PATH } from "@/services/api";
 
+import AdminRouteTransition from "./AdminRouteTransition";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 
@@ -388,6 +389,7 @@ function ShellContent({ children }: Props) {
     // page and lose list state/scroll position. Same for /admin/applications.
     const pageKey = pathname.replace(/\/\d+$/, "");
     const splitPane = isSplitPaneWorkspacePath(pathname);
+    const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
     return (
       <div className="flex h-screen flex-col">
         <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} />
@@ -395,11 +397,19 @@ function ShellContent({ children }: Props) {
           <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
           <main
             key={pageKey}
-            className={`page-enter flex-1 bg-page p-4 sm:p-6 ${
+            className={`${isAdminPath ? "" : "page-enter "}flex-1 bg-page p-4 sm:p-6 ${
               splitPane ? "flex min-h-0 flex-col overflow-hidden" : "overflow-y-auto"
             }`}
           >
-            {children}
+            {isAdminPath ? (
+              <AdminRouteTransition
+                className={splitPane ? "flex min-h-0 flex-1 flex-col" : undefined}
+              >
+                {children}
+              </AdminRouteTransition>
+            ) : (
+              children
+            )}
           </main>
         </div>
       </div>

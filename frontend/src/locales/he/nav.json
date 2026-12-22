@@ -2,17 +2,13 @@
   "dashboard": "לוח בקרה",
   "companies": "חברות",
   "jobs": "משרות",
-  "applications": "מועמדויות",
   "candidates": "מועמדים",
-  "sectionEmployers": "מעסיקים",
-  "sectionRecruitment": "גיוס",
   "myJobs": "המשרות שלי",
   "companyProfile": "פרופיל החברה",
   "browseJobs": "משרות פתוחות",
   "myApplications": "ההגשות שלי",
   "myProfile": "הפרופיל שלי",
   "reviewQueue": "תור סקירה",
-  "adminProfile": "הגדרות חשבון",
   "menu": "תפריט",
   "toggleNavigation": "פתיחת תפריט ניווט",
   "closeNavigation": "סגירת תפריט ניווט",
@@ -21,5 +17,6 @@
   "articles": "מאמרים",
   "privacy-policy": "מדיניות פרטיות",
   "terms": "תנאי שימוש",
-  "adminHome": "דף הבית"
+  "adminHome": "משרות",
+  "adminSettings": "הגדרות"
 }

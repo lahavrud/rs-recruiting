@@ -27,3 +27,9 @@ Object.defineProperty(globalThis, "localStorage", {
 if (!Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = function () {};
 }
+
+// Motion animations (route transitions, count roll, row glide) would leave
+// exiting elements mounted and make tests timing-dependent. Skip them: state
+// changes land instantly, exactly like prefers-reduced-motion.
+import { MotionGlobalConfig } from "motion/react";
+MotionGlobalConfig.skipAnimations = true;

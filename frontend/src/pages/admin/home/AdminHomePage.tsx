@@ -6,15 +6,14 @@ import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import TableSkeleton from "@/components/ui/TableSkeleton";
-import { useFetch } from "@/hooks/useFetch";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToast } from "@/hooks/useToast";
-import { getJobApplicationCounts } from "@/services/adminJobs";
 
 import JobCreateDialog from "../components/JobCreateDialog";
 import HomeHeading from "./components/HomeHeading";
 import JobLedger, { LedgerTabs } from "./components/JobLedger";
 import { splitJobs, totalNew, type LedgerTab } from "./homeUtils";
+import { useJobCounts } from "./useJobCounts";
 
 /**
  * Admin home: the jobs, ordered by what needs attention, each with its stage
@@ -25,15 +24,14 @@ export default function AdminHomePage() {
   const { t } = useTranslation(["admin", "common"]);
   usePageTitle(t("admin:home.title"));
   const toast = useToast();
-  const [reload, setReload] = useState(0);
   const [tab, setTab] = useState<LedgerTab>("open");
   const [isCreating, setIsCreating] = useState(false);
 
-  const { data, loading, error } = useFetch(getJobApplicationCounts, [reload]);
+  const { data, loading, error, reload } = useJobCounts();
   const parts = data ? splitJobs(data) : null;
 
   const newJobButton = (
-    <Button size="md" className="h-9 gap-2 py-0" onClick={() => setIsCreating(true)}>
+    <Button variant="ghost" size="md" className="h-9 gap-2 py-0" onClick={() => setIsCreating(true)}>
       <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[15px] fill-none stroke-current stroke-[1.8]" strokeLinecap="round">
         <path d="M12 5.5v13M5.5 12h13" />
       </svg>
@@ -47,7 +45,7 @@ export default function AdminHomePage() {
       <ErrorState
         className="mt-8 rounded-sm!"
         message={t("admin:home.error")}
-        onRetry={() => setReload((n) => n + 1)}
+        onRetry={() => reload()}
       />
     );
   } else if (loading || !parts) {
@@ -91,7 +89,7 @@ export default function AdminHomePage() {
         onClose={() => setIsCreating(false)}
         onCreated={() => {
           setIsCreating(false);
-          setReload((n) => n + 1);
+          reload();
           toast.success(t("admin:jobs.createdToast"));
         }}
         onError={() => toast.error(t("admin:jobs.errors.createFailed"))}
