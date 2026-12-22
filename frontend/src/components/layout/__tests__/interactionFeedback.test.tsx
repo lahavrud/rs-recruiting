@@ -94,7 +94,12 @@ describe("route transition direction", () => {
     expect(routeDirection("/admin/jobs/1", "/admin/jobs/2", "PUSH")).toBe("forward");
     expect(routeDirection("/admin/companies", "/admin/candidates", "PUSH")).toBe("forward");
     expect(routeDirection("/admin/jobs/1", "/admin", "PUSH")).toBe("back");
-    expect(routeDirection("/admin/jobs/2", "/admin/jobs/1", "POP")).toBe("back");
+    expect(routeDirection("/admin/jobs/2", "/admin/jobs/1", "POP", { from: 2, to: 1 })).toBe("back");
+    // the browser's Forward is a POP too, but to a later history entry: it must not reverse
+    expect(routeDirection("/admin", "/admin/jobs/1", "POP", { from: 3, to: 4 })).toBe("forward");
+    expect(routeDirection("/admin/jobs/1", "/admin", "POP", { from: 4, to: 3 })).toBe("back");
+    expect(routeDirection("/admin/jobs/2", "/admin/jobs/1", "POP", { from: 5, to: 4 })).toBe("back");
+    expect(routeDirection("/admin/jobs/1", "/admin/jobs/2", "POP", { from: 4, to: 5 })).toBe("forward");
     const px = 8;
     expect(travelFrom("forward", px)).toBe(-px);
     expect(travelFrom("back", px)).toBe(px);

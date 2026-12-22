@@ -11,6 +11,12 @@ import { routeDirection, travelFrom } from "./routeDirection";
 // changes (home to job), which remounts this component, so the previous path
 // has to outlive it.
 let lastPath: string | null = null;
+let lastIdx = 0;
+
+/** React Router numbers its history entries in `history.state.idx`. */
+function historyIdx(): number {
+  return (window.history.state as { idx?: number } | null)?.idx ?? 0;
+}
 
 /** The new page starts this opaque (never blank) and settles in about 200 ms. */
 const START_OPACITY = 0.3;
@@ -40,8 +46,10 @@ export default function AdminRouteTransition({
   useLayoutEffect(() => {
     const from = lastPath ?? pathname;
     lastPath = pathname;
+    const idx = { from: lastIdx, to: historyIdx() };
+    lastIdx = idx.to;
     if (from === pathname || !scope.current) return;
-    const x = reduce ? 0 : travelFrom(routeDirection(from, pathname, navType), SLIDE_PX);
+    const x = reduce ? 0 : travelFrom(routeDirection(from, pathname, navType, idx), SLIDE_PX);
     animate(scope.current, { opacity: [START_OPACITY, 1], x: [x, 0] }, reduce ? FADE : PAGE_SWITCH);
   }, [pathname, animate, scope, reduce, navType]);
 
