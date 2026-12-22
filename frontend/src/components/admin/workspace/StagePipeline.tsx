@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { SPRING } from "./adminMotion";
 import RollingNumber from "./RollingNumber";
 import { jobPath, stageCount, WORKSPACE_STAGES } from "./workspaceStages";
 
@@ -12,7 +13,6 @@ interface Props {
   variant: "tall" | "slim";
 }
 
-const SPRING = { type: "spring", stiffness: 420, damping: 38 } as const;
 
 /**
  * The stage strip: one node per stage, the count inside it, joined by a
@@ -40,7 +40,7 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
         const label = t(`admin:workspace.stages.${stage.key}.label`);
         const short = t(`admin:workspace.stages.${stage.key}.short`);
         const caption = (
-          <small className={`mt-1.5 text-[13px] ${stage.hue.text} min-[900px]:hidden`}>
+          <small className={`mt-1.5 text-[13px] ${stage.hue.text} wide:hidden`}>
             {short}
           </small>
         );

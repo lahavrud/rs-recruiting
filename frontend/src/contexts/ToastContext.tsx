@@ -10,6 +10,7 @@ import {
 import {
   ToastContext,
   type Toast,
+  type ToastAction,
   type ToastContextValue,
   type ToastVariant,
 } from "./toastContext";
@@ -39,13 +40,15 @@ export function ToastProvider({ children }: ProviderProps) {
       message: string,
       variant: ToastVariant = "info",
       durationMs = DEFAULT_DURATION_MS,
+      action?: ToastAction,
     ) => {
       const id = nextId.current++;
-      setToasts((prev) => [...prev, { id, message, variant, duration: durationMs }]);
+      setToasts((prev) => [...prev, { id, message, variant, duration: durationMs, action }]);
       if (durationMs > 0) {
         const timer = window.setTimeout(() => dismiss(id), durationMs);
         timers.current.set(id, timer);
       }
+      return id;
     },
     [dismiss],
   );
@@ -56,7 +59,7 @@ export function ToastProvider({ children }: ProviderProps) {
       show,
       success: (message, duration) => show(message, "success", duration),
       error: (message, duration) => show(message, "error", duration ?? 6000),
-      info: (message, duration) => show(message, "info", duration),
+      info: (message, duration, action) => show(message, "info", duration, action),
       dismiss,
     }),
     [toasts, show, dismiss],

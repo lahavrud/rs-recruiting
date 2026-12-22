@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/components/admin/workspace/adminMotion";
 import StagePipeline from "@/components/admin/workspace/StagePipeline";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
 import CompanyName from "@/components/ui/CompanyName";
@@ -14,12 +15,8 @@ import { daysSince, LATE_AFTER_DAYS, MAX_NAMES } from "../homeUtils";
 
 /** Column layout shared by the section headers and the rows, so they align. */
 export const LEDGER_COLS =
-  "min-[900px]:grid-cols-[minmax(0,1fr)_440px] min-[900px]:gap-x-8";
+  "wide:grid-cols-[minmax(0,1fr)_440px] wide:gap-x-8";
 
-const GLIDE_DELAY = 0.2;
-/** The lifted tone and shadow fade over this long, in and out. */
-const LIFT_FADE_S = 0.15;
-const GLIDE = { type: "spring", stiffness: 420, damping: 38 } as const;
 
 const titleLink =
   "after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:outline-offset-2 focus-visible:after:outline-white/35";
@@ -95,7 +92,7 @@ export default function JobLedgerRow({
     layout: reduce ? false : ("position" as const),
     exit: { opacity: 0 },
     // Wait for the route transition to settle before rows move.
-    transition: reduce ? { duration: 0.12 } : { ...GLIDE, delay: GLIDE_DELAY },
+    transition: reduce ? FADE : { ...SPRING, delay: GLIDE_DELAY_S },
   };
   // A row that moves up must paint over the one it passes until it lands.
   const [prevIndex, setPrevIndex] = useState(index);
@@ -109,14 +106,18 @@ export default function JobLedgerRow({
     // Tone and shadow fade in and out (~150ms) instead of switching in one frame.
     style: isRising ? { zIndex: 10 } : undefined,
     animate: {
-      backgroundColor: isRising ? "#272019" : tall ? "#1f1a15" : "rgba(39, 32, 25, 0)",
-      boxShadow: isRising ? "0 10px 28px rgb(0 0 0 / 0.5)" : "0 10px 28px rgb(0 0 0 / 0)",
+      backgroundColor: isRising
+        ? "var(--color-admin-lift)"
+        : tall
+          ? "var(--color-admin-row)"
+          : "var(--color-admin-lift-clear)",
+      boxShadow: isRising ? "var(--shadow-admin-lift)" : "var(--shadow-admin-lift-clear)",
     },
     transition: reduce
-      ? { duration: 0.12 }
+      ? FADE
       : {
-          ...GLIDE,
-          delay: GLIDE_DELAY,
+          ...SPRING,
+          delay: GLIDE_DELAY_S,
           backgroundColor: { duration: LIFT_FADE_S, delay: 0 },
           boxShadow: { duration: LIFT_FADE_S, delay: 0 },
         },
@@ -128,7 +129,7 @@ export default function JobLedgerRow({
       <motion.li
         {...glide}
         {...riseProps}
-        className={`group relative mb-3 grid gap-y-5 bg-admin-row px-[18px] py-6 min-[900px]:items-center min-[900px]:px-7 min-[900px]:py-6.5 ${LEDGER_COLS}`}
+        className={`group relative mb-3 grid gap-y-5 bg-admin-row px-[18px] py-6 wide:items-center wide:px-7 wide:py-6.5 ${LEDGER_COLS}`}
       >
         <div className="min-w-0">
           <Link to={to} className={`block ${titleLink}`}>
@@ -150,7 +151,7 @@ export default function JobLedgerRow({
     <motion.li
       {...glide}
       {...riseProps}
-      className={`relative grid items-center gap-y-2 py-3.5 transition-colors hover:bg-white/3 min-[900px]:pe-[29px] ${LEDGER_COLS}`}
+      className={`relative grid items-center gap-y-2 py-3.5 transition-colors hover:bg-white/3 wide:pe-[29px] ${LEDGER_COLS}`}
     >
       <Link
         to={to}
@@ -159,7 +160,7 @@ export default function JobLedgerRow({
         <span className="text-base font-medium text-admin-text">{job.title}</span>
         <CompanyName name={job.company_name} className="text-[14px]" />
       </Link>
-      <div className="hidden min-[900px]:block">
+      <div className="hidden wide:block">
         <StagePipeline jobId={job.job_id} counts={job.counts} variant="slim" />
       </div>
     </motion.li>

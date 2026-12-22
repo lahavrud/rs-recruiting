@@ -10,6 +10,7 @@ import {
 
 import * as Sentry from "@sentry/react";
 
+import { resetJobCountsCache } from "@/hooks/useJobCounts";
 import {
   login as loginService,
   logout as logoutService,
@@ -194,6 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // guards never see a stale "logged-in" user if the redirect stalls.
     setIsLoggingOut(true);
     logoutService();
+    resetJobCountsCache();
     setUser(null);
     window.location.replace("/");
     // Safety valve: if navigation is blocked (e.g. browser extension), reset

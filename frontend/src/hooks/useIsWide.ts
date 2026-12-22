@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+/** Mirrors `--breakpoint-wide` in index.css (the `wide:` Tailwind variant). */
 const WIDE_QUERY = "(min-width: 900px)";
 
 function read(): boolean {
@@ -8,9 +9,9 @@ function read(): boolean {
 }
 
 /**
- * True at desktop widths. The admin job page shows list and card side by side
- * when wide, and as two separate screens when not. Defaults to wide where
- * `matchMedia` is missing (jsdom).
+ * True at desktop widths. The admin job page shows stages and candidate side
+ * by side when wide, and as two separate screens when not. Defaults to wide
+ * where `matchMedia` is missing (jsdom).
  */
 export function useIsWide(): boolean {
   const [isWide, setIsWide] = useState(read);

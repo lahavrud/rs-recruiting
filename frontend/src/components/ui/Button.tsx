@@ -1,12 +1,24 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 
-type Variant = "primary" | "ghost" | "ghost-dim" | "ghost-danger" | "danger" | "success";
-type Size = "xs" | "sm" | "md" | "lg";
+type Variant =
+  | "primary"
+  | "ghost"
+  | "ghost-dim"
+  | "ghost-danger"
+  | "danger"
+  | "success"
+  | "admin-primary"
+  | "admin-confirmed"
+  | "admin-quiet"
+  | "admin-outline"
+  | "admin-link";
+type Size = "xs" | "sm" | "md" | "lg" | "admin" | "admin-sm";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
   children: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 const variantCls: Record<Variant, string> = {
@@ -23,6 +35,16 @@ const variantCls: Record<Variant, string> = {
     "border border-danger/40 text-danger hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-50",
   success:
     "bg-success/15 font-medium text-success hover:bg-success/25 disabled:cursor-not-allowed disabled:opacity-50",
+  // Admin workspace (warm palette): one copper action, quiet and outline for the rest.
+  "admin-primary":
+    "bg-copper font-medium text-void hover:bg-copper-light disabled:cursor-default",
+  "admin-confirmed": "bg-copper/75 font-medium text-void disabled:cursor-default",
+  "admin-quiet":
+    "text-admin-muted hover:bg-white/6 hover:text-admin-text disabled:cursor-default",
+  "admin-outline":
+    "border border-white/20 text-admin-text hover:bg-white/8 disabled:cursor-default",
+  "admin-link":
+    "text-admin-text underline decoration-white/30 underline-offset-4 hover:bg-white/6 disabled:cursor-default",
 };
 
 const sizeCls: Record<Size, string> = {
@@ -30,6 +52,8 @@ const sizeCls: Record<Size, string> = {
   sm: "px-3 py-1.5 text-sm",
   md: "px-4 py-2 text-sm",
   lg: "px-6 py-2.5 text-sm",
+  admin: "h-[46px] px-5 text-[15px]",
+  "admin-sm": "h-10 px-3 text-[15px]",
 };
 
 export default function Button({
@@ -41,7 +65,7 @@ export default function Button({
 }: ButtonProps) {
   return (
     <button
-      className={`inline-flex items-center justify-center rounded-sm transition ${variantCls[variant]} ${sizeCls[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-sm outline-offset-2 transition ${variantCls[variant]} ${sizeCls[size]} ${className}`}
       {...props}
     >
       {children}

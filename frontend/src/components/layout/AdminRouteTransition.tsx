@@ -3,9 +3,8 @@ import { useLayoutEffect, type ReactNode } from "react";
 import { useAnimate, useReducedMotion } from "motion/react";
 import { useLocation } from "react-router-dom";
 
-const SLIDE_PX = 8;
-const SPRING = { type: "spring", stiffness: 420, damping: 38 } as const;
-const FADE = { duration: 0.12 } as const;
+import { FADE, SLIDE_PX, SPRING } from "@/components/admin/workspace/adminMotion";
+
 
 // Module-level on purpose: the shell re-keys <main> when the page family
 // changes (home to job), which remounts this component, so the previous path

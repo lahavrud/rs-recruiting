@@ -48,6 +48,7 @@
   /* Brand */
   --color-copper: #b87333;
   --color-copper-dark: #8b5a1e;
+  --color-copper-light: #c98544; /* hover of the copper action on admin surfaces; gold means "new" there */
   --color-gold: #c9a84c;
   --color-gold-light: #ddbf72;
   --color-nickel: #727472;
@@ -80,10 +81,21 @@
 
   /* Admin workspace: warm browns instead of near-black, used only inside the
      admin shell (AppShell sets bg-admin-page for /admin paths). */
+  /* Where the admin workspace switches from one screen to side-by-side columns. */
+  --breakpoint-wide: 900px;
+
   --color-admin-page: #16120e;
   --color-admin-row: #1f1a15;
   --color-admin-text: #f3ebdf; /* body and headings */
   --color-admin-muted: #bcae9c; /* secondary text, AA on page and row */
+  --color-admin-panel: #1b1612; /* the job page's stage column, one step above the page */
+  --color-admin-lift: #272019; /* a row lifted above its neighbours while it moves */
+  --color-admin-lift-clear: rgb(39 32 25 / 0);
+  --shadow-admin-lift: 0 10px 28px rgb(0 0 0 / 0.5);
+  --shadow-admin-lift-clear: 0 10px 28px rgb(0 0 0 / 0);
+  --shadow-admin-pop: 0 16px 40px -12px rgb(0 0 0 / 0.8); /* popovers, toasts */
+  --shadow-admin-bar: 0 -12px 30px -10px rgb(0 0 0 / 0.6); /* the phone action bar */
+  --shadow-paper: 0 24px 50px -18px rgb(0 0 0 / 0.7); /* the CV sheet */
 
   /* Stage hues: ring + label/count text (lightened for AA) + soft tint fill.
      Mapped per stage in components/admin/workspace/workspaceStages.ts. */

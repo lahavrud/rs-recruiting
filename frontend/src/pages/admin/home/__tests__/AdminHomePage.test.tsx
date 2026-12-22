@@ -3,8 +3,8 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
+import { resetJobCountsCache } from "@/hooks/useJobCounts";
 import AdminHomePage from "@/pages/admin/home/AdminHomePage";
-import { resetJobCountsCache } from "@/pages/admin/home/useJobCounts";
 import { getJobApplicationCounts } from "@/services/adminJobs";
 import type { JobApplicationCounts } from "@/types/jobs";
 
@@ -102,7 +102,7 @@ describe("AdminHomePage", () => {
     vi.mocked(getJobApplicationCounts).mockResolvedValue(JOBS);
     renderPage();
     await screen.findByText("מנהל מבצעי ביטחון");
-    screen.getByRole("tab", { name: /סגורות/ }).click();
+    screen.getByRole("button", { name: /סגורות/ }).click();
     expect(await screen.findByText("משרה שנסגרה")).toBeInTheDocument();
   });
 

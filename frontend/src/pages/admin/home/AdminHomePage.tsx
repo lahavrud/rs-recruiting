@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { splitJobs, totalNew } from "@/components/admin/workspace/jobCounts";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
+import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToast } from "@/hooks/useToast";
 
@@ -12,8 +14,8 @@ import JobCreateDialog from "../components/JobCreateDialog";
 import HomeHeading from "./components/HomeHeading";
 import JobLedger, { LedgerTabs } from "./components/JobLedger";
 import LedgerSkeleton from "./components/LedgerSkeleton";
-import { splitJobs, totalNew, type LedgerTab } from "./homeUtils";
-import { useJobCounts } from "./useJobCounts";
+
+import type { LedgerTab } from "./homeUtils";
 
 /**
  * Admin home: the jobs, ordered by what needs attention, each with its stage
@@ -48,7 +50,7 @@ export default function AdminHomePage() {
   if (error != null) {
     body = (
       <ErrorState
-        variant="plain"
+        variant="admin"
         message={t("admin:home.error")}
         retryLabel={t("admin:home.retry")}
         onRetry={reload}
@@ -59,7 +61,7 @@ export default function AdminHomePage() {
   } else if (tab === "open" && parts.open.length === 0) {
     body = (
       <EmptyState
-        variant="plain"
+        variant="admin"
         headline={t("admin:home.empty.openHeadline")}
         description={t("admin:home.empty.openBody")}
       />
@@ -67,7 +69,7 @@ export default function AdminHomePage() {
   } else if (tab === "closed" && parts.closed.length === 0) {
     body = (
       <EmptyState
-        variant="plain"
+        variant="admin"
         headline={t("admin:home.empty.closedHeadline")}
         description={t("admin:home.empty.closedBody")}
       />

@@ -3,8 +3,9 @@ import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, matchPath, useLocation } from "react-router-dom";
 
-import { useAdminOverview } from "@/hooks/useAdminOverview";
+import { totalNew } from "@/components/admin/workspace/jobCounts";
 import { useAuth } from "@/hooks/useAuth";
+import { useJobCounts } from "@/hooks/useJobCounts";
 import { UserRole } from "@/types/enums";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -36,9 +37,7 @@ function NavRow({
       end={item.to === "/dashboard"}
       onClick={onClose}
       className={({ isActive }) =>
-        `flex items-center justify-between rounded-sm py-2 text-sm transition ${
-          "px-3"
-        } ${
+        `flex items-center justify-between rounded-sm px-3 py-2 text-sm transition ${
           isActive
             ? "bg-copper/12 font-medium text-copper"
             : "text-white/40 hover:bg-white/5 hover:text-white/70"
@@ -173,11 +172,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { t } = useTranslation("nav");
   const { user } = useAuth();
 
-  const { data: overview } = useAdminOverview(user?.role === UserRole.ADMIN);
-  // Applications waiting for a first look; the one badge the admin sidebar shows.
-  const newApplications = overview?.inbox.new_applications ?? null;
+  // The one badge the admin sidebar shows: candidates waiting for a first look in
+  // open jobs. Same store and definition as the home greeting, so the two agree
+  // and a move on the job page updates it.
+  const { data: jobCounts } = useJobCounts(user?.role === UserRole.ADMIN);
+  const newApplications = jobCounts ? totalNew(jobCounts).candidates : null;
   const { pathname } = useLocation();
-  // The job page gets the width for its own jobs rail, so the nav shrinks to icons.
+  // The job page gives its width to the stage column, so the nav shrinks to icons.
   const isCollapsed = matchPath("/admin/jobs/:id", pathname) != null;
 
   const companyNav: NavItemDef[] = [
