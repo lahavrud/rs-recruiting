@@ -718,7 +718,7 @@ def _pausing_after_first_delete(
 async def test_logout_and_a_refresh_of_the_same_token_do_not_deadlock(test_db):
     """Two tabs: one logs out while the other refreshes the shared cookie. Both
     consume the token row before recording its hash in usedrefreshtoken; in
-    opposite orders they deadlock (#1256 review, M1)."""
+    opposite orders they deadlock."""
     user_id = await _user_with_tokens("logout-refresh@example.com", "raw-shared")
     deleted, go = asyncio.Event(), asyncio.Event()
     outcome: dict[str, str] = {}

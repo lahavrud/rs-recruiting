@@ -284,7 +284,7 @@ async def logout_user(
     if not raw_refresh_token:
         return
     token_hash = hash_token(raw_refresh_token)
-    # The refresh's order, or the two deadlock (#1256 review): the token
+    # The refresh's order, or the two deadlock on one token: the token
     # owner's user row FOR SHARE, then the token row, then its hash. Without
     # the user lock, account deletion (user row, then its cascade) deadlocks.
     owner = select(RefreshToken.user_id).where(RefreshToken.token_hash == token_hash)  # pyright: ignore[reportArgumentType]
