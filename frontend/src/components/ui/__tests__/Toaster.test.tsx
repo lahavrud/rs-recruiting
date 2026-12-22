@@ -94,4 +94,31 @@ describe("Toaster", () => {
     act(() => vi.advanceTimersByTime(LONG_MS * 2));
     expect(screen.getByText("נשמר")).toBeInTheDocument();
   });
+
+  it("releases the hover when the pointer leaves straight onto an iframe (no mouseleave arrives)", () => {
+    setup();
+    const toast = screen.getByRole("status");
+    fireEvent.mouseEnter(toast);
+    // out of the toast to nothing in this document: relatedTarget is null
+    fireEvent.pointerOut(toast, { relatedTarget: null });
+    act(() => vi.advanceTimersByTime(LONG_MS));
+    expect(screen.queryByText("נשמר")).not.toBeInTheDocument();
+  });
+
+  it("keeps the hover while the pointer moves between the toast's own children", () => {
+    setup();
+    const toast = screen.getByRole("status");
+    fireEvent.mouseEnter(toast);
+    fireEvent.pointerOut(toast, { relatedTarget: screen.getByRole("button", { name: "ביטול" }) });
+    act(() => vi.advanceTimersByTime(LONG_MS));
+    expect(screen.getByText("נשמר")).toBeInTheDocument();
+  });
+
+  it("releases the hover when the window loses focus", () => {
+    setup();
+    fireEvent.mouseEnter(screen.getByRole("status"));
+    fireEvent.blur(window);
+    act(() => vi.advanceTimersByTime(LONG_MS));
+    expect(screen.queryByText("נשמר")).not.toBeInTheDocument();
+  });
 });

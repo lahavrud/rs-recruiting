@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import Button from "@/components/ui/Button";
 import { useToast } from "@/hooks/useToast";
 
@@ -22,6 +24,15 @@ const variantCls: Record<string, string> = {
  */
 export default function Toaster() {
   const { toasts, dismiss, pause, resume, bottomOffset } = useToast();
+
+  // `mouseleave` never reaches the page when the pointer goes straight from a toast onto an iframe
+  // (the CV viewer's PDF), which would hold the toast for ever. Losing window focus also releases the hover.
+  useEffect(() => {
+    if (toasts.length === 0) return;
+    const release = () => toasts.forEach((t) => resume(t.id, "hover"));
+    window.addEventListener("blur", release);
+    return () => window.removeEventListener("blur", release);
+  }, [toasts, resume]);
   if (toasts.length === 0) return null;
 
   return (
@@ -47,6 +58,10 @@ export default function Toaster() {
               aria-live={live}
               onMouseEnter={() => pause(t.id, "hover")}
               onMouseLeave={() => resume(t.id, "hover")}
+              onPointerOut={(e) => {
+                // Left to nothing (an iframe, outside the window) or to something outside the toast.
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) resume(t.id, "hover");
+              }}
               onFocus={() => pause(t.id, "focus")}
               onBlur={() => resume(t.id, "focus")}
               className={`${cls} flex items-center gap-3`}
