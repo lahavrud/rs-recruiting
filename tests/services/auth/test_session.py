@@ -32,6 +32,7 @@ from rs_shared.services.auth.session import (
     logout_user,
     refresh_user_tokens,
 )
+from rs_shared.services.auth.session_lock import lock_user_sessions
 from rs_shared.services.exceptions import InvalidCredentialsError
 from tests.conftest import (
     TestSessionLocal,
@@ -784,3 +785,39 @@ async def test_logout_takes_the_session_lock_before_its_token_row(test_db):
             await logout_user("raw-order-out", s)
             await s.commit()
     assert_session_lock_first(sql, "FOR SHARE")
+
+
+@pytest.mark.asyncio
+async def test_replay_refused_with_401_when_the_nuke_cannot_get_the_lock(
+    test_db, caplog
+):
+    """A long transaction holding the user row stalls the nuke past its
+    lock_timeout: the replayed refresh still fails as a 401, never a 500 or a
+    token, and the failure is logged at error level."""
+    user_id = await _user_with_tokens("nuke-timeout@example.com", "raw-live")
+    async with TestSessionLocal() as s:
+        s.add(
+            UsedRefreshToken(
+                token_hash=hash_token("raw-replayed"),
+                user_id=user_id,
+                expires_at=datetime.now(timezone.utc) + timedelta(days=1),
+            )
+        )
+        await s.commit()
+
+    with (
+        patch("rs_shared.core.infrastructure.database.async_session", TestSessionLocal),
+        patch("rs_shared.services.auth.session._NUKE_LOCK_TIMEOUT", "100ms"),
+    ):
+        async with TestSessionLocal() as holder:
+            await lock_user_sessions(holder, user_id)
+            async with TestSessionLocal() as s:
+                with pytest.raises(InvalidCredentialsError):
+                    await asyncio.wait_for(refresh_user_tokens("raw-replayed", s), 5)
+            await holder.rollback()
+
+    [record] = [
+        r for r in caplog.records if r.msg == "refresh_token_replay_nuke_failed"
+    ]
+    assert record.levelname == "ERROR"
+    assert await _hashes(user_id) == {hash_token("raw-live")}  # the nuke didn't run

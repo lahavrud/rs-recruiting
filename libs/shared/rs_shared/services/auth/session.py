@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.security import (
@@ -32,6 +33,9 @@ from rs_shared.services.utils.audit import (
 )
 
 logger = logging.getLogger(__name__)
+
+_NUKE_LOCK_TIMEOUT = "5s"  # see _nuke_user_refresh_tokens
+_LOCK_NOT_AVAILABLE = "55P03"  # SQLSTATE of a lock_timeout
 
 
 async def _delete_refresh_token(token_id: int) -> None:
@@ -72,7 +76,9 @@ async def _nuke_user_refresh_tokens(user_id: int) -> None:
         # held the lock here it would hang forever (no statement or lock
         # timeout is configured). refresh_user_tokens calls this before it
         # takes FOR SHARE; the timeout turns a regression into an error.
-        await nuke_session.execute(text("SET LOCAL lock_timeout = '5s'"))
+        await nuke_session.execute(
+            text(f"SET LOCAL lock_timeout = '{_NUKE_LOCK_TIMEOUT}'")
+        )
         await revoke_user_sessions(nuke_session, user_id)
         # A replayed token is a stolen-token signal (or two tabs refreshing
         # at once, see refresh_user_tokens): keep it past the app logs'
@@ -163,7 +169,17 @@ async def refresh_user_tokens(
         if used_record.expires_at > datetime.now(timezone.utc):
             # Two simultaneous refresh requests sharing one token will also trip
             # this path — accepted trade-off of single-use rotation.
-            await _nuke_user_refresh_tokens(used_record.user_id)
+            try:
+                await _nuke_user_refresh_tokens(used_record.user_id)
+            except DBAPIError as e:
+                if getattr(e.orig, "sqlstate", None) != _LOCK_NOT_AVAILABLE:
+                    raise
+                # The other sessions live on for now, but a suspected replay
+                # is still refused (401, below), never handed a token.
+                logger.error(
+                    "refresh_token_replay_nuke_failed",
+                    extra={"user_id": used_record.user_id},
+                )
             logger.warning(
                 "refresh_token_replay_detected",
                 extra={"user_id": used_record.user_id},
