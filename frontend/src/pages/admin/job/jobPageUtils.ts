@@ -2,7 +2,6 @@ import axios from "axios";
 
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { ApplicationStatus } from "@/types/enums";
-import type { JobApplicationCounts } from "@/types/jobs";
 
 import { stageOf, type JobStageKey } from "./jobStages";
 
@@ -48,6 +47,11 @@ export function askKeyFor(status: ApplicationStatus): string {
   return stageOf(status) === "closed" && status !== ApplicationStatus.HIRED ? "closed" : status;
 }
 
+/** Errors a second try cannot fix (the message already says what to do); no retry is offered. */
+export function isRetryable(errorKey: string): boolean {
+  return errorKey === "generic" || errorKey === "tooMany";
+}
+
 /** i18n key (under `jobPage.errors`) for a failed status update. Never the raw `detail`. */
 export function errorKeyFor(err: unknown): string {
   const status = axios.isAxiosError(err) ? err.response?.status : undefined;
@@ -78,14 +82,9 @@ export function nextAfter(list: ApplicationWithDetails[], fromId: number): Appli
   return list[i + 1] ?? list[i - 1] ?? null;
 }
 
-/** Candidates waiting for first review, from a job's counts row. */
-export function newCountOf(job: JobApplicationCounts): number {
-  return job.counts[ApplicationStatus.PENDING_ADMIN_REVIEW] ?? 0;
-}
-
 /** Keeps number ranges ("10,000–13,000") left-to-right inside Hebrew text. */
 export function isolateRanges(text: string): string {
-  return text.replace(/([\d,]+)–([\d,]+)/g, "⁦$1–$2⁩");
+  return text.replace(/([\d,]+) ?([–-]) ?([\d,]+)/g, "\u2066$1$2$3\u2069");
 }
 
 /** International digits for wa.me from an Israeli number; null when it has none. */
@@ -98,4 +97,10 @@ export function whatsappNumber(phone: string | null | undefined): string | null 
 
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? fullName;
+}
+
+/** Each application once, first occurrence wins (pages can overlap a deep-linked one). */
+export function dedupeById<T extends { id: number }>(items: T[]): T[] {
+  const seen = new Set<number>();
+  return items.filter((a) => (seen.has(a.id) ? false : (seen.add(a.id), true)));
 }

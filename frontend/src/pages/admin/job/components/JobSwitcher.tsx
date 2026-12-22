@@ -4,15 +4,15 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { calm, FADE } from "@/components/admin/workspace/adminMotion";
+import { isOpenJob, newCount } from "@/components/admin/workspace/jobCounts";
 import CompanyName from "@/components/ui/CompanyName";
 import type { JobApplicationCounts } from "@/types/jobs";
 
-import { isOpenJob, newCount } from "../../home/homeUtils";
-import { calm } from "../jobMotion";
-
 /**
  * A popover under the job title: the other open jobs, with how many new
- * candidates wait in each. Closes on Escape, on an outside press and on pick.
+ * candidates wait in each. Focus moves to the first job when it opens; it
+ * closes on Escape (focus back to the title), on an outside press and on pick.
  */
 export default function JobSwitcher({
   jobs,
@@ -30,6 +30,7 @@ export default function JobSwitcher({
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    box.current?.querySelector<HTMLElement>("a")?.focus();
     function onDown(e: PointerEvent) {
       const target = e.target as Node;
       if (!box.current?.contains(target) && !anchorRef.current?.contains(target)) onClose();
@@ -56,8 +57,8 @@ export default function JobSwitcher({
       aria-label={t("admin:jobPage.switcherLabel")}
       initial={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={reduced ? { duration: 0.12 } : calm(0.22)}
-      className="absolute inset-x-0 top-full z-30 mt-1 max-h-[60vh] overflow-y-auto rounded-sm bg-admin-row p-1.5 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.8)] max-[899px]:fixed max-[899px]:inset-x-3 max-[899px]:top-16"
+      transition={reduced ? FADE : calm(0.22)}
+      className="absolute inset-x-0 top-full z-30 mt-1 max-h-[60vh] overflow-y-auto rounded-sm bg-admin-row p-1.5 shadow-admin-pop max-wide:fixed max-wide:inset-x-3 max-wide:top-16"
     >
       {open.length === 0 ? (
         <p className="px-3 py-3 text-[15px] text-admin-muted">{t("admin:jobPage.switcherNone")}</p>

@@ -738,10 +738,10 @@
       "APPROVED_BY_ADMIN": "אצל החברה",
       "INTERVIEWING": "בראיונות",
       "OFFER": "הצעה",
-      "HIRED": "גויס",
+      "HIRED": "הגיוס הושלם",
       "REJECTED_BY_ADMIN": "נדחתה",
       "REJECTED_BY_COMPANY": "החברה לא המשיכה",
-      "WITHDRAWN": "המועמד ביטל את המועמדות",
+      "WITHDRAWN": "המועמדות בוטלה",
       "JOB_CLOSED": "המשרה נסגרה"
     },
     "ask": {
@@ -751,16 +751,16 @@
       "APPROVED_BY_ADMIN": "החברה קבעה ראיון?",
       "INTERVIEWING": "יש הצעה?",
       "OFFER": "הגיוס נסגר?",
-      "HIRED": "הגיוס הושלם",
+      "HIRED": "המועמדות הושלמה",
       "closed": "המועמדות נסגרה"
     },
     "actions": {
       "approve": "אישור לשיחה",
-      "approveDone": "אושר לשיחה",
+      "approveDone": "האישור נרשם",
       "talked": "העברה לבדיקה",
-      "talkedDone": "הועבר לבדיקה",
+      "talkedDone": "ההעברה נרשמה",
       "send": "שליחה לחברה",
-      "sendDone": "נשלח לחברה",
+      "sendDone": "השליחה נרשמה",
       "interview": "רישום ראיון",
       "interviewDone": "הראיון נרשם",
       "offer": "רישום הצעה",
@@ -768,7 +768,7 @@
       "hire": "רישום גיוס",
       "hireDone": "הגיוס נרשם",
       "companyDrop": "החברה לא המשיכה",
-      "companyDropDone": "נרשם",
+      "companyDropDone": "הרישום נשמר",
       "decline": "דחייה"
     },
     "decline": {
@@ -785,9 +785,10 @@
       "retry": "נסו שוב"
     },
     "undo": {
-      "approved": "אושר לשיחה: {{name}}",
+      "approved": "אישור לשיחה נרשם: {{name}}",
       "action": "ביטול",
-      "failed": "הביטול לא נשמר. בדקו את החיבור."
+      "failed": "הביטול לא נשמר. בדקו את החיבור.",
+      "conflict": "המועמדות כבר השתנתה, אין מה לבטל."
     },
     "next": {
       "nextJob": "למשרה הבאה עם מועמדים חדשים: {{title}}",
@@ -823,6 +824,9 @@
     "deleteDone": "המשרה נמחקה",
     "deleteFailed": "מחיקת המשרה נכשלה. נסו שוב.",
     "saved": "המשרה עודכנה",
-    "saveFailed": "שמירת המשרה נכשלה. נסו שוב."
+    "saveFailed": "שמירת המשרה נכשלה. נסו שוב.",
+    "record": {
+      "label": "רישום המועמדות"
+    }
   }
 }

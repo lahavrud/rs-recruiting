@@ -1,35 +1,28 @@
-import { useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 
+import { calm, FADE, OPEN, SETTLE, TRAVEL_MS } from "@/components/admin/workspace/adminMotion";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
-import CompanyName from "@/components/ui/CompanyName";
 import type { ApplicationWithDetails } from "@/types/candidates";
-import type { JobApplicationCounts } from "@/types/jobs";
 import { formatTimeAgo } from "@/utils/formatDate";
 
-import { calm } from "../jobMotion";
 import { JOB_STAGES, type JobStageKey } from "../jobStages";
-import JobSwitcher from "./JobSwitcher";
 
-
-/** A name that has just been moved into a stage that is not the open one. */
+/** The name that has just been moved: where it was, and the stage it is going to. */
 export interface Arriving {
   id: number;
   name: string;
   ago: string;
-  stage: JobStageKey;
+  from: JobStageKey;
+  /** Index the row had in its list, and its box on screen, so the gap and the flight start there. */
+  fromIndex: number;
+  fromRect: { top: number; left: number; width: number; height: number };
+  to: JobStageKey;
 }
 
 interface Props {
-  title: string | null;
-  company: string | null;
-  location: string | null;
-  jobId: number;
-  jobs: JobApplicationCounts[];
   /** Per-stage count, or null while nothing is known yet. */
   counts: Record<JobStageKey, number | null>;
   openStage: JobStageKey;
@@ -38,53 +31,98 @@ interface Props {
   error: boolean;
   selectedId: number | null;
   arriving: Arriving | null;
+  /** Move focus to this candidate's row (phone: back from a candidate). */
+  restoreFocus: { id: number; nonce: number } | null;
   onPickStage: (key: JobStageKey) => void;
   onSelect: (id: number) => void;
   onRetry: () => void;
-  onEdit: () => void;
   sentinel: ReactNode;
 }
+
+const SKELETON_MAX = 8;
+const SKELETON_DEFAULT = 3;
+/** The gap left by a row closes this long after its name has set off. */
+const GAP_CLOSE_DELAY_S = 0.06;
+/** The last stretch of the flight, in px, in which the name slides under the destination header. */
+const UNDER_HEADER_PX = 10;
+const ROW = "flex min-h-11 w-full items-baseline justify-between gap-3 rounded-sm px-3 py-2.5 text-start";
 
 function Person({
   id,
   name,
   ago,
   current,
-  fill,
   onSelect,
+  slot,
+  hidden,
 }: {
   id: number;
   name: string;
   ago: string;
   current?: boolean;
-  fill?: boolean;
   onSelect?: () => void;
+  /** The place a travelling name lands in; filled, and hidden until it lands. */
+  slot?: boolean;
+  hidden?: boolean;
 }) {
   return (
     <li>
-      <motion.button
-        layoutId={`person-${id}`}
-        layout="position"
+      <button
         type="button"
+        data-person={slot ? undefined : id}
+        data-slot={slot ? id : undefined}
         onClick={onSelect}
         tabIndex={onSelect ? 0 : -1}
         aria-hidden={onSelect ? undefined : true}
         aria-current={current ? "true" : undefined}
-        className={`flex min-h-11 w-full items-baseline justify-between gap-3 rounded-sm px-3 py-2.5 text-start ${
-          fill ? "bg-admin-row" : current ? "bg-white/10" : "hover:bg-white/6"
-        }`}
+        style={hidden ? { visibility: "hidden" } : undefined}
+        className={`${ROW} ${slot ? "bg-admin-row" : current ? "bg-white/10" : "hover:bg-white/6"}`}
       >
         <span className={`text-[16px] leading-snug text-admin-text ${current ? "font-semibold" : ""}`}>{name}</span>
         <time className="whitespace-nowrap text-[14px] text-admin-muted">{ago}</time>
-      </motion.button>
+      </button>
     </li>
   );
 }
 
-function Skeleton() {
+/** The name in flight: above the lists, and under the destination header only for its last few px. */
+function Flyer({ arriving }: { arriving: Arriving }) {
+  const el = useRef<HTMLDivElement>(null);
+  const [underHeader, setUnderHeader] = useState(false);
+  useLayoutEffect(() => {
+    const node = el.current;
+    const slot = document.querySelector<HTMLElement>(`[data-slot="${arriving.id}"]`);
+    if (!node || !slot) return;
+    const from = arriving.fromRect;
+    const controls = animate(0, 1, {
+      ...calm(TRAVEL_MS / 1000),
+      onUpdate: (p) => {
+        // Follow the slot as it opens and the gap above it closes.
+        const to = slot.getBoundingClientRect();
+        node.style.transform = `translate(${(to.left - from.left) * p}px, ${(to.top - from.top) * p}px)`;
+        setUnderHeader(Math.abs(to.top - (from.top + (to.top - from.top) * p)) < UNDER_HEADER_PX);
+      },
+    });
+    return () => controls.stop();
+  }, [arriving]);
+  const r = arriving.fromRect;
   return (
-    <div role="status" aria-label="טוען" className="space-y-1 px-1.5 pb-2">
-      {[0, 1, 2].map((i) => (
+    <div
+      ref={el}
+      aria-hidden="true"
+      style={{ top: r.top, left: r.left, width: r.width, height: r.height }}
+      className={`${ROW} pointer-events-none fixed ${underHeader ? "z-[5]" : "z-20"} bg-admin-row shadow-admin-lift`}
+    >
+      <span className="text-[16px] leading-snug text-admin-text">{arriving.name}</span>
+      <time className="whitespace-nowrap text-[14px] text-admin-muted">{arriving.ago}</time>
+    </div>
+  );
+}
+
+function Skeleton({ rows }: { rows: number }) {
+  return (
+    <div aria-hidden="true" className="grid gap-px px-1.5">
+      {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="h-11 animate-pulse rounded-sm bg-white/6" style={{ animationDelay: `${i * 120}ms` }} />
       ))}
     </div>
@@ -94,93 +132,90 @@ function Skeleton() {
 /**
  * One column that is both the stage tabs and the list: every stage is a row
  * with its hue and count; the open one unfolds to the candidates in it. The
- * headers sit above the rows (z-10) so a name travelling to the next stage
- * slides under them.
+ * headers sit above the rows (z-10) so a name travelling to its stage slides
+ * under the destination header at the end of its flight. Nothing animates on
+ * first data: the skeleton has as many rows as the cached count says.
  */
 export default function StageColumn(p: Props) {
   const { t } = useTranslation("admin");
   const reduced = useReducedMotion();
-  const [switcher, setSwitcher] = useState(false);
-  const anchor = useRef<HTMLButtonElement>(null);
-  const slide = reduced ? { duration: 0.12 } : calm(0.28);
+  const nav = useRef<HTMLElement>(null);
+  const [landed, setLanded] = useState<number | null>(null);
+  const open = reduced ? FADE : OPEN;
 
+  useEffect(() => {
+    if (!p.arriving) return;
+    const id = setTimeout(() => setLanded(p.arriving?.id ?? null), TRAVEL_MS);
+    return () => clearTimeout(id);
+  }, [p.arriving]);
+
+  useEffect(() => {
+    if (p.restoreFocus) nav.current?.querySelector<HTMLElement>(`[data-person="${p.restoreFocus.id}"]`)?.focus();
+  }, [p.restoreFocus]);
+
+  const skeletonRows = Math.min(SKELETON_MAX, Math.max(1, p.counts[p.openStage] ?? SKELETON_DEFAULT));
   return (
-    <nav aria-label={t("admin:jobPage.stagesLabel")} className="min-w-0">
-      <div className="relative pb-5">
-        <Link to="/admin" className="inline-flex h-9 items-center text-[14px] text-admin-muted hover:text-admin-text">
-          {t("admin:jobPage.back")}
-        </Link>
-        <div className="flex items-start gap-1">
-          <button
-            ref={anchor}
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded={switcher}
-            aria-label={`${p.title ?? ""}. ${t("admin:jobPage.switchJob")}`}
-            onClick={() => setSwitcher((o) => !o)}
-            className="-mx-2 flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-sm px-2 text-start hover:bg-white/6"
-          >
-            {p.title ? (
-              <span className="text-[19px] font-semibold leading-snug text-admin-text">{p.title}</span>
-            ) : (
-              <span className="h-6 w-40 animate-pulse rounded-sm bg-white/8" />
-            )}
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 shrink-0 fill-none stroke-admin-muted stroke-2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-        </div>
-        <p className="mt-0.5 min-h-5 text-[15px] text-admin-muted">
-          {p.company && <CompanyName name={p.company} />}
-          {p.company && p.location ? ", " : ""}
-          {p.location}
-        </p>
-        <button
-          type="button"
-          onClick={p.onEdit}
-          className="-mx-2 mt-1 inline-flex h-9 items-center rounded-sm px-2 text-[14px] text-admin-muted hover:bg-white/6 hover:text-admin-text"
-        >
-          {t("admin:jobPage.editJob")}
-        </button>
-        {switcher && (
-          <JobSwitcher jobs={p.jobs} currentId={p.jobId} anchorRef={anchor} onClose={() => setSwitcher(false)} />
-        )}
-      </div>
-
+    <nav ref={nav} aria-label={t("admin:jobPage.stagesLabel")} className="min-w-0">
       <ol className="grid gap-1">
         {JOB_STAGES.map((stage) => {
-          const open = stage.key === p.openStage;
+          const isOpen = stage.key === p.openStage;
           const raw = p.counts[stage.key];
-          const shown = raw == null ? null : raw - (p.arriving?.stage === stage.key ? 1 : 0);
-          const receiving = p.arriving?.stage === stage.key && !open;
+          const shown = raw == null ? null : raw - (p.arriving?.to === stage.key ? 1 : 0);
+          const receiving = p.arriving?.to === stage.key && !isOpen;
+          const a = p.arriving;
+          const rows = p.people.map((person) => (
+            <Person
+              key={person.id}
+              id={person.id}
+              name={person.candidate.full_name}
+              ago={formatTimeAgo(person.created_at)}
+              current={person.id === p.selectedId}
+              onSelect={() => p.onSelect(person.id)}
+            />
+          ));
+          // The gap of the row that left stays until its name has set off, then closes.
+          if (a && a.from === stage.key && isOpen && !p.people.some((x) => x.id === a.id)) {
+            rows.splice(
+              Math.min(a.fromIndex, rows.length),
+              0,
+              <motion.li
+                key="gap"
+                aria-hidden="true"
+                initial={{ height: a.fromRect.height }}
+                animate={{ height: 0 }}
+                transition={{ ...SETTLE, delay: GAP_CLOSE_DELAY_S }}
+              />,
+            );
+          }
           return (
-            <motion.li
-              key={stage.key}
-              layout="position"
-              className={`rounded-sm ${open ? `${stage.hue.tint} pb-1.5` : ""} ${receiving ? stage.hue.tint : ""}`}
-            >
+            <li key={stage.key} className={`rounded-sm ${isOpen || receiving ? stage.hue.wash : ""} ${isOpen ? "pb-1.5" : ""}`}>
               <button
                 type="button"
-                aria-expanded={open}
+                data-stage-head={stage.key}
+                aria-expanded={isOpen}
                 onClick={() => p.onPickStage(stage.key)}
                 className={`relative z-10 flex h-12 w-full items-center gap-3 rounded-sm px-3 text-start text-[16.5px] hover:bg-white/6 ${
-                  open ? "font-semibold text-admin-text" : "font-medium text-admin-muted hover:text-admin-text"
+                  isOpen ? "font-semibold text-admin-text" : "font-medium text-admin-muted hover:text-admin-text"
                 }`}
               >
-                <span className={`h-[18px] w-1 rounded-sm ${stage.hue.bar} ${open ? "" : "opacity-55"}`} />
+                <span className={`h-[18px] w-1 rounded-sm ${stage.hue.bar} ${isOpen ? "" : "opacity-55"}`} />
                 <span>{t(`admin:jobPage.stages.${stage.key}`)}</span>
                 <span className={`ms-auto min-w-4 text-[15.5px] ${stage.hue.text}`}>
-                  {shown == null ? <span className="inline-block h-4 w-4 animate-pulse rounded-sm bg-white/8 align-middle" /> : <RollingNumber value={shown} />}
+                  {shown == null ? (
+                    <span className="inline-block h-4 w-4 animate-pulse rounded-sm bg-white/8 align-middle" />
+                  ) : (
+                    <RollingNumber value={shown} />
+                  )}
                 </span>
               </button>
               <AnimatePresence initial={false}>
-                {open && (
+                {isOpen && (
                   <motion.div
                     key="people"
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: "auto", opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    transition={slide}
+                    transition={open}
                     className="overflow-hidden"
                   >
                     {p.error ? (
@@ -191,45 +226,37 @@ export default function StageColumn(p: Props) {
                         </button>
                       </div>
                     ) : p.isLoading ? (
-                      <Skeleton />
-                    ) : p.people.length === 0 ? (
+                      <Skeleton rows={skeletonRows} />
+                    ) : rows.length === 0 ? (
                       <p className="px-3 pb-2 pt-1 text-[15px] text-admin-muted">{t(`admin:jobPage.empty.${stage.key}`)}</p>
                     ) : (
-                      <ol className="grid gap-px px-1.5">
-                        {p.people.map((a) => (
-                          <Person
-                            key={a.id}
-                            id={a.id}
-                            name={a.candidate.full_name}
-                            ago={formatTimeAgo(a.created_at)}
-                            current={a.id === p.selectedId}
-                            onSelect={() => p.onSelect(a.id)}
-                          />
-                        ))}
-                      </ol>
+                      <ol className="grid gap-px px-1.5">{rows}</ol>
                     )}
-                    {open && p.sentinel}
+                    {p.sentinel}
                   </motion.div>
                 )}
               </AnimatePresence>
               <AnimatePresence initial={false}>
-                {receiving && p.arriving && (
-                  <motion.ol
+                {receiving && a && (
+                  <motion.div
                     key="arriving"
                     initial={{ height: 0 }}
                     animate={{ height: "auto" }}
                     exit={{ height: 0, opacity: 0, y: reduced ? 0 : -8 }}
-                    transition={slide}
+                    transition={open}
                     className="overflow-hidden px-1.5"
                   >
-                    <Person id={p.arriving.id} name={p.arriving.name} ago={p.arriving.ago} fill />
-                  </motion.ol>
+                    <ol>
+                      <Person id={a.id} name={a.name} ago={a.ago} slot hidden={landed !== a.id} />
+                    </ol>
+                  </motion.div>
                 )}
               </AnimatePresence>
-            </motion.li>
+            </li>
           );
         })}
       </ol>
+      {p.arriving && landed !== p.arriving.id && <Flyer arriving={p.arriving} />}
     </nav>
   );
 }

@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
-import { resetJobCountsCache } from "@/pages/admin/home/useJobCounts";
+import { resetJobCountsCache } from "@/hooks/useJobCounts";
 import AdminJobPage from "@/pages/admin/job/AdminJobPage";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { ApplicationStatus } from "@/types/enums";
@@ -125,7 +125,7 @@ describe("AdminJobPage", () => {
     mockGetApplications.mockReturnValue(new Promise(() => undefined));
     renderPage();
     expect(screen.getByRole("button", { name: /לשיחה/ })).toBeInTheDocument();
-    expect(screen.getAllByRole("status", { name: "טוען" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("status", { name: "טוען…" }).length).toBeGreaterThan(0);
     // the job header fills in from the counts as soon as they land
     expect(await screen.findByText("חברה א")).toBeInTheDocument();
   });
@@ -150,23 +150,78 @@ describe("AdminJobPage", () => {
     await waitFor(() =>
       expect(mockUpdateStatus).toHaveBeenCalledWith(1, { status: ApplicationStatus.PENDING_CONTACT }),
     );
-    expect(await within(page).findByText("אושר לשיחה")).toBeInTheDocument();
-    expect(screen.getByText("אושר לשיחה: דנה אחת")).toBeInTheDocument();
+    expect(await within(page).findByRole("button", { name: /האישור נרשם/ })).toBeInTheDocument();
+    expect(within(page).getByRole("status")).toHaveTextContent("האישור נרשם");
+    expect(mockToast.info).toHaveBeenCalledWith("אישור לשיחה נרשם: דנה אחת", expect.any(Number), expect.objectContaining({ label: "ביטול" }));
     // after the hold the page advances by itself
     expect(await screen.findByRole("article", { name: "רוני שתיים" }, { timeout: 3 * SECOND_MS })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "אישור לשיחה" })).toBeInTheDocument();
   });
 
-  it("undoes an approval by moving the application back", async () => {
+  it("undoes an approval by moving the application back, only if it is still where the approval put it", async () => {
     renderPage();
     const page = await screen.findByRole("article", { name: "דנה אחת" });
     press(within(page).getByRole("button", { name: "אישור לשיחה" }));
-    fireEvent.click(await screen.findByRole("button", { name: "ביטול" }));
-    await waitFor(() =>
-      expect(mockUpdateStatus).toHaveBeenLastCalledWith(1, { status: ApplicationStatus.PENDING_ADMIN_REVIEW }),
-    );
+    await waitFor(() => expect(mockToast.info).toHaveBeenCalled());
+    const action = mockToast.info.mock.calls[0][2];
+    await action.onClick();
+    expect(mockUpdateStatus).toHaveBeenLastCalledWith(1, {
+      status: ApplicationStatus.PENDING_ADMIN_REVIEW,
+      expected_status: ApplicationStatus.PENDING_CONTACT,
+    });
     expect(await screen.findByRole("article", { name: "דנה אחת" })).toBeInTheDocument();
-    expect(screen.queryByText("אושר לשיחה: דנה אחת")).not.toBeInTheDocument();
+  });
+
+  it("says quietly that nothing was undone when the application has changed since (409)", async () => {
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    press(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    await waitFor(() => expect(mockToast.info).toHaveBeenCalled());
+    mockUpdateStatus.mockRejectedValueOnce(Object.assign(new Error("conflict"), { isAxiosError: true, response: { status: 409 } }));
+    await mockToast.info.mock.calls[0][2].onClick();
+    await waitFor(() => expect(mockToast.info).toHaveBeenCalledWith("המועמדות כבר השתנתה, אין מה לבטל."));
+    expect(mockToast.error).not.toHaveBeenCalled();
+  });
+
+  it("retries the action that failed: a failed decline is declined again, not approved", async () => {
+    mockUpdateStatus.mockRejectedValueOnce(new Error("network"));
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    fireEvent.click(within(page).getByRole("button", { name: "דחייה" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "דחייה ושליחת מייל" }));
+    const alert = await within(page).findByRole("alert");
+    fireEvent.click(within(alert).getByRole("button", { name: "נסו שוב" }));
+    await waitFor(() => expect(mockUpdateStatus).toHaveBeenCalledTimes(2));
+    expect(mockUpdateStatus).toHaveBeenLastCalledWith(1, { status: ApplicationStatus.REJECTED_BY_ADMIN });
+  });
+
+  it("starts clean when the job changes (no candidates of the previous job)", async () => {
+    const { rerender } = render(
+      <MemoryRouter initialEntries={["/admin/jobs/7"]}>
+        <Routes>
+          <Route path="/admin/jobs/:jobId" element={<AdminJobPage />} />
+        </Routes>
+        <Link to="/admin/jobs/8">other</Link>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("article", { name: "דנה אחת" });
+    mockGetApplications.mockResolvedValue({ items: [], next_cursor: null });
+    fireEvent.click(screen.getByRole("link", { name: "other" }));
+    await waitFor(() => expect(screen.queryByRole("article", { name: "דנה אחת" })).not.toBeInTheDocument());
+    rerender(<></>);
+  });
+
+  it("keeps the admin where they are when a late answer arrives after they opened someone else", async () => {
+    let resolve!: (v: unknown) => void;
+    mockUpdateStatus.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    press(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    fireEvent.click(screen.getByRole("button", { name: /רוני שתיים/ }));
+    resolve({ id: 1, status: ApplicationStatus.PENDING_CONTACT, updated_at: "2026-12-21T10:00:00Z" });
+    await new Promise((r) => setTimeout(r, 1200));
+    expect(screen.getByRole("article", { name: "רוני שתיים" })).toBeInTheDocument();
   });
 
   it("ignores a press in the first moments after a button appears, unless the pointer went down", async () => {

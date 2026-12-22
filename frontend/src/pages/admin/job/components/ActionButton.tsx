@@ -2,7 +2,16 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "reac
 
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
 
-import { ARM_MS, HOLD_MS, PUSH, calm } from "../jobMotion";
+import {
+  ARM_MS,
+  CHECK_DRAW,
+  HOLD_MS,
+  LABEL_FADE_S,
+  PRESS_DIM_S,
+  PUSH,
+  FADE_S,
+} from "@/components/admin/workspace/adminMotion";
+import Button from "@/components/ui/Button";
 
 type Phase = "idle" | "pending" | "done";
 
@@ -10,20 +19,16 @@ export interface ActionButtonHandle {
   press: () => void;
 }
 
-const BASE =
-  "relative inline-flex h-[46px] items-center justify-center gap-2 rounded-sm px-5 text-[15px] font-medium outline-offset-2 transition-colors";
-const PRIMARY = "min-w-[200px] bg-copper text-void hover:bg-gold";
-const QUIET = "text-admin-muted hover:bg-white/6 hover:text-admin-text";
-
 /**
  * A button that answers for itself. Pressed: the label dims and the button is
  * inert while the request runs. Answered: the same verb in past tense with a
- * check that draws, held for ~0.9 s, then `onSettled`. Failed: one push and
- * `onFailed`, the parent shows the message right under it.
+ * check that draws, held ~0.9 s, then `onSettled`. Failed: one push, then
+ * `onFailed`; the parent shows the message right under it.
  *
  * Presses within ARM_MS of the button appearing are ignored unless the pointer
  * went down after it appeared, so a double click on the previous page's button
- * cannot approve the next candidate.
+ * cannot approve the next candidate. Nothing is scheduled after unmount: if the
+ * admin moved elsewhere while the request was in flight, the answer is dropped.
  */
 export default function ActionButton({
   label,
@@ -47,6 +52,7 @@ export default function ActionButton({
   const [scope, animate] = useAnimate<HTMLButtonElement>();
   const [phase, setPhase] = useState<Phase>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const alive = useRef(true);
   const mountedAt = useRef(0);
   const pointerAt = useRef(0);
   const settled = useRef(onSettled);
@@ -56,8 +62,10 @@ export default function ActionButton({
     settled.current = onSettled;
   }, [onSettled]);
   useEffect(() => {
+    alive.current = true;
     mountedAt.current = performance.now();
     return () => {
+      alive.current = false;
       if (timer.current) clearTimeout(timer.current);
     };
   }, []);
@@ -70,11 +78,13 @@ export default function ActionButton({
       await onPress();
     } catch (err) {
       busy.current = false;
+      if (!alive.current) return;
       setPhase("idle");
       if (!reduced && scope.current) void animate(scope.current, { x: [-6, 0] }, PUSH);
       onFailed?.(err);
       return;
     }
+    if (!alive.current) return;
     setPhase("done");
     timer.current = setTimeout(() => settled.current?.(), HOLD_MS);
   }
@@ -87,33 +97,33 @@ export default function ActionButton({
   }
 
   const done = phase === "done";
-  const text = done ? doneLabel : label;
+  const adminVariant = variant === "quiet" ? "admin-quiet" : done ? "admin-confirmed" : "admin-primary";
   return (
-    <button
+    <Button
       ref={scope}
       type="button"
+      variant={adminVariant}
+      size="admin"
       disabled={phase !== "idle"}
       aria-busy={phase === "pending"}
       onPointerDown={() => (pointerAt.current = performance.now())}
       onClick={onClick}
-      className={`${BASE} ${variant === "primary" ? PRIMARY : QUIET} disabled:cursor-default ${
-        done ? "!bg-copper/75" : ""
-      }`}
+      className={variant === "primary" ? "min-w-[200px]" : ""}
     >
       <motion.span
         animate={{ opacity: phase === "pending" ? 0.45 : 1 }}
-        transition={{ duration: 0.12 }}
+        transition={{ duration: PRESS_DIM_S }}
         className="inline-flex items-center gap-2"
       >
         <AnimatePresence initial={false} mode="popLayout">
           <motion.span
-            key={text}
+            key={done ? doneLabel : label}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: reduced ? 0.12 : 0.16 }}
+            transition={{ duration: reduced ? FADE_S : LABEL_FADE_S }}
           >
-            {text}
+            {done ? doneLabel : label}
           </motion.span>
         </AnimatePresence>
         {done && (
@@ -122,11 +132,11 @@ export default function ActionButton({
               d="M3.5 9.5l3.5 3.5 7.5-8"
               initial={{ pathLength: reduced ? 1 : 0 }}
               animate={{ pathLength: 1 }}
-              transition={reduced ? { duration: 0 } : { ...calm(0.28), delay: 0.04 }}
+              transition={reduced ? { duration: 0 } : { ...CHECK_DRAW, delay: 0.04 }}
             />
           </svg>
         )}
       </motion.span>
-    </button>
+    </Button>
   );
 }

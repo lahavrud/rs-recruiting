@@ -2,97 +2,130 @@ import { useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import ResumeButton from "@/components/ui/ResumeViewer";
-import { fetchResumeBlob } from "@/services/adminCandidates";
-import { isIOS, isInlinePreviewable } from "@/utils/resume";
+import Button from "@/components/ui/Button";
+import { ResumeViewer } from "@/components/ui/ResumeViewer";
+import { isIOS } from "@/utils/resume";
 
-const SHEET = "bg-canvas text-ink shadow-[0_24px_50px_-18px_rgba(0,0,0,0.7)]";
-const READ_BTN =
-  "inline-flex h-10 items-center rounded-sm bg-ink/8 px-4 text-[15px] font-medium text-ink outline-offset-2 transition-colors hover:bg-ink/14";
+import { loadResume } from "../resumeCache";
 
-/** Phones and files that cannot render inline: the sheet shows the summary and a full-screen reader. */
-function PaperPanel({
-  resumePath,
-  name,
-  summary,
-  message,
-}: {
-  resumePath: string;
-  name: string;
-  summary: string | null;
-  message?: string;
-}) {
-  const { t } = useTranslation("admin");
+const SHEET = "bg-canvas text-ink shadow-paper";
+/** Chromium's PDF viewer frames the page with a dark margin; cropping it keeps the sheet paper-coloured. */
+const VIEWER_CROP_PX = 14;
+
+function ExpandIcon() {
   return (
-    <div className={`${SHEET} flex min-h-48 flex-col items-start justify-center gap-4 p-6`}>
-      <p className="text-[17px] font-medium">{name}</p>
-      {(summary || message) && <p className="text-[15px] text-ink-2">{message ?? summary}</p>}
-      <ResumeButton resumePath={resumePath} candidateName={name} label={t("admin:jobPage.cv.read")} className={READ_BTN} />
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-[1.6]" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
+    </svg>
+  );
+}
+
+/** Full-screen reader, opened by the margin button (wide) or the sheet's action (phone). */
+function useReader(resumePath: string, name: string) {
+  const [open, setOpen] = useState(false);
+  return {
+    open: () => setOpen(true),
+    viewer: open ? <ResumeViewer resumePath={resumePath} candidateName={name} onClose={() => setOpen(false)} /> : null,
+  };
+}
+
+/** Phones and files that cannot render inline: the sheet offers only the full-screen reader. */
+function PaperPanel({ resumePath, name, message }: { resumePath: string; name: string; message?: string }) {
+  const { t } = useTranslation("admin");
+  const reader = useReader(resumePath, name);
+  return (
+    <div className={`${SHEET} flex min-h-40 flex-col items-start justify-center gap-3 p-6`}>
+      {message && <p className="text-[15px] text-ink-2">{message}</p>}
+      <button
+        type="button"
+        onClick={reader.open}
+        className="inline-flex h-11 items-center rounded-sm bg-ink/8 px-4 text-[15px] font-medium text-ink outline-offset-2 transition-colors hover:bg-ink/14"
+      >
+        {t("admin:jobPage.cv.read")}
+      </button>
+      {reader.viewer}
     </div>
   );
 }
 
-function InlinePdf({ resumePath, name, summary }: { resumePath: string; name: string; summary: string | null }) {
+/** The PDF in an iframe: the sheet stays paper-coloured until it has loaded, then the PDF fades in. */
+function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
   const { t } = useTranslation("admin");
-  const fileKey = resumePath.split("/").pop() ?? resumePath;
   const [state, setState] = useState<{ kind: "loading" } | { kind: "ready"; url: string } | { kind: "fallback" }>({
     kind: "loading",
   });
+  const [shown, setShown] = useState(false);
+  const reader = useReader(resumePath, name);
 
   useEffect(() => {
-    let url: string | null = null;
     let cancelled = false;
-    fetchResumeBlob(fileKey)
-      .then((blob) => {
-        if (cancelled) return;
-        if (!isInlinePreviewable(blob.type, fileKey)) {
-          setState({ kind: "fallback" });
-          return;
-        }
-        url = URL.createObjectURL(blob);
-        setState({ kind: "ready", url });
+    loadResume(resumePath)
+      .then((src) => {
+        if (!cancelled) setState(src.kind === "pdf" ? { kind: "ready", url: src.url } : { kind: "fallback" });
       })
       .catch(() => {
         if (!cancelled) setState({ kind: "fallback" });
       });
     return () => {
       cancelled = true;
-      if (url) URL.revokeObjectURL(url);
     };
-  }, [fileKey]);
+  }, [resumePath]);
 
   if (state.kind === "fallback") {
-    return <PaperPanel resumePath={resumePath} name={name} summary={summary} message={t("admin:jobPage.cv.unavailable")} />;
+    return <PaperPanel resumePath={resumePath} name={name} message={t("admin:jobPage.cv.unavailable")} />;
   }
+  const expand = (cls: string) => (
+    <Button
+      type="button"
+      variant="admin-quiet"
+      onClick={reader.open}
+      aria-label={t("admin:jobPage.cv.open")}
+      title={t("admin:jobPage.cv.open")}
+      className={`size-10 !px-0 ${cls}`}
+    >
+      <ExpandIcon />
+    </Button>
+  );
   return (
-    <div className={`${SHEET} h-[78vh] min-h-[560px] w-full`}>
-      {state.kind === "ready" ? (
-        <iframe
-          src={`${state.url}#toolbar=0&navpanes=0&view=FitH`}
-          title={t("admin:jobPage.cv.iframeTitle", { name })}
-          className="size-full border-0"
-        />
-      ) : (
-        <div role="status" aria-label={t("admin:jobPage.cv.loading")} className="size-full animate-pulse bg-subtle" />
-      )}
+    <div className="relative">
+      {/* Beside the sheet when the desk has a margin for it, above it otherwise; never over the CV. */}
+      <div className="mb-1 flex justify-end min-[1360px]:hidden">{expand("")}</div>
+      <div className="absolute top-0 hidden start-full ms-2 min-[1360px]:block">{expand("")}</div>
+      <div className={`${SHEET} relative h-[78vh] min-h-[560px] w-full overflow-hidden`}>
+        {state.kind === "ready" ? (
+          <iframe
+            src={`${state.url}#toolbar=0&navpanes=0&view=FitH`}
+            title={t("admin:jobPage.cv.iframeTitle", { name })}
+            onLoad={() => setShown(true)}
+            style={{
+              position: "absolute",
+              inset: `-${VIEWER_CROP_PX}px`,
+              width: `calc(100% + ${2 * VIEWER_CROP_PX}px)`,
+              height: `calc(100% + ${2 * VIEWER_CROP_PX}px)`,
+            }}
+            className={`border-0 transition-opacity duration-150 ${shown ? "opacity-100" : "opacity-0"}`}
+          />
+        ) : (
+          <span role="status" aria-label={t("common:loading")} className="sr-only" />
+        )}
+      </div>
+      {reader.viewer}
     </div>
   );
 }
 
 /**
  * The CV as paper. Wide screens render the PDF inline on a light sheet, above
- * the fold; phones (and iOS, which cannot render PDFs in an iframe) get the
- * sheet with the summary and the full-screen reader.
+ * the fold, with a square expand button in the margin; phones (and iOS, which
+ * cannot render PDFs in an iframe) get the sheet with the full-screen reader.
  */
 export default function ResumePaper({
   resumePath,
   name,
-  summary,
   isWide,
 }: {
   resumePath: string | null;
   name: string;
-  summary: string | null;
   isWide: boolean;
 }) {
   const { t } = useTranslation("admin");
@@ -103,18 +136,6 @@ export default function ResumePaper({
       </div>
     );
   }
-  if (!isWide || isIOS()) return <PaperPanel resumePath={resumePath} name={name} summary={summary} />;
-  return (
-    <div className="relative">
-      <div className="absolute end-3 top-3 z-10">
-        <ResumeButton
-          resumePath={resumePath}
-          candidateName={name}
-          label={t("admin:jobPage.cv.open")}
-          className="inline-flex h-9 items-center rounded-sm bg-ink/8 px-3 text-[14px] text-ink transition-colors hover:bg-ink/14"
-        />
-      </div>
-      <InlinePdf key={resumePath} resumePath={resumePath} name={name} summary={summary} />
-    </div>
-  );
+  if (!isWide || isIOS()) return <PaperPanel resumePath={resumePath} name={name} />;
+  return <InlinePdf key={resumePath} resumePath={resumePath} name={name} />;
 }
