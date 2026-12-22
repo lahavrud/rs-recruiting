@@ -230,7 +230,7 @@ class ResendActivationRequest(BaseModel):
 class SessionRead(BaseModel):
     """One active session for the authenticated user.
 
-    Returned by ``GET /api/auth/sessions``. Exposes only the DB id,
+    Returned by ``GET /auth/sessions``. Exposes only the DB id,
     timestamps, and the raw User-Agent stored at login time — no token
     material is ever returned.
     """

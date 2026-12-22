@@ -59,6 +59,7 @@ from rs_api.api.auth import (
 )
 from rs_api.api.auth import mfa as auth_mfa
 from rs_api.api.auth import sessions as auth_sessions
+from rs_api.api.auth import sessions_alias as auth_sessions_alias
 from rs_api.api.candidate import account_deletion as candidate_account_deletion
 from rs_api.api.candidate import applications as candidate_applications
 from rs_api.api.candidate import data_export as candidate_data_export
@@ -235,6 +236,7 @@ app.add_middleware(
 # Include routers
 app.include_router(auth.router)
 app.include_router(auth_sessions.router)
+app.include_router(auth_sessions_alias.router)
 app.include_router(auth_mfa.router)
 app.include_router(registration.router)
 app.include_router(candidate_registration.router)

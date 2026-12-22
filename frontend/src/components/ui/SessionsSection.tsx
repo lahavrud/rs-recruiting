@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
@@ -6,14 +6,16 @@ import { useAuth } from "@/hooks/useAuth";
 import { useFetch } from "@/hooks/useFetch";
 import {
   listSessions,
-  revokeAllSessions,
+  revokeOtherSessions,
   revokeSession,
   type SessionRead,
-} from "@/services/candidate";
+} from "@/services/auth";
 import { apiErrorKey } from "@/utils/apiError";
 import { formatTimeAgo } from "@/utils/formatDate";
 
 import Button from "./Button";
+import ConfirmDialog from "./ConfirmDialog";
+import ErrorState from "./ErrorState";
 import SettingsCard from "./SettingsCard";
 
 function parseDevice(ua: string | null, fallback: string): string {
@@ -55,41 +57,52 @@ export default function SessionsSection() {
   const { t } = useTranslation("ui");
   const { logout } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
-  const [revokingId, setRevokingId] = useState<number | null>(null);
-  const [revokingAll, setRevokingAll] = useState(false);
+  const [pending, setPending] = useState<
+    { kind: "others" } | { kind: "one"; session: SessionRead } | null
+  >(null);
+  const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const { data: sessions, loading } = useFetch(listSessions, [refreshTick]);
+  const { data: sessions, loading, error } = useFetch(listSessions, [refreshTick]);
 
-  async function handleRevoke(s: SessionRead) {
-    setRevokingId(s.id);
+  async function handleConfirm() {
+    if (!pending || busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
     setActionError(null);
     try {
-      await revokeSession(s.id);
-      if (s.is_current) {
-        logout();
-      } else {
+      if (pending.kind === "others") {
+        await revokeOtherSessions();
         setRefreshTick((n) => n + 1);
+      } else {
+        await revokeSession(pending.session.id);
+        if (pending.session.is_current) {
+          logout();
+        } else {
+          setRefreshTick((n) => n + 1);
+        }
       }
+      setPending(null);
     } catch (err) {
-      setActionError(t(apiErrorKey(err, { 429: "ui:sessions.errors.tooMany" })));
-      setRevokingId(null);
-    }
-  }
-
-  async function handleRevokeAll() {
-    setRevokingAll(true);
-    setActionError(null);
-    try {
-      await revokeAllSessions();
-      logout();
-    } catch (err) {
-      setActionError(t(apiErrorKey(err, { 429: "ui:sessions.errors.tooMany" })));
-      setRevokingAll(false);
+      setPending(null);
+      setActionError(t(apiErrorKey(err, { 409: "ui:sessions.errors.currentUnknown" })));
+      // The row may already be gone (revoked elsewhere): show the real list.
+      setRefreshTick((n) => n + 1);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
   }
 
   const list: SessionRead[] = sessions ?? [];
+  const hasOthers = list.some((s) => !s.is_current);
+  const copyKey =
+    pending?.kind === "one"
+      ? pending.session.is_current
+        ? "confirmCurrent"
+        : "confirmOne"
+      : "confirmOthers";
   const unknownDevice = t("ui:sessions.unknownDevice");
 
   return (
@@ -117,14 +130,23 @@ export default function SessionsSection() {
       </p>
 
       {loading && (
-        <p className="text-xs text-white/30">{t("ui:sessions.loading")}</p>
+        <p role="status" className="text-xs text-white/30">
+          {t("ui:sessions.loading")}
+        </p>
       )}
 
-      {!loading && list.length === 0 && (
+      {!loading && error != null && (
+        <ErrorState
+          message={t("ui:sessions.loadError")}
+          onRetry={() => setRefreshTick((n) => n + 1)}
+        />
+      )}
+
+      {!loading && error == null && list.length === 0 && (
         <p className="text-xs text-white/40">{t("ui:sessions.empty")}</p>
       )}
 
-      {!loading && list.length > 0 && (
+      {!loading && error == null && list.length > 0 && (
         <ul className="mb-3 divide-y divide-white/6">
           {list.map((s) => (
             <li
@@ -150,12 +172,13 @@ export default function SessionsSection() {
                 variant="ghost-danger"
                 size="xs"
                 className="shrink-0"
-                disabled={revokingId === s.id || revokingAll}
-                onClick={() => handleRevoke(s)}
+                disabled={busy}
+                aria-label={t("ui:sessions.revokeLabel", {
+                  device: parseDevice(s.user_agent, unknownDevice),
+                })}
+                onClick={() => setPending({ kind: "one", session: s })}
               >
-                {revokingId === s.id
-                  ? t("ui:sessions.revoking")
-                  : t("ui:sessions.revoke")}
+                {t("ui:sessions.revoke")}
               </Button>
             </li>
           ))}
@@ -164,21 +187,39 @@ export default function SessionsSection() {
 
       <div className="mt-auto flex items-center justify-between gap-3">
         <div className="text-[11px]">
-          {actionError && <span className="text-danger">{actionError}</span>}
+          {actionError && (
+            <p role="alert" className="text-danger">
+              {actionError}
+            </p>
+          )}
         </div>
-        {list.length > 0 && (
+        {hasOthers && (
           <Button
             variant="ghost-danger"
             size="sm"
-            disabled={revokingAll || revokingId !== null}
-            onClick={handleRevokeAll}
+            disabled={busy}
+            onClick={() => setPending({ kind: "others" })}
           >
-            {revokingAll
-              ? t("ui:sessions.loggingOut")
-              : t("ui:sessions.logoutAll")}
+            {t("ui:sessions.logoutOthers")}
           </Button>
         )}
       </div>
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (!open && !busy) setPending(null);
+        }}
+        title={t(`ui:sessions.${copyKey}.title`)}
+        message={t(`ui:sessions.${copyKey}.message`)}
+        confirmLabel={
+          pending?.kind === "others"
+            ? t("ui:sessions.logoutOthers")
+            : t("ui:sessions.revoke")
+        }
+        variant="danger"
+        onConfirm={handleConfirm}
+        isPending={busy}
+      />
     </SettingsCard>
   );
 }
