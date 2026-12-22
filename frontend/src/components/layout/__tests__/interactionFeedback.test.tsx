@@ -9,7 +9,7 @@ import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
 import { LedgerTabs } from "@/pages/admin/home/components/JobLedger";
 import { UserRole } from "@/types/enums";
 
-import { routeDirection, travelFrom } from "../routeDirection";
+import { routeDirection, travelFrom, UP_STATE } from "../routeDirection";
 
 vi.mock("@/hooks/useJobCounts", () => ({ useJobCounts: () => ({ data: [], loading: false, error: null, reload: () => undefined }) }));
 
@@ -89,17 +89,17 @@ describe("selection indicator", () => {
 });
 
 describe("route transition direction", () => {
-  it("forward (deeper, sideways, job to job) enters from the left in RTL; Back reverses it", () => {
-    expect(routeDirection("/admin", "/admin/jobs/1", "PUSH")).toBe("forward");
-    expect(routeDirection("/admin/jobs/1", "/admin/jobs/2", "PUSH")).toBe("forward");
-    expect(routeDirection("/admin/companies", "/admin/candidates", "PUSH")).toBe("forward");
-    expect(routeDirection("/admin/jobs/1", "/admin", "PUSH")).toBe("back");
-    expect(routeDirection("/admin/jobs/2", "/admin/jobs/1", "POP", { from: 2, to: 1 })).toBe("back");
+  it("only the browser's Back and an explicit up-link read as back; every other PUSH is forward", () => {
+    expect(routeDirection("PUSH")).toBe("forward");
+    // a sidebar click to a shallower route (job to home) is still forward
+    expect(routeDirection("PUSH", undefined, null)).toBe("forward");
+    expect(routeDirection("PUSH", undefined, { up: false })).toBe("forward");
+    expect(routeDirection("PUSH", undefined, UP_STATE)).toBe("back");
+    expect(routeDirection("REPLACE")).toBe("forward");
+    expect(routeDirection("POP", { from: 2, to: 1 })).toBe("back");
+    expect(routeDirection("POP", { from: 5, to: 4 })).toBe("back");
     // the browser's Forward is a POP too, but to a later history entry: it must not reverse
-    expect(routeDirection("/admin", "/admin/jobs/1", "POP", { from: 3, to: 4 })).toBe("forward");
-    expect(routeDirection("/admin/jobs/1", "/admin", "POP", { from: 4, to: 3 })).toBe("back");
-    expect(routeDirection("/admin/jobs/2", "/admin/jobs/1", "POP", { from: 5, to: 4 })).toBe("back");
-    expect(routeDirection("/admin/jobs/1", "/admin/jobs/2", "POP", { from: 4, to: 5 })).toBe("forward");
+    expect(routeDirection("POP", { from: 3, to: 4 })).toBe("forward");
     const px = 8;
     expect(travelFrom("forward", px)).toBe(-px);
     expect(travelFrom("back", px)).toBe(px);

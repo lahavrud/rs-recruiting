@@ -25,7 +25,7 @@ const PAGE_SWITCH = calm(0.2);
 /**
  * Wraps the admin content area. On a route change it cross-fades the new
  * content in with a few px of travel in the reading direction (RTL: forward,
- * i.e. deeper or sideways, enters from the left edge; Back reverses it). Every
+ * i.e. every navigation but Back and the explicit up-links, enters from the left edge; those reverse it). Every
  * admin navigation (sidebar, home to job, job to job through the switcher)
  * gets the same short transition. It runs on the existing element (no re-key),
  * so no page remounts or refetches, never blocks input, and never starts from
@@ -38,7 +38,7 @@ export default function AdminRouteTransition({
   children: ReactNode;
   className?: string;
 }) {
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
   const [scope, animate] = useAnimate<HTMLDivElement>();
   const reduce = useReducedMotion();
   const navType = useNavigationType();
@@ -49,9 +49,9 @@ export default function AdminRouteTransition({
     const idx = { from: lastIdx, to: historyIdx() };
     lastIdx = idx.to;
     if (from === pathname || !scope.current) return;
-    const x = reduce ? 0 : travelFrom(routeDirection(from, pathname, navType, idx), SLIDE_PX);
+    const x = reduce ? 0 : travelFrom(routeDirection(navType, idx, state), SLIDE_PX);
     animate(scope.current, { opacity: [START_OPACITY, 1], x: [x, 0] }, reduce ? FADE : PAGE_SWITCH);
-  }, [pathname, animate, scope, reduce, navType]);
+  }, [pathname, animate, scope, reduce, navType, state]);
 
   return (
     <div ref={scope} className={className}>
