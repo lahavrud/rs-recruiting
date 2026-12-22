@@ -7,7 +7,6 @@ import {
   CHECK_DRAW,
   HOLD_MS,
   LABEL_FADE_S,
-  PRESS_DIM_S,
   PUSH,
   FADE_S,
 } from "@/components/admin/workspace/adminMotion";
@@ -111,20 +110,14 @@ export default function ActionButton({
       type="button"
       variant={buttonVariant}
       size="control"
-      // Not `disabled`: that paints the neutral disabled look, and a pending press stays copper on
-      // purpose (the label dims instead). `press()`'s busy guard makes further clicks no-ops.
-      aria-disabled={phase !== "idle"}
-      data-pending={phase === "pending" ? "" : undefined}
-      aria-busy={phase === "pending"}
+      // `pending`, not `disabled`: a pending press stays copper on purpose (the label dims instead).
+      // `press()`'s busy guard also covers the done phase.
+      pending={phase === "pending"}
       onPointerDown={() => (pointerAt.current = performance.now())}
       onClick={onClick}
       className={variant === "primary" ? "min-w-[200px]" : ""}
     >
-      <motion.span
-        animate={{ opacity: phase === "pending" ? 0.45 : 1 }}
-        transition={{ duration: PRESS_DIM_S }}
-        className="inline-flex items-center gap-2"
-      >
+      <span className="inline-flex items-center gap-2">
         <AnimatePresence initial={false} mode="popLayout">
           <motion.span
             key={done ? doneLabel : label}
@@ -146,7 +139,7 @@ export default function ActionButton({
             />
           </svg>
         )}
-      </motion.span>
+      </span>
     </Button>
     </>
   );

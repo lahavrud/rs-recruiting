@@ -15,7 +15,7 @@ export type ButtonSize = "xs" | "sm" | "md" | "lg" | "control" | "control-sm" | 
 export const variantCls: Record<ButtonVariant, string> = {
   primary:
     // Disabled is a neutral fill, not faded copper: brown-on-brown text read ~2:1.
-    "bg-action font-medium text-on-action hover:bg-action-hover disabled:cursor-not-allowed disabled:bg-action-disabled disabled:text-on-action-disabled disabled:hover:bg-action-disabled data-pending:cursor-default data-pending:hover:bg-action",
+    "bg-action font-medium text-on-action hover:bg-action-hover disabled:cursor-not-allowed disabled:bg-action-disabled disabled:text-on-action-disabled disabled:hover:bg-action-disabled data-pending:hover:bg-action",
   ghost:
     "border border-white/20 text-white/60 hover:border-white/40 hover:text-white/90 disabled:cursor-not-allowed disabled:opacity-60",
   "ghost-dim":
@@ -27,10 +27,10 @@ export const variantCls: Record<ButtonVariant, string> = {
   success:
     "bg-success/15 font-medium text-success hover:bg-success/25 disabled:cursor-not-allowed disabled:opacity-50",
   // Roles, painted with semantic tokens (a theme scope remaps them; see index.css).
-  quiet: "text-fg-muted hover:bg-wash-hover hover:text-fg disabled:cursor-default aria-disabled:cursor-default",
+  quiet: "text-fg-muted hover:bg-wash-hover hover:text-fg disabled:cursor-default",
   outline: "border border-fg/20 text-fg hover:bg-wash-hover disabled:cursor-default",
   link: "text-fg underline decoration-fg/30 underline-offset-4 hover:bg-wash-hover disabled:cursor-default",
-  confirmed: "bg-action/75 font-medium text-on-action disabled:cursor-default aria-disabled:cursor-default",
+  confirmed: "bg-action/75 font-medium text-on-action disabled:cursor-default",
 };
 
 export const sizeCls: Record<ButtonSize, string> = {
@@ -49,5 +49,5 @@ export const sizeCls: Record<ButtonSize, string> = {
  * buttons use this instead of copying classes; `Button` itself is built on it.
  */
 export function buttonClass({ variant = "primary", size = "md" }: { variant?: ButtonVariant; size?: ButtonSize } = {}): string {
-  return `inline-flex items-center justify-center rounded-control outline-offset-2 transition ${variantCls[variant]} ${sizeCls[size]}`;
+  return `inline-flex items-center justify-center rounded-control outline-offset-2 transition data-pending:cursor-default ${variantCls[variant]} ${sizeCls[size]}`;
 }
