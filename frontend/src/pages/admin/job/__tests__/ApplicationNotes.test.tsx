@@ -57,10 +57,13 @@ function openComposer() {
   return screen.getByRole("textbox", { name: t("field") });
 }
 
+const scrolled = vi.fn();
+
 describe("ApplicationNotes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetApplicationNotesCache();
+    Element.prototype.scrollIntoView = scrolled;
   });
 
   it("with no notes shows one quiet line beside the +", async () => {
@@ -101,6 +104,8 @@ describe("ApplicationNotes", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(t("errors.saveFailed"));
     expect(screen.getByRole("textbox", { name: t("field") })).toHaveValue("לא ללכת לאיבוד");
+    // The message opens under the buttons, so the composer is brought into view with it.
+    await waitFor(() => expect(scrolled).toHaveBeenCalled());
     // The optimistic note is gone again.
     expect(screen.queryByRole("article")).toBeNull();
 
@@ -164,6 +169,7 @@ describe("ApplicationNotes", () => {
     expect(mockDelete).toHaveBeenCalledWith(APP, 1);
     expect(await screen.findByRole("alert")).toHaveTextContent(t("errors.deleteFailed"));
     expect(screen.getByText("למחיקה")).toBeInTheDocument();
+    await waitFor(() => expect(scrolled).toHaveBeenCalled());
 
     mockDelete.mockResolvedValueOnce(undefined);
     fireEvent.click(screen.getByRole("button", { name: t("errors.retry") }));

@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { FADE, SETTLE } from "@/components/admin/workspace/adminMotion";
 import Button from "@/components/ui/Button";
 import { TEXTAREA_CLS } from "@/styles/forms";
 
-import { isNoteRetryable, NOTE_COUNT_FROM, NOTE_MAX_LENGTH, noteErrorKeyFor, noteLength } from "../notesUtils";
+import { NOTE_COUNT_FROM, NOTE_MAX_LENGTH, noteErrorKeyFor, noteLength } from "../notesUtils";
 import ActionButton, { type ActionButtonHandle } from "./ActionButton";
+import NoteFailure from "./NoteFailure";
 
 const ROWS = 4;
 
@@ -34,12 +33,12 @@ interface Props {
  */
 export default function NoteComposer({ id, initial = "", requireChange = false, onSave, onDone, onCancel, onChange }: Props) {
   const { t } = useTranslation("admin");
-  const reduced = useReducedMotion();
   const [text, setText] = useState(initial);
   const [saving, setSaving] = useState(false);
   // Saved and showing "נשמרה": the text is what was sent, so it cannot change before the composer closes.
   const [kept, setKept] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const save = useRef<ActionButtonHandle>(null);
 
@@ -68,7 +67,7 @@ export default function NoteComposer({ id, initial = "", requireChange = false, 
   }
 
   return (
-    <div id={id} className="scroll-mb-6 pt-2 max-wide:scroll-mb-28">
+    <div ref={root} id={id} className="scroll-mb-6 pt-2 max-wide:scroll-mb-28">
       <textarea
         ref={field}
         dir="auto"
@@ -108,27 +107,7 @@ export default function NoteComposer({ id, initial = "", requireChange = false, 
           </span>
         )}
       </div>
-      <AnimatePresence initial={false}>
-        {failure && (
-          <motion.div
-            key="failure"
-            initial={reduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={reduced ? FADE : SETTLE}
-            className="overflow-hidden"
-          >
-            <p role="alert" className="flex flex-wrap items-center gap-x-3 pt-2 text-[15px] text-admin-text">
-              <span>{t(`admin:jobPage.notes.errors.${failure}`)}</span>
-              {isNoteRetryable(failure) && (
-                <Button type="button" variant="link" size="control-sm" onClick={() => save.current?.press()}>
-                  {t("admin:jobPage.notes.errors.retry")}
-                </Button>
-              )}
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <NoteFailure code={failure} onRetry={() => save.current?.press()} scrollTarget={() => root.current} />
     </div>
   );
 }

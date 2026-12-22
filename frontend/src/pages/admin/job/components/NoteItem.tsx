@@ -2,13 +2,13 @@ import { useRef, useState, type ReactNode, type Ref } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import Button from "@/components/ui/Button";
 import { buttonClass } from "@/components/ui/interaction";
 import { formatDate } from "@/utils/formatDate";
 
-import { emailName, isNoteRetryable, noteWhen, type NoteView } from "../notesUtils";
+import { emailName, noteWhen, type NoteView } from "../notesUtils";
 import { Tip } from "./ContactIcons";
 import NoteComposer from "./NoteComposer";
+import NoteFailure from "./NoteFailure";
 
 const ICONS = {
   edit: (
@@ -52,6 +52,7 @@ export default function NoteItem({ note, mine, changeable, failure, onEdit, onAs
   const { t } = useTranslation("admin");
   const [editing, setEditing] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
+  const card = useRef<HTMLElement>(null);
   // Back to the edit button, so the keyboard is where the admin left it.
   function closeEdit() {
     setEditing(false);
@@ -67,8 +68,9 @@ export default function NoteItem({ note, mine, changeable, failure, onEdit, onAs
 
   return (
     <article
+      ref={card}
       aria-busy={note.pending || undefined}
-      className={`rounded-container bg-admin-row px-4 pt-2 pb-3 transition-opacity duration-100 ${note.pending ? "opacity-60" : ""}`}
+      className={`scroll-mb-6 rounded-container bg-admin-row px-4 max-wide:scroll-mb-28 pt-2 pb-3 transition-opacity duration-100 ${note.pending ? "opacity-60" : ""}`}
     >
       <div className="flex min-h-10 flex-wrap items-center gap-x-3 text-[14px] text-admin-muted">
         {author && (
@@ -97,16 +99,7 @@ export default function NoteItem({ note, mine, changeable, failure, onEdit, onAs
           {note.body}
         </p>
       )}
-      {failure && (
-        <p role="alert" className="flex flex-wrap items-center gap-x-3 pt-2 text-[15px] text-admin-text">
-          <span>{t(`admin:jobPage.notes.errors.${failure}`)}</span>
-          {isNoteRetryable(failure) && (
-            <Button type="button" variant="link" size="control-sm" onClick={onRetryDelete}>
-              {t("admin:jobPage.notes.errors.retry")}
-            </Button>
-          )}
-        </p>
-      )}
+      <NoteFailure code={failure} onRetry={onRetryDelete} scrollTarget={() => card.current} />
     </article>
   );
 }
