@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/components/admin/workspace/adminMotion";
 import StagePipeline from "@/components/admin/workspace/StagePipeline";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
+import { interactiveOverlay, pressGive } from "@/components/ui/buttonStyles";
 import CompanyName from "@/components/ui/CompanyName";
 import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
 import { ApplicationStatus } from "@/types/enums";
@@ -48,7 +49,7 @@ function WaitingNames({ job }: { job: JobApplicationCounts }) {
                 status: ApplicationStatus.PENDING_ADMIN_REVIEW,
                 applicationId: c.application_id,
               })}
-              className="inline-flex min-h-9 items-baseline gap-2 py-1.5 text-[15px] text-admin-text underline-offset-4 transition-colors hover:underline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35"
+              className={`inline-flex min-h-9 items-baseline gap-2 py-1.5 text-[15px] text-admin-text underline-offset-4 ${pressGive} hover:underline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35`}
             >
               {c.full_name}
               <small
@@ -133,7 +134,7 @@ export default function JobLedgerRow({
         {...glide}
         {...riseProps}
         {...warm}
-        className={`group relative mb-3 grid gap-y-5 bg-admin-row px-[18px] py-6 wide:items-center wide:px-7 wide:py-6.5 ${LEDGER_COLS}`}
+        className={`group relative mb-3 grid gap-y-5 bg-admin-row ${interactiveOverlay} px-[18px] py-6 wide:items-center wide:px-7 wide:py-6.5 ${LEDGER_COLS}`}
       >
         <div className="min-w-0">
           <Link to={to} className={`block ${titleLink}`}>
@@ -156,7 +157,7 @@ export default function JobLedgerRow({
       {...glide}
       {...riseProps}
       {...warm}
-      className={`relative grid items-center gap-y-2 py-3.5 transition-colors hover:bg-white/3 wide:pe-[29px] ${LEDGER_COLS}`}
+      className={`relative grid items-center gap-y-2 py-3.5 ${interactiveOverlay} wide:pe-[29px] ${LEDGER_COLS}`}
     >
       <Link
         to={to}

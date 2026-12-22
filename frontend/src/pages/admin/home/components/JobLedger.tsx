@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { SPRING } from "@/components/admin/workspace/adminMotion";
 import { WORKSPACE_STAGES } from "@/components/admin/workspace/workspaceStages";
+import { pressGive } from "@/components/ui/buttonStyles";
 import type { JobApplicationCounts } from "@/types/jobs";
 
 import JobLedgerRow, { LEDGER_COLS } from "./JobLedgerRow";
@@ -93,7 +94,7 @@ export function LedgerTabs({ tab, onTab, openCount, closedCount, actions, failed
               type="button"
               aria-pressed={selected}
               onClick={() => onTab(key)}
-              className={`relative flex min-h-11 items-baseline gap-2 pb-4 text-[15px] transition-colors focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35 ${
+              className={`relative flex min-h-11 items-baseline gap-2 pb-4 text-[15px] ${pressGive} focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35 ${
                 selected ? "text-admin-text" : "text-admin-muted hover:text-admin-text"
               }`}
             >
@@ -111,6 +112,7 @@ export function LedgerTabs({ tab, onTab, openCount, closedCount, actions, failed
               {selected && (
                 <motion.span
                   layoutId="ledger-tab-rule"
+                  data-indicator="tab"
                   transition={reduce ? { duration: 0 } : SPRING}
                   aria-hidden="true"
                   className="absolute inset-x-0 -bottom-px h-px bg-white/70"

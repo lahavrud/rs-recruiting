@@ -550,4 +550,16 @@ describe("AdminJobPage", () => {
     observer.disconnect();
     expect(blanks).toEqual([]);
   });
+
+  it("the stage indicator is in the open stage's header only, and moves when another stage opens", async () => {
+    renderPage();
+    await screen.findByRole("article", { name: "דנה אחת" });
+    const inHead = (key: string) => document.querySelector(`[data-stage-head=${key}] [data-indicator=stage]`);
+    expect(document.querySelectorAll("[data-indicator=stage]")).toHaveLength(1);
+    expect(inHead("new")).not.toBeNull();
+    fireEvent.click(document.querySelector("[data-stage-head=contact]") as HTMLElement);
+    await waitFor(() => expect(inHead("contact")).not.toBeNull());
+    expect(inHead("new")).toBeNull();
+    expect(document.querySelectorAll("[data-indicator=stage]")).toHaveLength(1);
+  });
 });

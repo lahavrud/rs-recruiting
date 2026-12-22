@@ -3,10 +3,12 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { calm, FADE, OPEN, SETTLE, TRAVEL_MS } from "@/components/admin/workspace/adminMotion";
+import { calm, FADE, OPEN, SETTLE, SPRING, TRAVEL_MS } from "@/components/admin/workspace/adminMotion";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
+import { interactiveRow, pressGive } from "@/components/ui/buttonStyles";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { formatTimeAgo } from "@/utils/formatDate";
+
 
 import { flyerLayer } from "../flyerLayer";
 import { JOB_STAGES, type JobStageKey } from "../jobStages";
@@ -82,7 +84,7 @@ function Person({
         aria-hidden={onSelect ? undefined : true}
         aria-current={current ? "true" : undefined}
         style={hidden ? { visibility: "hidden" } : undefined}
-        className={`${ROW} ${slot ? "bg-admin-row" : current ? "bg-wash-selected" : "hover:bg-wash-hover"}`}
+        className={`${ROW} ${slot ? "bg-admin-row" : current ? `bg-wash-selected ${pressGive}` : interactiveRow}`}
       >
         <span className={`text-[16px] leading-snug text-admin-text ${current ? "font-semibold" : ""}`}>{name}</span>
         <time className="whitespace-nowrap text-[14px] text-admin-muted">{ago}</time>
@@ -233,11 +235,21 @@ export default function StageColumn({ ref, ...p }: Props) {
                 }}
                 aria-expanded={isOpen}
                 onClick={() => p.onPickStage(stage.key)}
-                className={`relative z-10 flex h-12 w-full items-center gap-3 rounded-sm px-3 text-start text-[16.5px] hover:bg-wash-hover ${
+                className={`relative z-10 flex h-12 w-full items-center gap-3 rounded-sm px-3 text-start text-[16.5px] ${interactiveRow} ${
                   isOpen ? "font-semibold text-admin-text" : "font-medium text-admin-muted hover:text-admin-text"
                 }`}
               >
-                <span className={`h-[18px] w-1 rounded-sm ${stage.hue.bar} ${isOpen ? "" : "opacity-55"}`} />
+                {isOpen ? (
+                  // The open stage's bar is one shared element: it slides to the next stage that opens.
+                  <motion.span
+                    layoutId="stage-indicator"
+                    data-indicator="stage"
+                    transition={reduced ? { duration: 0 } : SPRING}
+                    className={`h-[18px] w-1 rounded-sm ${stage.hue.bar}`}
+                  />
+                ) : (
+                  <span className={`h-[18px] w-1 rounded-sm opacity-55 ${stage.hue.bar}`} />
+                )}
                 <span>{t(`admin:jobPage.stages.${stage.key}`)}</span>
                 <span className={`ms-auto min-w-4 text-[15.5px] ${stage.hue.text}`}>
                   {shown == null ? (
@@ -260,7 +272,7 @@ export default function StageColumn({ ref, ...p }: Props) {
                     {p.error ? (
                       <div role="alert" className="px-3 pb-2 pt-1 text-[15px] text-admin-muted">
                         {t("admin:jobPage.listError")}{" "}
-                        <button type="button" onClick={p.onRetry} className="h-10 text-admin-text underline underline-offset-4">
+                        <button type="button" onClick={p.onRetry} className={`h-10 text-admin-text underline underline-offset-4 ${pressGive}`}>
                           {t("admin:jobPage.retry")}
                         </button>
                       </div>

@@ -1,9 +1,12 @@
 import { useEffect, type ReactNode } from "react";
 
+import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, matchPath, useLocation } from "react-router-dom";
 
+import { SPRING } from "@/components/admin/workspace/adminMotion";
 import { totalNew } from "@/components/admin/workspace/jobCounts";
+import { pressGive } from "@/components/ui/buttonStyles";
 import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { UserRole } from "@/types/enums";
@@ -123,6 +126,7 @@ function AdminNavRow({
 }) {
   const { t } = useTranslation("nav");
   const { pathname } = useLocation();
+  const reduced = useReducedMotion();
   // Jobs own the home and the job page; the rest match their section.
   const isActive =
     item.to === "/admin"
@@ -137,14 +141,24 @@ function AdminNavRow({
       onClick={onClose}
       title={label}
       aria-label={hasBadge ? `${label}, ${badge}` : label}
-      className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-[15px] transition-colors focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
+      className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-[15px] ${pressGive} focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
         isCollapsed ? "md:justify-center md:px-0" : ""
       } ${
         isActive
-          ? "bg-admin-row font-medium text-admin-text"
-          : "text-admin-muted hover:bg-admin-row/60 hover:text-admin-text"
+          ? "font-medium text-admin-text"
+          : "text-admin-muted hover:bg-admin-row/60 hover:text-admin-text active:bg-admin-row"
       }`}
     >
+      {isActive && (
+        // The current item's background is one shared element: it slides to the next current item.
+        <motion.span
+          layoutId="admin-nav-indicator"
+          data-indicator="nav"
+          aria-hidden="true"
+          transition={reduced ? { duration: 0 } : SPRING}
+          className="absolute inset-0 rounded-sm bg-admin-row"
+        />
+      )}
       <span className="relative flex">
         {item.icon}
         {hasBadge && isCollapsed && (
@@ -154,10 +168,10 @@ function AdminNavRow({
           />
         )}
       </span>
-      <span className={`flex-1 ${isCollapsed ? "md:hidden" : ""}`}>{label}</span>
+      <span className={`relative flex-1 ${isCollapsed ? "md:hidden" : ""}`}>{label}</span>
       {hasBadge && (
         <span
-          className={`text-[13px] tabular-nums text-stage-new-text ${isCollapsed ? "md:hidden" : ""}`}
+          className={`relative text-[13px] tabular-nums text-stage-new-text ${isCollapsed ? "md:hidden" : ""}`}
         >
           {badge}
         </span>

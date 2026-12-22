@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 
 import { calm, FADE } from "@/components/admin/workspace/adminMotion";
 import { isOpenJob, newCount } from "@/components/admin/workspace/jobCounts";
+import { interactiveRow } from "@/components/ui/buttonStyles";
 import CompanyName from "@/components/ui/CompanyName";
 import type { JobApplicationCounts } from "@/types/jobs";
 
@@ -69,7 +70,7 @@ export default function JobSwitcher({
               <Link
                 to={`/admin/jobs/${j.job_id}`}
                 onClick={onClose}
-                className="flex min-h-12 items-center justify-between gap-3 rounded-sm px-3 py-2 hover:bg-wash-hover"
+                className={`flex min-h-12 items-center justify-between gap-3 rounded-sm px-3 py-2 ${interactiveRow}`}
               >
                 <span className="min-w-0">
                   <span className="block truncate text-[16px] text-admin-text">{j.title}</span>

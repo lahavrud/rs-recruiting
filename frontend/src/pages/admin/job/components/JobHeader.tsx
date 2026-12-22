@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { buttonClass } from "@/components/ui/buttonStyles";
+import { buttonClass, interactiveRow } from "@/components/ui/buttonStyles";
 import CompanyName from "@/components/ui/CompanyName";
 import type { JobApplicationCounts } from "@/types/jobs";
 
@@ -36,7 +36,7 @@ export default function JobHeader({ jobId, title, company, location, jobs, onEdi
           aria-expanded={switcher}
           aria-label={`${title ?? ""}. ${t("admin:jobPage.switchJob")}`}
           onClick={() => setSwitcher((o) => !o)}
-          className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-1.5 rounded-sm px-2 text-start hover:bg-wash-hover"
+          className={`-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-1.5 rounded-sm px-2 text-start ${interactiveRow}`}
         >
           {title ? (
             <span className="min-w-0 text-[19px] leading-snug font-semibold text-admin-text">{title}</span>
@@ -57,7 +57,7 @@ export default function JobHeader({ jobId, title, company, location, jobs, onEdi
       <button
         type="button"
         onClick={onEdit}
-        className="-mx-2 mt-1 inline-flex h-9 items-center rounded-sm px-2 text-[14px] text-admin-muted hover:bg-wash-hover hover:text-admin-text"
+        className={`-mx-2 mt-1 inline-flex h-9 items-center rounded-sm px-2 text-[14px] text-admin-muted hover:text-admin-text ${interactiveRow}`}
       >
         {t("admin:jobPage.editJob")}
       </button>

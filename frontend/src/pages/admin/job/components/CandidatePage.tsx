@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { useIsPresent } from "motion/react";
 import { useTranslation } from "react-i18next";
 
+import { pressGive } from "@/components/ui/buttonStyles";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import type { ApplicationStatus } from "@/types/enums";
 import { formatTimeAgo } from "@/utils/formatDate";
@@ -52,7 +53,7 @@ export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, 
           <button
             type="button"
             onClick={onBack}
-            className="-mx-2 inline-flex h-10 items-center gap-1.5 rounded-sm px-2 text-[15px] text-admin-muted hover:text-admin-text"
+            className={`-mx-2 inline-flex h-10 items-center gap-1.5 rounded-sm px-2 text-[15px] text-admin-muted hover:bg-wash-hover hover:text-admin-text active:bg-wash-selected ${pressGive}`}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[18px] fill-none stroke-current stroke-[1.7]" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 12h14M13 6l6 6-6 6" />
