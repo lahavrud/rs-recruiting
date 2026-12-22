@@ -134,10 +134,6 @@ async def test_update_job_embeds_on_transition_to_published(
 
     with (
         patch(_PATCH_EMBED, new_callable=AsyncMock) as mock_embed,
-        # Silence the company notification this edit also triggers. It used to
-        # be a defer_after_commit hook; it is now a queue_email call, so the
-        # email itself is what gets patched out (see _PATCH_NOTIFY_EMAIL).
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
     ):
         async with transactional(session):
             await update_job(
@@ -179,73 +175,19 @@ async def test_update_job_not_found(session: AsyncSession):
 
 
 _PATCH_EMAIL = "rs_shared.services.admin._job_close.queue_email"
-# Company-notification emails (closure / generic update) are built in the
-# sibling _job_emails module, which holds its own imports of these names.
-_PATCH_NOTIFY_EMAIL = "rs_shared.services.admin._job_emails.queue_email"
 
 
 @pytest.mark.asyncio
-async def test_update_job_enqueues_email_on_real_change(
+async def test_update_job_field_edit_emails_no_one(
     session: AsyncSession, company_with_user: CompanyProfile
 ):
     created = await admin_create_job(_payload(company_with_user.id), session)
     await session.commit()
 
-    with patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock) as mock_email:
+    with patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email:
         await update_job(
             created.id,
-            JobAdminUpdate(title="Updated Title"),
-            session,
-        )
-        await session.commit()
-
-    mock_email.assert_called_once()
-    call_kwargs = mock_email.call_args.kwargs
-    assert call_kwargs["to"] == company_with_user.contact_email
-    assert "עודכן" in call_kwargs["subject"]
-
-
-@pytest.mark.asyncio
-async def test_update_job_no_email_on_noop(
-    session: AsyncSession, company_with_user: CompanyProfile
-):
-    created = await admin_create_job(_payload(company_with_user.id), session)
-    await session.commit()
-
-    with patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock) as mock_email:
-        await update_job(
-            created.id,
-            JobAdminUpdate(title="Backend Engineer"),  # same as original
-            session,
-        )
-        await session.commit()
-
-    mock_email.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_update_job_no_email_when_company_has_no_user(
-    session: AsyncSession,
-):
-    orphan_company = CompanyProfile(
-        name="Orphan Co",
-        company_id="999",
-        address="כתובת",
-        contact_email="orphan@test.com",
-        contact_first_name="א",
-        contact_last_name="ב",
-        contact_mobile_phone="0501234567",
-    )
-    session.add(orphan_company)
-    await session.flush()
-
-    created = await admin_create_job(_payload(orphan_company.id), session)
-    await session.commit()
-
-    with patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock) as mock_email:
-        await update_job(
-            created.id,
-            JobAdminUpdate(title="New Title"),
+            JobAdminUpdate(title="Updated Title", location="חיפה"),
             session,
         )
         await session.commit()
@@ -311,47 +253,53 @@ async def test_delete_job_not_found(session: AsyncSession):
 
 
 @pytest.mark.asyncio
-async def test_close_published_job_sends_company_closure_email(
-    session: AsyncSession, company_with_user: CompanyProfile
+async def test_close_published_job_emails_candidates_not_company(
+    session: AsyncSession, company_with_user: CompanyProfile, make_application
 ):
+    """Closing sweeps and notifies the candidates; the company gets nothing."""
     created = await admin_create_job(_payload(company_with_user.id), session)
+    app = await make_application(session, created.id, "cand@test.com")
     await session.commit()
 
-    with patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock) as mock_email:
+    with patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email:
         await update_job(
             created.id,
-            JobAdminUpdate(status=JobStatus.CLOSED),
+            JobAdminUpdate(status=JobStatus.CLOSED, title="New Title"),
             session,
             actor_user_id=1,
         )
         await session.commit()
 
-    assert mock_email.call_count == 1
-    kwargs = mock_email.call_args.kwargs
-    assert kwargs["to"] == company_with_user.contact_email
-    assert "נסגרה" in kwargs["subject"]
-    assert "עודכן" not in kwargs["subject"]
+    recipients = [c.kwargs["to"] for c in mock_email.call_args_list]
+    assert recipients == ["cand@test.com"]
+    assert company_with_user.contact_email not in recipients
+    await session.refresh(app)
+    assert app.status == ApplicationStatus.JOB_CLOSED
 
 
 @pytest.mark.asyncio
-async def test_close_published_job_with_other_changes_sends_two_emails(
+async def test_status_change_out_of_pending_approval_emails_company_nothing(
     session: AsyncSession, company_with_user: CompanyProfile
 ):
-    """Closing AND editing other fields → closure email + generic fields email."""
-    created = await admin_create_job(_payload(company_with_user.id), session)
+    job = Job(
+        company_id=company_with_user.id,
+        title="Pending Role",
+        short_description="x",
+        description="x",
+        requirements=[{"text": "x"}, {"text": "y"}, {"text": "z"}],
+        location="x",
+        status=JobStatus.PENDING_APPROVAL,
+        salary_min=10000,
+        salary_max=20000,
+    )
+    session.add(job)
     await session.commit()
 
-    with patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock) as mock_email:
-        await update_job(
-            created.id,
-            JobAdminUpdate(status=JobStatus.CLOSED, title="New Title"),
-            session,
-        )
+    with patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email:
+        await update_job(job.id, JobAdminUpdate(status=JobStatus.PUBLISHED), session)
         await session.commit()
 
-    subjects = [c.kwargs["subject"] for c in mock_email.call_args_list]
-    assert any("נסגרה" in s for s in subjects)
-    assert any("עודכן" in s for s in subjects)
+    mock_email.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -373,7 +321,6 @@ async def test_close_published_job_transitions_active_applications(
     await session.commit()
 
     with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMAIL, new_callable=AsyncMock),
     ):
         await update_job(
@@ -404,7 +351,6 @@ async def test_close_published_job_sends_candidate_emails(
     await session.commit()
 
     with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email,
     ):
         await update_job(
@@ -435,7 +381,6 @@ async def test_close_published_job_records_audit_events(
     await session.commit()
 
     with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMAIL, new_callable=AsyncMock),
     ):
         await update_job(
@@ -497,7 +442,6 @@ async def test_non_published_to_closed_cascades(
     await session.commit()
 
     with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMAIL, new_callable=AsyncMock),
     ):
         await update_job(job.id, JobAdminUpdate(status=JobStatus.CLOSED), session)
@@ -508,16 +452,13 @@ async def test_non_published_to_closed_cascades(
 
 
 @pytest.mark.asyncio
-async def test_closing_never_published_job_sends_no_closure_email(
+async def test_closing_never_published_job_sweeps_and_emails_company_nothing(
     session: AsyncSession, company_with_user: CompanyProfile, make_application
 ):
     """Sweeping is broader than announcing.
 
-    The closure mail tells the company the job left the public board and that
-    active candidates were notified. For a job closed straight out of
-    PENDING_APPROVAL both claims are false, so it must not be sent — the
-    company still hears about the transition via the generic "fields changed"
-    mail, which is accurate.
+    Closing out of PENDING_APPROVAL sweeps the applications like any other
+    close, and the company is emailed nothing.
     """
     job = Job(
         company_id=company_with_user.id,
@@ -535,18 +476,13 @@ async def test_closing_never_published_job_sends_no_closure_email(
     app = await make_application(session, job.id, "pending@test.com")
     await session.commit()
 
-    with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock) as mock_email,
-        patch(_PATCH_EMAIL, new_callable=AsyncMock),
-    ):
+    with patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email:
         await update_job(job.id, JobAdminUpdate(status=JobStatus.CLOSED), session)
         await session.commit()
 
-    subjects = [c.kwargs["subject"] for c in mock_email.call_args_list]
-    assert not any("נסגרה" in s for s in subjects)  # no closure announcement
-    assert any("עודכן" in s for s in subjects)  # generic update mail still sent
+    recipients = [c.kwargs["to"] for c in mock_email.call_args_list]
+    assert company_with_user.contact_email not in recipients
 
-    # The sweep itself is unconditional — only the announcement is gated.
     await session.refresh(app)
     assert app.status == ApplicationStatus.JOB_CLOSED
 
@@ -567,7 +503,6 @@ async def test_published_to_pending_to_closed_cascades(
     await session.commit()
 
     with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMBED),
     ):
@@ -597,7 +532,6 @@ async def test_reclosing_closed_job_does_not_refire_cascade(
     await session.commit()
 
     with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email,
     ):
         await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)
@@ -634,7 +568,6 @@ async def test_close_skips_email_for_tombstoned_candidate(
     await session.commit()
 
     with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email,
     ):
         await update_job(
@@ -687,7 +620,6 @@ async def test_close_stamps_closed_at(
     assert job.closed_at is None  # published job has never closed
 
     with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMAIL, new_callable=AsyncMock),
     ):
         await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)
@@ -710,7 +642,6 @@ async def test_editing_closed_job_does_not_move_closed_at(
     await session.commit()
 
     with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMAIL, new_callable=AsyncMock),
     ):
         await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)
@@ -721,9 +652,8 @@ async def test_editing_closed_job_does_not_move_closed_at(
     closed_at = job.closed_at
     updated_at = job.updated_at
 
-    with patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock):
-        await update_job(job_id, JobAdminUpdate(title="Corrected Title"), session)
-        await session.commit()
+    await update_job(job_id, JobAdminUpdate(title="Corrected Title"), session)
+    await session.commit()
 
     await session.refresh(job)
     assert job.closed_at == closed_at  # anchor held
@@ -739,7 +669,6 @@ async def test_reopening_clears_closed_at(
     await session.commit()
 
     with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMBED),
     ):
@@ -979,7 +908,6 @@ async def test_closing_job_sweeps_admin_stage_applications(
     await session.commit()
 
     with (
-        patch(_PATCH_NOTIFY_EMAIL, new_callable=AsyncMock),
         patch(_PATCH_EMAIL, new_callable=AsyncMock),
     ):
         await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)

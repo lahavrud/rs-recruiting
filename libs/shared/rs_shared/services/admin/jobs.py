@@ -30,7 +30,6 @@ from rs_shared.schemas import (
     JobRead,
 )
 from rs_shared.services.admin._job_close import close_active_applications
-from rs_shared.services.admin._job_emails import FIELD_LABELS, notify_company_of_update
 from rs_shared.services.exceptions import CompanyNotFoundError, JobNotFoundError
 from rs_shared.services.utils.application_audit import audit_application_deletes
 from rs_shared.services.utils.audit import (
@@ -202,9 +201,9 @@ async def update_job(
 ) -> JobRead:
     """Apply a partial update to a job. Admin can edit any field at any status.
 
-    Notifies the company by email when at least one field changes and the
-    company has an attached user account. Admin-created orphan companies
-    (no user) are silently skipped.
+    Sends the company no email, whatever changes (closing included): the admin
+    acts as the company side for now. Closing does notify the candidates, via
+    ``close_active_applications``.
 
     Raises:
         JobNotFoundError: If no job with that id exists.
@@ -223,10 +222,7 @@ async def update_job(
     payload = data.model_dump(exclude_unset=True)
 
     changed = changed_fields(job, payload)
-    changed_labels = [FIELD_LABELS.get(field, field) for field in changed]
-    old_title = job.title
     old_status = job.status
-    title_changed = "title" in payload and payload["title"] != old_title
 
     for field, value in payload.items():
         setattr(job, field, value)
@@ -243,14 +239,6 @@ async def update_job(
     # costs one empty SELECT.
     is_closing = old_status != JobStatus.CLOSED and job.status == JobStatus.CLOSED
 
-    # The closure email tells the company the job left the public board and that
-    # active candidates were notified. Both are only true if it was actually
-    # PUBLISHED — for a job closed straight out of PENDING_APPROVAL neither is,
-    # and the company already hears about that transition through the generic
-    # "fields changed" mail (status is one of the labels). Sweeping is broader
-    # than announcing, so the two gates are deliberately different.
-    announce_closure = is_closing and old_status == JobStatus.PUBLISHED
-
     await session.flush()
 
     if changed:
@@ -262,15 +250,6 @@ async def update_job(
             target_id=job_id,
             detail=fields_detail(changed),
         )
-
-    await notify_company_of_update(
-        session,
-        job,
-        old_title=old_title,
-        title_changed=title_changed,
-        changed_labels=changed_labels,
-        is_closing=announce_closure,
-    )
 
     # When a published job is closed, notify all active applicants and
     # transition their applications to JOB_CLOSED.
