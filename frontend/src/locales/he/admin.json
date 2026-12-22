@@ -271,9 +271,9 @@
     "savedToast": "המשרה עודכנה",
     "createdToast": "המשרה נוצרה",
     "statusLabels": {
-      "PENDING_APPROVAL": "ממתין לאישור",
-      "PUBLISHED": "פורסם",
-      "CLOSED": "סגור"
+      "PENDING_APPROVAL": "ממתינה לאישור",
+      "PUBLISHED": "פורסמה",
+      "CLOSED": "סגורה"
     },
     "fields": {
       "company": "חברה",
@@ -820,7 +820,7 @@
     "saveFailed": "שמירת המשרה נכשלה. נסו שוב.",
     "record": {
       "label": "רישום המועמדות",
-      "legacy": "לעמוד הקודם"
+      "legacy": "בעמוד הישן"
     }
   },
   "notFound": {
