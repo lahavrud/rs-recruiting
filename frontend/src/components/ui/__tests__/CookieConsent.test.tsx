@@ -87,6 +87,15 @@ describe("CookieConsent", () => {
     expect(getConsent()?.analytics).toBe(false);
   });
 
+  it("gives accept and reject the same quiet outline, with no copper fill", () => {
+    renderAt("/jobs/11");
+    const accept = screen.getByRole("button", { name: t("cookies:acceptAll") });
+    const reject = screen.getByRole("button", { name: t("cookies:essentialOnly") });
+    expect(accept.className).toBe(reject.className);
+    expect(accept.className).toContain("border");
+    expect(accept.className).not.toMatch(/\bbg-/);
+  });
+
   it("does not reserve room from sm up, where it is a corner card", () => {
     setPhone(false);
     renderAt("/jobs/11");

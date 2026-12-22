@@ -7,6 +7,9 @@ import { getConsent, saveConsent, applyGtmConsent } from "@/utils/consent";
 
 import { COOKIE_SHEET_VAR, PHONE_QUERY, isConsentDeferredPath } from "./cookieConsentUtils";
 
+const CHOICE_BUTTON =
+  "rounded-sm border border-white/15 px-2.5 py-1.5 text-[11px] text-white/55 transition-colors hover:border-white/30 hover:text-white/80";
+
 /**
  * First-visit cookie choice. On a phone it is a slim sheet across the bottom
  * edge that publishes its height as --cookie-sheet-h: the page pads its end
@@ -175,19 +178,14 @@ export default function CookieConsent() {
             >
               {t("cookies:settings")}
             </button>
+            {/* Accept and reject carry the same quiet outline: an equal
+                choice, and the page's one copper accent stays on its own
+                action (the apply bar sits right above this sheet). */}
             <div className="flex flex-1 justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => dismiss(false)}
-                className="rounded-sm border border-white/15 px-2.5 py-1.5 text-[11px] text-white/55 transition-colors hover:border-white/30 hover:text-white/80"
-              >
+              <button type="button" onClick={() => dismiss(false)} className={CHOICE_BUTTON}>
                 {t("cookies:essentialOnly")}
               </button>
-              <button
-                type="button"
-                onClick={() => dismiss(true)}
-                className="rounded-sm bg-copper px-2.5 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-gold"
-              >
+              <button type="button" onClick={() => dismiss(true)} className={CHOICE_BUTTON}>
                 {t("cookies:acceptAll")}
               </button>
             </div>
