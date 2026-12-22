@@ -3,11 +3,12 @@
 import logging
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_api.api.auth.login import _clear_refresh_cookie
 from rs_api.infrastructure.dependencies import client_ip, get_current_user
 from rs_api.infrastructure.limiter import get_limiter
 from rs_shared.core.infrastructure.database import get_session
@@ -22,11 +23,30 @@ logger = logging.getLogger(__name__)
 limiter = get_limiter()
 _REFRESH_COOKIE = "refresh_token"
 
-router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+_NO_STORE = {"Cache-Control": "no-store"}
 
 
-@router.get("/sessions", response_model=list[SessionRead])
-@limiter.limit("60/minute")
+def no_store(response: Response) -> None:
+    """Session data is per-user and cookie-dependent: never cacheable."""
+    response.headers.update(_NO_STORE)
+
+
+# The paths live under ``/auth`` because the refresh cookie is ``Path=/auth``:
+# the browser never sends it to ``/api/auth/...``, which is why ``is_current``
+# was always false. ``sessions_alias.py`` re-registers these handlers under the
+# old ``/api/auth/sessions`` paths for one release.
+router = APIRouter(tags=["auth"], dependencies=[Depends(no_store)])
+_CANON = "/auth/sessions"
+
+
+def _current_hash(request: Request) -> str | None:
+    raw_refresh = request.cookies.get(_REFRESH_COOKIE)
+    return hash_token(raw_refresh) if raw_refresh else None
+
+
+@router.get(_CANON, response_model=list[SessionRead])
+@limiter.shared_limit("60/minute", scope="sessions-list")
 async def list_sessions(
     request: Request,
     current_user: User = Depends(get_current_user),
@@ -48,10 +68,7 @@ async def list_sessions(
     )
     tokens = list(result.scalars().all())
 
-    current_hash: str | None = None
-    raw_refresh = request.cookies.get(_REFRESH_COOKIE)
-    if raw_refresh:
-        current_hash = hash_token(raw_refresh)
+    current_hash = _current_hash(request)
 
     return [
         SessionRead(
@@ -65,10 +82,70 @@ async def list_sessions(
     ]
 
 
-@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(_CANON + "/others", status_code=status.HTTP_204_NO_CONTENT)
+@limiter.shared_limit("10/minute", scope="sessions-revoke-others")
+async def revoke_other_sessions(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """Sign out everywhere else: revoke every session except this device's.
+
+    The current session is identified by the refresh cookie. If it is missing
+    or isn't one of the user's sessions we delete nothing (409) rather than
+    degrade into "log out everywhere". MFA state is untouched, so a verified
+    admin session stays verified. Declared before ``/{session_id}`` so
+    ``others`` is not parsed as an id.
+    """
+    current_hash = _current_hash(request)
+    async with transactional(session):
+        # FOR UPDATE: a refresh in another tab rotates (deletes + re-inserts)
+        # this row. Without the lock it could commit between this SELECT and the
+        # DELETE below, and the DELETE would remove the rotated row too, logging
+        # this device out. With it the rotation waits (and then leaves its new
+        # row), or has already won and we answer 409.
+        current = (
+            await session.execute(
+                select(RefreshToken.id)
+                .where(
+                    RefreshToken.user_id == current_user.id,  # type: ignore[arg-type]
+                    RefreshToken.token_hash == current_hash,  # type: ignore[arg-type]
+                    RefreshToken.expires_at > datetime.now(timezone.utc),  # type: ignore[operator]
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if current is None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="current_session_unknown",
+                headers=_NO_STORE,
+            )
+        result = await session.execute(
+            sa_delete(RefreshToken).where(
+                RefreshToken.user_id == current_user.id,  # type: ignore[arg-type]
+                RefreshToken.id != current,  # type: ignore[arg-type]
+            )
+        )
+        count = result.rowcount  # pyright: ignore[reportAttributeAccessIssue]
+        await record_audit_event(
+            session,
+            actor_user_id=current_user.id,
+            action="user.session_revoke_others",
+            target_type="User",
+            target_id=current_user.id,  # pyright: ignore[reportArgumentType]
+            detail=f"count={count}",
+            ip_address=client_ip(request),
+        )
+
+    logger.info("other_sessions_revoked", extra={"user_id": str(current_user.id)})
+
+
+@router.delete(_CANON + "/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 @limiter.limit("30/minute")
 async def revoke_session(
     request: Request,
+    response: Response,
     session_id: int,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
@@ -89,12 +166,15 @@ async def revoke_session(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="session_not_found",
+            headers=_NO_STORE,
         )
 
     # Delete the row directly — no UsedRefreshToken entry.
     # If the revoked browser tries to refresh, it gets db_token=None → 401 (not
     # the "replay" path), so _nuke_user_refresh_tokens is never triggered and
     # other sessions are not affected.
+    # Revoking this device's own row also drops its (now dead) cookie.
+    is_current = token.token_hash == _current_hash(request)
     async with transactional(session):
         await session.delete(token)
         await record_audit_event(
@@ -107,20 +187,23 @@ async def revoke_session(
             ip_address=client_ip(request),
         )
 
+    if is_current:
+        _clear_refresh_cookie(response)
+
     logger.info(
         "session_revoked",
         extra={"user_id": str(current_user.id), "session_id": session_id},
     )
 
 
-@router.delete("/sessions", status_code=status.HTTP_204_NO_CONTENT)
-@limiter.limit("10/minute")
+@router.delete(_CANON, status_code=status.HTTP_204_NO_CONTENT)
+@limiter.shared_limit("10/minute", scope="sessions-revoke-all")
 async def revoke_all_sessions(
     request: Request,
     current_user: User = Depends(get_current_user),
     session: AsyncSession = Depends(get_session),
 ) -> None:
-    """Revoke all sessions for the current user (log out everywhere)."""
+    """Revoke all sessions, this device included (the SPA uses ``/others``)."""
     async with transactional(session):
         # rowcount of the DELETE itself: a separate SELECT could miss a session
         # created between the two statements.

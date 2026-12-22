@@ -105,12 +105,12 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
         className="fixed inset-x-0 top-0 z-40 transition-all duration-300"
         style={{
           background: isSolid
-            ? "color-mix(in srgb, var(--color-void) 95%, isTransparent)"
+            ? "color-mix(in srgb, var(--color-void) 95%, transparent)"
             : "rgba(255,255,255,0.06)",
           backdropFilter: "blur(12px)",
           borderBottom: isSolid
-            ? "1px isSolid rgba(255,255,255,0.06)"
-            : "1px isSolid rgba(255,255,255,0.08)",
+            ? "1px solid rgba(255,255,255,0.06)"
+            : "1px solid rgba(255,255,255,0.08)",
           boxShadow: isSolid ? "0 8px 24px -16px rgba(0,0,0,0.6)" : "none",
         }}
       >
@@ -206,7 +206,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
             visibility: isMenuOpen ? "visible" : "hidden",
             transition: "opacity 0.25s ease",
             backgroundImage:
-              "radial-gradient(circle at 85% 0%, color-mix(in srgb, var(--color-copper) 12%, isTransparent), isTransparent 55%)",
+              "radial-gradient(circle at 85% 0%, color-mix(in srgb, var(--color-copper) 12%, transparent), transparent 55%)",
           }}
         >
           {/* Top bar */}
