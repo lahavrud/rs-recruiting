@@ -200,7 +200,7 @@ export default function JobDetailPage() {
       : "publicJobs:detail.alreadyApplied"
     : "publicJobs:detail.applyNow";
   const applyDisabled = Boolean(myApp && !myApp.editable);
-  const salaryStr = formatSalary(job.salary_min, job.salary_max);
+  const salaryStr = formatSalary(t, job.salary_min, job.salary_max, { perMonth: true });
 
   // toISOString() throws on an invalid date, which would take the whole page
   // down for a JSON-LD hint; drop validThrough instead (#1217).

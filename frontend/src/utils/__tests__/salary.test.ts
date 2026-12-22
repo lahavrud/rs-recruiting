@@ -1,29 +1,37 @@
 import { describe, expect, it } from "vitest";
 
+import i18n from "@/i18n";
 import { formatSalary } from "@/utils/salary";
 
+const t = i18n.t.bind(i18n);
+const LRI = "⁦";
+const PDI = "⁩";
+
 describe("formatSalary", () => {
-  it("formats a full range with thousands separators", () => {
-    expect(formatSalary(12000, 15000)).toBe("12,000–15,000 ₪/חודש");
+  it("isolates a full range as one left-to-right run, min first", () => {
+    expect(formatSalary(t, 12000, 15000)).toBe(`${LRI}12,000–15,000${PDI} ₪`);
   });
 
-  it("formats a minimum-only salary", () => {
-    expect(formatSalary(12000, null)).toBe("מ-12,000 ₪/חודש");
+  it("adds the per-month unit outside the isolate", () => {
+    expect(formatSalary(t, 18000, 24000, { perMonth: true })).toBe(
+      `${LRI}18,000–24,000${PDI} ₪/חודש`,
+    );
   });
 
-  it("formats a maximum-only salary", () => {
-    expect(formatSalary(null, 15000)).toBe("עד 15,000 ₪/חודש");
+  it("formats a lower bound only", () => {
+    expect(formatSalary(t, 12000, null, { perMonth: true })).toBe("מ-12,000 ₪/חודש");
   });
 
-  it("returns null when no bounds are set", () => {
-    expect(formatSalary(null, null)).toBeNull();
+  it("formats an upper bound only", () => {
+    expect(formatSalary(t, null, 15000)).toBe("עד 15,000 ₪");
   });
 
-  it("treats a zero minimum as a real bound, not unset", () => {
-    expect(formatSalary(0, 15000)).toBe("0–15,000 ₪/חודש");
+  it("returns null when neither bound is set", () => {
+    expect(formatSalary(t, null, null)).toBeNull();
   });
 
-  it("treats a zero maximum as a real bound, not unset", () => {
-    expect(formatSalary(12000, 0)).toBe("12,000–0 ₪/חודש");
+  it("treats 0 as a real bound, not missing", () => {
+    expect(formatSalary(t, 0, 15000)).toBe(`${LRI}0–15,000${PDI} ₪`);
+    expect(formatSalary(t, 12000, 0)).toBe(`${LRI}12,000–0${PDI} ₪`);
   });
 });
