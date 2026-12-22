@@ -79,14 +79,19 @@ function CharRise({
     acc.push(i === 0 ? 0 : acc[i - 1] + words[i - 1].length + 1);
     return acc;
   }, []);
+  // Per-character spans read as one joined word (or letter by letter) to
+  // assistive tech, so the visual is hidden from it: the heading carries an
+  // aria-label. The sr-only spaces keep the words apart in the DOM text
+  // (search snippets, copy) without changing the visual gap.
   return (
-    <span className={className}>
+    <span className={className} aria-hidden="true">
       {words.map((word, wi) => (
         <span
           key={wi}
           className="inline-block whitespace-nowrap"
           style={wi > 0 ? { marginInlineStart: "0.28em" } : undefined}
         >
+          {wi > 0 && <span className="sr-only"> </span>}
           {word.split("").map((char, ci) => (
             <span key={ci} className="inline-block overflow-hidden align-bottom leading-none">
               <span
@@ -226,14 +231,17 @@ export default function AboutPage() {
           </div>
 
           {/* Headline — character-by-character rise */}
-          <h1 className="mt-6 text-[clamp(3.5rem,12vw,9rem)] font-light leading-[0.92] tracking-tight">
+          <h1
+            className="mt-6 text-[clamp(3.5rem,12vw,9rem)] font-light leading-[0.92] tracking-tight"
+            aria-label={`${t("about:hero.headlineLine1")} ${t("about:hero.headlineLine2")}`}
+          >
             <CharRise
               text={t("about:hero.headlineLine1")}
               baseDelay={0.65}
               gap={0.055}
               isVisible={true}
               className="block text-white/90"
-            />
+            />{" "}
             <CharRise
               text={t("about:hero.headlineLine2")}
               baseDelay={0.9}
