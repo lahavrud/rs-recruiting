@@ -13,6 +13,7 @@ import { MFA_SETUP_PATH } from "@/services/api";
 import AdminRouteTransition from "./AdminRouteTransition";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
+import SkipLink from "./SkipLink";
 
 
 interface Props {
@@ -392,12 +393,15 @@ function ShellContent({ children }: Props) {
     const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
     return (
       <div className="flex h-screen flex-col">
+        {!isAdminPath && <SkipLink />}
         <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} />
         <div className="flex flex-1 overflow-hidden">
           <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
           <main
             key={pageKey}
-            className={`${isAdminPath ? "" : "page-enter "}flex-1 ${isAdminPath ? "bg-admin-page" : "bg-page"} p-4 sm:p-6 ${
+            id="main-content"
+            tabIndex={-1}
+            className={`${isAdminPath ? "" : "page-enter "}flex-1 focus:outline-none ${isAdminPath ? "bg-admin-page" : "bg-page"} p-4 sm:p-6 ${
               splitPane ? "flex min-h-0 flex-col overflow-hidden" : "overflow-y-auto"
             }`}
           >
@@ -426,9 +430,15 @@ function ShellContent({ children }: Props) {
     <div
       className={`flex flex-col bg-void ${singleScreenRoutes.has(pathname) ? "h-dvh overflow-hidden" : "min-h-screen"}`}
     >
+      <SkipLink />
       <PublicHeader isTransparent={heroRoutes.has(pathname)} />
       {/* flex flex-col so children can use flex-1 to fill remaining height */}
-      <main key={pathname} className="page-enter flex flex-1 flex-col">
+      <main
+        key={pathname}
+        id="main-content"
+        tabIndex={-1}
+        className="page-enter flex flex-1 flex-col focus:outline-none"
+      >
         {children}
       </main>
       <PublicFooter />

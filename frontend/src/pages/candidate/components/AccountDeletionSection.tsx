@@ -56,17 +56,9 @@ export default function AccountDeletionSection() {
         <p className="text-xs text-white/55">
           {t("candidate:profile.deletion.description")}
         </p>
-        <div className="mt-auto flex items-center justify-between gap-3">
-          <div className="text-[11px]" role="status" aria-live="polite">
-            {state === "sent" && (
-              <span className="text-copper">
-                {t("candidate:profile.deletion.sentMessage")}
-              </span>
-            )}
-            {state === "error" && error && (
-              <span className="text-danger">{error}</span>
-            )}
-          </div>
+        {/* The message goes under the button, not beside it: sharing one row,
+            it squeezed the button to ~60px and three lines of text. */}
+        <div className="mt-auto flex flex-col items-end">
           <Button
             variant="danger"
             size="sm"
@@ -77,6 +69,16 @@ export default function AccountDeletionSection() {
               ? t("candidate:profile.deletion.requesting")
               : t("candidate:profile.deletion.request")}
           </Button>
+          <div className="w-full text-[11px]" role="status" aria-live="polite">
+            {state === "sent" && (
+              <p className="mt-2 text-copper">
+                {t("candidate:profile.deletion.sentMessage")}
+              </p>
+            )}
+            {state === "error" && error && (
+              <p className="mt-2 text-danger">{error}</p>
+            )}
+          </div>
         </div>
       </div>
     </SettingsCard>

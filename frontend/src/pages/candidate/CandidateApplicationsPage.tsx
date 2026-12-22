@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import ErrorState from "@/components/ui/ErrorState";
 import PageHeader from "@/components/ui/PageHeader";
 import { useFetch } from "@/hooks/useFetch";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
@@ -22,7 +23,7 @@ export default function CandidateApplicationsPage() {
   const [items, setItems] = useState<CandidateApplicationListItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoadMoreError, setIsLoadMoreError] = useState(false);
   const [withdrawnBanner, setWithdrawnBanner] = useState(
     () => !!(location.state as Record<string, unknown> | null)?.withdrawn,
   );
@@ -45,24 +46,23 @@ export default function CandidateApplicationsPage() {
     data: firstPage,
     loading,
     error: fetchError,
+    reload,
   } = useFetch<ApplicationsPageResult>(listMyApplications, []);
   useResetOnTrigger(firstPage, () => {
     setItems(firstPage!.items);
     setCursor(firstPage!.next_cursor);
   });
-  useResetOnTrigger(fetchError, () =>
-    setError(t("candidate:applications.errors.loadFailed")),
-  );
 
   async function loadMore() {
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
+    setIsLoadMoreError(false);
     try {
       const page = await listMyApplications(cursor);
       setItems((prev) => [...prev, ...page.items]);
       setCursor(page.next_cursor);
     } catch {
-      setError(t("candidate:applications.errors.loadFailed"));
+      setIsLoadMoreError(true);
     } finally {
       setLoadingMore(false);
     }
@@ -85,9 +85,15 @@ export default function CandidateApplicationsPage() {
         <p className="mt-6 text-white/60">{t("candidate:applications.loading")}</p>
       )}
 
-      {error && !loading && <p className="mt-6 text-danger">{error}</p>}
+      {!!fetchError && !loading && (
+        <ErrorState
+          className="mt-6"
+          message={t("candidate:applications.errors.listLoadFailed")}
+          onRetry={reload}
+        />
+      )}
 
-      {!loading && !error && items.length === 0 && (
+      {!loading && !fetchError && items.length === 0 && (
         <div className="mt-8 rounded-xl border border-white/8 bg-card p-8 text-center">
           <p className="text-white/70">{t("candidate:applications.empty")}</p>
           <Link
@@ -126,7 +132,15 @@ export default function CandidateApplicationsPage() {
         </ul>
       )}
 
-      {!loading && cursor && (
+      {isLoadMoreError && (
+        <ErrorState
+          className="mt-6"
+          message={t("candidate:applications.errors.listLoadFailed")}
+          onRetry={loadMore}
+        />
+      )}
+
+      {!loading && cursor && !isLoadMoreError && (
         <div className="mt-6 text-center">
           <button
             type="button"

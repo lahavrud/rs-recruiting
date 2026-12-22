@@ -9,11 +9,12 @@ import SeoHead from "@/components/ui/SeoHead";
 import { SITE_URL, SITE_NAME } from "@/components/ui/SeoHeadUtils";
 import { useFetch } from "@/hooks/useFetch";
 import { getPublicJob } from "@/services/jobs";
-import { errorAlertClsLg } from "@/styles/forms";
 import type { JobPublicRead } from "@/types/jobs";
 import { trackEvent } from "@/utils/analytics";
 import { formatDateLong as formatDate } from "@/utils/formatDate";
 import { formatSalary } from "@/utils/salary";
+
+import JobLoadError from "./components/JobLoadError";
 
 const JOB_POSTING_VALID_DAYS = 90;
 
@@ -37,7 +38,7 @@ function buildDescriptionHtml(job: JobPublicRead): string {
 
 function DetailSkeleton() {
   return (
-    <div className="mx-auto max-w-4xl animate-pulse pb-24 lg:pb-0">
+    <div className="mx-auto max-w-4xl animate-pulse px-6 pt-24 pb-24 lg:pb-0">
       {/* Back link */}
       <div className="mb-6 h-4 w-24 rounded bg-white/8 sm:mb-8" />
       <div className="lg:grid lg:grid-cols-[1fr_280px] lg:items-start lg:gap-8">
@@ -157,16 +158,14 @@ export default function JobDetailPage() {
     data: job,
     loading: isLoading,
     error: fetchError,
+    reload,
   } = useFetch<JobPublicRead | null>(async () => {
     if (!validId) return null;
     return getPublicJob(jobId);
   }, [jobId, validId]);
 
-  const error = fetchError
-    ? axios.isAxiosError(fetchError) && fetchError.response?.status === 404
-      ? t("publicJobs:detail.unavailable")
-      : t("publicJobs:detail.errorLoad")
-    : null;
+  const isNotFound =
+    axios.isAxiosError(fetchError) && fetchError.response?.status === 404;
 
   useEffect(() => {
     if (!job) return;
@@ -175,19 +174,14 @@ export default function JobDetailPage() {
 
   if (isLoading) return <DetailSkeleton />;
 
-  if (error || !job) {
+  if (fetchError || !job) {
     return (
-      <div className="text-center">
-        <div className={errorAlertClsLg}>
-          {error ?? t("publicJobs:detail.notFound")}
-        </div>
-        <Link
-          to={backTo}
-          className="mt-6 inline-block text-sm text-white/40 transition hover:text-copper"
-        >
-          {t("publicJobs:detail.backToJobs")}
-        </Link>
-      </div>
+      <JobLoadError
+        isNotFound={isNotFound || !fetchError}
+        errorMessage={t("publicJobs:detail.errorLoad")}
+        onRetry={reload}
+        backTo={backTo}
+      />
     );
   }
 
