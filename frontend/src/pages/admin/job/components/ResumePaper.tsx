@@ -14,6 +14,25 @@ const SHEET = "bg-canvas text-ink shadow-paper";
 const VIEWER_CROP_PX = 14;
 /** How long the viewer needs after `load` to paint the page over its own dark background. */
 const VIEWER_SETTLE_MS = 250;
+/** No ink on the sheet this long after it appeared: show the placeholder lines. (An advance draws in ~150ms: never shown.) */
+const CUE_AFTER_MS = 400;
+
+/** Four faint lines in the shape of a page header, on the paper; no spinner. Fades as the page fades in. */
+function LoadingCue({ visible }: { visible: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      data-testid="cv-cue"
+      data-visible={visible}
+      className={`pointer-events-none absolute inset-0 space-y-3 px-10 pt-12 transition-opacity duration-150 ${visible ? "opacity-100" : "opacity-0"}`}
+    >
+      <div className="h-5 w-2/5 rounded-sm bg-ink/10" />
+      <div className="h-3 w-3/5 rounded-sm bg-ink/8" />
+      <div className="h-3 w-4/5 rounded-sm bg-ink/8" />
+      <div className="h-3 w-2/3 rounded-sm bg-ink/8" />
+    </div>
+  );
+}
 
 function ExpandIcon() {
   return (
@@ -64,6 +83,8 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
   const [engine, setEngine] = useState<"pdfjs" | "iframe">("pdfjs");
   const [loaded, setLoaded] = useState(false);
   const [shown, setShown] = useState(false);
+  const [inked, setInked] = useState(false);
+  const [late, setLate] = useState(false);
   const reader = useReader(resumePath, name);
 
   useEffect(() => {
@@ -79,6 +100,12 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
       cancelled = true;
     };
   }, [resumePath]);
+
+  // A sheet still empty after CUE_AFTER_MS says it is loading, so blank paper is not read as "this CV is empty".
+  useEffect(() => {
+    const timer = setTimeout(() => setLate(true), CUE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   // The PDF viewer paints its dark chrome for a moment after `load`: keep the paper over it until it has settled.
   useEffect(() => {
@@ -118,7 +145,7 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
       <div className="absolute top-0 hidden start-full ms-2 xwide:block">{expand("")}</div>
       <div className={`${SHEET} relative h-[78vh] min-h-[560px] w-full overflow-hidden`}>
         {state.kind === "ready" && engine === "pdfjs" ? (
-          <PdfSheet blob={state.blob} title={t("admin:jobPage.cv.iframeTitle", { name })} onFail={() => setEngine("iframe")} />
+          <PdfSheet blob={state.blob} title={t("admin:jobPage.cv.iframeTitle", { name })} onFail={() => setEngine("iframe")} onReady={() => setInked(true)} />
         ) : state.kind === "ready" ? (
           <iframe
             src={`${state.url}#toolbar=0&navpanes=0&view=FitH`}
@@ -135,6 +162,7 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
         ) : (
           <span role="status" aria-label={t("common:loading")} className="sr-only" />
         )}
+        <LoadingCue visible={late && !(engine === "iframe" ? shown : inked)} />
       </div>
       {reader.viewer}
     </div>

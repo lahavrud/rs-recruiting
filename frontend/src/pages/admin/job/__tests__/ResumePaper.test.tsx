@@ -65,4 +65,29 @@ describe("ResumePaper (wide)", () => {
     expect(await screen.findByRole("button", { name: "קריאה במסך מלא" })).toBeInTheDocument();
     expect(mockGetDocument).not.toHaveBeenCalled();
   });
+
+  it("shows a quiet cue on the paper when no ink has arrived after 400ms, and fades it as the page draws", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let finish!: () => void;
+    mockGetDocument.mockReturnValue(fakeDoc(() => new Promise<void>((r) => (finish = r))));
+    render(<ResumePaper resumePath="resumes/a.pdf" name="דנה" isWide />);
+    expect(screen.getByTestId("cv-cue")).toHaveAttribute("data-visible", "false");
+    await act(async () => vi.advanceTimersByTime(300));
+    expect(screen.getByTestId("cv-cue")).toHaveAttribute("data-visible", "false");
+    await act(async () => vi.advanceTimersByTime(200));
+    expect(screen.getByTestId("cv-cue")).toHaveAttribute("data-visible", "true");
+    await act(async () => finish());
+    await waitFor(() => expect(screen.getByTestId("cv-cue")).toHaveAttribute("data-visible", "false"));
+    vi.useRealTimers();
+  });
+
+  it("never shows the cue when the ink arrives before 400ms", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    mockGetDocument.mockReturnValue(fakeDoc(() => Promise.resolve()));
+    render(<ResumePaper resumePath="resumes/a.pdf" name="דנה" isWide />);
+    await waitFor(() => expect(pagesHost()).toHaveClass("opacity-100"));
+    await act(async () => vi.advanceTimersByTime(600));
+    expect(screen.getByTestId("cv-cue")).toHaveAttribute("data-visible", "false");
+    vi.useRealTimers();
+  });
 });

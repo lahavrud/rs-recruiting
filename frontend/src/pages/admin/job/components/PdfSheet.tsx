@@ -15,14 +15,16 @@ const FADE_MS = 150;
  * No text layer: "read full screen" opens the ResumeViewer for selecting text.
  * `onFail` is called when pdf.js cannot open or draw the file.
  */
-export default function PdfSheet({ blob, title, onFail }: { blob: Blob; title: string; onFail: () => void }) {
+export default function PdfSheet({ blob, title, onFail, onReady }: { blob: Blob; title: string; onFail: () => void; onReady?: () => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   const pages = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const failRef = useRef(onFail);
+  const onReadyRef = useRef(onReady);
   useEffect(() => {
     failRef.current = onFail;
-  }, [onFail]);
+    onReadyRef.current = onReady;
+  }, [onFail, onReady]);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,6 +80,7 @@ export default function PdfSheet({ blob, title, onFail }: { blob: Blob; title: s
         slots[0].drawn = true;
         if (cancelled) return;
         setReady(true);
+        onReadyRef.current?.();
 
         observer = new IntersectionObserver(
           (entries) => {
