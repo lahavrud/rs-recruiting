@@ -14,6 +14,7 @@ from rs_shared.core.infrastructure.database_helpers import get_by_id_or_raise
 from rs_shared.enums import ApplicationStatus
 from rs_shared.models import Application
 from rs_shared.schemas import ApplicationRead
+from rs_shared.services.admin.application_notes import sync_legacy_note
 from rs_shared.services.exceptions import (
     ApplicationNotEditableError,
     ApplicationNotFoundError,
@@ -72,6 +73,7 @@ async def update_application_status(
     application.status = new_status
     if admin_notes is not None:
         application.admin_notes = admin_notes
+        await sync_legacy_note(session, application, admin_notes, actor_user_id)
     application.updated_at = datetime.now(timezone.utc)
     await session.flush()
 

@@ -29,6 +29,7 @@ from rs_shared.core.services.storage import StorageProvider
 from rs_shared.core.tasks import queue_email
 from rs_shared.models import AccountDeletionToken, Application, CandidateProfile, User
 from rs_shared.services.exceptions import InvalidAccountDeletionTokenError
+from rs_shared.services.utils.application_notes import delete_notes_for_candidate
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.candidate_profiles import scrub_candidate_pii
 from rs_shared.templates.email import build_account_deletion_confirmation_html
@@ -197,12 +198,19 @@ async def confirm_deletion(
         )
         return
 
-    # NULL application resume snapshots (preserve application rows themselves).
+    # NULL application resume snapshots and notes (rows themselves are kept).
     await session.execute(
         update(Application)
         .where(Application.candidate_id == profile.id)  # pyright: ignore[reportArgumentType]
-        .values(resume_path=None, resume_filename=None, resume_hash=None)
+        .values(
+            resume_path=None,
+            resume_filename=None,
+            resume_hash=None,
+            admin_notes=None,
+        )
     )
+    # Admin notes are free-form personal data: erase them with the candidate.
+    await delete_notes_for_candidate(session, profile.id)
 
     # Best-effort resume storage delete — must not abort the deletion on failure.
     if profile.resume_path:

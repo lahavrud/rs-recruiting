@@ -83,17 +83,49 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List Application Notes Endpoint
+         * @description Notes on an application, newest first (a plain list: there are few).
+         */
+        get: operations["list_application_notes_endpoint_api_admin_applications__application_id__notes_get"];
         /**
          * Update Application Notes Endpoint
          * @description Update only the admin_notes field. Does not change status or send email.
          */
         put: operations["update_application_notes_endpoint_api_admin_applications__application_id__notes_put"];
-        post?: never;
+        /**
+         * Create Application Note Endpoint
+         * @description Add a note authored by the calling admin.
+         */
+        post: operations["create_application_note_endpoint_api_admin_applications__application_id__notes_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/admin/applications/{application_id}/notes/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Application Note Endpoint
+         * @description Delete a note. Any admin may delete any note.
+         */
+        delete: operations["delete_application_note_endpoint_api_admin_applications__application_id__notes__note_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Application Note Endpoint
+         * @description Edit a note's text. Any admin may edit any note.
+         */
+        patch: operations["update_application_note_endpoint_api_admin_applications__application_id__notes__note_id__patch"];
         trace?: never;
     };
     "/api/admin/applications/{application_id}/status": {
@@ -1852,6 +1884,42 @@ export interface components {
             };
         };
         /**
+         * ApplicationNoteBody
+         * @description Request body for creating or editing a note.
+         *
+         *     The text is stripped before it is validated and stored, so a note of only
+         *     whitespace is rejected rather than saved as an empty row.
+         */
+        ApplicationNoteBody: {
+            /** Body */
+            body: string;
+        };
+        /**
+         * ApplicationNoteRead
+         * @description A note with its author's email (None once the author is deleted).
+         */
+        ApplicationNoteRead: {
+            /** Application Id */
+            application_id: number;
+            /** Author Email */
+            author_email: string | null;
+            /** Author User Id */
+            author_user_id: number | null;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /** Id */
+            id: number;
+            /** Is Legacy */
+            is_legacy: boolean;
+        };
+        /**
          * ApplicationNotesUpdate
          * @description Schema for updating only the admin_notes field on an application.
          */
@@ -1864,7 +1932,10 @@ export interface components {
          * @description Schema for reading application data.
          */
         ApplicationRead: {
-            /** Admin Notes */
+            /**
+             * Admin Notes
+             * @description Deprecated: the single legacy note, kept during the expand phase. Use /applications/{id}/notes.
+             */
             admin_notes: string | null;
             /** Candidate Id */
             candidate_id: number;
@@ -1958,7 +2029,10 @@ export interface components {
          * @description Schema for application with related job and candidate details.
          */
         ApplicationWithDetails: {
-            /** Admin Notes */
+            /**
+             * Admin Notes
+             * @description Deprecated: the single legacy note, kept during the expand phase. Use /applications/{id}/notes.
+             */
             admin_notes: string | null;
             /** Ai Score */
             ai_score?: number | null;
@@ -3518,6 +3592,37 @@ export interface operations {
             };
         };
     };
+    list_application_notes_endpoint_api_admin_applications__application_id__notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationNoteRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_application_notes_endpoint_api_admin_applications__application_id__notes_put: {
         parameters: {
             query?: never;
@@ -3540,6 +3645,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_application_note_endpoint_api_admin_applications__application_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationNoteBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationNoteRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_application_note_endpoint_api_admin_applications__application_id__notes__note_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_application_note_endpoint_api_admin_applications__application_id__notes__note_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+                note_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationNoteBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationNoteRead"];
                 };
             };
             /** @description Validation Error */

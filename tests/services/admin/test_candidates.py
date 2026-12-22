@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rs_shared.enums import ApplicationStatus, JobStatus, UserRole
 from rs_shared.models import (
     Application,
+    ApplicationNote,
     AuditLog,
     CandidateProfile,
     CompanyProfile,
@@ -1171,3 +1172,61 @@ async def test_purge_preserves_candidate_in_admin_stage(
     ) as factory:
         factory.return_value.delete_file = AsyncMock()
         assert await purge_expired_candidates(session) == 0
+
+
+@pytest.mark.asyncio
+async def test_admin_tombstone_erases_notes_and_scrubs_admin_notes(
+    session: AsyncSession, candidate_profile: CandidateProfile, application: Application
+):
+    """Notes are personal data: native and legacy rows go, the column is NULLed."""
+    app_id = application.id
+    row = await session.get(Application, app_id)
+    assert row is not None
+    row.admin_notes = "Spoke to Dana; she mentioned her health"
+    session.add_all(
+        [
+            ApplicationNote(application_id=app_id, body="native"),
+            ApplicationNote(application_id=app_id, body="legacy", is_legacy=True),
+        ]
+    )
+    await session.commit()
+
+    storage = MagicMock()
+    storage.delete_file = AsyncMock()
+    await admin_tombstone_candidate(candidate_profile.id, session, storage=storage)
+    await session.commit()
+    session.expire_all()
+
+    assert (await session.execute(select(ApplicationNote))).first() is None
+    kept = await session.get(Application, app_id)
+    assert kept is not None and kept.admin_notes is None
+
+
+@pytest.mark.asyncio
+async def test_purge_cascades_notes_with_the_application(
+    session: AsyncSession, company_profile: CompanyProfile
+):
+    """The nightly purge bulk-deletes applications; notes follow by DB CASCADE."""
+    job = await _make_closed_job(
+        session, company_profile, closed_days_ago=CANDIDATE_RETENTION_DAYS + 30
+    )
+    candidate = await _make_candidate(session, email="purge-notes@test.com")
+    await _make_app(
+        session, job=job, candidate=candidate, status=ApplicationStatus.JOB_CLOSED
+    )
+    app_id = (
+        await session.execute(
+            select(Application.id).where(Application.candidate_id == candidate.id)  # pyright: ignore[reportArgumentType]
+        )
+    ).scalar_one()
+    session.add(ApplicationNote(application_id=app_id, body="n"))
+    await session.commit()
+
+    with patch(
+        "rs_shared.services.admin._candidates_purge.get_storage_provider"
+    ) as factory:
+        factory.return_value.delete_file = AsyncMock()
+        assert await purge_expired_candidates(session) == 1
+        await session.commit()
+
+    assert (await session.execute(select(ApplicationNote))).first() is None

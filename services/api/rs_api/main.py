@@ -17,6 +17,9 @@ from slowapi.errors import RateLimitExceeded
 
 from rs_api.api import analytics, sentry_tunnel, seo
 from rs_api.api.admin import (
+    application_notes as admin_application_notes,
+)
+from rs_api.api.admin import (
     applications as admin_applications,
 )
 from rs_api.api.admin import (
@@ -248,6 +251,7 @@ app.include_router(admin_jobs.router)
 app.include_router(admin_overview.router)
 app.include_router(admin_matches.router)
 app.include_router(admin_applications.router)
+app.include_router(admin_application_notes.router)
 app.include_router(admin_audit.router)
 app.include_router(admin_candidates.router)
 app.include_router(companies.router)

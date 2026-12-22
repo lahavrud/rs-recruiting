@@ -199,6 +199,12 @@ class ApplicationNotFoundError(Exception):
     pass
 
 
+class ApplicationNoteNotFoundError(Exception):
+    """Raised when an application note is not found (or not on that application)."""
+
+    pass
+
+
 class InviteNotFoundError(Exception):
     """Raised when an invite token record is not found."""
 

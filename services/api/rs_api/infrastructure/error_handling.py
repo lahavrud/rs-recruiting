@@ -17,6 +17,7 @@ from rs_shared.services.exceptions import (
     ApplicationAlreadyExistsError,
     ApplicationAlreadyLockedError,
     ApplicationNotEditableError,
+    ApplicationNoteNotFoundError,
     ApplicationNotFoundError,
     CandidateAlreadyDeletedError,
     CandidateNotFoundError,
@@ -55,6 +56,7 @@ EXCEPTION_STATUS_MAP: dict[type[Exception], int] = {
     JobNotFoundError: status.HTTP_404_NOT_FOUND,
     CompanyNotFoundError: status.HTTP_404_NOT_FOUND,
     ApplicationNotFoundError: status.HTTP_404_NOT_FOUND,
+    ApplicationNoteNotFoundError: status.HTTP_404_NOT_FOUND,
     CandidateNotFoundError: status.HTTP_404_NOT_FOUND,
     # Conflict (409)
     CandidateAlreadyDeletedError: status.HTTP_409_CONFLICT,
@@ -111,6 +113,7 @@ EXCEPTION_CODE_MAP: dict[type[Exception], str] = {
     JobNotFoundError: "job_not_found",
     CompanyNotFoundError: "company_not_found",
     ApplicationNotFoundError: "application_not_found",
+    ApplicationNoteNotFoundError: "application_note_not_found",
     CandidateNotFoundError: "candidate_not_found",
     InviteNotFoundError: "invite_not_found",
     # Conflict

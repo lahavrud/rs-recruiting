@@ -365,7 +365,12 @@ class ApplicationRead(BaseModel):
     job_id: int
     candidate_id: int
     status: ApplicationStatus
-    admin_notes: str | None
+    admin_notes: str | None = Field(
+        description=(
+            "Deprecated: the single legacy note, kept during the expand phase. "
+            "Use /applications/{id}/notes."
+        ),
+    )
     service_concept: str | None
     salary_expectations: str | None
     strength: str | None
@@ -384,7 +389,12 @@ class ApplicationWithDetails(BaseModel):
     job_id: int
     candidate_id: int
     status: ApplicationStatus
-    admin_notes: str | None
+    admin_notes: str | None = Field(
+        description=(
+            "Deprecated: the single legacy note, kept during the expand phase. "
+            "Use /applications/{id}/notes."
+        ),
+    )
     service_concept: str | None
     salary_expectations: str | None
     strength: str | None

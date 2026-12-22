@@ -25,11 +25,20 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.enums import _STATUS_SORT_ORDER, ApplicationStatus, JobStatus
+from rs_shared.enums import (
+    _STATUS_SORT_ORDER,
+    ApplicationStatus,
+    JobStatus,
+    UserRole,
+)
 from rs_shared.models import (
+    Application,
+    ApplicationNote,
     AuditLog,
+    CandidateProfile,
     CompanyProfile,
     Job,
+    User,
 )
 
 _VERSIONS = Path(__file__).resolve().parents[1] / "alembic" / "versions"
@@ -559,3 +568,382 @@ def test_application_stages_render_offline():
             f"ALTER TYPE applicationstatus ADD VALUE IF NOT EXISTS '{value}' "
             "BEFORE 'APPROVED_BY_ADMIN'"
         ) in result.stdout
+
+
+# ── c3f7a92e5d18: application_note table + non-destructive backfill ──────────
+#
+# Owner requirement: no data is lost. Three things are run for real: the
+# backfill constant against the real tables, upgrade()/downgrade() against a
+# scratch schema (stub parent tables, so the migration's own DDL runs and is
+# compared with the model), and the offline --sql rendering.
+
+_NOTES_REVISION = "c3f7a92e5d18"
+_NOTES_SCRATCH = "scratch_notes_mig"
+_T0 = datetime(2026, 3, 1, 9, 0, tzinfo=timezone.utc)
+_MULTILINE = "  line one\n\n   line two  \n"
+_HEBREW = "  שיחה טובה, מתאים לתפקיד  "
+
+
+async def _user(session: AsyncSession, email: str, role: UserRole) -> User:
+    user = User(email=email, hashed_password="x", role=role, is_active=True)
+    session.add(user)
+    await session.flush()
+    return user
+
+
+async def _app_with_notes(
+    session: AsyncSession,
+    job_id: int,
+    n: int,
+    notes: str | None,
+    status: ApplicationStatus,
+    updated_at: datetime,
+) -> Application:
+    candidate = CandidateProfile(
+        full_name=f"c{n}", email=f"c{n}@test.com", phone="050-0000000"
+    )
+    session.add(candidate)
+    await session.flush()
+    app = Application(
+        job_id=job_id,
+        candidate_id=candidate.id,
+        status=status,
+        admin_notes=notes,
+        updated_at=updated_at,
+    )
+    session.add(app)
+    await session.flush()
+    return app
+
+
+async def _seed_notes_scenario(session: AsyncSession, job_id: int, admins: int):
+    """Applications covering every blank/odd/audited case; returns them by label."""
+    first_admin = await _user(session, "admin-a@test.com", UserRole.ADMIN)
+    for i in range(1, admins):
+        await _user(session, f"admin-{i}@test.com", UserRole.ADMIN)
+    actor = await _user(session, "actor@test.com", UserRole.COMPANY)
+
+    cases = {
+        "none": (None, ApplicationStatus.PENDING_ADMIN_REVIEW),
+        "empty": ("", ApplicationStatus.PENDING_CONTACT),
+        "blank": ("   \n", ApplicationStatus.REJECTED_BY_ADMIN),
+        "vee": ("vabcv", ApplicationStatus.APPROVED_BY_ADMIN),
+        "multiline": (_MULTILINE, ApplicationStatus.IN_ADMIN_REVIEW),
+        "hebrew": (_HEBREW, ApplicationStatus.HIRED),
+        "audited": ("audited note", ApplicationStatus.INTERVIEWING),
+        "dangling": ("dangling actor", ApplicationStatus.OFFER),
+    }
+    apps: dict[str, Application] = {}
+    for i, (label, (notes, status)) in enumerate(cases.items()):
+        apps[label] = await _app_with_notes(
+            session, job_id, i, notes, status, _T0 + timedelta(days=i)
+        )
+
+    def audit(app: Application, actor_id: int, hours: int) -> AuditLog:
+        return AuditLog(
+            actor_user_id=actor_id,
+            action="application.notes_update",
+            target_type="Application",
+            target_id=app.id,
+            created_at=_T0 + timedelta(days=100, hours=hours),
+        )
+
+    session.add_all(
+        [
+            audit(apps["audited"], first_admin.id, 1),  # older, superseded
+            audit(apps["audited"], actor.id, 2),  # latest: wins
+            audit(apps["dangling"], 999_999, 3),  # actor no longer exists
+            # Other actions / targets must not be picked up.
+            AuditLog(
+                actor_user_id=actor.id,
+                action="application.status_change",
+                target_type="Application",
+                target_id=apps["none"].id,
+                created_at=_T0,
+            ),
+        ]
+    )
+    await session.commit()
+    return apps, first_admin, actor, cases
+
+
+async def _legacy_notes(session: AsyncSession) -> dict[int, ApplicationNote]:
+    rows = (await session.execute(select(ApplicationNote))).scalars().all()
+    return {r.application_id: r for r in rows}
+
+
+@pytest.mark.asyncio
+async def test_notes_backfill_copies_verbatim_with_designed_author_and_time(
+    session: AsyncSession, published_job: Job
+):
+    migration = _load_migration(_NOTES_REVISION)
+    apps, admin, actor, cases = await _seed_notes_scenario(
+        session, published_job.id, admins=1
+    )
+    before = {
+        label: (a.status, a.admin_notes, a.updated_at) for label, a in apps.items()
+    }
+    ids = {label: a.id for label, a in apps.items()}
+    expected = {label for label, (notes, _) in cases.items() if notes and notes.strip()}
+
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+    notes = await _legacy_notes(session)
+
+    assert {label for label, i in ids.items() if i in notes} == expected
+    assert len(notes) == len(expected) == 5
+    for label in expected:
+        note = notes[ids[label]]
+        assert note.body == cases[label][0]  # byte-identical, never trimmed
+        assert note.is_legacy is True and note.edited_at is None
+    assert notes[ids["vee"]].body == "vabcv"  # the July "btrim" bug ate the v's
+
+    # No audit row: sole ADMIN, application's own updated_at.
+    assert notes[ids["vee"]].author_user_id == admin.id
+    assert notes[ids["vee"]].created_at == before["vee"][2]
+    # Latest audit row's actor and time (the actor exists).
+    audited = notes[ids["audited"]]
+    assert audited.author_user_id == actor.id
+    assert audited.created_at == _T0 + timedelta(days=100, hours=2)
+    # Actor id dangles: time from the audit row, author falls back to the admin.
+    dangling = notes[ids["dangling"]]
+    assert dangling.author_user_id == admin.id
+    assert dangling.created_at == _T0 + timedelta(days=100, hours=3)
+
+    # The old column and every status are untouched.
+    session.expire_all()
+    for label, app_id in ids.items():
+        row = await session.get(Application, app_id)
+        assert row is not None
+        assert (row.status, row.admin_notes, row.updated_at) == before[label]
+
+
+@pytest.mark.asyncio
+async def test_notes_backfill_is_idempotent(session: AsyncSession, published_job: Job):
+    migration = _load_migration(_NOTES_REVISION)
+    await _seed_notes_scenario(session, published_job.id, admins=1)
+
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+    first = {a: (n.id, n.body) for a, n in (await _legacy_notes(session)).items()}
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+    second = {a: (n.id, n.body) for a, n in (await _legacy_notes(session)).items()}
+
+    assert first == second and len(second) == 5
+
+
+@pytest.mark.asyncio
+async def test_notes_backfill_author_is_null_with_two_admins(
+    session: AsyncSession, published_job: Job
+):
+    migration = _load_migration(_NOTES_REVISION)
+    apps, _admin, actor, _cases = await _seed_notes_scenario(
+        session, published_job.id, admins=2
+    )
+
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+    notes = await _legacy_notes(session)
+
+    assert notes[apps["vee"].id].author_user_id is None  # ambiguous: not guessed
+    assert notes[apps["dangling"].id].author_user_id is None
+    assert notes[apps["audited"].id].author_user_id == actor.id  # audit still wins
+
+
+def test_notes_backfill_sql_avoids_known_traps():
+    sql = _load_migration(_NOTES_REVISION).BACKFILL_SQL
+    assert "btrim" not in sql.lower() and "trim(" not in sql.lower()
+    assert "[[:space:]]" not in sql  # sa.text would read :space as a bind param
+    assert "~ '\\S'" in sql
+
+
+async def _scratch_note_state(session: AsyncSession) -> tuple[bool, int]:
+    """(table exists in the scratch schema, row count if so)."""
+    exists = (
+        await session.execute(
+            text("SELECT to_regclass('application_note') IS NOT NULL")
+        )
+    ).scalar_one()
+    if not exists:
+        return False, 0
+    count = (
+        await session.execute(text("SELECT count(*) FROM application_note"))
+    ).scalar_one()
+    return True, count
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("rows", "dropped"),
+    [
+        ([], True),
+        ([(True, False)], True),  # unedited legacy copy: pure copy of the column
+        ([(False, False)], False),  # native note: exists only here
+        ([(True, True)], False),  # edited legacy note: diverged from the column
+        ([(True, False), (False, False)], False),
+    ],
+    ids=["empty", "legacy-only", "native", "edited-legacy", "mixed"],
+)
+async def test_notes_downgrade_only_drops_a_table_with_no_unique_data(
+    session: AsyncSession, rows, dropped
+):
+    migration = _load_migration(_NOTES_REVISION)
+    await session.execute(text(f"CREATE SCHEMA {_NOTES_SCRATCH}"))
+    try:
+        await session.execute(text(f"SET LOCAL search_path TO {_NOTES_SCRATCH}"))
+        await session.execute(
+            text(
+                "CREATE TABLE application_note (id serial PRIMARY KEY, body text, "
+                "is_legacy boolean NOT NULL, edited_at timestamptz)"
+            )
+        )
+        for i, (is_legacy, edited) in enumerate(rows):
+            await session.execute(
+                text(
+                    "INSERT INTO application_note (body, is_legacy, edited_at) "
+                    "VALUES (:b, :l, CASE WHEN :e THEN now() END)"
+                ),
+                {"b": f"b{i}", "l": is_legacy, "e": edited},
+            )
+
+        await session.execute(text(migration.DOWNGRADE_SQL))
+
+        exists, count = await _scratch_note_state(session)
+        assert exists is (not dropped)
+        if exists:
+            assert count == len(rows)  # nothing deleted
+        # Running it again (table gone or kept) never raises.
+        await session.execute(text(migration.DOWNGRADE_SQL))
+    finally:
+        await session.rollback()
+        await session.execute(text(f"DROP SCHEMA IF EXISTS {_NOTES_SCRATCH} CASCADE"))
+        await session.commit()
+
+
+def _run_migration_fn(sync_conn, fn_name: str) -> None:
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    migration = _load_migration(_NOTES_REVISION)
+    ctx = MigrationContext.configure(sync_conn)
+    with Operations.context(ctx):
+        getattr(migration, fn_name)()
+
+
+@pytest.mark.asyncio
+async def test_notes_upgrade_builds_the_model_schema_and_is_idempotent(
+    session: AsyncSession,
+):
+    """upgrade() against stub parents: same table as the model, safe to re-run,
+    backfills, and downgrade() then keeps native notes."""
+    from sqlalchemy import inspect
+
+    from rs_shared.models.application_notes import ApplicationNote as Model
+
+    await session.execute(text(f"CREATE SCHEMA {_NOTES_SCRATCH}"))
+    try:
+        await session.execute(text(f"SET LOCAL search_path TO {_NOTES_SCRATCH}"))
+        for stub in (
+            "CREATE TABLE application (id serial PRIMARY KEY, admin_notes text, "
+            "updated_at timestamptz NOT NULL DEFAULT now())",
+            'CREATE TABLE "user" (id serial PRIMARY KEY, role text)',
+            "CREATE TABLE audit_log (id serial PRIMARY KEY, actor_user_id int, "
+            "action text, target_type text, target_id int, "
+            "created_at timestamptz NOT NULL DEFAULT now())",
+            "INSERT INTO application (admin_notes) VALUES ('keep me'), (' '), (NULL)",
+        ):
+            await session.execute(text(stub))
+        conn = await session.connection()
+
+        await conn.run_sync(_run_migration_fn, "upgrade")
+        await conn.run_sync(_run_migration_fn, "upgrade")  # idempotent
+
+        rows = (
+            await session.execute(text("SELECT body, is_legacy FROM application_note"))
+        ).all()
+        assert [tuple(r) for r in rows] == [("keep me", True)]
+
+        def compare(sync_conn):
+            insp = inspect(sync_conn)
+            cols = {
+                c["name"]: c
+                for c in insp.get_columns("application_note", _NOTES_SCRATCH)
+            }
+            model_cols = {c.name: c for c in Model.__table__.columns}
+            assert set(cols) == set(model_cols)
+            for name, col in model_cols.items():
+                assert cols[name]["nullable"] == col.nullable, name
+            idx = {
+                i["name"]: i
+                for i in insp.get_indexes("application_note", _NOTES_SCRATCH)
+            }
+            model_idx = {i.name: i for i in Model.__table__.indexes}
+            assert set(idx) == set(model_idx)
+            for name, i in model_idx.items():
+                assert idx[name]["column_names"] == [c.name for c in i.columns], name
+                assert bool(idx[name]["unique"]) == bool(i.unique), name
+            assert (
+                "is_legacy"
+                in idx["uq_application_note_legacy"]["dialect_options"][
+                    "postgresql_where"
+                ]
+            )
+            fks = {
+                f["constrained_columns"][0]: f["options"].get("ondelete")
+                for f in insp.get_foreign_keys("application_note", _NOTES_SCRATCH)
+            }
+            assert fks == {"application_id": "CASCADE", "author_user_id": "SET NULL"}
+
+        await conn.run_sync(compare)
+
+        # A native note appears; downgrade must keep the table and all rows.
+        await session.execute(
+            text(
+                "INSERT INTO application_note (application_id, body, created_at) "
+                "VALUES (1, 'native', now())"
+            )
+        )
+        await conn.run_sync(_run_migration_fn, "downgrade")
+        assert await _scratch_note_state(session) == (True, 2)
+        # The retained column is untouched.
+        kept = (
+            (
+                await session.execute(
+                    text("SELECT admin_notes FROM application ORDER BY id")
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert list(kept) == ["keep me", " ", None]
+    finally:
+        await session.rollback()
+        await session.execute(text(f"DROP SCHEMA IF EXISTS {_NOTES_SCRATCH} CASCADE"))
+        await session.commit()
+
+
+def test_application_notes_render_offline():
+    """``upgrade --sql`` prints the table, the backfill and the guarded downgrade."""
+    root = Path(__file__).resolve().parents[1]
+
+    def render(*args: str) -> str:
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", *args, "--sql"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    up = render("upgrade", f"{_STAGES_REVISION}:{_NOTES_REVISION}")
+    assert "CREATE TABLE IF NOT EXISTS application_note" in up
+    assert "INSERT INTO application_note" in up
+    assert "ON CONFLICT (application_id) WHERE is_legacy DO NOTHING" in up
+    assert "DROP TABLE" not in up and "admin_notes" in up
+    assert "ALTER TABLE application " not in up  # the old column is not touched
+
+    down = render("downgrade", f"{_NOTES_REVISION}:{_STAGES_REVISION}")
+    assert "DO $$" in down and "RAISE WARNING" in down
