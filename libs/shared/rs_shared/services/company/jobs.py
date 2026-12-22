@@ -29,6 +29,7 @@ from rs_shared.services.exceptions import (
     JobNotFoundError,
     JobNotOwnedByCompanyError,
 )
+from rs_shared.services.utils.admin_links import admin_login_url
 from rs_shared.services.utils.application_audit import audit_application_deletes
 from rs_shared.services.utils.audit import (
     changed_fields,
@@ -99,7 +100,9 @@ async def create_job(
     if admin_emails:
         from rs_shared.core.infrastructure.config import settings
 
-        admin_url = f"{settings.frontend_base_url}/login?redirect=/admin/jobs"
+        admin_url = admin_login_url(
+            settings.frontend_base_url, f"/admin/jobs/{new_job.id}"
+        )
         await queue_email(
             session,
             to=admin_emails,
@@ -231,7 +234,7 @@ async def update_job(
     if admin_emails:
         from rs_shared.core.infrastructure.config import settings
 
-        admin_url = f"{settings.frontend_base_url}/login?redirect=/admin/jobs"
+        admin_url = admin_login_url(settings.frontend_base_url, f"/admin/jobs/{job.id}")
         await queue_email(
             session,
             to=admin_emails,

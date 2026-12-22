@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { jobPath } from "@/components/admin/workspace/workspaceStages";
 import CompanyName from "@/components/ui/CompanyName";
 import Eyebrow from "@/components/ui/Eyebrow";
 import type { ApplicationWithDetails } from "@/types/candidates";
@@ -52,7 +53,7 @@ export default function ApplicationRelationsPanel({ application: app }: Props) {
         <RelationRow
           label={t("admin:applications.record.relationsJob")}
           value={app.job.title}
-          onClick={() => navigate(`/admin/jobs/${app.job_id}`)}
+          onClick={() => navigate(jobPath(app.job_id, { status: app.status, applicationId: app.id }))}
         />
         <RelationRow
           label={t("admin:applications.record.relationsCompany")}
