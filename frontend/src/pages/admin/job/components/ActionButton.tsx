@@ -99,6 +99,11 @@ export default function ActionButton({
   const done = phase === "done";
   const adminVariant = variant === "quiet" ? "admin-quiet" : done ? "admin-confirmed" : "admin-primary";
   return (
+    <>
+    {/* The button that was pressed owns the announcement, and only once the server has accepted. */}
+    <span role="status" aria-live="polite" className="sr-only">
+      {done ? doneLabel : ""}
+    </span>
     <Button
       ref={scope}
       type="button"
@@ -138,5 +143,6 @@ export default function ActionButton({
         )}
       </motion.span>
     </Button>
+    </>
   );
 }

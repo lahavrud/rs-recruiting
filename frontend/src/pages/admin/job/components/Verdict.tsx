@@ -51,6 +51,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
   const [gen, setGen] = useState(0);
   const [declineOpen, setDeclineOpen] = useState(false);
   const [declinePending, setDeclinePending] = useState(false);
+  const [declined, setDeclined] = useState(false);
   const primary = useRef<ActionButtonHandle>(null);
   const quiet = useRef<ActionButtonHandle>(null);
 
@@ -80,10 +81,12 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
 
   async function confirmDecline() {
     setDeclinePending(true);
+    setDeclined(false);
     setFailure(null);
     try {
       await onMove(ApplicationStatus.REJECTED_BY_ADMIN);
       setDeclineOpen(false);
+      setDeclined(true);
       onSettled();
     } catch (err) {
       setDeclineOpen(false);
@@ -112,7 +115,6 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
   }
 
   const hasActions = actions.primary || actions.companyDrop || actions.canDecline;
-  const doneLabel = held && actions.primary ? t(`admin:jobPage.actions.${actions.primary.key}Done`) : "";
   return (
     <div
       inert={inert}
@@ -123,7 +125,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
       }
     >
       <p role="status" aria-live="polite" className="sr-only">
-        {doneLabel}
+        {declined ? t("admin:jobPage.actions.declineDone") : ""}
       </p>
       <div className={bar ? "" : "flex flex-wrap items-center gap-x-4 gap-y-3"}>
         {!bar && (

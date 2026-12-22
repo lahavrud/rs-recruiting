@@ -769,7 +769,8 @@
       "hireDone": "הגיוס נרשם",
       "companyDrop": "החברה לא המשיכה",
       "companyDropDone": "הרישום נשמר",
-      "decline": "דחייה"
+      "decline": "דחייה",
+      "declineDone": "המועמדות נדחתה"
     },
     "decline": {
       "title": "דחיית המועמדות",

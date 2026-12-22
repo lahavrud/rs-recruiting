@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -95,6 +95,16 @@ function press(el: HTMLElement) {
 }
 
 const SECOND_MS = 1000;
+/** A button ignores presses for a moment after it appears (ActionButton's ARM_MS), unless the pointer went down. */
+const ARMED_MS = 450;
+
+/** What a screen reader would be told: the text of every live region inside the page. */
+function liveText(root: HTMLElement) {
+  return within(root)
+    .queryAllByRole("status")
+    .map((el) => el.textContent ?? "")
+    .join("");
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -151,7 +161,7 @@ describe("AdminJobPage", () => {
       expect(mockUpdateStatus).toHaveBeenCalledWith(1, { status: ApplicationStatus.PENDING_CONTACT }),
     );
     expect(await within(page).findByRole("button", { name: /האישור נרשם/ })).toBeInTheDocument();
-    expect(within(page).getByRole("status")).toHaveTextContent("האישור נרשם");
+    expect(liveText(page)).toBe("האישור נרשם");
     expect(mockToast.info).toHaveBeenCalledWith("אישור לשיחה נרשם: דנה אחת", expect.any(Number), expect.objectContaining({ label: "ביטול" }));
     // after the hold the page advances by itself
     expect(await screen.findByRole("article", { name: "רוני שתיים" }, { timeout: 3 * SECOND_MS })).toBeInTheDocument();
@@ -196,20 +206,89 @@ describe("AdminJobPage", () => {
     expect(mockUpdateStatus).toHaveBeenLastCalledWith(1, { status: ApplicationStatus.REJECTED_BY_ADMIN });
   });
 
-  it("starts clean when the job changes (no candidates of the previous job)", async () => {
-    const { rerender } = render(
+  it("switching job opens the new job's first candidate and none of the old job's remain", async () => {
+    mockGetApplications.mockImplementation((q: { job_id: number }) =>
+      Promise.resolve(
+        q.job_id === 7
+          ? { items: APPS, next_cursor: null }
+          : { items: [{ ...app(9, "זיו תשע", ApplicationStatus.PENDING_ADMIN_REVIEW), job_id: 8 }], next_cursor: null },
+      ),
+    );
+    render(
       <MemoryRouter initialEntries={["/admin/jobs/7"]}>
+        <Link to="/admin/jobs/8">go8</Link>
         <Routes>
           <Route path="/admin/jobs/:jobId" element={<AdminJobPage />} />
         </Routes>
-        <Link to="/admin/jobs/8">other</Link>
       </MemoryRouter>,
     );
     await screen.findByRole("article", { name: "דנה אחת" });
-    mockGetApplications.mockResolvedValue({ items: [], next_cursor: null });
-    fireEvent.click(screen.getByRole("link", { name: "other" }));
-    await waitFor(() => expect(screen.queryByRole("article", { name: "דנה אחת" })).not.toBeInTheDocument());
-    rerender(<></>);
+    fireEvent.click(screen.getByText("go8"));
+    expect(await screen.findByRole("article", { name: "זיו תשע" })).toBeInTheDocument();
+    expect(screen.queryByText("דנה אחת")).not.toBeInTheDocument();
+  });
+
+  it("retries 'company dropped' as that action, not as the primary one", async () => {
+    mockGetApplications.mockResolvedValue({
+      items: [app(6, "שי שש", ApplicationStatus.APPROVED_BY_ADMIN)],
+      next_cursor: null,
+    });
+    mockUpdateStatus.mockRejectedValueOnce(new Error("network"));
+    renderPage("/admin/jobs/7?stage=company&candidate=6");
+    const page = await screen.findByRole("article", { name: "שי שש" });
+    await new Promise((r) => setTimeout(r, ARMED_MS));
+    press(within(page).getByRole("button", { name: "החברה לא המשיכה" }));
+    const alert = await within(page).findByRole("alert");
+    fireEvent.click(within(alert).getByRole("button", { name: "נסו שוב" }));
+    await waitFor(() => expect(mockUpdateStatus).toHaveBeenCalledTimes(2));
+    expect(mockUpdateStatus.mock.calls[1]).toEqual([6, { status: ApplicationStatus.REJECTED_BY_COMPANY }]);
+  });
+
+  it("announces nothing while the request is pending, then the done label once the server accepted", async () => {
+    let accept!: () => void;
+    mockUpdateStatus.mockImplementationOnce(
+      (id: number, body: { status: ApplicationStatus }) =>
+        new Promise((r) => {
+          accept = () => r({ id, status: body.status, updated_at: "x" });
+        }),
+    );
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    press(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    await waitFor(() => expect(mockUpdateStatus).toHaveBeenCalled());
+    expect(liveText(page)).toBe("");
+    await act(async () => accept());
+    await waitFor(() => expect(liveText(page)).toBe("האישור נרשם"));
+  });
+
+  it("announces nothing when the request fails", async () => {
+    mockUpdateStatus.mockRejectedValueOnce(new Error("network"));
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    press(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    await within(page).findByRole("alert");
+    expect(liveText(page)).toBe("");
+  });
+
+  it("announces the action that was pressed (company dropped), not the primary one", async () => {
+    mockGetApplications.mockResolvedValue({
+      items: [app(6, "שי שש", ApplicationStatus.APPROVED_BY_ADMIN)],
+      next_cursor: null,
+    });
+    renderPage("/admin/jobs/7?stage=company&candidate=6");
+    const page = await screen.findByRole("article", { name: "שי שש" });
+    await new Promise((r) => setTimeout(r, ARMED_MS));
+    press(within(page).getByRole("button", { name: "החברה לא המשיכה" }));
+    await waitFor(() => expect(liveText(page)).toBe("הרישום נשמר"));
+  });
+
+  it("announces a successful decline", async () => {
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    fireEvent.click(within(page).getByRole("button", { name: "דחייה" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "דחייה ושליחת מייל" }));
+    await waitFor(() => expect(liveText(page)).toBe("המועמדות נדחתה"));
   });
 
   it("keeps the admin where they are when a late answer arrives after they opened someone else", async () => {
