@@ -146,6 +146,17 @@ class JobCannotBeUpdatedError(Exception):
     pass
 
 
+class CompanyHasNoAccountError(Exception):
+    """Raised when emailing a company that has no user account.
+
+    Admin-created company profiles have no inbox the system sends to (the
+    profile's contact email is for reference only), so the send is refused
+    instead of silently skipped.
+    """
+
+    pass
+
+
 class JobNotPendingError(Exception):
     """Raised when attempting to approve/reject a job that is not pending."""
 

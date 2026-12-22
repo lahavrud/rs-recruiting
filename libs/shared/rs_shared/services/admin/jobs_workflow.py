@@ -17,7 +17,11 @@ from rs_shared.core.tasks import enqueue_embed_job_task, queue_email
 from rs_shared.enums import JobStatus
 from rs_shared.models import CompanyProfile, Job
 from rs_shared.schemas import JobRead
-from rs_shared.services.exceptions import JobNotFoundError, JobNotPendingError
+from rs_shared.services.exceptions import (
+    CompanyHasNoAccountError,
+    JobNotFoundError,
+    JobNotPendingError,
+)
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.templates.email import build_job_contact_html
 
@@ -207,11 +211,13 @@ async def contact_job(job_id: int, admin_note: str, session: AsyncSession) -> No
 
     Raises:
         JobNotFoundError: If job not found
+        CompanyHasNoAccountError: If the company has no user account, so there
+            is no inbox to send to (the admin is told, never a silent no-op)
     """
     job = await _load_job_with_company_and_user(session, job_id)
 
     if job.company.user is None:
-        return
+        raise CompanyHasNoAccountError(f"Company of job {job_id} has no account")
     await queue_email(
         session,
         to=job.company.user.email,

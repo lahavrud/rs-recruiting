@@ -430,6 +430,18 @@ async def test_get_job_returns_any_status(admin_client: AsyncClient, pending_job
 
 
 @pytest.mark.asyncio
+async def test_get_job_says_whether_the_company_has_an_account(
+    admin_client: AsyncClient, pending_job: Job
+):
+    response = await admin_client.get(f"/api/admin/jobs/{pending_job.id}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["company_has_account"] is True
+    assert set(data["company_contact"]) == {"name", "email", "phone"}
+    assert data["company_contact"]["name"]
+
+
+@pytest.mark.asyncio
 async def test_get_job_not_found(admin_client: AsyncClient):
     response = await admin_client.get("/api/admin/jobs/99999")
     assert response.status_code == 404
@@ -707,3 +719,65 @@ async def test_create_job_is_audited_with_the_admin(
     assert response.status_code == 201
     [row] = await audit_rows("job.create")
     assert (row.target_id, row.actor_user_id) == (response.json()["id"], admin_user.id)
+
+
+async def _orphan_company_job() -> Job:
+    """A job of an admin-created company profile with no user account."""
+    async with TestSessionLocal() as session:
+        company = CompanyProfile(
+            user_id=None,
+            name="Orphan Ltd",
+            company_id="987654321",
+            address="רח׳ הדוגמה 2, חיפה",
+            contact_email="contact@orphan.test",
+            contact_first_name="דנה",
+            contact_last_name="כהן",
+            contact_mobile_phone="0527654321",
+        )
+        session.add(company)
+        await session.flush()
+        assert company.id is not None
+        job = Job(
+            company_id=company.id,
+            title="Orphan Job",
+            short_description="Short blurb for testing.",
+            description="Description",
+            requirements=[{"text": "Req 1"}, {"text": "Req 2"}, {"text": "Req 3"}],
+            location="Haifa",
+            status=JobStatus.PUBLISHED,
+            salary_min=15000,
+            salary_max=25000,
+        )
+        session.add(job)
+        await session.commit()
+        await session.refresh(job)
+        return job
+
+
+@pytest.mark.asyncio
+async def test_get_job_of_company_without_account(admin_client: AsyncClient):
+    job = await _orphan_company_job()
+    response = await admin_client.get(f"/api/admin/jobs/{job.id}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["company_has_account"] is False
+    assert data["company_contact"] == {
+        "name": "דנה כהן",
+        "email": "contact@orphan.test",
+        "phone": "0527654321",
+    }
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.admin.jobs_workflow.queue_email")
+async def test_contact_job_company_without_account_is_409(
+    mock_enqueue_email, admin_client: AsyncClient
+):
+    """Nothing is sent, and the admin is told why (never a silent 204)."""
+    job = await _orphan_company_job()
+    response = await admin_client.post(
+        f"/api/admin/jobs/{job.id}/contact", json={"admin_note": "hello"}
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"] == "company_has_no_account"
+    mock_enqueue_email.assert_not_called()

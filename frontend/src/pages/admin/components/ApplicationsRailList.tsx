@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 
 import RailRow from "@/components/admin/RailRow";
-import ScoreBadge from "@/components/admin/ScoreBadge";
 import DropdownMenu, {
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -18,7 +17,6 @@ interface ApplicationsRailListProps {
   selectedId?: number | null;
   statusLabels: Record<string, string>;
   statusColors: Record<string, string>;
-  showScore?: boolean;
   onView: (app: ApplicationWithDetails) => void;
   onEditNotes: (app: ApplicationWithDetails) => void;
   onDelete: (app: ApplicationWithDetails) => void;
@@ -32,7 +30,6 @@ export default function ApplicationsRailList({
   selectedId,
   statusLabels,
   statusColors,
-  showScore = false,
   onView,
   onEditNotes,
   onDelete,
@@ -79,9 +76,6 @@ export default function ApplicationsRailList({
                     label={t("admin:candidates.statusDeleted")}
                     variant="danger"
                   />
-                )}
-                {showScore && app.ai_score != null && (
-                  <ScoreBadge score={app.ai_score} />
                 )}
                 {app.pushed_by_admin_id != null && (
                   <span className="rounded-full bg-copper/10 px-2 py-0.5 text-[10px] font-semibold text-copper">

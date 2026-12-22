@@ -61,6 +61,25 @@ export function errorKeyFor(err: unknown): string {
   return "generic";
 }
 
+/** The contact send was refused because the company has no account, so there was nowhere to send. */
+export function isNoAccountError(err: unknown): boolean {
+  if (!axios.isAxiosError(err) || err.response?.status !== 409) return false;
+  const data: unknown = err.response.data;
+  return typeof data === "object" && data !== null && (data as { detail?: unknown }).detail === "company_has_no_account";
+}
+
+/**
+ * i18n key (under `jobPage.approval.errors`) for a failed job approve or reject.
+ * 400 is the backend's "job is not pending approval" (decided elsewhere meanwhile).
+ */
+export function approvalErrorKeyFor(err: unknown): string {
+  const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+  if (status === 404) return "notFound";
+  if (status === 400) return "notPending";
+  if (status === 429) return "tooMany";
+  return "generic";
+}
+
 export function applicationsOfStage(items: ApplicationWithDetails[], stage: JobStageKey): ApplicationWithDetails[] {
   return items.filter((a) => stageOf(a.status) === stage);
 }
@@ -85,6 +104,14 @@ export function nextAfter(list: ApplicationWithDetails[], fromId: number): Appli
 /** Keeps number ranges ("10,000–13,000") left-to-right inside Hebrew text. */
 export function isolateRanges(text: string): string {
   return text.replace(/([\d,]+) ?([–-]) ?([\d,]+)/g, "\u2066$1$2$3\u2069");
+}
+
+/** A `tel:` href for a typed phone number: digits only, keeping a leading +. Null when nothing is left to dial. */
+export function telHref(phone: string | null | undefined): string | null {
+  const trimmed = (phone ?? "").trim();
+  const digits = trimmed.replace(/\D/g, "");
+  if (!digits) return null;
+  return `tel:${trimmed.startsWith("+") ? "+" : ""}${digits}`;
 }
 
 /** International digits for wa.me from an Israeli number; null when it has none. */

@@ -17,6 +17,8 @@ import { AuthProvider } from "@/contexts/AuthContext";
 // pages that receive organic search traffic.
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
 import { AdminJobRoute } from "@/pages/admin/job/preloadJobPage";
+import LegacyRedirect from "@/pages/admin/LegacyRedirect";
+import { LEGACY_ADMIN_ROUTES } from "@/pages/admin/legacyRoutes";
 import LoginPage from "@/pages/LoginPage";
 import JobBoardPage from "@/pages/public/JobBoardPage";
 import JobDetailPage from "@/pages/public/JobDetailPage";
@@ -48,12 +50,8 @@ const ForgotPasswordPage = lazyWithRetry(() => import("@/pages/ForgotPasswordPag
 const ResetPasswordPage = lazyWithRetry(() => import("@/pages/ResetPasswordPage"));
 const DashboardPage = lazyWithRetry(() => import("@/pages/DashboardPage"));
 const NotFoundPage = lazyWithRetry(() => import("@/pages/NotFoundPage"));
-const AdminJobsPage = lazyWithRetry(() => import("@/pages/admin/AdminJobsPage"));
 const AdminApplicationsPage = lazyWithRetry(
   () => import("@/pages/admin/AdminApplicationsPage"),
-);
-const AdminReviewQueuePage = lazyWithRetry(
-  () => import("@/pages/admin/AdminReviewQueuePage"),
 );
 const MfaSetupPage = lazyWithRetry(() => import("@/pages/admin/MfaSetupPage"));
 const AdminNotFoundPage = lazyWithRetry(() => import("@/pages/admin/AdminNotFoundPage"));
@@ -219,16 +217,6 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/admin/jobs"
-                  element={
-                    <AdminRoute>
-                      <RouteErrorBoundary>
-                        <AdminJobsPage />
-                      </RouteErrorBoundary>
-                    </AdminRoute>
-                  }
-                />
-                <Route
                   path="/admin/jobs/:jobId"
                   element={
                     <AdminRoute>
@@ -258,16 +246,10 @@ export default function App() {
                     </AdminRoute>
                   }
                 />
-                <Route
-                  path="/admin/review"
-                  element={
-                    <AdminRoute>
-                      <RouteErrorBoundary>
-                        <AdminReviewQueuePage />
-                      </RouteErrorBoundary>
-                    </AdminRoute>
-                  }
-                />
+                {/* Removed admin pages: old bookmarks and emails land on their new home. */}
+                {LEGACY_ADMIN_ROUTES.map(({ path, to }) => (
+                  <Route key={path} path={path} element={<LegacyRedirect to={to} />} />
+                ))}
                 <Route
                   path="/admin/candidates"
                   element={

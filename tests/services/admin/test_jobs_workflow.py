@@ -15,7 +15,11 @@ from rs_shared.services.admin.jobs_workflow import (
     list_pending_jobs,
     reject_job,
 )
-from rs_shared.services.exceptions import JobNotFoundError, JobNotPendingError
+from rs_shared.services.exceptions import (
+    CompanyHasNoAccountError,
+    JobNotFoundError,
+    JobNotPendingError,
+)
 
 
 @pytest.fixture
@@ -277,3 +281,31 @@ async def test_contact_job_works_on_published_job(
 
     await contact_job(job.id, "Following up on this published role.", session)
     mock_enqueue.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.admin.jobs_workflow.queue_email")
+async def test_contact_job_company_without_account_raises(
+    mock_enqueue: AsyncMock, session: AsyncSession, make_job
+):
+    """No account means no inbox: contact_job says so instead of a silent no-op."""
+    company = CompanyProfile(
+        user_id=None,
+        name="Orphan Ltd",
+        company_id="987654321",
+        address="רח׳ הדוגמה 2, חיפה",
+        contact_email="contact@orphan.test",
+        contact_first_name="דנה",
+        contact_last_name="כהן",
+        contact_mobile_phone="0527654321",
+    )
+    session.add(company)
+    await session.flush()
+    assert company.id is not None
+    job = make_job(company.id)
+    session.add(job)
+    await session.flush()
+
+    with pytest.raises(CompanyHasNoAccountError):
+        await contact_job(job.id, "note", session)
+    mock_enqueue.assert_not_awaited()

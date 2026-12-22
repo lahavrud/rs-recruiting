@@ -23,6 +23,7 @@ from rs_shared.services.exceptions import (
     ApplicationStatusConflictError,
     CandidateAlreadyDeletedError,
     CandidateNotFoundError,
+    CompanyHasNoAccountError,
     CompanyNotFoundError,
     CompanyNotPendingError,
     EmailAlreadyExistsError,
@@ -73,6 +74,8 @@ EXCEPTION_STATUS_MAP: dict[type[Exception], int] = {
     # The job's state changed under a feed the admin already had open — a
     # conflict with current state, not a malformed request.
     JobNotPublishedError: status.HTTP_409_CONFLICT,
+    # The company has no account, so there is nowhere to send to.
+    CompanyHasNoAccountError: status.HTTP_409_CONFLICT,
     # Forbidden errors (403)
     JobNotOwnedByCompanyError: status.HTTP_403_FORBIDDEN,
     # Bad request — invalid tokens
@@ -130,6 +133,7 @@ EXCEPTION_CODE_MAP: dict[type[Exception], str] = {
     ApplicationStatusConflictError: "application_status_conflict",
     InvitePendingForEmailError: "invite_pending",
     EmailAlreadyExistsError: "email_already_exists",
+    CompanyHasNoAccountError: "company_has_no_account",
     # Forbidden
     JobNotOwnedByCompanyError: "job_not_owned",
     # Token / credential issues

@@ -25,6 +25,8 @@ export const SALARY_FALLBACK = { min: 0, max: 50_000 } as const;
 // generated `src/types/generated.ts` is regenerated + diffed in CI.
 export type JobRequirementItem = Schemas["JobRequirementItem"];
 export type JobRead = Schemas["JobRead"];
+/** One job on the admin job page: `JobRead` plus whether its company has an account, and its contact person. */
+export type JobAdminDetail = Schemas["JobAdminDetail"];
 export type JobPublicRead = Schemas["JobPublicRead"];
 /** Candidate-side info about their own application (editable while unengaged; the raw
  *  status is intentionally hidden from candidate payloads). */

@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import ScoreBadge from "@/components/admin/ScoreBadge";
 import SortableColumnHeader from "@/components/admin/SortableColumnHeader";
 import { statusBadgeCls } from "@/components/admin/workspace/workspaceStages";
 import DropdownMenu, {
@@ -25,7 +24,6 @@ interface ApplicationsTableProps {
   statusLabels: Record<string, string>;
   columnState: (column: "name" | "created_at" | "status") => ColumnState;
   onSort: (column: "name" | "created_at" | "status") => void;
-  showScore?: boolean;
   onEditNotes: (app: ApplicationWithDetails) => void;
   onDelete: (app: ApplicationWithDetails) => void;
 }
@@ -35,7 +33,6 @@ export default function ApplicationsTable({
   statusLabels,
   columnState,
   onSort,
-  showScore = false,
   onEditNotes,
   onDelete,
 }: ApplicationsTableProps) {
@@ -93,9 +90,6 @@ export default function ApplicationsTable({
                       label={t("admin:candidates.statusDeleted")}
                       variant="danger"
                     />
-                  )}
-                  {showScore && app.ai_score != null && (
-                    <ScoreBadge score={app.ai_score} />
                   )}
                   {app.pushed_by_admin_id != null && (
                     <span className="rounded-full bg-copper/10 px-2 py-0.5 text-[10px] font-semibold text-copper">
