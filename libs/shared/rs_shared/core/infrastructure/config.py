@@ -205,7 +205,8 @@ class Settings(BaseSettings):
     # "staging" is the ephemeral RC-validation environment (separate AWS
     # account, HTTP-only). It behaves like production — loads config from SSM,
     # enforces rate limiting and the FRONTEND_BASE_URL check — except where its
-    # plain-HTTP ingress forces a difference (see _is_refresh_cookie_secure).
+    # plain-HTTP ingress forces a difference (see
+    # rs_api/api/auth/refresh_cookie.py: _is_refresh_cookie_secure).
     environment: Literal["dev", "staging", "prod"] = "dev"
 
     # Trusted reverse-proxy IPs/CIDRs.

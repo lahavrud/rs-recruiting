@@ -17,7 +17,7 @@ import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.config import settings
@@ -27,9 +27,13 @@ from rs_shared.core.infrastructure.security import (
 )
 from rs_shared.core.infrastructure.transactions import defer_after_commit
 from rs_shared.core.tasks import queue_email
-from rs_shared.models import PasswordResetToken, RefreshToken, User
+from rs_shared.models import PasswordResetToken, User
 from rs_shared.services.auth._mfa_lockout import reset_mfa_lock
 from rs_shared.services.auth.login_throttle import clear_all_login_failures
+from rs_shared.services.auth.session_lock import (
+    lock_user_sessions,
+    revoke_user_sessions,
+)
 from rs_shared.services.exceptions import InvalidPasswordResetTokenError
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.templates.email import build_password_reset_html
@@ -177,19 +181,19 @@ async def reset_password(
         logger.warning("password_reset_token_invalid", extra={"reason": "expired"})
         raise InvalidPasswordResetTokenError("פג תוקף הקישור")
 
-    user.hashed_password = get_password_hash(new_password)
+    new_hash = get_password_hash(new_password)
+    # The per-user session lock (#1252) before any write, and after bcrypt:
+    # every refresh of this user waits while we hold it.
+    assert user.id is not None
+    await lock_user_sessions(session, user.id)
+    user.hashed_password = new_hash
     record.used = True
 
     # Every parallel session for this user is wiped — a password reset
     # is the canonical "log everyone out" event. Delete instead of
     # mark-revoked; same security guarantee, no row accumulation.
-    await session.execute(
-        delete(RefreshToken).where(
-            RefreshToken.user_id == user.id,  # pyright: ignore[reportArgumentType]
-        )
-    )
+    await revoke_user_sessions(session, user.id)
     # The old password's MFA lock and pending code steps die with it.
-    assert user.id is not None
     await reset_mfa_lock(session, user.id)
 
     await record_audit_event(

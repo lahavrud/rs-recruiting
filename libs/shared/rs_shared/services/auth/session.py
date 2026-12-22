@@ -8,7 +8,8 @@ import logging
 from datetime import datetime, timezone
 
 from sqlalchemy import delete as sa_delete
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.security import (
@@ -24,6 +25,7 @@ from rs_shared.models import (
     User,
 )
 from rs_shared.services.auth.mfa import is_mfa_enabled
+from rs_shared.services.auth.session_lock import revoke_user_sessions
 from rs_shared.services.exceptions import InvalidCredentialsError
 from rs_shared.services.utils.audit import (
     record_audit_event,
@@ -31,6 +33,9 @@ from rs_shared.services.utils.audit import (
 )
 
 logger = logging.getLogger(__name__)
+
+_NUKE_LOCK_TIMEOUT = "5s"  # see _nuke_user_refresh_tokens
+_LOCK_NOT_AVAILABLE = "55P03"  # SQLSTATE of a lock_timeout
 
 
 async def _delete_refresh_token(token_id: int) -> None:
@@ -66,11 +71,15 @@ async def _nuke_user_refresh_tokens(user_id: int) -> None:
     from rs_shared.core.infrastructure.database import async_session as _session_factory
 
     async with _session_factory() as nuke_session:
+        # This session waits for the user lock while the request's own session
+        # is parked on us. Postgres can't see that cycle, so if the caller ever
+        # held the lock here it would hang forever (no statement or lock
+        # timeout is configured). refresh_user_tokens calls this before it
+        # takes FOR SHARE; the timeout turns a regression into an error.
         await nuke_session.execute(
-            sa_delete(RefreshToken).where(
-                RefreshToken.user_id == user_id  # pyright: ignore[reportArgumentType]
-            )
+            text(f"SET LOCAL lock_timeout = '{_NUKE_LOCK_TIMEOUT}'")
         )
+        await revoke_user_sessions(nuke_session, user_id)
         # A replayed token is a stolen-token signal (or two tabs refreshing
         # at once, see refresh_user_tokens): keep it past the app logs'
         # retention, next to the user's other auth events. Best-effort: a
@@ -160,7 +169,17 @@ async def refresh_user_tokens(
         if used_record.expires_at > datetime.now(timezone.utc):
             # Two simultaneous refresh requests sharing one token will also trip
             # this path — accepted trade-off of single-use rotation.
-            await _nuke_user_refresh_tokens(used_record.user_id)
+            try:
+                await _nuke_user_refresh_tokens(used_record.user_id)
+            except DBAPIError as e:
+                if getattr(e.orig, "sqlstate", None) != _LOCK_NOT_AVAILABLE:
+                    raise
+                # The other sessions live on for now, but a suspected replay
+                # is still refused (401, below), never handed a token.
+                logger.error(
+                    "refresh_token_replay_nuke_failed",
+                    extra={"user_id": used_record.user_id},
+                )
             logger.warning(
                 "refresh_token_replay_detected",
                 extra={"user_id": used_record.user_id},
@@ -190,8 +209,14 @@ async def refresh_user_tokens(
         await _delete_refresh_token(db_token.id)
         raise InvalidCredentialsError("Invalid or expired refresh token")
 
+    # The rotating side of the per-user session lock (#1252, see
+    # ``lock_user_sessions``): FOR SHARE waits for any revocation in flight,
+    # and holds off new ones until we commit. Taken here and not earlier: the
+    # replay nuke above locks in its own session, which would wait on us.
     user_result = await session.execute(
-        select(User).where(User.id == db_token.user_id)  # pyright: ignore[reportArgumentType]
+        select(User)
+        .where(User.id == db_token.user_id)  # pyright: ignore[reportArgumentType]
+        .with_for_update(read=True)
     )
     user = user_result.scalar_one_or_none()
     if user is None or not user.is_active:
@@ -212,17 +237,28 @@ async def refresh_user_tokens(
     remember_me = db_token.remember_me
     user_agent = db_token.user_agent
     mfa_verified = db_token.mfa_verified
+    token_user_id = db_token.user_id
+    token_expires_at = db_token.expires_at
 
-    # Rotate: delete the consumed token and record its hash atomically so a
-    # later replay is detected.
+    # Rotate: consume the token and record its hash atomically so a later
+    # replay is detected. Conditional on the row still existing: we read it
+    # before taking the lock, so a revocation that committed while we waited,
+    # or another tab's refresh of the same token, has removed it. Rotating
+    # from that stale read would bring a signed-out session back.
+    consumed = await session.execute(
+        sa_delete(RefreshToken)
+        .where(RefreshToken.id == db_token.id)  # pyright: ignore[reportArgumentType]
+        .returning(RefreshToken.id)  # pyright: ignore[reportArgumentType]
+    )
+    if consumed.first() is None:
+        raise InvalidCredentialsError("Invalid or expired refresh token")
     session.add(
         UsedRefreshToken(
-            token_hash=db_token.token_hash,
-            user_id=db_token.user_id,
-            expires_at=db_token.expires_at,
+            token_hash=token_hash,
+            user_id=token_user_id,
+            expires_at=token_expires_at,
         )
     )
-    await session.delete(db_token)
     await session.flush()
 
     access_token, raw_refresh = await create_user_tokens(
@@ -239,28 +275,39 @@ async def logout_user(
     raw_refresh_token: str | None,
     session: AsyncSession,
 ) -> None:
-    """End the session: delete the refresh-token row.
+    """End the session: delete the refresh-token row and record its hash.
 
     The 10-minute access token TTL (shortened from 30 min as part of the
-    Redis removal) is the accepted tolerance window after logout.
+    Redis removal) is the accepted tolerance window after logout. A row
+    already consumed by a refresh in another tab is left alone.
     """
-    if raw_refresh_token:
-        token_hash = hash_token(raw_refresh_token)
-        result = await session.execute(
-            select(RefreshToken).where(
-                RefreshToken.token_hash == token_hash  # pyright: ignore[reportArgumentType]
+    if not raw_refresh_token:
+        return
+    token_hash = hash_token(raw_refresh_token)
+    # The refresh's order, or the two deadlock on one token: the token
+    # owner's user row FOR SHARE, then the token row, then its hash. Without
+    # the user lock, account deletion (user row, then its cascade) deadlocks.
+    owner = select(RefreshToken.user_id).where(RefreshToken.token_hash == token_hash)  # pyright: ignore[reportArgumentType]
+    await session.execute(
+        select(User.id)
+        .where(User.id == owner.scalar_subquery())  # pyright: ignore[reportArgumentType]
+        .with_for_update(read=True)
+    )
+    consumed = (
+        await session.execute(
+            sa_delete(RefreshToken)
+            .where(RefreshToken.token_hash == token_hash)  # pyright: ignore[reportArgumentType]
+            .returning(RefreshToken.user_id, RefreshToken.expires_at)  # pyright: ignore[reportArgumentType]
+        )
+    ).first()
+    if consumed is not None:
+        session.add(
+            UsedRefreshToken(
+                token_hash=token_hash,
+                user_id=consumed.user_id,
+                expires_at=consumed.expires_at,
             )
         )
-        db_token = result.scalar_one_or_none()
-        if db_token is not None:
-            session.add(
-                UsedRefreshToken(
-                    token_hash=db_token.token_hash,
-                    user_id=db_token.user_id,
-                    expires_at=db_token.expires_at,
-                )
-            )
-            await session.delete(db_token)
 
 
 async def get_invite_by_hash(token: str, session: AsyncSession) -> InviteToken | None:

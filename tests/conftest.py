@@ -1,12 +1,13 @@
 # ruff: noqa: E402  -- env var must be set before src imports (see _TEST_JWT_SECRET below)
 """Shared pytest fixtures for all tests."""
 
+import asyncio
 import base64 as _base64
 import os
 import struct as _struct
 import zlib as _zlib
-from collections.abc import AsyncGenerator, Awaitable, Callable
-from contextlib import ExitStack
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import ExitStack, asynccontextmanager, contextmanager
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -19,7 +20,7 @@ os.environ["JWT_SECRET_KEY"] = _TEST_JWT_SECRET
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select
+from sqlalchemy import event, select, text
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -379,6 +380,44 @@ TestSessionLocal = async_sessionmaker(
     test_engine, class_=AsyncSession, expire_on_commit=False
 )
 
+# Every test-engine connection carries the running test's tag as its
+# application_name, so wait_for_lock_waiter counts only the backends this test
+# opened: not a connection an earlier test leaked, nor another pytest process
+# or xdist worker on the same server.
+_connection_tag = f"pytest-{os.getpid()}-0"
+_tests_started = 0
+
+
+@event.listens_for(test_engine.sync_engine, "do_connect")
+def _tag_connection(_dialect, _conn_rec, _cargs, cparams) -> None:
+    settings_ = dict(cparams.get("server_settings") or {})
+    settings_["application_name"] = _connection_tag
+    cparams["server_settings"] = settings_
+
+
+@pytest.fixture(autouse=True)
+def _tag_test_connections() -> None:
+    global _connection_tag, _tests_started
+    _tests_started += 1
+    _connection_tag = f"pytest-{os.getpid()}-{_tests_started}"
+
+
+@pytest.fixture(autouse=True)
+async def _app_engine_closes_in_its_test_loop() -> AsyncIterator[None]:
+    """Close the app's pooled engine at the end of every test, in its loop.
+
+    App code that opens its own sessions (the post-commit email send, the
+    login throttle, the replay nuke) uses the global pooled ``engine``
+    unless a test points it elsewhere. Each test runs in a new event loop, so
+    a connection pooled in one test and checked out in the next fails on
+    checkout and is terminated with a ``Connection._cancel`` that never runs:
+    an unraisable warning that fails whichever test the GC reports it in.
+    """
+    yield
+    from rs_shared.core.infrastructure.database import engine
+
+    await engine.dispose()
+
 
 async def audit_rows(action: str) -> list[AuditLog]:
     """Committed audit rows with ``action``, oldest first, read in a fresh session."""
@@ -389,6 +428,139 @@ async def audit_rows(action: str) -> list[AuditLog]:
             .order_by(AuditLog.id)  # pyright: ignore[reportArgumentType]
         )
         return list(rows.scalars().all())
+
+
+# --- The per-user session lock (#1252): race and lock-order helpers ---------
+# A refresh takes FOR SHARE on the user row before rotating; every revocation
+# takes FOR NO KEY UPDATE on it before touching refreshtoken rows.
+
+_LOCK_CLAUSES = (" FOR UPDATE", " FOR NO KEY UPDATE", " FOR SHARE", " FOR KEY SHARE")
+
+
+@contextmanager
+def recorded_sql() -> Iterator[list[str]]:
+    """Every statement sent through ``test_engine`` while the block runs."""
+    statements: list[str] = []
+
+    def _record(_conn, _cursor, statement, _params, _context, _many) -> None:
+        statements.append(" ".join(statement.split()))
+
+    event.listen(test_engine.sync_engine, "before_cursor_execute", _record)
+    try:
+        yield statements
+    finally:
+        event.remove(test_engine.sync_engine, "before_cursor_execute", _record)
+
+
+def _locks_or_writes(sql: str) -> bool:
+    verb = sql.split(None, 1)[0].upper()
+    return verb in {"INSERT", "UPDATE", "DELETE"} or any(
+        c in sql for c in _LOCK_CLAUSES
+    )
+
+
+def assert_session_lock_first(statements: list[str], mode: str) -> None:
+    """The session lock is the flow's first statement that locks or writes,
+    and a refreshtoken write follows it. Taking a token-row lock first
+    deadlocks against a refresh, which holds the user row and then waits on
+    its token row. ``mode``: "FOR SHARE" (rotation) or "FOR NO KEY UPDATE"."""
+    acting = [s for s in statements if _locks_or_writes(s)]
+    assert acting, statements
+    first = acting[0]
+    assert 'FROM "user"' in first and first.endswith(f" {mode}"), acting
+    assert any(
+        s.startswith(("DELETE FROM refreshtoken", "UPDATE refreshtoken"))
+        for s in acting[1:]
+    ), acting
+
+
+async def wait_for_lock_waiter(timeout: float = 5.0) -> None:
+    """Return once a connection this test opened is blocked on a lock."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    async with TestSessionLocal() as s:
+        while True:
+            waiting = (
+                await s.execute(
+                    text(
+                        "SELECT count(*) FROM pg_stat_activity"
+                        " WHERE datname = current_database()"
+                        " AND application_name = :tag AND pid <> pg_backend_pid()"
+                        " AND wait_event_type = 'Lock'"
+                    ),
+                    {"tag": _connection_tag},
+                )
+            ).scalar_one()
+            await s.commit()  # pg_stat_activity is snapshotted per transaction
+            if waiting:
+                return
+            assert loop.time() < deadline, "nothing became blocked on a lock"
+            await asyncio.sleep(0.02)
+
+
+@asynccontextmanager
+async def rotation_in_flight(raw_refresh: str) -> AsyncIterator[str]:
+    """Another device's refresh, flushed but not committed: its old row is
+    deleted and its new one inserted. Commits on exit; yields the new raw token."""
+    from rs_shared.services.auth.session import refresh_user_tokens
+
+    async with TestSessionLocal() as other:
+        _, new_raw, _ = await refresh_user_tokens(raw_refresh, other)
+        yield new_raw
+        await other.commit()
+
+
+def _is_session_lock(stmt: object) -> bool:
+    arg = getattr(stmt, "_for_update_arg", None)
+    return arg is not None and arg.key_share and not arg.read
+
+
+@asynccontextmanager
+async def pausing_after_session_lock(
+    on_locked: Callable[[], Awaitable[None]],
+) -> AsyncIterator[AsyncSession]:
+    """A session that runs ``on_locked`` right after it takes the revoking
+    side of the session lock, before anything else in its transaction."""
+    async with TestSessionLocal() as session:
+        real_execute = session.execute
+        fired = False
+
+        async def execute(stmt, *args, **kwargs):
+            nonlocal fired
+            result = await real_execute(stmt, *args, **kwargs)
+            if not fired and _is_session_lock(stmt):
+                fired = True
+                await on_locked()
+            return result
+
+        session.execute = execute  # type: ignore[method-assign]
+        yield session
+
+
+def refresh_blocked_behind_the_lock(
+    raw_refresh: str, out: dict
+) -> Callable[[], Awaitable[None]]:
+    """``on_locked`` callback: start a refresh of ``raw_refresh`` on another
+    connection and return once it is blocked. It reads its token row before
+    blocking, so that read is stale by the time it resumes. Sets
+    ``out["task"]``; the task records ``out["result"]``: "rotated" or "refused"."""
+    from rs_shared.services.auth.session import refresh_user_tokens
+    from rs_shared.services.exceptions import InvalidCredentialsError
+
+    async def _refresh() -> None:
+        async with TestSessionLocal() as other:
+            try:
+                await refresh_user_tokens(raw_refresh, other)
+                await other.commit()
+                out["result"] = "rotated"
+            except InvalidCredentialsError:
+                out["result"] = "refused"
+
+    async def on_locked() -> None:
+        out["task"] = asyncio.create_task(_refresh())
+        await wait_for_lock_waiter()
+
+    return on_locked
 
 
 @pytest.fixture(autouse=True)
