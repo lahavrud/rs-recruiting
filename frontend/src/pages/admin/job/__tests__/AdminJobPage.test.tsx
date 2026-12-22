@@ -1,0 +1,223 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@/i18n";
+import { resetJobCountsCache } from "@/pages/admin/home/useJobCounts";
+import AdminJobPage from "@/pages/admin/job/AdminJobPage";
+import type { ApplicationWithDetails } from "@/types/candidates";
+import { ApplicationStatus } from "@/types/enums";
+
+const { mockGetApplications, mockGetApplication, mockUpdateStatus, mockGetJob, mockCounts, mockToast } =
+  vi.hoisted(() => ({
+    mockGetApplications: vi.fn(),
+    mockGetApplication: vi.fn(),
+    mockUpdateStatus: vi.fn(),
+    mockGetJob: vi.fn(),
+    mockCounts: vi.fn(),
+    mockToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+  }));
+
+vi.mock("@/services/adminApplications", () => ({
+  getApplications: mockGetApplications,
+  getApplication: mockGetApplication,
+  updateApplicationStatus: mockUpdateStatus,
+  getApplicationActivity: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+}));
+vi.mock("@/services/adminJobs", () => ({
+  getJob: mockGetJob,
+  getJobApplicationCounts: mockCounts,
+  deleteJob: vi.fn(),
+  updateJob: vi.fn(),
+}));
+vi.mock("@/services/adminCandidates", () => ({
+  fetchResumeBlob: vi.fn().mockRejectedValue(new Error("no file in tests")),
+}));
+vi.mock("@/hooks/useToast", () => ({ useToast: () => mockToast }));
+
+function app(id: number, name: string, status: ApplicationStatus): ApplicationWithDetails {
+  return {
+    id,
+    job_id: 7,
+    candidate_id: id * 10,
+    status,
+    created_at: "2026-12-10T08:00:00Z",
+    updated_at: "2026-12-10T08:00:00Z",
+    admin_notes: null,
+    salary_expectations: "10,000",
+    service_concept: null,
+    strength: "רגוע תחת לחץ",
+    growth_area: null,
+    pushed_by_admin_id: null,
+    candidate: {
+      id: id * 10,
+      full_name: name,
+      email: `${id}@example.com`,
+      phone: "0500000000",
+      linkedin_url: null,
+      resume_path: "resumes/a.pdf",
+      resume_summary: `סיכום ${name}`,
+    },
+    job: { id: 7, title: "משרה" },
+  } as unknown as ApplicationWithDetails;
+}
+
+const APPS = [
+  app(1, "דנה אחת", ApplicationStatus.PENDING_ADMIN_REVIEW),
+  app(2, "רוני שתיים", ApplicationStatus.PENDING_ADMIN_REVIEW),
+  app(3, "אבי שלוש", ApplicationStatus.PENDING_CONTACT),
+  app(4, "גיל ארבע", ApplicationStatus.IN_ADMIN_REVIEW),
+];
+
+function renderPage(url = "/admin/jobs/7") {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/admin/jobs/:jobId" element={<AdminJobPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+function stubMatchMedia(wide: boolean) {
+  window.matchMedia = ((q: string) => ({
+    matches: wide,
+    media: q,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+}
+
+/** A real press: the pointer goes down first, so the button's arming delay does not apply. */
+function press(el: HTMLElement) {
+  fireEvent.pointerDown(el);
+  fireEvent.click(el);
+}
+
+const SECOND_MS = 1000;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  resetJobCountsCache();
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    },
+  );
+  stubMatchMedia(true);
+  mockGetApplications.mockResolvedValue({ items: APPS, next_cursor: null });
+  mockGetApplication.mockResolvedValue(APPS[0]);
+  mockGetJob.mockResolvedValue({ id: 7, title: "מנהל מתקנים", location: "תל אביב", company_id: 1 });
+  mockCounts.mockResolvedValue([
+    { job_id: 7, title: "מנהל מתקנים", company_name: "חברה א", job_status: "PUBLISHED", counts: { PENDING_ADMIN_REVIEW: 2, PENDING_CONTACT: 1, IN_ADMIN_REVIEW: 1 }, new_candidates: [] },
+    { job_id: 8, title: "משרה אחרת", company_name: "חברה ב", job_status: "PUBLISHED", counts: { PENDING_ADMIN_REVIEW: 1 }, new_candidates: [] },
+  ]);
+  mockUpdateStatus.mockImplementation((id: number, body: { status: ApplicationStatus }) =>
+    Promise.resolve({ id, status: body.status, updated_at: "2026-12-21T10:00:00Z" }),
+  );
+});
+
+describe("AdminJobPage", () => {
+  it("renders the stage column and a skeleton before the data arrives", async () => {
+    mockGetApplications.mockReturnValue(new Promise(() => undefined));
+    renderPage();
+    expect(screen.getByRole("button", { name: /לשיחה/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("status", { name: "טוען" }).length).toBeGreaterThan(0);
+    // the job header fills in from the counts as soon as they land
+    expect(await screen.findByText("חברה א")).toBeInTheDocument();
+  });
+
+  it("opens the stage and candidate named in the query params", async () => {
+    renderPage("/admin/jobs/7?stage=PENDING_CONTACT&candidate=3");
+    const page = await screen.findByRole("article", { name: "אבי שלוש" });
+    expect(within(page).getByRole("heading", { level: 1, name: "אבי שלוש" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /לשיחה/, expanded: true })).toBeInTheDocument();
+    expect(screen.queryByText("דנה אחת")).not.toBeInTheDocument();
+  });
+
+  it("defaults to the first stage with candidates and opens the first one", async () => {
+    renderPage();
+    expect(await screen.findByRole("article", { name: "דנה אחת" })).toBeInTheDocument();
+  });
+
+  it("approves a CV, confirms on the button, offers undo, then moves on to the next candidate", async () => {
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    press(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    await waitFor(() =>
+      expect(mockUpdateStatus).toHaveBeenCalledWith(1, { status: ApplicationStatus.PENDING_CONTACT }),
+    );
+    expect(await within(page).findByText("אושר לשיחה")).toBeInTheDocument();
+    expect(screen.getByText("אושר לשיחה: דנה אחת")).toBeInTheDocument();
+    // after the hold the page advances by itself
+    expect(await screen.findByRole("article", { name: "רוני שתיים" }, { timeout: 3 * SECOND_MS })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "אישור לשיחה" })).toBeInTheDocument();
+  });
+
+  it("undoes an approval by moving the application back", async () => {
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    press(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    fireEvent.click(await screen.findByRole("button", { name: "ביטול" }));
+    await waitFor(() =>
+      expect(mockUpdateStatus).toHaveBeenLastCalledWith(1, { status: ApplicationStatus.PENDING_ADMIN_REVIEW }),
+    );
+    expect(await screen.findByRole("article", { name: "דנה אחת" })).toBeInTheDocument();
+    expect(screen.queryByText("אושר לשיחה: דנה אחת")).not.toBeInTheDocument();
+  });
+
+  it("ignores a press in the first moments after a button appears, unless the pointer went down", async () => {
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    fireEvent.click(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    expect(mockUpdateStatus).not.toHaveBeenCalled();
+  });
+
+  it("asks for confirmation, naming the rejection email, before declining", async () => {
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    fireEvent.click(within(page).getByRole("button", { name: "דחייה" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText(/מייל דחייה יישלח אל דנה אחת/)).toBeInTheDocument();
+    expect(mockUpdateStatus).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "דחייה ושליחת מייל" }));
+    await waitFor(() =>
+      expect(mockUpdateStatus).toHaveBeenCalledWith(1, { status: ApplicationStatus.REJECTED_BY_ADMIN }),
+    );
+  });
+
+  it("shows an inline error with a separate retry when the update fails", async () => {
+    mockUpdateStatus.mockRejectedValueOnce(new Error("network"));
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    press(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    const alert = await within(page).findByRole("alert");
+    expect(alert).toHaveTextContent("השינוי לא נשמר. בדקו את החיבור.");
+    expect(alert).not.toHaveTextContent("ונסו שוב");
+    expect(mockToast.error).not.toHaveBeenCalled();
+    fireEvent.click(within(alert).getByRole("button", { name: "נסו שוב" }));
+    await waitFor(() => expect(mockUpdateStatus).toHaveBeenCalledTimes(2));
+  });
+
+  it("opens the job switcher with the other open jobs", async () => {
+    renderPage();
+    await screen.findByRole("article", { name: "דנה אחת" });
+    fireEvent.click(screen.getByRole("button", { name: /החלפת משרה/ }));
+    const switcher = await screen.findByRole("dialog", { name: "משרות" });
+    expect(within(switcher).getByRole("link", { name: /משרה אחרת/ })).toHaveAttribute("href", "/admin/jobs/8");
+  });
+
+  it("on a phone shows the stages first, then the candidate, and back", async () => {
+    stubMatchMedia(false);
+    renderPage();
+    const row = await screen.findByRole("button", { name: /דנה אחת/ });
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    fireEvent.click(row);
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    fireEvent.click(within(page).getByRole("button", { name: "כל השלבים" }));
+    await waitFor(() => expect(screen.queryByRole("article")).not.toBeInTheDocument());
+  });
+});

@@ -45,6 +45,10 @@ The admin shell (`/admin/*`) is warm, not near-black: `bg-admin-page`, rows `bg-
 - Company names are copper via `<CompanyName>` with no overrides. Don't use `!` utilities to fight a component's colour: they sit in a CSS layer and win over any later override.
 - Text must reach AA (4.5:1) on its real background; the lowest pair today is copper on `admin-row` (4.55), so don't darken the row token.
 
+### Job page (`/admin/jobs/:jobId`)
+
+`pages/admin/job/`: the stage column (`StageColumn`, home's four stages plus a muted "closed", defined in `jobStages.ts`) beside one candidate page. Motion is calm springs from `jobMotion.ts` (`calm()`, no overshoot) and every animation has a reduced-motion fade. The shell renders at once from `useJobCounts` (cached), skeletons stand in for the list and the page, so the route slide plays on real structure. A press that moves an application confirms on the button (`ActionButton`, ~0.9s hold) and then the page advances; approval from "new" offers an undo toast (moving back is a plain status update: no email, not company-visible, audited). Status changes are free-form on the backend, so the allowed forward moves live in `jobPageUtils.actionsFor`.
+
 ### UI primitives — always import, never redefine locally
 
 `components/ui/` holds ~35 primitives (dialogs, empty/error states, search input, skeletons, toasts, …) — **check there before writing any new primitive**; if something close exists, extend it instead. The most rule-laden ones:

@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+
+import { ApplicationStatus } from "@/types/enums";
+
+import { actionsFor, askKeyFor, errorKeyFor, nextAfter, whatsappNumber } from "../jobPageUtils";
+import { stageFromParam, stageOf } from "../jobStages";
+
+describe("stages", () => {
+  it("maps every status to a stage, terminal ones to closed", () => {
+    expect(stageOf(ApplicationStatus.PENDING_CONTACT)).toBe("contact");
+    expect(stageOf(ApplicationStatus.IN_ADMIN_REVIEW)).toBe("review");
+    expect(stageOf(ApplicationStatus.OFFER)).toBe("company");
+    expect(stageOf(ApplicationStatus.REJECTED_BY_ADMIN)).toBe("closed");
+    expect(stageOf(ApplicationStatus.HIRED)).toBe("closed");
+  });
+  it("reads a status or a stage from the ?stage param", () => {
+    expect(stageFromParam("IN_ADMIN_REVIEW")).toBe("review");
+    expect(stageFromParam("closed")).toBe("closed");
+    expect(stageFromParam("nonsense")).toBeNull();
+  });
+});
+
+describe("actionsFor", () => {
+  it("walks new -> contact -> review -> company", () => {
+    expect(actionsFor(ApplicationStatus.PENDING_ADMIN_REVIEW).primary?.to).toBe(ApplicationStatus.PENDING_CONTACT);
+    expect(actionsFor(ApplicationStatus.PENDING_CONTACT).primary?.to).toBe(ApplicationStatus.IN_ADMIN_REVIEW);
+    expect(actionsFor(ApplicationStatus.IN_ADMIN_REVIEW).primary?.to).toBe(ApplicationStatus.APPROVED_BY_ADMIN);
+  });
+  it("only offers decline before the company has the candidate", () => {
+    expect(actionsFor(ApplicationStatus.IN_ADMIN_REVIEW).canDecline).toBe(true);
+    expect(actionsFor(ApplicationStatus.OFFER).canDecline).toBe(false);
+    expect(actionsFor(ApplicationStatus.OFFER).companyDrop?.to).toBe(ApplicationStatus.REJECTED_BY_COMPANY);
+  });
+  it("has no action on a closed application, and asks nothing", () => {
+    expect(actionsFor(ApplicationStatus.REJECTED_BY_ADMIN).primary).toBeUndefined();
+    expect(askKeyFor(ApplicationStatus.REJECTED_BY_ADMIN)).toBe("closed");
+    expect(askKeyFor(ApplicationStatus.HIRED)).toBe("HIRED");
+  });
+});
+
+describe("helpers", () => {
+  it("nextAfter prefers the one that takes the place, else the previous", () => {
+    const l = [{ id: 1 }, { id: 2 }, { id: 3 }] as never[];
+    expect(nextAfter(l, 1)?.id).toBe(2);
+    expect(nextAfter(l, 3)?.id).toBe(2);
+    expect(nextAfter([{ id: 1 }] as never[], 1)).toBeNull();
+  });
+  it("maps errors to i18n keys, never raw detail", () => {
+    expect(errorKeyFor(new Error("x"))).toBe("generic");
+  });
+  it("builds a wa.me number from an Israeli mobile", () => {
+    expect(whatsappNumber("050-123 4567")).toBe("972501234567");
+    expect(whatsappNumber("+972501234567")).toBe("972501234567");
+    expect(whatsappNumber(null)).toBeNull();
+  });
+});

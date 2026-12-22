@@ -50,6 +50,7 @@ const AdminCompaniesPage = lazyWithRetry(
 );
 const AdminHomePage = lazyWithRetry(() => import("@/pages/admin/home/AdminHomePage"));
 const AdminJobsPage = lazyWithRetry(() => import("@/pages/admin/AdminJobsPage"));
+const AdminJobPage = lazyWithRetry(() => import("@/pages/admin/job/AdminJobPage"));
 const AdminApplicationsPage = lazyWithRetry(
   () => import("@/pages/admin/AdminApplicationsPage"),
 );
@@ -232,11 +233,11 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/admin/jobs/:id"
+                  path="/admin/jobs/:jobId"
                   element={
                     <AdminRoute>
                       <RouteErrorBoundary>
-                        <AdminJobsPage />
+                        <AdminJobPage />
                       </RouteErrorBoundary>
                     </AdminRoute>
                   }

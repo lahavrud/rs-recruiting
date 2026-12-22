@@ -32,7 +32,7 @@ export default function AdminHomePage() {
 
   // Warm the job page chunk, so opening a job shows the page, not a spinner.
   useEffect(() => {
-    void import("@/pages/admin/AdminJobsPage");
+    void import("@/pages/admin/job/AdminJobPage");
   }, []);
 
   const newJobButton = (

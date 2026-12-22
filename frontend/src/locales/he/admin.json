@@ -695,5 +695,134 @@
       "WITHDRAWN": "ביטל מועמדות",
       "JOB_CLOSED": "המשרה נסגרה"
     }
+  },
+  "jobPage": {
+    "title": "משרה",
+    "back": "כל המשרות",
+    "editJob": "עריכת משרה",
+    "switchJob": "החלפת משרה",
+    "switcherLabel": "משרות",
+    "switcherNew": "{{count}} חדשים",
+    "switcherNone": "אין משרות פתוחות",
+    "stagesLabel": "שלבים ומועמדויות",
+    "stages": {
+      "new": "חדשים",
+      "contact": "לשיחה",
+      "review": "בבדיקה",
+      "company": "הועברו לחברה",
+      "closed": "סגורים"
+    },
+    "empty": {
+      "new": "אין קורות חיים חדשים במשרה הזו.",
+      "contact": "אין מי שמחכה לשיחה.",
+      "review": "אין מועמדים בבדיקה.",
+      "company": "עוד לא הועברו מועמדים לחברה.",
+      "closed": "אין מועמדויות סגורות."
+    },
+    "listError": "לא הצלחנו לטעון את המועמדויות. בדקו את החיבור.",
+    "retry": "נסו שוב",
+    "backToStages": "כל השלבים",
+    "applied": "הוגשה {{when}}",
+    "otherApplication": "מועמדות נוספת:",
+    "contact": {
+      "linkedin": "LinkedIn",
+      "email": "מייל",
+      "whatsapp": "וואטסאפ",
+      "phone": "שיחת טלפון",
+      "label": "יצירת קשר עם {{name}}"
+    },
+    "state": {
+      "PENDING_ADMIN_REVIEW": "קורות חיים חדשים",
+      "PENDING_CONTACT": "מחכה לשיחה",
+      "IN_ADMIN_REVIEW": "אחרי שיחה, בבדיקה",
+      "APPROVED_BY_ADMIN": "אצל החברה",
+      "INTERVIEWING": "בראיונות",
+      "OFFER": "הצעה",
+      "HIRED": "גויס",
+      "REJECTED_BY_ADMIN": "נדחתה",
+      "REJECTED_BY_COMPANY": "החברה לא המשיכה",
+      "WITHDRAWN": "המועמד ביטל את המועמדות",
+      "JOB_CLOSED": "המשרה נסגרה"
+    },
+    "ask": {
+      "PENDING_ADMIN_REVIEW": "להזמין את {{first}} לשיחה?",
+      "PENDING_CONTACT": "דיברתם עם {{first}}?",
+      "IN_ADMIN_REVIEW": "להעביר את {{first}} לחברה?",
+      "APPROVED_BY_ADMIN": "החברה קבעה ראיון?",
+      "INTERVIEWING": "יש הצעה?",
+      "OFFER": "הגיוס נסגר?",
+      "HIRED": "הגיוס הושלם",
+      "closed": "המועמדות נסגרה"
+    },
+    "actions": {
+      "approve": "אישור לשיחה",
+      "approveDone": "אושר לשיחה",
+      "talked": "העברה לבדיקה",
+      "talkedDone": "הועבר לבדיקה",
+      "send": "שליחה לחברה",
+      "sendDone": "נשלח לחברה",
+      "interview": "רישום ראיון",
+      "interviewDone": "הראיון נרשם",
+      "offer": "רישום הצעה",
+      "offerDone": "ההצעה נרשמה",
+      "hire": "רישום גיוס",
+      "hireDone": "הגיוס נרשם",
+      "companyDrop": "החברה לא המשיכה",
+      "companyDropDone": "נרשם",
+      "decline": "דחייה"
+    },
+    "decline": {
+      "title": "דחיית המועמדות",
+      "message": "מייל דחייה יישלח אל {{name}} מיד עם הדחייה, ואי אפשר לבטל אותו. המועמדות תעבור לסגורות ושום דבר לא נמחק.",
+      "confirm": "דחייה ושליחת מייל",
+      "cancel": "ביטול"
+    },
+    "errors": {
+      "generic": "השינוי לא נשמר. בדקו את החיבור.",
+      "notFound": "המועמדות לא נמצאה. ייתכן שהוסרה, אפשר לרענן את הדף.",
+      "notAllowed": "המועמדות כבר לא במצב שמאפשר את הפעולה. רעננו את הדף.",
+      "tooMany": "יותר מדי פעולות ברצף. המתינו רגע.",
+      "retry": "נסו שוב"
+    },
+    "undo": {
+      "approved": "אושר לשיחה: {{name}}",
+      "action": "ביטול",
+      "failed": "הביטול לא נשמר. בדקו את החיבור."
+    },
+    "next": {
+      "nextJob": "למשרה הבאה עם מועמדים חדשים: {{title}}",
+      "go": "מעבר",
+      "allDone": "אין עוד מועמדים חדשים. הכל מטופל."
+    },
+    "cv": {
+      "open": "פתיחה במסך מלא",
+      "read": "קריאה במסך מלא",
+      "none": "לא הועלו קורות חיים",
+      "loading": "טוען קורות חיים",
+      "unavailable": "אי אפשר להציג את הקובץ כאן",
+      "iframeTitle": "קורות החיים של {{name}}",
+      "paper": "קורות החיים"
+    },
+    "answers": {
+      "salary": "ציפיות שכר",
+      "strength": "חוזקה",
+      "all": "כל התשובות",
+      "hide": "הסתרה",
+      "service": "תפיסת שירות",
+      "growth": "נקודות לשיפור",
+      "empty": "לא מולא"
+    },
+    "history": {
+      "show": "היסטוריית פעולות",
+      "hide": "הסתרת ההיסטוריה"
+    },
+    "load": {
+      "jobError": "לא הצלחנו לטעון את המשרה.",
+      "pick": "בחרו שם מהרשימה."
+    },
+    "deleteDone": "המשרה נמחקה",
+    "deleteFailed": "מחיקת המשרה נכשלה. נסו שוב.",
+    "saved": "המשרה עודכנה",
+    "saveFailed": "שמירת המשרה נכשלה. נסו שוב."
   }
 }
