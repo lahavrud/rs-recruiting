@@ -3195,6 +3195,53 @@
         "title": "JobAdminUpdate",
         "type": "object"
       },
+      "JobApplicationCounts": {
+        "description": "One job's active-pipeline counts plus its pending candidates.",
+        "properties": {
+          "company_name": {
+            "title": "Company Name",
+            "type": "string"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/ApplicationStatus"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "job_status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "new_candidates": {
+            "items": {
+              "$ref": "#/components/schemas/NewCandidate"
+            },
+            "title": "New Candidates",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "title",
+          "job_status",
+          "company_name",
+          "counts",
+          "new_candidates"
+        ],
+        "title": "JobApplicationCounts",
+        "type": "object"
+      },
       "JobCandidateMatchRead": {
         "description": "One ranked candidate match for the admin job view.\n\nComputed live (cosine distance) against every embedded candidate \u2014 see\n``CandidateJobMatchRead`` for the reverse direction. ``score`` is cosine\nsimilarity in [0, 1].",
         "properties": {
@@ -3848,6 +3895,36 @@
           "editable"
         ],
         "title": "MyApplicationInfo",
+        "type": "object"
+      },
+      "NewCandidate": {
+        "description": "A candidate whose application is waiting for first admin review.",
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "integer"
+          },
+          "applied_at": {
+            "format": "date-time",
+            "title": "Applied At",
+            "type": "string"
+          },
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "integer"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "application_id",
+          "candidate_id",
+          "full_name",
+          "applied_at"
+        ],
+        "title": "NewCandidate",
         "type": "object"
       },
       "PendingCompanyRead": {
@@ -6113,6 +6190,37 @@
           }
         ],
         "summary": "Create Job",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/jobs/application-counts": {
+      "get": {
+        "description": "Jobs ordered by what needs attention, each with pipeline counts.",
+        "operationId": "list_job_application_counts_api_admin_jobs_application_counts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobApplicationCounts"
+                  },
+                  "title": "Response List Job Application Counts Api Admin Jobs Application Counts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Job Application Counts",
         "tags": [
           "admin"
         ]

@@ -9,6 +9,7 @@ All existing ``from rs_shared.schemas import X`` statements continue to work
 through this barrel.
 """
 
+from rs_shared.schemas.admin_job_counts import JobApplicationCounts, NewCandidate
 from rs_shared.schemas.audit import AuditLogRead, CandidateActivityEvent
 from rs_shared.schemas.auth import (
     AccessTokenResponse,
@@ -88,6 +89,9 @@ from rs_shared.schemas.jobs import (
 )
 
 __all__ = [
+    # admin job counts
+    "JobApplicationCounts",
+    "NewCandidate",
     # auth
     "AccessTokenResponse",
     "CandidateRegisterRequest",

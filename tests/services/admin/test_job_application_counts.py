@@ -1,0 +1,216 @@
+"""Unit tests for the admin per-job application counts service."""
+
+from collections.abc import Callable
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from sqlalchemy import event
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from rs_shared.enums import ACTIVE_APPLICATION_STATUSES, ApplicationStatus, JobStatus
+from rs_shared.models import Application, CandidateProfile, CompanyProfile, Job
+from rs_shared.services.admin.job_application_counts import get_job_application_counts
+
+S = ApplicationStatus
+BASE = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+
+async def _job(
+    session: AsyncSession,
+    make_job: Callable[..., Job],
+    company: CompanyProfile,
+    title: str,
+    status: JobStatus = JobStatus.PUBLISHED,
+) -> Job:
+    assert company.id is not None
+    job = make_job(company.id, status, title=title)
+    session.add(job)
+    await session.flush()
+    return job
+
+
+async def _app(
+    session: AsyncSession,
+    job: Job,
+    status: ApplicationStatus,
+    *,
+    name: str = "מועמד",
+    age_days: int = 0,
+    deleted: bool = False,
+) -> Application:
+    """Application *age_days* after BASE (larger = newer), for a fresh candidate."""
+    candidate = CandidateProfile(
+        full_name=name,
+        email=f"c{datetime.now().timestamp()}-{name}-{age_days}@example.com",
+        phone="050-0000000",
+        deleted_at=BASE if deleted else None,
+    )
+    session.add(candidate)
+    await session.flush()
+    application = Application(
+        job_id=job.id,
+        candidate_id=candidate.id,
+        status=status,
+        created_at=BASE + timedelta(days=age_days),
+    )
+    session.add(application)
+    await session.flush()
+    return application
+
+
+@pytest.mark.asyncio
+async def test_counts_per_status_with_zeros(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    job = await _job(session, make_job, company_with_user, "A")
+    await _app(session, job, S.PENDING_ADMIN_REVIEW)
+    await _app(session, job, S.PENDING_ADMIN_REVIEW)
+    await _app(session, job, S.INTERVIEWING)
+
+    [item] = await get_job_application_counts(session)
+
+    assert item.job_id == job.id
+    assert item.company_name == "Test Company"
+    assert set(item.counts) == set(ACTIVE_APPLICATION_STATUSES)
+    assert item.counts[S.PENDING_ADMIN_REVIEW] == 2
+    assert item.counts[S.INTERVIEWING] == 1
+    assert sum(item.counts.values()) == 3
+    assert item.counts[S.OFFER] == 0
+
+
+@pytest.mark.asyncio
+async def test_inactive_statuses_not_counted(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    job = await _job(session, make_job, company_with_user, "A")
+    inactive = [s for s in ApplicationStatus if s not in ACTIVE_APPLICATION_STATUSES]
+    assert S.WITHDRAWN in inactive and S.JOB_CLOSED in inactive
+    for status in inactive:
+        await _app(session, job, status)
+    await _app(session, job, S.OFFER)
+
+    [item] = await get_job_application_counts(session)
+
+    assert set(item.counts) == set(ACTIVE_APPLICATION_STATUSES)
+    assert item.counts[S.OFFER] == 1
+    assert sum(item.counts.values()) == 1
+
+
+@pytest.mark.asyncio
+async def test_tombstoned_candidates_excluded(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    job = await _job(session, make_job, company_with_user, "A")
+    await _app(session, job, S.PENDING_ADMIN_REVIEW, name="live")
+    await _app(session, job, S.PENDING_ADMIN_REVIEW, name="gone", deleted=True)
+    await _app(session, job, S.OFFER, deleted=True)
+
+    [item] = await get_job_application_counts(session)
+
+    assert item.counts[S.PENDING_ADMIN_REVIEW] == 1
+    assert item.counts[S.OFFER] == 0
+    assert [c.full_name for c in item.new_candidates] == ["live"]
+
+
+@pytest.mark.asyncio
+async def test_job_inclusion_rules(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    published_empty = await _job(session, make_job, company_with_user, "pub-empty")
+    draft = await _job(
+        session, make_job, company_with_user, "draft", JobStatus.PENDING_APPROVAL
+    )
+    closed = await _job(
+        session, make_job, company_with_user, "closed", JobStatus.CLOSED
+    )
+    closed_active = await _job(
+        session, make_job, company_with_user, "closed-active", JobStatus.CLOSED
+    )
+    draft_tombstoned = await _job(
+        session, make_job, company_with_user, "draft-gone", JobStatus.PENDING_APPROVAL
+    )
+    await _app(session, closed, S.WITHDRAWN)
+    await _app(session, closed_active, S.APPROVED_BY_ADMIN)
+    await _app(session, draft_tombstoned, S.OFFER, deleted=True)
+
+    result = await get_job_application_counts(session)
+
+    ids = {i.job_id for i in result}
+    assert ids == {published_empty.id, closed_active.id}
+    assert draft.id not in ids
+
+
+@pytest.mark.asyncio
+async def test_ordering_new_first_oldest_pending_then_title(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    a_none = await _job(session, make_job, company_with_user, "A-none")
+    b_none = await _job(session, make_job, company_with_user, "B-none")
+    z_old = await _job(session, make_job, company_with_user, "Z-old")
+    m_new = await _job(session, make_job, company_with_user, "M-new")
+    await _app(session, a_none, S.INTERVIEWING)
+    await _app(session, z_old, S.PENDING_ADMIN_REVIEW, age_days=1)
+    await _app(session, m_new, S.PENDING_ADMIN_REVIEW, age_days=5)
+    await _app(session, m_new, S.PENDING_ADMIN_REVIEW, age_days=9)
+
+    result = await get_job_application_counts(session)
+
+    assert [i.job_id for i in result] == [
+        z_old.id,
+        m_new.id,
+        a_none.id,
+        b_none.id,
+    ]
+
+
+@pytest.mark.asyncio
+async def test_new_candidates_oldest_first_with_content(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    job = await _job(session, make_job, company_with_user, "A")
+    late = await _app(session, job, S.PENDING_ADMIN_REVIEW, name="late", age_days=3)
+    early = await _app(session, job, S.PENDING_ADMIN_REVIEW, name="early", age_days=1)
+    await _app(session, job, S.PENDING_CONTACT, name="contacted", age_days=0)
+
+    [item] = await get_job_application_counts(session)
+
+    assert [c.full_name for c in item.new_candidates] == ["early", "late"]
+    first = item.new_candidates[0]
+    assert first.application_id == early.id
+    assert first.candidate_id == early.candidate_id
+    assert first.applied_at == BASE + timedelta(days=1)
+    assert item.new_candidates[1].application_id == late.id
+
+
+@pytest.mark.asyncio
+async def test_statement_count_independent_of_job_count(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """N+1 guard: 1 job and 5 jobs run the same number of statements."""
+    statements: list[str] = []
+
+    def _count(conn, cursor, statement, *args):  # noqa: ARG001
+        statements.append(statement)
+
+    sync_engine = session.bind.sync_engine  # type: ignore[union-attr]
+
+    async def measure() -> int:
+        statements.clear()
+        event.listen(sync_engine, "before_cursor_execute", _count)
+        try:
+            await get_job_application_counts(session)
+        finally:
+            event.remove(sync_engine, "before_cursor_execute", _count)
+        return len(statements)
+
+    first = await _job(session, make_job, company_with_user, "J0")
+    await _app(session, first, S.PENDING_ADMIN_REVIEW)
+    one_job = await measure()
+
+    for i in range(1, 5):
+        job = await _job(session, make_job, company_with_user, f"J{i}")
+        await _app(session, job, S.PENDING_ADMIN_REVIEW)
+        await _app(session, job, S.OFFER)
+    five_jobs = await measure()
+
+    assert one_job == five_jobs == 2
