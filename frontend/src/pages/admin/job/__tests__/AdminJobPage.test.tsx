@@ -458,4 +458,29 @@ describe("AdminJobPage", () => {
     expect(nextLabels.at(-1)).toBe("next:אישור לשיחה");
     expect(nextLabels.every((l) => /האישור נרשם|אישור לשיחה/.test(l))).toBe(true);
   });
+
+  it("says the job was not found, with a way back, when the job does not exist", async () => {
+    mockGetJob.mockRejectedValue(Object.assign(new Error("nf"), { isAxiosError: true, response: { status: 404 } }));
+    renderPage("/admin/jobs/999");
+    expect(await screen.findByRole("heading", { name: "המשרה לא נמצאה" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "כל המשרות" })).toHaveAttribute("href", "/admin");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("keeps the retry error for a failed load that is not a 404", async () => {
+    mockGetJob.mockRejectedValue(new Error("network"));
+    renderPage();
+    expect(await screen.findByRole("alert")).toHaveTextContent("לא הצלחנו לטעון את המשרה");
+    expect(screen.queryByRole("heading", { name: "המשרה לא נמצאה" })).not.toBeInTheDocument();
+  });
+
+  it("holds the state line with the question during the confirmation", async () => {
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    expect(within(page).getByText("קורות חיים חדשים")).toBeInTheDocument();
+    press(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    await within(page).findByRole("button", { name: /האישור נרשם/ });
+    expect(within(page).getByText("קורות חיים חדשים")).toBeInTheDocument();
+    expect(within(page).queryByText("מחכה לשיחה")).not.toBeInTheDocument();
+  });
 });

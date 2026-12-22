@@ -3,6 +3,7 @@ import { Suspense, useEffect } from "react";
 import { HelmetProvider } from "react-helmet-async";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 
+import AdminRouteFallback from "@/components/admin/AdminRouteFallback";
 import AdminRoute from "@/components/guards/AdminRoute";
 import CandidateRoute from "@/components/guards/CandidateRoute";
 import CompanyRoute from "@/components/guards/CompanyRoute";
@@ -113,6 +114,9 @@ function GtmPageView() {
  *  page background so there's no light-flash, and shows a subtle copper
  *  ring so the user knows something is happening. */
 function RouteFallback() {
+  const { pathname } = useLocation();
+  // Admin pages load inside the admin shell: show their own skeleton, not a spinner on a blank page.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return <AdminRouteFallback />;
   return (
     <div className="flex min-h-screen items-center justify-center bg-page">
       <div

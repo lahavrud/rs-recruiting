@@ -11,6 +11,8 @@ import { loadResume } from "../resumeCache";
 const SHEET = "bg-canvas text-ink shadow-paper";
 /** Chromium's PDF viewer frames the page with a dark margin; cropping it keeps the sheet paper-coloured. */
 const VIEWER_CROP_PX = 14;
+/** How long the viewer needs after `load` to paint the page over its own dark background. */
+const VIEWER_SETTLE_MS = 250;
 
 function ExpandIcon() {
   return (
@@ -50,10 +52,11 @@ function PaperPanel({ resumePath, name, message }: { resumePath: string; name: s
 
 /** The PDF in an iframe: the sheet stays paper-coloured until it has loaded, then the PDF fades in. */
 function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
-  const { t } = useTranslation("admin");
+  const { t } = useTranslation(["admin", "common"]);
   const [state, setState] = useState<{ kind: "loading" } | { kind: "ready"; url: string } | { kind: "fallback" }>({
     kind: "loading",
   });
+  const [loaded, setLoaded] = useState(false);
   const [shown, setShown] = useState(false);
   const reader = useReader(resumePath, name);
 
@@ -71,17 +74,33 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
     };
   }, [resumePath]);
 
+  // The PDF viewer paints its dark chrome for a moment after `load`: keep the paper over it until it has settled.
+  useEffect(() => {
+    if (!loaded) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        timer = setTimeout(() => setShown(true), VIEWER_SETTLE_MS);
+      });
+    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [loaded]);
+
   if (state.kind === "fallback") {
     return <PaperPanel resumePath={resumePath} name={name} message={t("admin:jobPage.cv.unavailable")} />;
   }
   const expand = (cls: string) => (
     <Button
       type="button"
-      variant="admin-quiet"
+      variant="quiet"
       onClick={reader.open}
       aria-label={t("admin:jobPage.cv.open")}
       title={t("admin:jobPage.cv.open")}
-      className={`size-10 !px-0 ${cls}`}
+      size="icon"
+      className={cls}
     >
       <ExpandIcon />
     </Button>
@@ -89,14 +108,14 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
   return (
     <div className="relative">
       {/* Beside the sheet when the desk has a margin for it, above it otherwise; never over the CV. */}
-      <div className="mb-1 flex justify-end min-[1360px]:hidden">{expand("")}</div>
-      <div className="absolute top-0 hidden start-full ms-2 min-[1360px]:block">{expand("")}</div>
+      <div className="mb-1 flex justify-end xwide:hidden">{expand("")}</div>
+      <div className="absolute top-0 hidden start-full ms-2 xwide:block">{expand("")}</div>
       <div className={`${SHEET} relative h-[78vh] min-h-[560px] w-full overflow-hidden`}>
         {state.kind === "ready" ? (
           <iframe
             src={`${state.url}#toolbar=0&navpanes=0&view=FitH`}
             title={t("admin:jobPage.cv.iframeTitle", { name })}
-            onLoad={() => setShown(true)}
+            onLoad={() => setLoaded(true)}
             style={{
               position: "absolute",
               inset: `-${VIEWER_CROP_PX}px`,

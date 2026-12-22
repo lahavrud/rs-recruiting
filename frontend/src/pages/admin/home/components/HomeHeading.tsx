@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Trans, useTranslation } from "react-i18next";
 
@@ -18,6 +18,8 @@ interface Props {
 /** Time-of-day greeting plus one status line about what is waiting. */
 export default function HomeHeading({ totals, failed = false }: Props) {
   const { t } = useTranslation("admin");
+  // Read the clock once per mount, not on every render (a render must be pure and stable).
+  const [part] = useState(() => dayPart(new Date()));
   const jobWords = t("admin:home.numbers.f", { returnObjects: true }) as string[];
 
   let status: ReactNode = null;
@@ -58,7 +60,7 @@ export default function HomeHeading({ totals, failed = false }: Props) {
         data-page-heading
         className="font-display text-[clamp(1.75rem,3.6vw,2.6rem)] leading-[1.1] font-black text-admin-text focus:outline-none"
       >
-        {t(`admin:home.greeting.${dayPart(new Date())}`)}
+        {t(`admin:home.greeting.${part}`)}
       </h1>
       {status != null ? (
         <>

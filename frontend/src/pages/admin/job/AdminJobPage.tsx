@@ -2,18 +2,20 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { FADE, PAGE_IN_S, PAGE_OUT_S, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
+import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
+import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import InfiniteScrollFooter from "@/components/ui/InfiniteScrollFooter";
 import { useIsWide } from "@/hooks/useIsWide";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { useToastOffset } from "@/hooks/useToastOffset";
 import type { ApplicationStatus } from "@/types/enums";
 
 import CandidatePage from "./components/CandidatePage";
-import DeskSkeleton from "./components/DeskSkeleton";
 import JobDialogs from "./components/JobDialogs";
 import JobHeader from "./components/JobHeader";
 import StageColumn, { type StageColumnHandle } from "./components/StageColumn";
@@ -94,14 +96,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   });
 
   // Phone: the toasts sit above the fixed action bar.
-  const onPhoneCard = !isWide && openApp != null;
-  useEffect(() => {
-    if (!onPhoneCard) return;
-    document.documentElement.style.setProperty("--toast-offset", TOAST_ABOVE_BAR);
-    return () => {
-      document.documentElement.style.removeProperty("--toast-offset");
-    };
-  }, [onPhoneCard]);
+  useToastOffset(TOAST_ABOVE_BAR, !isWide && openApp != null);
 
   function selectCandidate(id: number) {
     flow.reset();
@@ -131,10 +126,27 @@ function JobWorkspace({ jobId }: { jobId: number }) {
     return movedOn;
   };
 
+  if (jobError === "notFound") {
+    return (
+      <EmptyState
+        variant="plain"
+        headline={t("admin:jobPage.notFound.headline")}
+        description={t("admin:jobPage.notFound.description")}
+        action={
+          <Link to="/admin" className="inline-flex h-10 items-center text-fg underline decoration-fg/30 underline-offset-4">
+            {t("admin:jobPage.back")}
+          </Link>
+        }
+      />
+    );
+  }
   if (jobError) {
-    return <ErrorState variant="admin" message={t("admin:jobPage.load.jobError")} onRetry={reloadJob} />;
+    return <ErrorState variant="plain" message={t("admin:jobPage.load.jobError")} onRetry={reloadJob} />;
   }
 
+  // Skeleton until the candidate can mount: loading, or the first one is about to be chosen for the admin.
+  const awaitingFirst = isWide && route.candidate == null && firstId != null;
+  const showSkeleton = openApp == null && (list.isLoading || awaitingFirst);
   const showCard = isWide || openApp != null || route.candidate != null;
   const showStages = isWide || route.candidate == null;
   const offer = flow.offer && openApp && flow.offer.forId === openApp.id ? flow.offer.target : null;
@@ -178,31 +190,33 @@ function JobWorkspace({ jobId }: { jobId: number }) {
 
       {showCard && (
         <DeskPane ref={deskRef}>
-          {/* Focus uses preventScroll, so the next candidate would open at the previous one's offset. */}
-          <AnimatePresence mode="wait" initial={false} onExitComplete={resetScroll}>
-            {openApp ? (
-              <motion.div
-                key={openApp.id}
-                {...pageMotion}
-                exit={{ opacity: 0, transition: { duration: PAGE_OUT_S } }}
-                onAnimationComplete={() => setBarId(openApp.id)}
-              >
-                <CandidatePage
-                  app={openApp}
-                  isWide={isWide}
-                  offer={offer}
-                  focusNonce={flow.focus?.id === openApp.id ? flow.focus.nonce : 0}
-                  onBack={backToStages}
-                  onMove={move(openApp)}
-                  onSettled={() => settle(openApp)}
-                />
-              </motion.div>
-            ) : list.isLoading ? (
-              <motion.div key="skeleton" exit={{ opacity: 0, transition: { duration: PAGE_OUT_S } }}>
-                <DeskSkeleton />
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
+          {showSkeleton ? (
+            // Outside the presence: the first candidate then mounts already in, with no blank between.
+            <DeskSkeleton />
+          ) : (
+            // The scroll goes back to the top once the old page is at zero opacity, before the next fades in.
+            // (Focus uses preventScroll, so nothing else would do it.)
+            <AnimatePresence mode="wait" initial={false} onExitComplete={resetScroll}>
+              {openApp && (
+                <motion.div
+                  key={openApp.id}
+                  {...pageMotion}
+                  exit={{ opacity: 0, transition: { duration: PAGE_OUT_S } }}
+                  onAnimationComplete={() => setBarId(openApp.id)}
+                >
+                  <CandidatePage
+                    app={openApp}
+                    isWide={isWide}
+                    offer={offer}
+                    focusNonce={flow.focus?.id === openApp.id ? flow.focus.nonce : 0}
+                    onBack={backToStages}
+                    onMove={move(openApp)}
+                    onSettled={() => settle(openApp)}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
         </DeskPane>
       )}
 

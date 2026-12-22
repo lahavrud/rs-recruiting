@@ -49,8 +49,8 @@ const SKELETON_MAX = 8;
 const SKELETON_DEFAULT = 3;
 /** The gap left by a row closes this long after its name has set off. */
 const GAP_CLOSE_DELAY_S = 0.06;
-/** The last stretch of the flight, in px, in which the name slides under the destination header. */
-const UNDER_HEADER_PX = 10;
+/** Fallback when the destination header cannot be found: the last stretch of the flight, in px. */
+const NEAR_SLOT_PX = 10;
 const ROW = "flex min-h-11 w-full items-baseline justify-between gap-3 rounded-sm px-3 py-2.5 text-start";
 
 function Person({
@@ -82,7 +82,7 @@ function Person({
         aria-hidden={onSelect ? undefined : true}
         aria-current={current ? "true" : undefined}
         style={hidden ? { visibility: "hidden" } : undefined}
-        className={`${ROW} ${slot ? "bg-admin-row" : current ? "bg-white/10" : "hover:bg-white/6"}`}
+        className={`${ROW} ${slot ? "bg-admin-row" : current ? "bg-wash-selected" : "hover:bg-wash-hover"}`}
       >
         <span className={`text-[16px] leading-snug text-admin-text ${current ? "font-semibold" : ""}`}>{name}</span>
         <time className="whitespace-nowrap text-[14px] text-admin-muted">{ago}</time>
@@ -92,12 +92,21 @@ function Person({
 }
 
 /** The name in flight: above the lists, and under the destination header only for its last few px. */
-function Flyer({ arriving, findSlot }: { arriving: Arriving; findSlot: () => HTMLElement | null }) {
+function Flyer({
+  arriving,
+  findSlot,
+  findHead,
+}: {
+  arriving: Arriving;
+  findSlot: () => HTMLElement | null;
+  findHead: () => HTMLElement | null;
+}) {
   const el = useRef<HTMLDivElement>(null);
   const [underHeader, setUnderHeader] = useState(false);
   useLayoutEffect(() => {
     const node = el.current;
     const slot = findSlot();
+    const head = findHead();
     if (!node || !slot) return;
     const from = arriving.fromRect;
     const controls = animate(0, 1, {
@@ -106,11 +115,13 @@ function Flyer({ arriving, findSlot }: { arriving: Arriving; findSlot: () => HTM
         // Follow the slot as it opens and the gap above it closes.
         const to = slot.getBoundingClientRect();
         node.style.transform = `translate(${(to.left - from.left) * p}px, ${(to.top - from.top) * p}px)`;
-        setUnderHeader(Math.abs(to.top - (from.top + (to.top - from.top) * p)) < UNDER_HEADER_PX);
+        // Under the destination header from the moment the name's top edge reaches the header's top.
+        const top = from.top + (to.top - from.top) * p;
+        setUnderHeader(head != null ? top >= head.getBoundingClientRect().top : Math.abs(to.top - top) < NEAR_SLOT_PX);
       },
     });
     return () => controls.stop();
-  }, [arriving, findSlot]);
+  }, [arriving, findSlot, findHead]);
   const r = arriving.fromRect;
   return (
     <div
@@ -149,7 +160,10 @@ export default function StageColumn({ ref, ...p }: Props) {
   // Row buttons by candidate id, and the slot a travelling name lands in.
   const rowEls = useRef(new Map<number, HTMLElement>());
   const slotEl = useRef<HTMLElement | null>(null);
+  const headEls = useRef(new Map<JobStageKey, HTMLElement>());
   const findSlot = useCallback(() => slotEl.current, []);
+  const arrivingTo = p.arriving?.to;
+  const findHead = useCallback(() => (arrivingTo ? (headEls.current.get(arrivingTo) ?? null) : null), [arrivingTo]);
   useImperativeHandle(ref, () => ({
     measure: (id) => {
       const el = rowEls.current.get(id);
@@ -213,9 +227,13 @@ export default function StageColumn({ ref, ...p }: Props) {
               <button
                 type="button"
                 data-stage-head={stage.key}
+                ref={(el) => {
+                  if (el) headEls.current.set(stage.key, el);
+                  else headEls.current.delete(stage.key);
+                }}
                 aria-expanded={isOpen}
                 onClick={() => p.onPickStage(stage.key)}
-                className={`relative z-10 flex h-12 w-full items-center gap-3 rounded-sm px-3 text-start text-[16.5px] hover:bg-white/6 ${
+                className={`relative z-10 flex h-12 w-full items-center gap-3 rounded-sm px-3 text-start text-[16.5px] hover:bg-wash-hover ${
                   isOpen ? "font-semibold text-admin-text" : "font-medium text-admin-muted hover:text-admin-text"
                 }`}
               >
@@ -277,7 +295,7 @@ export default function StageColumn({ ref, ...p }: Props) {
           );
         })}
       </ol>
-      {p.arriving && landed !== p.arriving.id && <Flyer arriving={p.arriving} findSlot={findSlot} />}
+      {p.arriving && landed !== p.arriving.id && <Flyer arriving={p.arriving} findSlot={findSlot} findHead={findHead} />}
     </nav>
   );
 }

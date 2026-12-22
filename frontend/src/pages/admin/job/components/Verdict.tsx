@@ -57,7 +57,8 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
 
   const shown = held ?? app.status;
   const actions = actionsFor(shown);
-  const hue = JOB_STAGES.find((s) => s.key === stageOf(app.status))?.hue;
+  // Held with `shown` like the question: the next page says the new state.
+  const hue = JOB_STAGES.find((s) => s.key === stageOf(shown))?.hue;
   const name = firstName(app.candidate.full_name);
 
   function press(action: StatusAction) {
@@ -133,13 +134,13 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
             <span className={`relative inline-grid h-5 overflow-hidden text-[13.5px] font-medium ${hue?.text ?? ""}`}>
               <AnimatePresence initial={false} mode="popLayout">
                 <motion.span
-                  key={app.status}
+                  key={shown}
                   initial={{ y: reduced ? 0 : "100%", opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   exit={{ y: reduced ? 0 : "-100%", opacity: 0 }}
                   transition={reduced ? FADE : calm(0.28)}
                 >
-                  {t(`admin:jobPage.state.${app.status}`)}
+                  {t(`admin:jobPage.state.${shown}`)}
                 </motion.span>
               </AnimatePresence>
             </span>
@@ -155,7 +156,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
             <AnimatePresence initial={false}>
               {actions.canDecline && held == null && (
                 <motion.span key="decline" exit={{ opacity: 0 }} transition={FADE} className="inline-flex">
-                  <Button type="button" variant="admin-quiet" size="admin" onClick={() => setDeclineOpen(true)}>
+                  <Button type="button" variant="quiet" size="control" onClick={() => setDeclineOpen(true)}>
                     {t("admin:jobPage.actions.decline")}
                   </Button>
                 </motion.span>
@@ -177,7 +178,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
             <p role="alert" className="flex flex-wrap items-center justify-end gap-x-3 pt-2 text-[15px] text-admin-text">
               <span>{t(`admin:jobPage.errors.${failure.code}`)}</span>
               {isRetryable(failure.code) && (
-                <Button type="button" variant="admin-link" size="admin-sm" onClick={failure.retry}>
+                <Button type="button" variant="link" size="control-sm" onClick={failure.retry}>
                   {t("admin:jobPage.errors.retry")}
                 </Button>
               )}

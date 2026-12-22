@@ -8,6 +8,7 @@ import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/components/admin/wor
 import StagePipeline from "@/components/admin/workspace/StagePipeline";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
 import CompanyName from "@/components/ui/CompanyName";
+import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
 import { ApplicationStatus } from "@/types/enums";
 import type { JobApplicationCounts } from "@/types/jobs";
 
@@ -86,6 +87,8 @@ export default function JobLedgerRow({
 }) {
   const tall = variant === "tall";
   const to = jobPath(job.job_id);
+  // The chunk is fetched as the pointer arrives, so the click finds it loaded.
+  const warm = { onPointerEnter: preloadJobPage, onPointerDown: preloadJobPage };
   const reduce = useReducedMotion();
   // Rows glide when a refetch reorders the ledger and fade out when they leave.
   const glide = {
@@ -129,6 +132,7 @@ export default function JobLedgerRow({
       <motion.li
         {...glide}
         {...riseProps}
+        {...warm}
         className={`group relative mb-3 grid gap-y-5 bg-admin-row px-[18px] py-6 wide:items-center wide:px-7 wide:py-6.5 ${LEDGER_COLS}`}
       >
         <div className="min-w-0">
@@ -151,6 +155,7 @@ export default function JobLedgerRow({
     <motion.li
       {...glide}
       {...riseProps}
+      {...warm}
       className={`relative grid items-center gap-y-2 py-3.5 transition-colors hover:bg-white/3 wide:pe-[29px] ${LEDGER_COLS}`}
     >
       <Link
