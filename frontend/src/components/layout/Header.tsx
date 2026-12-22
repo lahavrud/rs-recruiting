@@ -33,7 +33,7 @@ export default function Header({ onMenuToggle }: HeaderProps) {
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-        <Link to="/dashboard" className="flex items-center gap-2.5 transition hover:opacity-80">
+        <Link to={user?.role === UserRole.ADMIN ? "/admin" : "/dashboard"} className="flex items-center gap-2.5 transition hover:opacity-80">
           <Logo size={26} />
           <span className="text-sm font-medium text-white/55">{t("auth:appName")}</span>
         </Link>

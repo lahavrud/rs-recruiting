@@ -79,3 +79,8 @@ export interface JobAdminCreate {
 export interface JobAdminUpdate extends JobUpdate {
   is_featured?: boolean;
 }
+
+/** One job's active-pipeline counts plus its pending candidates (admin home). */
+export type JobApplicationCounts = Schemas["JobApplicationCounts"];
+/** A candidate whose application is waiting for first admin review. */
+export type NewCandidate = Schemas["NewCandidate"];

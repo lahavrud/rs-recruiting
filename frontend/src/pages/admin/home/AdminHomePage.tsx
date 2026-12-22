@@ -1,0 +1,102 @@
+import { useEffect, useState } from "react";
+
+import { useTranslation } from "react-i18next";
+
+import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
+import { usePageTitle } from "@/hooks/usePageTitle";
+import { useToast } from "@/hooks/useToast";
+
+import JobCreateDialog from "../components/JobCreateDialog";
+import HomeHeading from "./components/HomeHeading";
+import JobLedger, { LedgerTabs } from "./components/JobLedger";
+import LedgerSkeleton from "./components/LedgerSkeleton";
+import { splitJobs, totalNew, type LedgerTab } from "./homeUtils";
+import { useJobCounts } from "./useJobCounts";
+
+/**
+ * Admin home: the jobs, ordered by what needs attention, each with its stage
+ * counts and the names of candidates waiting for a first look. Searching for
+ * a person lives in the admin header, on every screen.
+ */
+export default function AdminHomePage() {
+  const { t } = useTranslation(["admin", "common"]);
+  usePageTitle(t("admin:home.title"));
+  const toast = useToast();
+  const [tab, setTab] = useState<LedgerTab>("open");
+  const [isCreating, setIsCreating] = useState(false);
+
+  const { data, loading, error, reload } = useJobCounts();
+  const parts = data ? splitJobs(data) : null;
+
+  // Warm the job page chunk, so opening a job shows the page, not a spinner.
+  useEffect(() => {
+    void import("@/pages/admin/AdminJobsPage");
+  }, []);
+
+  const newJobButton = (
+    <Button variant="ghost" size="md" className="h-9 gap-2 py-0" onClick={() => setIsCreating(true)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[15px] fill-none stroke-current stroke-[1.8]" strokeLinecap="round">
+        <path d="M12 5.5v13M5.5 12h13" />
+      </svg>
+      {t("admin:home.newJob")}
+    </Button>
+  );
+
+  let body;
+  if (error != null) {
+    body = (
+      <ErrorState
+        variant="plain"
+        message={t("admin:home.error")}
+        retryLabel={t("admin:home.retry")}
+        onRetry={reload}
+      />
+    );
+  } else if (loading || !parts) {
+    body = <LedgerSkeleton />;
+  } else if (tab === "open" && parts.open.length === 0) {
+    body = (
+      <EmptyState
+        variant="plain"
+        headline={t("admin:home.empty.openHeadline")}
+        description={t("admin:home.empty.openBody")}
+      />
+    );
+  } else if (tab === "closed" && parts.closed.length === 0) {
+    body = (
+      <EmptyState
+        variant="plain"
+        headline={t("admin:home.empty.closedHeadline")}
+        description={t("admin:home.empty.closedBody")}
+      />
+    );
+  } else {
+    body = <JobLedger tab={tab} {...parts} />;
+  }
+
+  return (
+    <div className="mx-auto max-w-[1180px] pb-16 pt-2 sm:pt-6">
+      <HomeHeading totals={data ? totalNew(data) : null} />
+      <LedgerTabs
+        tab={tab}
+        onTab={setTab}
+        openCount={parts?.open.length ?? null}
+        closedCount={parts?.closed.length ?? null}
+        actions={newJobButton}
+      />
+      {body}
+      <JobCreateDialog
+        open={isCreating}
+        onClose={() => setIsCreating(false)}
+        onCreated={() => {
+          setIsCreating(false);
+          reload();
+          toast.success(t("admin:jobs.createdToast"));
+        }}
+        onError={() => toast.error(t("admin:jobs.errors.createFailed"))}
+      />
+    </div>
+  );
+}

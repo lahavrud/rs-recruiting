@@ -2,7 +2,12 @@ import type { CursorPage } from "@/hooks/useInfiniteList";
 import api from "@/services/api";
 import type { JobCandidateMatchRead } from "@/types/candidates";
 import type { JobStatus } from "@/types/enums";
-import type { JobAdminCreate, JobAdminUpdate, JobRead } from "@/types/jobs";
+import type {
+  JobAdminCreate,
+  JobAdminUpdate,
+  JobApplicationCounts,
+  JobRead,
+} from "@/types/jobs";
 export interface JobListParams {
   status?: JobStatus;
   company_id?: number;
@@ -74,6 +79,17 @@ export async function getJobCandidateMatches(
 ): Promise<JobCandidateMatchRead[]> {
   const res = await api.get<JobCandidateMatchRead[]>(
     `/api/admin/jobs/${jobId}/candidate-matches`,
+    { signal },
+  );
+  return res.data;
+}
+
+/** Per-job pipeline counts and new-candidate names, ordered by what needs attention. */
+export async function getJobApplicationCounts(
+  signal?: AbortSignal,
+): Promise<JobApplicationCounts[]> {
+  const res = await api.get<JobApplicationCounts[]>(
+    "/api/admin/jobs/application-counts",
     { signal },
   );
   return res.data;

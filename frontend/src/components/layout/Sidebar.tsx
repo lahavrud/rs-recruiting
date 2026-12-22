@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { useTranslation } from "react-i18next";
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, matchPath, useLocation } from "react-router-dom";
 
 import { useAdminOverview } from "@/hooks/useAdminOverview";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,11 +15,6 @@ interface NavItemDef {
   badge?: number | null;
 }
 
-interface NavGroupDef {
-  labelKey: string;
-  items: NavItemDef[];
-}
-
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
@@ -30,11 +25,9 @@ interface SidebarProps {
 function NavRow({
   item,
   onClose,
-  indent = false,
 }: {
   item: NavItemDef;
   onClose: () => void;
-  indent?: boolean;
 }) {
   const { t } = useTranslation("nav");
   return (
@@ -44,7 +37,7 @@ function NavRow({
       onClick={onClose}
       className={({ isActive }) =>
         `flex items-center justify-between rounded-sm py-2 text-sm transition ${
-          indent ? "pe-3 ps-5" : "px-3"
+          "px-3"
         } ${
           isActive
             ? "bg-copper/12 font-medium text-copper"
@@ -62,57 +55,115 @@ function NavRow({
   );
 }
 
-// ─── Collapsible group ────────────────────────────────────────────────────────
+// ─── Admin nav: four items, icon rail on the job page ────────────────────────
 
-function NavGroup({ group, onClose }: { group: NavGroupDef; onClose: () => void }) {
+const ICON_PROPS = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.5,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+  className: "size-[18px] shrink-0",
+} as const;
+
+const ADMIN_NAV: (NavItemDef & { icon: ReactNode })[] = [
+  {
+    labelKey: "nav:adminHome",
+    to: "/admin",
+    icon: (
+      <svg {...ICON_PROPS}>
+        <rect x="3.5" y="7.5" width="17" height="12" rx="1" />
+        <path d="M9 7.5V5.5h6v2M3.5 13h17" />
+      </svg>
+    ),
+  },
+  {
+    labelKey: "nav:companies",
+    to: "/admin/companies",
+    icon: (
+      <svg {...ICON_PROPS}>
+        <path d="M4.5 20V5.5h10V20M14.5 10h5V20M3 20h18M8 9h2M8 13h2M8 17h2" />
+      </svg>
+    ),
+  },
+  {
+    labelKey: "nav:candidates",
+    to: "/admin/candidates",
+    icon: (
+      <svg {...ICON_PROPS}>
+        <circle cx="12" cy="8.5" r="3.5" />
+        <path d="M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5" />
+      </svg>
+    ),
+  },
+  {
+    labelKey: "nav:adminSettings",
+    to: "/admin/profile",
+    icon: (
+      <svg {...ICON_PROPS}>
+        <path d="M4.5 7h8M16.5 7h3M4.5 17h3M11.5 17h8" />
+        <circle cx="14.5" cy="7" r="2" />
+        <circle cx="9.5" cy="17" r="2" />
+      </svg>
+    ),
+  },
+];
+
+function AdminNavRow({
+  item,
+  isCollapsed,
+  badge,
+  onClose,
+}: {
+  item: (typeof ADMIN_NAV)[number];
+  isCollapsed: boolean;
+  badge: number | null;
+  onClose: () => void;
+}) {
   const { t } = useTranslation("nav");
-  const location = useLocation();
-  const isAnyChildActive = group.items.some((i) => location.pathname.startsWith(i.to));
-
-  const [userOpen, setUserOpen] = useState(true);
-  const open = userOpen || isAnyChildActive;
-
+  const { pathname } = useLocation();
+  // Jobs own the home and the job page; the rest match their section.
+  const isActive =
+    item.to === "/admin"
+      ? pathname === "/admin" || pathname.startsWith("/admin/jobs")
+      : pathname.startsWith(item.to);
+  const label = t(item.labelKey);
+  const hasBadge = badge != null && badge > 0;
   return (
-    <div>
-      <button
-        type="button"
-        onClick={() => setUserOpen((o) => !o)}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between rounded-sm px-3 py-1.5 transition hover:bg-white/4"
-      >
-        <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-white/28">
-          {t(group.labelKey)}
-        </span>
-        <svg
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className={`size-3 shrink-0 text-white/22 transition-transform duration-150 ${
-            open ? "rotate-180" : "rotate-0"
-          }`}
+    <Link
+      to={item.to}
+      aria-current={isActive ? "page" : undefined}
+      onClick={onClose}
+      title={label}
+      aria-label={hasBadge ? `${label}, ${badge}` : label}
+      className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-[15px] transition-colors focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
+        isCollapsed ? "md:justify-center md:px-0" : ""
+      } ${
+        isActive
+          ? "bg-admin-row font-medium text-admin-text"
+          : "text-admin-muted hover:bg-admin-row/60 hover:text-admin-text"
+      }`}
+    >
+      <span className="relative flex">
+        {item.icon}
+        {hasBadge && isCollapsed && (
+          <span
+            aria-hidden="true"
+            className="absolute -end-1 -top-1 hidden size-2 rounded-full bg-stage-new md:block"
+          />
+        )}
+      </span>
+      <span className={`flex-1 ${isCollapsed ? "md:hidden" : ""}`}>{label}</span>
+      {hasBadge && (
+        <span
+          className={`text-[13px] tabular-nums text-stage-new-text ${isCollapsed ? "md:hidden" : ""}`}
         >
-          <path d="M4 6l4 4 4-4" />
-        </svg>
-      </button>
-
-      <div
-        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-        }`}
-      >
-        <div className="overflow-hidden">
-          <div className="mt-0.5 space-y-0.5">
-            {group.items.map((item) => (
-              <NavRow key={item.to} item={item} onClose={onClose} indent />
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
+          {badge}
+        </span>
+      )}
+    </Link>
   );
 }
 
@@ -123,30 +174,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { user } = useAuth();
 
   const { data: overview } = useAdminOverview(user?.role === UserRole.ADMIN);
-  const pendingCompanies = overview?.inbox.pending_companies ?? null;
-  const pendingJobs = overview?.inbox.pending_jobs ?? null;
+  // Applications waiting for a first look; the one badge the admin sidebar shows.
   const newApplications = overview?.inbox.new_applications ?? null;
-
-  const adminGroups: NavGroupDef[] = [
-    {
-      labelKey: "nav:sectionEmployers",
-      items: [
-        { labelKey: "nav:companies", to: "/admin/companies", badge: pendingCompanies },
-        { labelKey: "nav:jobs", to: "/admin/jobs", badge: pendingJobs },
-      ],
-    },
-    {
-      labelKey: "nav:sectionRecruitment",
-      items: [
-        { labelKey: "nav:candidates", to: "/admin/candidates" },
-        {
-          labelKey: "nav:applications",
-          to: "/admin/applications",
-          badge: newApplications,
-        },
-      ],
-    },
-  ];
+  const { pathname } = useLocation();
+  // The job page gets the width for its own jobs rail, so the nav shrinks to icons.
+  const isCollapsed = matchPath("/admin/jobs/:id", pathname) != null;
 
   const companyNav: NavItemDef[] = [
     { labelKey: "nav:dashboard", to: "/dashboard" },
@@ -172,25 +204,20 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   }, [onClose]);
 
   const navContent = (
-    <nav className="flex-1 p-3">
+    <nav className={`flex-1 p-3 ${isCollapsed ? "md:px-0" : ""}`}>
       {user?.role === UserRole.ADMIN ? (
-        <div className="space-y-1">
-          <NavRow
-            item={{ labelKey: "nav:dashboard", to: "/dashboard" }}
-            onClose={onClose}
-          />
-          <div className="my-2 border-t border-white/6" />
-          <div className="space-y-3">
-            {adminGroups.map((group) => (
-              <NavGroup key={group.labelKey} group={group} onClose={onClose} />
-            ))}
-          </div>
-          <div className="my-2 border-t border-white/6" />
-          <NavRow
-            item={{ labelKey: "nav:adminProfile", to: "/admin/profile" }}
-            onClose={onClose}
-          />
-        </div>
+        <ul className="space-y-0.5">
+          {ADMIN_NAV.map((item) => (
+            <li key={item.to}>
+              <AdminNavRow
+                item={item}
+                isCollapsed={isCollapsed}
+                badge={item.to === "/admin" ? newApplications : null}
+                onClose={onClose}
+              />
+            </li>
+          ))}
+        </ul>
       ) : (
         <div className="space-y-0.5">
           {flatNav.map((item) => (
@@ -212,7 +239,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       )}
       <aside
         className={`
-          fixed inset-y-0 start-0 z-30 flex w-52 flex-col border-e border-white/8
+          fixed inset-y-0 start-0 z-30 flex w-52 flex-col overflow-hidden ${isCollapsed ? "md:w-14" : ""} border-e border-white/8
           bg-void transition-transform duration-200 ease-in-out
           md:static md:translate-x-0
           ${isOpen ? "translate-x-0" : "max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"}
