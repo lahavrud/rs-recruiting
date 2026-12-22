@@ -439,7 +439,13 @@ export default function JobDetailPage() {
           screen tall, so the bar's resting place is never on screen early. It
           sits above the phone cookie sheet while that is open (CookieConsent). */}
       {createPortal(
-        <div className="sticky bottom-[var(--cookie-sheet-h,0px)] z-30 border-t border-white/10 bg-void/95 px-4 py-3 backdrop-blur-md lg:hidden">
+        // A landmark of its own: portaled to the end of <body>, it sits
+        // outside <main>, after the footer.
+        <div
+          role="region"
+          aria-label={t("publicJobs:detail.applyBarLabel")}
+          className="sticky bottom-[var(--cookie-sheet-h,0px)] z-30 border-t border-white/10 bg-void/95 px-4 py-3 backdrop-blur-md lg:hidden"
+        >
           <div className="mx-auto flex max-w-4xl items-center gap-3">
             {salaryStr && (
               <p className="truncate text-xs font-medium text-copper/80 sm:text-sm">
