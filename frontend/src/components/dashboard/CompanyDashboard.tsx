@@ -16,7 +16,7 @@ const STATUS_LABEL: Record<string, string> = {
   [ApplicationStatus.HIRED]: "גויס",
   [ApplicationStatus.REJECTED_BY_COMPANY]: "נדחה",
   [ApplicationStatus.REJECTED_BY_ADMIN]: "נדחה",
-  [ApplicationStatus.WITHDRAWN]: "נסוג",
+  [ApplicationStatus.WITHDRAWN]: "המועמדות בוטלה",
   [ApplicationStatus.JOB_CLOSED]: "משרה סגורה",
 };
 

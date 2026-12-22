@@ -11,7 +11,7 @@
     "applicationsBreakdown": "התפלגות הגשות",
     "quickActions": "קישורים מהירים",
     "manageJobs": "ניהול משרות",
-    "manageJobsDesc": "פרסום משרות חדשות, עריכת קיימות וצפייה במועמדים.",
+    "manageJobsDesc": "פרסום משרות חדשות, עריכת המשרות הקיימות וצפייה במועמדים.",
     "companyProfile": "פרופיל החברה",
     "companyProfileDesc": "עדכון פרטי קשר, כתובת ומידע על החברה."
   },
@@ -122,17 +122,16 @@
         "HIRED": "גויס",
         "REJECTED_BY_COMPANY": "נדחה",
         "REJECTED_BY_ADMIN": "נדחה",
-        "WITHDRAWN": "נסוג",
+        "WITHDRAWN": "המועמדות בוטלה",
         "JOB_CLOSED": "משרה סגורה"
       },
-      "appliedOn": "הגיש ב־",
+      "appliedOn": "הוגשה ב־",
       "noPhone": "אין טלפון",
       "aiTitle": "המלצות AI",
       "aiSubtitle": "מועמדים מומלצים על בסיס התאמה למשרה",
       "aiEmpty": "אין המלצות זמינות למשרה זו.",
       "selectJob": "בחרו משרה מהרשימה כדי לצפות במועמדים",
       "dropHere": "גררו לכאן",
-      "clickToView": "לחיצה לפרטים",
       "totalCandidates": "{{count}} מועמדים"
     }
   },
@@ -140,7 +139,7 @@
     "drawer": {
       "title": "פרופיל מועמד",
       "close": "סגירה",
-      "appliedOn": "הגיש ב־",
+      "appliedOn": "הוגשה ב־",
       "matchScore": "ציון התאמה",
       "aiReview": "סיכום AI"
     }
