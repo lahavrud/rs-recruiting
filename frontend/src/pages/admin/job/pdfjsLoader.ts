@@ -17,6 +17,10 @@ export const DOCUMENT_OPTIONS = {
   standardFontDataUrl: `${DATA}standard_fonts/`,
   cMapUrl: `${DATA}cmaps/`,
   cMapPacked: true,
+  // JPEG2000, JBIG2 and CCITT images (scanned CVs) decode through this folder; without it the page draws
+  // without the image and nothing reports a failure. Under the production CSP (no wasm-unsafe-eval)
+  // pdf.js uses the JS fallbacks in the same folder.
+  wasmUrl: `${DATA}wasm/`,
   // Glyphs are drawn as paths, not through the browser's FontFace: Chromium rejects some embedded
   // TrueType subsets (hinting programs) and then falls back to a system font with the wrong metrics,
   // which garbled the text ("F inancia lAdv isor"). Also keeps font loading independent of font-src.

@@ -55,7 +55,7 @@ function gtmPlugin(containerId: string): Plugin {
   };
 }
 
-/** Serves pdf.js's data files (the 14 standard fonts, the predefined CMaps) from
+/** Serves pdf.js's data files (the 14 standard fonts, the predefined CMaps, the wasm image decoders and their JS fallbacks) from
  *  `/assets/pdfjs-data/<version>/`: dev middleware from node_modules, and emitted
  *  into the build. They are fetched by pdf.js on demand, only for a PDF that needs
  *  them (non-embedded fonts, CJK/CID encodings), so nothing here is in a page chunk
@@ -64,16 +64,19 @@ function pdfjsDataPlugin(): Plugin {
   const root = path.resolve(__dirname, "node_modules/pdfjs-dist");
   const version = (JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as { version: string }).version;
   const prefix = `assets/pdfjs-data/${version}/`;
-  const dirs = ["standard_fonts", "cmaps"];
+  const dirs = ["standard_fonts", "cmaps", "wasm"];
+  const types: Record<string, string> = { ".js": "text/javascript", ".wasm": "application/wasm" };
   return {
     name: "pdfjs-data",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const url = decodeURIComponent((req.url ?? "").split("?")[0]);
         if (!url.startsWith(`/${prefix}`)) return next();
-        const file = path.join(root, url.slice(`/${prefix}`.length));
-        if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return next();
-        res.setHeader("content-type", "application/octet-stream");
+        const rel = url.slice(`/${prefix}`.length);
+        const file = path.join(root, rel);
+        // Only the listed folders, exactly what the build emits.
+        if (!dirs.some((d) => file.startsWith(path.join(root, d) + path.sep)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return next();
+        res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
         fs.createReadStream(file).pipe(res);
       });
     },

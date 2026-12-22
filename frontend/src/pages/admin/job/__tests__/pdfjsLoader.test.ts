@@ -18,6 +18,7 @@ describe("pdfjsLoader.getDocument", () => {
     expect(opts.standardFontDataUrl).toBe("/assets/pdfjs-data/9.9.9/standard_fonts/");
     expect(opts.cMapUrl).toBe("/assets/pdfjs-data/9.9.9/cmaps/");
     expect(opts.cMapPacked).toBe(true);
+    expect(opts.wasmUrl).toBe("/assets/pdfjs-data/9.9.9/wasm/");
     expect(opts.disableFontFace).toBe(true);
     expect(opts.isEvalSupported).toBe(false);
     expect(opts.worker).toBeDefined();
