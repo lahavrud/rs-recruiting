@@ -153,3 +153,11 @@ export function validateJob(
     e.salary_max = t("common:validation.salaryMaxBelowMin");
   return e;
 }
+
+/**
+ * A post-login redirect must stay on this site: a single leading "/" path.
+ * "//host" and "/\host" are protocol-relative to browsers, so they're refused.
+ */
+export function isSafeRedirect(value: string | null | undefined): value is string {
+  return !!value && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\");
+}
