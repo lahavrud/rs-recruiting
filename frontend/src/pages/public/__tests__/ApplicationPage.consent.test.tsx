@@ -97,4 +97,23 @@ describe("ApplicationPage consent before submit", () => {
     fireEvent.click(submitButton());
     await waitFor(() => expect(mockSubmit).toHaveBeenCalledTimes(1));
   });
+
+  it.each([
+    ["terms", "termsConsentReadFull", "termsConsentAccept", termsBox],
+    ["privacy", "privacyConsentReadFull", "privacyConsentAccept", privacyBox],
+  ] as const)(
+    "ticks the %s box only from the full text's accept button, not on close",
+    async (_name, readKey, acceptKey, box) => {
+      await reachStepThree();
+
+      fireEvent.click(screen.getByRole("button", { name: t(`publicJobs:application.${readKey}`) }));
+      fireEvent.click(screen.getByRole("button", { name: t("common:close") }));
+      expect(screen.queryByRole("button", { name: t(`publicJobs:application.${acceptKey}`) })).toBeNull();
+      expect(box()).not.toBeChecked();
+
+      fireEvent.click(screen.getByRole("button", { name: t(`publicJobs:application.${readKey}`) }));
+      fireEvent.click(screen.getByRole("button", { name: t(`publicJobs:application.${acceptKey}`) }));
+      expect(box()).toBeChecked();
+    },
+  );
 });

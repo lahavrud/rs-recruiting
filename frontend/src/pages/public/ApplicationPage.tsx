@@ -645,10 +645,16 @@ export default function ApplicationPage() {
 
 
       {isPrivacyOpen && (
-        <PrivacyModal onClose={() => { acceptConsent("privacy", true); setIsPrivacyOpen(false); }} />
+        <PrivacyModal
+          onClose={() => setIsPrivacyOpen(false)}
+          onAccept={() => { acceptConsent("privacy", true); setIsPrivacyOpen(false); }}
+        />
       )}
       {isTermsOpen && (
-        <TermsModal onClose={() => { acceptConsent("terms", true); setIsTermsOpen(false); }} />
+        <TermsModal
+          onClose={() => setIsTermsOpen(false)}
+          onAccept={() => { acceptConsent("terms", true); setIsTermsOpen(false); }}
+        />
       )}
     </div>
     </div>
