@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import Button from "@/components/ui/Button";
-import { TEXTAREA_CLS } from "@/styles/forms";
+import { ADMIN_TEXTAREA_CLS } from "@/styles/forms";
 
 import { NOTE_COUNT_FROM, NOTE_MAX_LENGTH, noteErrorKeyFor, noteLength } from "../notesUtils";
 import ActionButton, { type ActionButtonHandle } from "./ActionButton";
@@ -81,7 +81,7 @@ export default function NoteComposer({ id, initial = "", requireChange = false, 
           setText(e.target.value);
           onChange?.(e.target.value);
         }}
-        className={TEXTAREA_CLS}
+        className={ADMIN_TEXTAREA_CLS}
       />
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <ActionButton
