@@ -50,8 +50,9 @@ export default function ApplicationNotes({ appId }: { appId: number }) {
     }
     setComposing(true);
   }
-  function closeComposer() {
-    setNoteDraft(appId, "");
+  /** Cancel drops the draft; after a save the store has already cleared the draft it saved. */
+  function closeComposer(discard: boolean) {
+    if (discard) setNoteDraft(appId, "");
     setComposing(false);
     requestAnimationFrame(() => addButton.current?.focus({ preventScroll: true }));
   }
@@ -125,8 +126,8 @@ export default function ApplicationNotes({ appId }: { appId: number }) {
               initial={noteDraft(appId)}
               onChange={(text) => setNoteDraft(appId, text)}
               onSave={(body) => add(body, author)}
-              onDone={closeComposer}
-              onCancel={closeComposer}
+              onDone={() => closeComposer(false)}
+              onCancel={() => closeComposer(true)}
             />
           </motion.div>
         )}

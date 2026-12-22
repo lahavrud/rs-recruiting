@@ -115,10 +115,13 @@ describe("ApplicationNotes", () => {
       note(3, "שלי"),
       note(2, "של מישהו אחר", { author_user_id: 2, author_email: "dana@example.com" }),
       note(1, "מהשדה הישן", { is_legacy: true }),
+      // Same email as the signed-in admin, another account: ownership is by id, not email.
+      note(5, "אותו אימייל, משתמש אחר", { author_user_id: 2 }),
     ]);
     const items = await screen.findAllByRole("article");
-    expect(items).toHaveLength(3);
-    const [mine, other, legacy] = items;
+    expect(items).toHaveLength(4);
+    const [mine, other, legacy, sameEmail] = items;
+    expect(within(sameEmail).queryByRole("button")).toBeNull();
     expect(within(mine).getByRole("button", { name: t("edit") })).toBeInTheDocument();
     expect(within(mine).getByRole("button", { name: t("delete") })).toBeInTheDocument();
     expect(within(other).queryByRole("button")).toBeNull();
@@ -181,5 +184,24 @@ describe("ApplicationNotes", () => {
     fireEvent.change(field, { target: { value: "א".repeat(4001) } });
     expect(screen.getByText(/4,001 מתוך 4,000/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: t("save") })).toBeDisabled();
+
+    // Counted as the backend counts: an emoji is one character, not two UTF-16 units.
+    fireEvent.change(field, { target: { value: "😀".repeat(4000) } });
+    expect(screen.getByText(/4,000 מתוך 4,000/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: t("save") })).toBeEnabled();
+  });
+
+  it("the text cannot change while the save is in flight or confirmed", async () => {
+    await renderNotes([]);
+    await screen.findByText(t("empty"));
+    let answer!: (n: ApplicationNoteRead) => void;
+    mockCreate.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    const field = openComposer();
+    fireEvent.change(field, { target: { value: "נשלחה" } });
+    press(screen.getByRole("button", { name: t("save") }));
+    expect(field).toHaveAttribute("readonly");
+    answer(note(4, "נשלחה"));
+    expect(await screen.findByRole("button", { name: t("saved") })).toBeInTheDocument();
+    expect(field).toHaveAttribute("readonly");
   });
 });

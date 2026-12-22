@@ -37,6 +37,8 @@ export default function NoteComposer({ id, initial = "", requireChange = false, 
   const reduced = useReducedMotion();
   const [text, setText] = useState(initial);
   const [saving, setSaving] = useState(false);
+  // Saved and showing "נשמרה": the text is what was sent, so it cannot change before the composer closes.
+  const [kept, setKept] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const save = useRef<ActionButtonHandle>(null);
@@ -59,6 +61,7 @@ export default function NoteComposer({ id, initial = "", requireChange = false, 
     setFailure(null);
     try {
       await onSave(text);
+      setKept(true);
     } finally {
       setSaving(false);
     }
@@ -71,6 +74,7 @@ export default function NoteComposer({ id, initial = "", requireChange = false, 
         dir="auto"
         rows={ROWS}
         value={text}
+        readOnly={saving || kept}
         aria-label={t("admin:jobPage.notes.field")}
         aria-invalid={tooLong || undefined}
         placeholder={t("admin:jobPage.notes.placeholder")}
