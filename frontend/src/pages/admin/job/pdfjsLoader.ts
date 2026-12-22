@@ -9,7 +9,23 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 // in is not torn down when a document is destroyed.
 const worker = new pdfjs.PDFWorker();
 
+// Fetched by pdf.js on demand, from the build's own `/assets/pdfjs-data/<version>/` (see pdfjsDataPlugin).
+const DATA = `${import.meta.env.BASE_URL}assets/pdfjs-data/${pdfjs.version}/`;
+
+/** The options every CV is opened with. Exported for the test that pins them. */
+export const DOCUMENT_OPTIONS = {
+  standardFontDataUrl: `${DATA}standard_fonts/`,
+  cMapUrl: `${DATA}cmaps/`,
+  cMapPacked: true,
+  // Glyphs are drawn as paths, not through the browser's FontFace: Chromium rejects some embedded
+  // TrueType subsets (hinting programs) and then falls back to a system font with the wrong metrics,
+  // which garbled the text ("F inancia lAdv isor"). Also keeps font loading independent of font-src.
+  disableFontFace: true,
+  // No new Function(): script-src has no 'unsafe-eval'.
+  isEvalSupported: false,
+};
+
 export function getDocument(params: { data: ArrayBuffer }) {
-  return pdfjs.getDocument({ ...params, worker });
+  return pdfjs.getDocument({ ...params, ...DOCUMENT_OPTIONS, worker });
 }
 export type { PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
