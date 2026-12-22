@@ -1,8 +1,6 @@
-import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { SPRING } from "./adminMotion";
 import RollingNumber from "./RollingNumber";
 import { jobPath, stageCount, WORKSPACE_STAGES } from "./workspaceStages";
 
@@ -22,7 +20,6 @@ interface Props {
  */
 export default function StagePipeline({ jobId, counts, variant }: Props) {
   const { t } = useTranslation("admin");
-  const reduce = useReducedMotion();
   const tall = variant === "tall";
 
   return (
@@ -67,13 +64,11 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
             aria-label={t("admin:workspace.stageLink", { stage: label, count: n })}
             className="group/node pointer-events-auto relative grid min-h-9 cursor-pointer content-start justify-items-center focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35"
           >
-            <motion.i
-              whileTap={reduce ? undefined : { scale: 0.92 }}
-              transition={SPRING}
+            <i
               className={`grid place-items-center rounded-full border font-bold tabular-nums not-italic transition duration-100 ease-calm group-hover/node:brightness-125 group-active/node:scale-95 motion-reduce:group-active/node:scale-100 ${size} ${tone}`}
             >
               <RollingNumber value={n} />
-            </motion.i>
+            </i>
             {caption}
           </Link>
         );
