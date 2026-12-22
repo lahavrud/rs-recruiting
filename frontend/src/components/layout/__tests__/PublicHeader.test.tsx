@@ -18,16 +18,23 @@ const anonymous = {
 // inline styles into "isSolid"/"isTransparent". The browser dropped the invalid
 // declarations, so the public header lost its border (and its solid background
 // on scroll) without any error. jsdom drops invalid values the same way.
+function renderHeader(isTransparent?: boolean) {
+  const { container } = render(
+    <MemoryRouter>
+      <AuthContext.Provider value={anonymous}>
+        <PublicHeader isTransparent={isTransparent} />
+      </AuthContext.Provider>
+    </MemoryRouter>,
+  );
+  return container.querySelector("header") as HTMLElement;
+}
+
 describe("PublicHeader inline styles", () => {
-  it("keeps a valid bottom border when solid", () => {
-    const { container } = render(
-      <MemoryRouter>
-        <AuthContext.Provider value={anonymous}>
-          <PublicHeader />
-        </AuthContext.Provider>
-      </MemoryRouter>,
-    );
-    const header = container.querySelector("header") as HTMLElement;
-    expect(header.style.borderBottom).toContain("solid");
+  it("keeps a valid hairline when solid", () => {
+    expect(renderHeader().style.borderBottom).toBe("1px solid rgba(255, 255, 255, 0.06)");
+  });
+
+  it("keeps a valid hairline when transparent and not scrolled", () => {
+    expect(renderHeader(true).style.borderBottom).toBe("1px solid rgba(255, 255, 255, 0.08)");
   });
 });
