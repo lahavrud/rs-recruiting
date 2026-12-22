@@ -92,6 +92,7 @@ describe("PendingApproval on the job page", () => {
     press(within(bar).getByRole("button", { name: "אישור ופרסום" }));
     await waitFor(() => expect(mockApprove).toHaveBeenCalledWith(PENDING.id));
     expect(await within(bar).findByRole("button", { name: /המשרה פורסמה/ })).toBeInTheDocument();
+    await waitFor(() => expect(within(bar).queryByRole("button", { name: "דחייה" })).not.toBeInTheDocument());
     await waitFor(
       () => expect(screen.queryByRole("region", { name: "המשרה ממתינה לאישור" })).not.toBeInTheDocument(),
       HOLD_WAIT,
@@ -122,6 +123,8 @@ describe("PendingApproval on the job page", () => {
     press(within(bar).getByRole("button", { name: "אישור ופרסום" }));
     const alert = await within(bar).findByRole("alert");
     expect(alert).toHaveTextContent("השינוי לא נשמר. בדקו את החיבור.");
+    // A failed approval offers reject again.
+    expect(within(bar).getByRole("button", { name: "דחייה" })).toBeInTheDocument();
     fireEvent.click(within(alert).getByRole("button", { name: "נסו שוב" }));
     await waitFor(() => expect(mockApprove).toHaveBeenCalledTimes(2));
   });

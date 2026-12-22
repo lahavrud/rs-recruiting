@@ -36,6 +36,8 @@ export default function PendingApproval({ job, onDecided }: { job: JobRead; onDe
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectPending, setRejectPending] = useState(false);
   const [rejected, setRejected] = useState(false);
+  // While an approval is in flight or confirming, reject is not offered.
+  const [approving, setApproving] = useState(false);
   const approved = useRef<JobRead | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -48,6 +50,7 @@ export default function PendingApproval({ job, onDecided }: { job: JobRead; onDe
 
   async function pressApprove() {
     setFailure(null);
+    setApproving(true);
     approved.current = await approveJob(job.id);
   }
 
@@ -104,13 +107,20 @@ export default function PendingApproval({ job, onDecided }: { job: JobRead; onDe
                 onSettled={() => {
                   if (approved.current) onDecided(approved.current);
                 }}
-                onFailed={(err) =>
-                  setFailure({ code: approvalErrorKeyFor(err), retry: () => approve.current?.press() })
-                }
+                onFailed={(err) => {
+                  setApproving(false);
+                  setFailure({ code: approvalErrorKeyFor(err), retry: () => approve.current?.press() });
+                }}
               />
-              <Button type="button" variant="quiet" size="control" onClick={() => setRejectOpen(true)}>
-                {t("admin:jobPage.approval.reject")}
-              </Button>
+              <AnimatePresence initial={false}>
+                {!approving && (
+                  <motion.span key="reject" exit={{ opacity: 0 }} transition={FADE} className="inline-flex">
+                    <Button type="button" variant="quiet" size="control" onClick={() => setRejectOpen(true)}>
+                      {t("admin:jobPage.approval.reject")}
+                    </Button>
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </>
           )}
         </div>
