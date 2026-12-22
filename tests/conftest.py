@@ -380,6 +380,47 @@ TestSessionLocal = async_sessionmaker(
     test_engine, class_=AsyncSession, expire_on_commit=False
 )
 
+# Every test-engine connection carries the running test's tag as its
+# application_name, so wait_for_lock_waiter counts only the backends this test
+# opened: not a connection an earlier test leaked, nor another pytest process
+# or xdist worker on the same server.
+_connection_tag = f"pytest-{os.getpid()}-0"
+_tests_started = 0
+
+
+@event.listens_for(test_engine.sync_engine, "do_connect")
+def _tag_connection(_dialect, _conn_rec, _cargs, cparams) -> None:
+    settings_ = dict(cparams.get("server_settings") or {})
+    settings_["application_name"] = _connection_tag
+    cparams["server_settings"] = settings_
+
+
+@pytest.fixture(autouse=True)
+def _tag_test_connections() -> None:
+    global _connection_tag, _tests_started
+    _tests_started += 1
+    _connection_tag = f"pytest-{os.getpid()}-{_tests_started}"
+
+
+async def _settle_leftover_tasks() -> None:
+    """Cancel and await every task the test left running.
+
+    A task abandoned mid-query (a race test that failed before awaiting its
+    request or refresh task) is otherwise cancelled when the test's loop
+    closes. asyncpg then schedules a ``Connection._cancel`` that never runs
+    and leaves the socket to the GC, which reports it as an unraisable
+    warning in whichever test happens to be running: a random victim.
+    Cancelling spawns new tasks (asyncpg's ``_cancel``), so repeat until none
+    are left."""
+    me = asyncio.current_task()
+    for _ in range(10):
+        left = [t for t in asyncio.all_tasks() if t is not me and not t.done()]
+        if not left:
+            return
+        for task in left:
+            task.cancel()
+        await asyncio.gather(*left, return_exceptions=True)
+
 
 async def audit_rows(action: str) -> list[AuditLog]:
     """Committed audit rows with ``action``, oldest first, read in a fresh session."""
@@ -437,7 +478,7 @@ def assert_session_lock_first(statements: list[str], mode: str) -> None:
 
 
 async def wait_for_lock_waiter(timeout: float = 5.0) -> None:
-    """Return once some connection to the test DB is blocked on a lock."""
+    """Return once a connection this test opened is blocked on a lock."""
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
     async with TestSessionLocal() as s:
@@ -445,9 +486,12 @@ async def wait_for_lock_waiter(timeout: float = 5.0) -> None:
             waiting = (
                 await s.execute(
                     text(
-                        "SELECT count(*) FROM pg_stat_activity WHERE"
-                        " datname = current_database() AND wait_event_type = 'Lock'"
-                    )
+                        "SELECT count(*) FROM pg_stat_activity"
+                        " WHERE datname = current_database()"
+                        " AND application_name = :tag AND pid <> pg_backend_pid()"
+                        " AND wait_event_type = 'Lock'"
+                    ),
+                    {"tag": _connection_tag},
                 )
             ).scalar_one()
             await s.commit()  # pg_stat_activity is snapshotted per transaction
@@ -649,6 +693,7 @@ async def test_db() -> AsyncGenerator[None, None]:
     inline.
     """
     yield
+    await _settle_leftover_tasks()
     sql = _truncate_sql()
     if sql is None:
         return

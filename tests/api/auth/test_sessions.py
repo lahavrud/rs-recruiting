@@ -394,7 +394,7 @@ def _racing_session(rotate_before_select: bool, out: dict):
                 res = await real_execute(stmt, *a, **kw)
                 # The rotation now runs concurrently; it must wait for our lock.
                 out["task"] = asyncio.create_task(_rotate())
-                await asyncio.sleep(0.5)
+                await wait_for_lock_waiter()
                 return res
 
             session.execute = execute  # type: ignore[method-assign]
