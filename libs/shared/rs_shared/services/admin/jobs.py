@@ -26,7 +26,9 @@ from rs_shared.enums import JobStatus
 from rs_shared.models import Application, CompanyProfile, Job
 from rs_shared.schemas import (
     JobAdminCreate,
+    JobAdminDetail,
     JobAdminUpdate,
+    JobCompanyContact,
     JobRead,
 )
 from rs_shared.services.admin._job_close import close_active_applications
@@ -71,6 +73,33 @@ def _sort_value(job: Job, column: JobSortColumn) -> SortValue:
 _EMBEDDABLE_FIELDS = frozenset(
     {"title", "short_description", "description", "requirements", "tags", "location"}
 )
+
+
+async def get_admin_job(job_id: int, session: AsyncSession) -> JobAdminDetail:
+    """One job for the admin's job page, with whether its company has an account
+    and its contact person. Three constant selects: the job, then its company and
+    the company's user through ``selectinload``."""
+    job = (
+        await session.execute(
+            select(Job)
+            .options(selectinload(Job.company).selectinload(CompanyProfile.user))
+            .where(Job.id == job_id)  # pyright: ignore[reportArgumentType]
+        )
+    ).scalar_one_or_none()
+    if job is None:
+        raise JobNotFoundError(f"Job with ID {job_id} not found")
+    company = job.company
+    name = f"{company.contact_first_name} {company.contact_last_name}".strip()
+    phone = company.contact_mobile_phone or company.contact_landline_phone
+    return JobAdminDetail(
+        **JobRead.model_validate(job).model_dump(),
+        company_has_account=company.user is not None,
+        company_contact=JobCompanyContact(
+            name=name,
+            email=company.contact_email or None,
+            phone=phone or None,
+        ),
+    )
 
 
 async def list_jobs(

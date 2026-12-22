@@ -84,7 +84,9 @@ from rs_shared.schemas.jobs import (
     JOB_TAG_MAX_COUNT,
     JOB_TAG_MAX_LEN,
     JobAdminCreate,
+    JobAdminDetail,
     JobAdminUpdate,
+    JobCompanyContact,
     JobContactEmailRequest,
     JobCreate,
     JobPublicRead,
@@ -139,6 +141,8 @@ __all__ = [
     "JobCreate",
     "JobPublicRead",
     "JobRead",
+    "JobAdminDetail",
+    "JobCompanyContact",
     "JobRequirementItem",
     "JobUpdate",
     # candidates

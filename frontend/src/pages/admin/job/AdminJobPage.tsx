@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
-import { FADE, PAGE_IN_S, PAGE_OUT_S, PAGE_START_OPACITY, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
+import { FADE, PAGE_IN_S, PAGE_OUT_S, PAGE_START_OPACITY, SETTLE, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
 import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
 import { JOB_STAGES, stageOf, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
@@ -18,12 +18,14 @@ import { useIsWide } from "@/hooks/useIsWide";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToastOffset } from "@/hooks/useToastOffset";
-import type { ApplicationStatus } from "@/types/enums";
+import { JobStatus, type ApplicationStatus } from "@/types/enums";
 
 import { AnnounceContext } from "./announce";
 import CandidatePage from "./components/CandidatePage";
 import JobDialogs from "./components/JobDialogs";
 import JobHeader from "./components/JobHeader";
+import JobPreview from "./components/JobPreview";
+import PendingApproval from "./components/PendingApproval";
 import StageColumn, { type StageColumnHandle } from "./components/StageColumn";
 import Verdict from "./components/Verdict";
 import { applicationsOfStage, stageCounts } from "./jobPageUtils";
@@ -52,6 +54,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   const reduced = useReducedMotion();
   const isWide = useIsWide();
   const [editOpen, setEditOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const [barId, setBarId] = useState<number | null>(null);
   const columnRef = useRef<StageColumnHandle>(null);
   const deskRef = useRef<HTMLDivElement>(null);
@@ -62,6 +65,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   const countsRow = allJobs?.find((j) => j.job_id === jobId);
   const { job, error: jobError, setJob, reload: reloadJob } = useJob(jobId);
   usePageTitle(job?.title ?? countsRow?.title ?? t("admin:jobPage.title"));
+  // A job waiting for approval: the desk shows the job itself, since approving publishes it.
+  const pending = job?.status === JobStatus.PENDING_APPROVAL;
 
   const route = useJobRoute();
   const list = useJobApplications(jobId, route.candidate);
@@ -86,8 +91,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   const firstId = stageItems[0]?.id;
   const { select: selectInUrl } = route;
   useEffect(() => {
-    if (isWide && !list.isLoading && route.candidate == null && firstId != null) selectInUrl(firstId, stage);
-  }, [isWide, list.isLoading, route.candidate, firstId, stage, selectInUrl]);
+    if (isWide && !pending && !list.isLoading && route.candidate == null && firstId != null) selectInUrl(firstId, stage);
+  }, [isWide, pending, list.isLoading, route.candidate, firstId, stage, selectInUrl]);
 
   const flow = useStageFlow({
     jobId,
@@ -155,12 +160,14 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   }
 
   // Skeleton until the candidate can mount: loading, or the first one is about to be chosen for the admin.
-  const awaitingFirst = isWide && route.candidate == null && firstId != null;
+  const awaitingFirst = isWide && !pending && route.candidate == null && firstId != null;
+  const showPreview = pending && route.candidate == null;
   // A linked candidate that is not on the loaded pages is being fetched, or turned out not to exist.
   const linkedGone = route.candidate != null && openApp == null && list.linkedGone;
   const linkedFailed = route.candidate != null && openApp == null && list.linkedFailed;
   const linkedPending = route.candidate != null && openApp == null && !list.linkedGone && !list.linkedFailed;
-  const showSkeleton = openApp == null && !linkedGone && (list.isLoading || awaitingFirst || linkedPending);
+  const showSkeleton =
+    openApp == null && !linkedGone && !showPreview && (list.isLoading || awaitingFirst || linkedPending);
   const showCard = isWide || openApp != null || route.candidate != null;
   const showStages = isWide || route.candidate == null;
   const offer = flow.offer && openApp && flow.offer.forId === openApp.id ? flow.offer.target : null;
@@ -174,6 +181,27 @@ function JobWorkspace({ jobId }: { jobId: number }) {
 
   return (
     <AnnounceContext.Provider value={setAnnouncement}>
+    <div className="flex min-h-0 flex-1 flex-col">
+    {/* A job waiting for approval says so above everything, until it is decided. */}
+    <AnimatePresence initial={false}>
+      {job?.status === JobStatus.PENDING_APPROVAL && (
+        <motion.div
+          key="approval"
+          exit={reduced ? { opacity: 0, transition: FADE } : { opacity: 0, height: 0, transition: SETTLE }}
+          className="shrink-0 overflow-hidden"
+        >
+          <div className="pb-4">
+            <PendingApproval
+              job={job}
+              onDecided={(next) => {
+                setJob(next);
+                reloadCounts();
+              }}
+            />
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
     <div className={JOB_GRID_CLS}>
       {/* One live region for the whole page: it outlives the candidate pages that fade in and out. */}
       <p role="status" aria-live="polite" className="sr-only">
@@ -190,7 +218,11 @@ function JobWorkspace({ jobId }: { jobId: number }) {
             location={job?.location ?? null}
             jobs={allJobs ?? []}
             onEdit={() => setEditOpen(true)}
+            onContact={() => setContactOpen(true)}
+            canEmail={job?.company_has_account !== false}
           />
+          {/* Phone: the job to approve sits under the bar, before the stages. */}
+          {!isWide && showPreview && job && <JobPreview job={job} className="pb-8" />}
           <StageColumn
             ref={columnRef}
             counts={counts}
@@ -246,7 +278,11 @@ function JobWorkspace({ jobId }: { jobId: number }) {
             <DeskSkeleton />
           ) : (
             <CandidateSwap reduced={reduced} onSwapped={resetScroll}>
-              {openApp && (
+              {showPreview && job ? (
+                <motion.div key="preview" {...pageMotion} exit={{ opacity: 0, transition: { duration: PAGE_OUT_S } }}>
+                  <JobPreview job={job} className="mx-auto" />
+                </motion.div>
+              ) : openApp && (
                 <motion.div
                   key={openApp.id}
                   {...pageMotion}
@@ -286,11 +322,14 @@ function JobWorkspace({ jobId }: { jobId: number }) {
         companyName={countsRow?.company_name}
         editOpen={editOpen}
         onEditClose={() => setEditOpen(false)}
+        contactOpen={contactOpen}
+        onContactClose={() => setContactOpen(false)}
         onSaved={(next) => {
           setJob(next);
           reloadCounts();
         }}
       />
+    </div>
     </div>
     </AnnounceContext.Provider>
   );

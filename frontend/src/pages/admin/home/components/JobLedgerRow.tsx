@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/components/admin/workspace/adminMotion";
+import { isPendingApproval } from "@/components/admin/workspace/jobCounts";
 import StagePipeline from "@/components/admin/workspace/StagePipeline";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
 import CompanyName from "@/components/ui/CompanyName";
@@ -22,6 +23,20 @@ export const LEDGER_COLS =
 
 const titleLink =
   "after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:outline-offset-2 focus-visible:after:outline-white/35";
+
+/**
+ * A company-posted job the admin has not approved yet: it waits in the non-open tab until approved on its page.
+ * A status, so it wears the stage map's "new" hue (a dot and the label); on the phone it takes its own line.
+ */
+function PendingLabel() {
+  const { t } = useTranslation("admin");
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-stage-new-text max-wide:basis-full">
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-stage-new" />
+      {t("admin:jobs.statusLabels.PENDING_APPROVAL")}
+    </span>
+  );
+}
 
 function WaitingNames({ job }: { job: JobApplicationCounts }) {
   const { t } = useTranslation("admin");
@@ -165,6 +180,7 @@ export default function JobLedgerRow({
       >
         <span className="text-base font-medium text-admin-text">{job.title}</span>
         <CompanyName name={job.company_name} className="text-[14px]" />
+        {isPendingApproval(job) && <PendingLabel />}
       </Link>
       <div className="hidden wide:block">
         <StagePipeline jobId={job.job_id} counts={job.counts} variant="slim" />

@@ -7,7 +7,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import FunnelIcon from "@/components/admin/FunnelIcon";
 import ListStateSwitch from "@/components/admin/ListStateSwitch";
 import MobileListSkeleton from "@/components/admin/MobileListSkeleton";
-import SearchableSelect from "@/components/admin/SearchableSelect";
 import SortControl from "@/components/admin/SortControl";
 import SplitPaneLayout from "@/components/admin/SplitPaneLayout";
 import Button from "@/components/ui/Button";
@@ -21,9 +20,7 @@ import { useInfiniteList, type CursorPage } from "@/hooks/useInfiniteList";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToast } from "@/hooks/useToast";
 import { deleteCandidate, getCandidates } from "@/services/adminCandidates";
-import { getJobs } from "@/services/adminJobs";
 import type { CandidateAdminRead } from "@/types/candidates";
-import type { JobRead } from "@/types/jobs";
 
 import CandidateRecordPane from "./components/CandidateRecordPane";
 import CandidatesFilterPanel from "./components/CandidatesFilterPanel";
@@ -53,40 +50,19 @@ export default function AdminCandidatesPage() {
   const handleSort = (column: "name" | "created_at") =>
     toggle(column, column === "name" ? "asc" : "desc");
 
-  // AI score sort
-  const [scoreSort, setScoreSort] = useState(false);
-  const [scoreSortJobId, setScoreSortJobId] = useState<number | null>(null);
   const [includeDeleted, setIncludeDeleted] = useState(false);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [jobs, setJobs] = useState<Pick<JobRead, "id" | "title">[]>([]);
-
-  useEffect(() => {
-    const ctrl = new AbortController();
-    getJobs({ limit: 100 }, ctrl.signal)
-      .then((page) => setJobs(page.items.map((j) => ({ id: j.id, title: j.title }))))
-      .catch(() => {});
-    return () => ctrl.abort();
-  }, []);
 
   const fetcher = useCallback(
-    (cursor: string | null): Promise<CursorPage<CandidateAdminRead>> => {
-      if (scoreSort && scoreSortJobId != null) {
-        return getCandidates({
-          q: debouncedQuery.trim() || undefined,
-          sort: "score",
-          job_id: scoreSortJobId,
-          include_deleted: includeDeleted || undefined,
-        });
-      }
-      return getCandidates({
+    (cursor: string | null): Promise<CursorPage<CandidateAdminRead>> =>
+      getCandidates({
         cursor,
         q: debouncedQuery.trim() || undefined,
         sort,
         order,
         include_deleted: includeDeleted || undefined,
-      });
-    },
-    [debouncedQuery, sort, order, scoreSort, scoreSortJobId, includeDeleted],
+      }),
+    [debouncedQuery, sort, order, includeDeleted],
   );
 
   const {
@@ -235,69 +211,31 @@ export default function AdminCandidatesPage() {
     );
   }
 
-  const jobOptions = jobs.map((j) => ({ value: j.id, label: j.title }));
-
   // `sortWrapperCls` lets the full-list view drop the sort dropdown on desktop,
   // where CandidatesTable's own sortable column headers already cover it (the
-  // jobs and applications pages gate it the same way). The rail keeps it at
-  // every width — it has no column headers to fall back on.
-  const renderAiSortPanel = (sortWrapperCls: string) => (
-    <div className="mb-3 flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        onClick={() => {
-          setScoreSort((s) => !s);
-          if (scoreSort) setScoreSortJobId(null);
-        }}
-        className={[
-          "ai-sort-btn inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-all duration-200",
-          scoreSort
-            ? "ai-sort-btn--active border-copper/50 bg-copper/10 text-copper"
-            : "border-white/12 bg-card-raised/40 text-white/50 hover:border-copper/30 hover:bg-copper/5 hover:text-white/80",
-        ].join(" ")}
-        aria-pressed={scoreSort}
-      >
-        <SparkleIcon active={scoreSort} />
-        {t("admin:candidates.sort.aiScore")}
-      </button>
-
-      {scoreSort && (
-        <div className="min-w-0 flex-1 animate-[ai-dropdown-in_0.18s_ease-out_both]">
-          <SearchableSelect
-            value={scoreSortJobId}
-            onChange={setScoreSortJobId}
-            options={jobOptions}
-            placeholder={t("admin:candidates.sort.selectJob")}
-            searchPlaceholder={t("admin:candidates.sort.searchJob")}
-          />
-        </div>
-      )}
-
-      {!scoreSort && (
-        <div className={sortWrapperCls}>
-          <SortControl
-            ariaLabel={t("admin:candidates.sort.label")}
-            value={`${sort}:${order}`}
-            onChange={(col, ord) => setSort(col as "name" | "created_at", ord)}
-            options={[
-              { value: "created_at:desc", label: t("admin:candidates.sort.dateDesc") },
-              { value: "created_at:asc", label: t("admin:candidates.sort.dateAsc") },
-              { value: "name:asc", label: t("admin:candidates.sort.nameAsc") },
-              { value: "name:desc", label: t("admin:candidates.sort.nameDesc") },
-            ]}
-          />
-        </div>
-      )}
+  // applications page gates it the same way). The rail keeps it at every
+  // width: it has no column headers to fall back on.
+  const renderSortPanel = (sortWrapperCls: string) => (
+    <div className={`mb-3 ${sortWrapperCls}`}>
+      <SortControl
+        ariaLabel={t("admin:candidates.sort.label")}
+        value={`${sort}:${order}`}
+        onChange={(col, ord) => setSort(col as "name" | "created_at", ord)}
+        options={[
+          { value: "created_at:desc", label: t("admin:candidates.sort.dateDesc") },
+          { value: "created_at:asc", label: t("admin:candidates.sort.dateAsc") },
+          { value: "name:asc", label: t("admin:candidates.sort.nameAsc") },
+          { value: "name:desc", label: t("admin:candidates.sort.nameDesc") },
+        ]}
+      />
     </div>
   );
-
-  const showScore = scoreSort && scoreSortJobId != null;
 
   if (selectedId == null) {
     return (
       <div>
         {header}
-        {renderAiSortPanel("w-full md:hidden")}
+        {renderSortPanel("w-full md:hidden")}
         {withListState(
           <>
             <div className="md:hidden">
@@ -311,7 +249,6 @@ export default function AdminCandidatesPage() {
             <div className="md:hidden">
               <CandidatesRailList
                 candidates={candidates}
-                showScore={showScore}
                 onView={(c) => navigate(`/admin/candidates/${c.id}`)}
                 onDelete={setDeletePending}
                 sentinelRef={sentinelRef}
@@ -323,7 +260,6 @@ export default function AdminCandidatesPage() {
               candidates={candidates}
               sort={sort}
               order={order}
-              showScore={showScore}
               onSort={handleSort}
               onView={(c) => navigate(`/admin/candidates/${c.id}`)}
               onDelete={setDeletePending}
@@ -345,14 +281,13 @@ export default function AdminCandidatesPage() {
       rail={
         <>
           {header}
-          {renderAiSortPanel("w-full")}
+          {renderSortPanel("w-full")}
           <div className="min-h-0 flex-1 overflow-y-auto">
             {withListState(
               <MobileListSkeleton rows={6} />,
               <CandidatesRailList
                 candidates={candidates}
                 selectedId={selectedId}
-                showScore={showScore}
                 onView={(c) => navigate(`/admin/candidates/${c.id}`)}
                 onDelete={setDeletePending}
                 sentinelRef={sentinelRef}
@@ -372,22 +307,5 @@ export default function AdminCandidatesPage() {
     >
       {dialogs}
     </SplitPaneLayout>
-  );
-}
-
-function SparkleIcon({ active }: { active: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`size-3.5 shrink-0 ${active ? "ai-sparkle-active" : ""}`}
-      aria-hidden="true"
-    >
-      <path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.22 3.22l1.42 1.42M11.36 11.36l1.42 1.42M11.36 4.64l-1.42 1.42M4.64 11.36l-1.42 1.42" />
-    </svg>
   );
 }

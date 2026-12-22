@@ -10,7 +10,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.enums import ACTIVE_APPLICATION_STATUSES, ApplicationStatus, JobStatus
+from rs_shared.enums import ACTIVE_APPLICATION_STATUSES, ApplicationStatus
 from rs_shared.models import Application, CandidateProfile, CompanyProfile, Job
 from rs_shared.schemas.admin_job_counts import JobApplicationCounts, NewCandidate
 from rs_shared.services.admin._filters import candidate_not_deleted
@@ -19,8 +19,10 @@ from rs_shared.services.admin._filters import candidate_not_deleted
 async def get_job_application_counts(
     session: AsyncSession,
 ) -> list[JobApplicationCounts]:
-    """Pipeline counts for every published job and every job still in play.
+    """Pipeline counts for every job, whatever its status.
 
+    The home's non-open tab lists every job that is not published (closed or
+    waiting for approval), with or without candidates, so none is filtered here.
     Jobs with pending candidates come first (oldest pending application first),
     then the rest by title. Tombstoned candidates are excluded from counts and
     names, matching the admin inbox queries.
@@ -56,9 +58,6 @@ async def get_job_application_counts(
         .join(CompanyProfile, CompanyProfile.id == Job.company_id)  # pyright: ignore[reportArgumentType]
         .outerjoin(active, active.c.job_id == Job.id)  # pyright: ignore[reportArgumentType]
         .group_by(Job.id, CompanyProfile.id)  # pyright: ignore[reportArgumentType]
-        .having(
-            (Job.status == JobStatus.PUBLISHED) | (func.count(active.c.id) > 0)  # pyright: ignore[reportArgumentType]
-        )
     )
     rows = (await session.execute(stmt)).all()
 

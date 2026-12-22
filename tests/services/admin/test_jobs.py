@@ -15,6 +15,7 @@ from rs_shared.schemas import JobAdminCreate, JobAdminUpdate
 from rs_shared.services.admin.jobs import (
     admin_create_job,
     delete_job,
+    get_admin_job,
     list_jobs,
     update_job,
 )
@@ -945,3 +946,60 @@ async def test_closing_job_sweeps_admin_stage_applications(
     await session.refresh(review)
     assert contact.status == ApplicationStatus.JOB_CLOSED
     assert review.status == ApplicationStatus.JOB_CLOSED
+
+
+# ── get_admin_job ─────────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_get_admin_job_company_with_account(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """A company with a user: the job page may email it; its contact comes along."""
+    assert company_with_user.id is not None
+    job = make_job(company_with_user.id)
+    session.add(job)
+    await session.flush()
+
+    detail = await get_admin_job(job.id, session)
+
+    assert detail.id == job.id
+    assert detail.company_name == "Test Company"
+    assert detail.company_has_account is True
+    assert detail.company_contact.name == "ישראל ישראלי"
+    assert detail.company_contact.email == "company@test.com"
+    assert detail.company_contact.phone == "0501234567"
+
+
+@pytest.mark.asyncio
+async def test_get_admin_job_company_without_account(session: AsyncSession, make_job):
+    """An admin-created profile has no user: the page must not offer to email it."""
+    company = CompanyProfile(
+        user_id=None,
+        name="Orphan Ltd",
+        company_id="987654321",
+        address="רח׳ הדוגמה 2, חיפה",
+        contact_email="contact@orphan.test",
+        contact_first_name="דנה",
+        contact_last_name="כהן",
+        contact_mobile_phone="0527654321",
+    )
+    session.add(company)
+    await session.flush()
+    assert company.id is not None
+    job = make_job(company.id)
+    session.add(job)
+    await session.flush()
+
+    detail = await get_admin_job(job.id, session)
+
+    assert detail.company_has_account is False
+    assert detail.company_contact.name == "דנה כהן"
+    assert detail.company_contact.phone == "0527654321"
+    assert detail.company_contact.email == "contact@orphan.test"
+
+
+@pytest.mark.asyncio
+async def test_get_admin_job_not_found(session: AsyncSession):
+    with pytest.raises(JobNotFoundError):
+        await get_admin_job(99999, session)

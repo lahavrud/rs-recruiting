@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 
-import ScoreBadge from "@/components/admin/ScoreBadge";
 import SortableColumnHeader from "@/components/admin/SortableColumnHeader";
 import DropdownMenu, {
   DropdownMenuItem,
@@ -19,7 +18,6 @@ interface CandidatesTableProps {
   candidates: CandidateAdminRead[];
   sort: "name" | "created_at";
   order: SortOrder;
-  showScore?: boolean;
   onSort: (column: "name" | "created_at") => void;
   onView: (c: CandidateAdminRead) => void;
   onDelete: (c: CandidateAdminRead) => void;
@@ -31,7 +29,6 @@ export default function CandidatesTable({
   candidates,
   sort,
   order,
-  showScore = false,
   onSort,
   onView,
   onDelete,
@@ -115,7 +112,6 @@ export default function CandidatesTable({
                         variant="success"
                       />
                     )}
-                    {showScore && c.ai_score != null && <ScoreBadge score={c.ai_score} />}
                   </div>
                   {/* The stored address is the synthetic deleted-<id>@deleted — not
                       something an admin should read as a real contact. */}

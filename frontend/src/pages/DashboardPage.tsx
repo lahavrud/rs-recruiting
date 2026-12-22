@@ -1,11 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 
-import AdminHotApplicationsFeed from "@/components/admin/AdminHotApplicationsFeed";
-import AdminInbox from "@/components/admin/AdminInbox";
-import AdminMatchFeed from "@/components/admin/AdminMatchFeed";
-import AdminRecentFeed from "@/components/admin/AdminRecentFeed";
-import AdminStats from "@/components/admin/AdminStats";
 import CandidateDashboard from "@/components/dashboard/CandidateDashboard";
 import CompanyDashboard from "@/components/dashboard/CompanyDashboard";
 import Eyebrow from "@/components/ui/Eyebrow";
@@ -37,18 +32,14 @@ export default function DashboardPage() {
   const isAdmin = user?.role === UserRole.ADMIN;
   const isCandidate = user?.role === UserRole.CANDIDATE;
 
-  // Admins work from the jobs home; the old admin dashboard is removed in a later PR.
+  // Admins work from the jobs home (`/admin`); /dashboard is for candidates and companies.
   if (isAdmin) return <Navigate to="/admin" replace />;
 
   const greeting = t(getGreetingKey());
-  const name = isAdmin ? "" : nameFromEmail(user?.email);
+  const name = nameFromEmail(user?.email);
   const today = formatTodayHebrew();
 
-  const heroSubtitleKey = isAdmin
-    ? "dashboard:heroSubtitle.admin"
-    : isCandidate
-      ? "dashboard:heroSubtitle.candidate"
-      : "dashboard:heroSubtitle.company";
+  const heroSubtitleKey = isCandidate ? "dashboard:heroSubtitle.candidate" : "dashboard:heroSubtitle.company";
 
   return (
     <div>
@@ -66,25 +57,7 @@ export default function DashboardPage() {
         </header>
       )}
 
-      {isAdmin ? (
-        <div className="space-y-8 sm:space-y-10">
-          <section>
-            <AdminInbox />
-          </section>
-          <section>
-            <AdminStats />
-          </section>
-          <section>
-            <AdminHotApplicationsFeed />
-          </section>
-          <section>
-            <AdminMatchFeed />
-          </section>
-          <section>
-            <AdminRecentFeed />
-          </section>
-        </div>
-      ) : isCandidate ? (
+      {isCandidate ? (
         <CandidateDashboard />
       ) : (
         <CompanyDashboard />

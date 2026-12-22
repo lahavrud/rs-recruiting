@@ -3,7 +3,16 @@ import { describe, expect, it } from "vitest";
 import { stageOf } from "@/components/admin/workspace/workspaceStages";
 import { ApplicationStatus } from "@/types/enums";
 
-import { actionsFor, askKeyFor, errorKeyFor, nextAfter, whatsappNumber } from "../jobPageUtils";
+import {
+  actionsFor,
+  approvalErrorKeyFor,
+  askKeyFor,
+  errorKeyFor,
+  isNoAccountError,
+  nextAfter,
+  telHref,
+  whatsappNumber,
+} from "../jobPageUtils";
 import { stageFromParam } from "../jobStages";
 
 describe("stages", () => {
@@ -48,6 +57,27 @@ describe("helpers", () => {
   });
   it("maps errors to i18n keys, never raw detail", () => {
     expect(errorKeyFor(new Error("x"))).toBe("generic");
+  });
+  it("maps job approval errors: 400 means the job was already decided", () => {
+    const err = (status: number) => Object.assign(new Error("x"), { isAxiosError: true, response: { status } });
+    expect(approvalErrorKeyFor(err(400))).toBe("notPending");
+    expect(approvalErrorKeyFor(err(404))).toBe("notFound");
+    expect(approvalErrorKeyFor(err(429))).toBe("tooMany");
+    expect(approvalErrorKeyFor(new Error("x"))).toBe("generic");
+  });
+  it("tells a refused send to a company with no account from any other 409", () => {
+    const err = (status: number, detail: string) =>
+      Object.assign(new Error("x"), { isAxiosError: true, response: { status, data: { detail } } });
+    expect(isNoAccountError(err(409, "company_has_no_account"))).toBe(true);
+    expect(isNoAccountError(err(409, "job_not_published"))).toBe(false);
+    expect(isNoAccountError(err(400, "company_has_no_account"))).toBe(false);
+    expect(isNoAccountError(new Error("x"))).toBe(false);
+  });
+  it("builds a tel: href from digits only, keeping a leading +", () => {
+    expect(telHref("052-765 4321")).toBe("tel:0527654321");
+    expect(telHref(" +972 (52) 765-4321 ")).toBe("tel:+972527654321");
+    expect(telHref("—")).toBeNull();
+    expect(telHref(null)).toBeNull();
   });
   it("builds a wa.me number from an Israeli mobile", () => {
     expect(whatsappNumber("050-123 4567")).toBe("972501234567");
