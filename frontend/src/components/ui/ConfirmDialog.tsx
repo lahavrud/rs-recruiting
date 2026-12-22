@@ -10,7 +10,8 @@ interface ConfirmDialogProps {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  variant?: "primary" | "danger";
+  /** `danger` is the deprecated name of `destructive` (and keeps its legacy site look). */
+  variant?: "primary" | "destructive" | "danger";
   onConfirm: () => void | Promise<void>;
   isPending?: boolean;
 }

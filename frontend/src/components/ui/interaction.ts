@@ -1,14 +1,23 @@
+import { interactive } from "@/design/interactive";
+
 export type ButtonVariant =
   | "primary"
-  | "ghost"
-  | "ghost-dim"
-  | "ghost-danger"
-  | "danger"
-  | "success"
+  | "secondary"
   | "quiet"
   | "outline"
   | "link"
-  | "confirmed";
+  | "confirmed"
+  | "destructive"
+  /** @deprecated The site look of `secondary`; use `secondary`. */
+  | "ghost"
+  /** @deprecated */
+  | "ghost-dim"
+  /** @deprecated The site look of `destructive`; use `destructive`. */
+  | "ghost-danger"
+  /** @deprecated The site look of `destructive`; use `destructive`. */
+  | "danger"
+  /** @deprecated */
+  | "success";
 /** `control` and `control-sm` are the two control heights (46px, 40px); `icon` is a square 40px. */
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "control" | "control-sm" | "nav" | "icon";
 
@@ -16,6 +25,13 @@ const variantCls: Record<ButtonVariant, string> = {
   primary:
     // Disabled is a neutral fill, not faded copper: brown-on-brown text read ~2:1.
     "bg-action font-medium text-on-action hover:bg-action-hover active:bg-action-hover disabled:cursor-not-allowed disabled:bg-action-disabled disabled:text-on-action-disabled disabled:hover:bg-action-disabled disabled:active:bg-action-disabled data-pending:hover:bg-action data-pending:active:bg-action",
+  // Roles, painted with semantic tokens (a theme scope remaps them; see design/tokens.css).
+  secondary:
+    "border border-line-strong text-fg-muted hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-60",
+  destructive:
+    "border border-destructive/40 text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50",
+  // Legacy, painted with raw values. Each keeps its own class string (not an alias of its
+  // role) until its last site caller moves, so the public pages render byte-for-byte the same.
   ghost:
     "border border-white/20 text-white/60 hover:border-white/40 hover:text-white/90 disabled:cursor-not-allowed disabled:opacity-60",
   "ghost-dim":
@@ -26,7 +42,6 @@ const variantCls: Record<ButtonVariant, string> = {
     "border border-danger/40 text-danger hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-50",
   success:
     "bg-success/15 font-medium text-success hover:bg-success/25 disabled:cursor-not-allowed disabled:opacity-50",
-  // Roles, painted with semantic tokens (a theme scope remaps them; see index.css).
   quiet: "text-fg-muted hover:bg-wash-hover hover:text-fg active:bg-wash-selected disabled:cursor-default",
   outline: "border border-fg/20 text-fg hover:bg-wash-hover active:bg-wash-selected disabled:cursor-default",
   link: "text-fg underline decoration-fg/30 underline-offset-4 hover:bg-wash-hover active:bg-wash-selected disabled:cursor-default",
@@ -38,33 +53,25 @@ const sizeCls: Record<ButtonSize, string> = {
   sm: "px-3 py-1.5 text-sm",
   md: "px-4 py-2 text-sm",
   lg: "px-6 py-2.5 text-sm",
-  control: "h-[46px] px-5 text-[15px]",
-  "control-sm": "h-10 px-3 text-[15px]",
+  control: "h-control px-5 text-[15px]",
+  "control-sm": "h-control-sm px-3 text-[15px]",
   /** Control-sm height with the 14px text of a navigation link. */
-  nav: "h-10 px-3 text-[14px]",
-  icon: "size-10",
+  nav: "h-control-sm px-3 text-[14px]",
+  icon: "size-control-sm",
 };
 
 /**
  * Interaction feedback presets, shared by every primitive (see frontend.md, "Look and feel").
- * Hover is a colour or wash change only, never motion. Press is the one physical "give":
- * a 2% scale-down at pointer-down (Space and Enter held on a button look the same), 100ms,
- * released on pointer-up; reduced motion keeps the colour and drops the scale. Disabled and
- * pending controls do not give.
+ * The source is design/interactive.ts; these are its long-standing names.
  */
-export const pressGive =
-  "cursor-pointer transition duration-100 ease-calm active:scale-[0.98] motion-reduce:active:scale-100 disabled:active:scale-100 aria-disabled:cursor-default aria-disabled:active:scale-100 data-pending:active:scale-100";
+/** The press give: a 2% scale-down at pointer-down, released on pointer-up. */
+export const pressGive = interactive.press;
 
 /** A clickable row or list item: pointer, hover wash, deeper wash and a lighter give on press. */
-export const interactiveRow =
-  "cursor-pointer transition duration-100 ease-calm hover:bg-wash-hover active:bg-wash-selected active:scale-[0.99] motion-reduce:active:scale-100";
+export const interactiveRow = interactive.row;
 
-/**
- * For a row whose background is set by something else (an animated card): a wash laid over it
- * with a pseudo-element, hover and press, no transform (the card is moved by layout animation).
- */
-export const interactiveOverlay =
-  "cursor-pointer before:pointer-events-none before:absolute before:inset-0 before:transition-colors before:duration-100 before:ease-calm hover:before:bg-white/4 active:before:bg-white/8";
+/** A wash laid over a row whose background is set by something else (an animated card). */
+export const interactiveOverlay = interactive.overlay;
 
 /**
  * The class string of a Button. Router `Link`s and anchors that look like

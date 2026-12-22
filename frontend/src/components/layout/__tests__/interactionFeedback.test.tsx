@@ -6,6 +6,7 @@ import "@/i18n";
 import Sidebar from "@/components/layout/Sidebar";
 import { buttonClass, interactiveOverlay, interactiveRow, pressGive } from "@/components/ui/interaction";
 import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
+import { interactive } from "@/design/interactive";
 import { LedgerTabs } from "@/pages/admin/home/components/JobLedger";
 import { UserRole } from "@/types/enums";
 
@@ -20,12 +21,13 @@ describe("interaction feedback presets", () => {
     for (const variant of ["primary", "quiet", "outline", "link"] as const) {
       const cls = classes(buttonClass({ variant, size: "control" }));
       expect(cls.some((c) => c.startsWith("hover:bg-"))).toBe(true);
-      expect(cls).toContain("active:scale-[0.98]");
+      // The 2% give comes from the --press-scale token (0.98, pinned in themeTokens.test.ts).
+      expect(cls).toContain("active:scale-(--press-scale)");
       expect(cls).toContain("motion-reduce:active:scale-100");
       expect(cls.some((c) => c.startsWith("active:bg-"))).toBe(true);
     }
     // hover is a colour change only: nothing in the presets scales, lifts or moves on hover
-    for (const preset of [buttonClass({ variant: "primary" }), pressGive, interactiveRow, interactiveOverlay]) {
+    for (const preset of [buttonClass({ variant: "primary" }), pressGive, interactiveRow, interactiveOverlay, ...Object.values(interactive)]) {
       expect(classes(preset).filter((c) => /^hover:(scale|translate|-translate|rotate)/.test(c))).toEqual([]);
     }
   });
@@ -34,6 +36,15 @@ describe("interaction feedback presets", () => {
     const cls = classes(interactiveRow);
     expect(cls).toEqual(expect.arrayContaining(["cursor-pointer", "hover:bg-wash-hover", "active:bg-wash-selected", "active:scale-[0.99]"]));
     expect(cls).toContain("motion-reduce:active:scale-100");
+  });
+
+  it("items and icon buttons give on press with a deeper wash; links sink", () => {
+    for (const preset of [interactive.item, interactive.icon]) {
+      const cls = classes(preset);
+      expect(cls).toEqual(expect.arrayContaining(["cursor-pointer", "hover:bg-wash-hover", "active:bg-wash-selected", "active:scale-(--press-scale)"]));
+      expect(cls).toContain("motion-reduce:active:scale-100");
+    }
+    expect(classes(interactive.link)).toEqual(expect.arrayContaining(["active:translate-y-(--press-sink)", "motion-reduce:active:translate-y-0"]));
   });
 
   it("a pending or disabled control does not give", () => {
