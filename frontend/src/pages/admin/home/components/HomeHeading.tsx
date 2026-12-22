@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Trans, useTranslation } from "react-i18next";
 
@@ -11,11 +11,15 @@ const MAX_NUMBER_WORD = 10;
 interface Props {
   /** null while loading: the block keeps its height so nothing shifts. */
   totals: { candidates: number; jobs: number } | null;
+  /** The load failed: stop the placeholder pulsing. */
+  failed?: boolean;
 }
 
 /** Time-of-day greeting plus one status line about what is waiting. */
-export default function HomeHeading({ totals }: Props) {
+export default function HomeHeading({ totals, failed = false }: Props) {
   const { t } = useTranslation("admin");
+  // Read the clock once per mount, not on every render (a render must be pure and stable).
+  const [part] = useState(() => dayPart(new Date()));
   const jobWords = t("admin:home.numbers.f", { returnObjects: true }) as string[];
 
   let status: ReactNode = null;
@@ -56,7 +60,7 @@ export default function HomeHeading({ totals }: Props) {
         data-page-heading
         className="font-display text-[clamp(1.75rem,3.6vw,2.6rem)] leading-[1.1] font-black text-admin-text focus:outline-none"
       >
-        {t(`admin:home.greeting.${dayPart(new Date())}`)}
+        {t(`admin:home.greeting.${part}`)}
       </h1>
       {status != null ? (
         <>
@@ -67,7 +71,7 @@ export default function HomeHeading({ totals }: Props) {
         <>
           {/* Same box as the status line and hairline, so the page does not move on load. */}
           <div className="mt-3 flex h-7 items-center" aria-hidden="true">
-            <div className="h-4 w-64 animate-pulse rounded-sm bg-white/5" />
+            {!failed && <div className="h-4 w-64 animate-pulse rounded-sm bg-white/5" />}
           </div>
           <span aria-hidden="true" className="mt-5 block h-px" />
         </>

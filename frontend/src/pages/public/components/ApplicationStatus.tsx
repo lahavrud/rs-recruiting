@@ -1,11 +1,13 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 
-import { errorAlertClsLg } from "@/styles/forms";
+import JobLoadError from "./JobLoadError";
 
 interface ApplicationStatusProps {
   isLoading: boolean;
-  error: string | null;
+  /** The job fetch failed; `isNotFound` tells a closed/missing job from an outage. */
+  hasError: boolean;
+  isNotFound: boolean;
+  onRetry: () => void;
 }
 
 /**
@@ -16,7 +18,12 @@ interface ApplicationStatusProps {
  * Returns null when neither condition is active so the parent can render
  * the main form unaffected.
  */
-export default function ApplicationStatus({ isLoading, error }: ApplicationStatusProps) {
+export default function ApplicationStatus({
+  isLoading,
+  hasError,
+  isNotFound,
+  onRetry,
+}: ApplicationStatusProps) {
   const { t } = useTranslation('publicJobs');
 
   if (isLoading) {
@@ -29,19 +36,13 @@ export default function ApplicationStatus({ isLoading, error }: ApplicationStatu
     );
   }
 
-  if (error) {
+  if (hasError) {
     return (
-      <div className="text-center">
-        <div className={errorAlertClsLg}>
-          {error}
-        </div>
-        <Link
-          to="/jobs"
-          className="mt-6 inline-block text-sm text-white/40 transition hover:text-copper"
-        >
-          {t("publicJobs:application.backToJob")}
-        </Link>
-      </div>
+      <JobLoadError
+        isNotFound={isNotFound}
+        errorMessage={t("publicJobs:application.errorLoad")}
+        onRetry={onRetry}
+      />
     );
   }
 

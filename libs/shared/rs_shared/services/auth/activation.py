@@ -21,7 +21,10 @@ from sqlalchemy.orm import selectinload
 from rs_shared.core.infrastructure.security import hash_token
 from rs_shared.enums import UserRole
 from rs_shared.models import ActivationToken, CandidateProfile, User
-from rs_shared.services.exceptions import InvalidActivationTokenError
+from rs_shared.services.exceptions import (
+    ActivationTokenAlreadyUsedError,
+    InvalidActivationTokenError,
+)
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.legal import (
     CURRENT_PRIVACY_POLICY_VERSION,
@@ -46,8 +49,11 @@ async def activate_user(
       flips `is_active=True`.
 
     Raises:
+        ActivationTokenAlreadyUsedError: If the token was already used and its
+            account is active (a second click, or a mail scanner got there
+            first). Still a rejection; only the error code differs.
         InvalidActivationTokenError: If the token is invalid, expired, or
-            already used.
+            already used for an account that is not active.
     """
     now = datetime.now(timezone.utc)
     result = await session.execute(
@@ -61,6 +67,8 @@ async def activate_user(
         raise InvalidActivationTokenError("הקישור אינו תקף או שכבר נעשה בו שימוש")
     activation, user = row
     if activation.used:
+        if user.is_active:
+            raise ActivationTokenAlreadyUsedError("החשבון כבר פעיל")
         raise InvalidActivationTokenError("הקישור אינו תקף או שכבר נעשה בו שימוש")
     if activation.expires_at.replace(tzinfo=timezone.utc) < now:
         raise InvalidActivationTokenError("פג תוקף הקישור")

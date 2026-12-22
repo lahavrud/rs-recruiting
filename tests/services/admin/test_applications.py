@@ -21,7 +21,11 @@ from rs_shared.services.admin.applications import (
     list_applications,
     update_application_status,
 )
-from rs_shared.services.exceptions import ApplicationNotFoundError, InvalidCursorError
+from rs_shared.services.exceptions import (
+    ApplicationNotFoundError,
+    ApplicationStatusConflictError,
+    InvalidCursorError,
+)
 
 # ==================== Helpers ====================
 
@@ -937,3 +941,30 @@ async def test_reject_from_admin_stage_still_emails_candidate(
     )
 
     assert [p["to"] for p in email_payloads] == ["stage@test.com"]
+
+
+@pytest.mark.asyncio
+async def test_update_status_expected_status_guards_stale_undo(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """expected_status refuses a change when the application has since moved on."""
+    candidate = await _make_candidate(session)
+    app = await _make_application(session, company_with_user, candidate)
+    await update_application_status(app.id, ApplicationStatus.PENDING_CONTACT, session)
+    await update_application_status(app.id, ApplicationStatus.IN_ADMIN_REVIEW, session)
+
+    with pytest.raises(ApplicationStatusConflictError):
+        await update_application_status(
+            app.id,
+            ApplicationStatus.PENDING_ADMIN_REVIEW,
+            session,
+            expected_status=ApplicationStatus.PENDING_CONTACT,
+        )
+
+    result, _ = await update_application_status(
+        app.id,
+        ApplicationStatus.PENDING_CONTACT,
+        session,
+        expected_status=ApplicationStatus.IN_ADMIN_REVIEW,
+    )
+    assert result.status == ApplicationStatus.PENDING_CONTACT

@@ -18,6 +18,8 @@ export type CandidateJobMatchRead = Schemas["CandidateJobMatchRead"];
 export interface ApplicationStatusUpdate {
   status: ApplicationStatus;
   admin_notes?: string | null;
+  /** Apply only while the application is still in this status, else 409 (a safe undo). */
+  expected_status?: ApplicationStatus | null;
 }
 
 /** Mirrors backend CandidateAdminRead — richer admin view with account + tombstone fields. */

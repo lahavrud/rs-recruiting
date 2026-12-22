@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   getMe,
@@ -28,13 +28,17 @@ import { RecentApplications } from "./DashboardRecentApplications";
  *   4. Browse jobs CTA — copper-tinted card.
  *
  * Both API calls are fired in parallel via ``Promise.allSettled`` — one
- * failing leaves a graceful skeleton/empty state on its own block.
+ * failing leaves a graceful skeleton/empty state on its own block. A failed
+ * applications load is an error with a retry, never "no applications yet":
+ * reading it as empty told candidates on a bad connection that their
+ * application was lost.
  */
 export default function CandidateDashboard() {
   const [me, setMe] = useState<CandidateMeRead | null>(null);
   const [appsPage, setAppsPage] = useState<CandidateApplicationsPage | null>(
     null,
   );
+  const [isAppsError, setIsAppsError] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -43,12 +47,17 @@ export default function CandidateDashboard() {
         if (!alive) return;
         if (meResult.status === "fulfilled") setMe(meResult.value);
         if (appsResult.status === "fulfilled") setAppsPage(appsResult.value);
-        else setAppsPage({ items: [], next_cursor: null });
+        else setIsAppsError(true);
       },
     );
     return () => {
       alive = false;
     };
+  }, []);
+
+  const retryApps = useCallback(() => {
+    setIsAppsError(false);
+    listMyApplications().then(setAppsPage, () => setIsAppsError(true));
   }, []);
 
   const apps = appsPage?.items?.slice(0, 3) ?? null;
@@ -57,8 +66,9 @@ export default function CandidateDashboard() {
     <div className="space-y-8">
       <Hero me={me} appsPage={appsPage} />
       <ProfileCompletion me={me} onMeChange={setMe} />
-      <RecentApplications items={apps} />
-      <BrowseJobsCta hasApps={(appsPage?.items?.length ?? 0) > 0} />
+      <RecentApplications items={apps} isError={isAppsError} onRetry={retryApps} />
+      {/* Unknown count on error: the neutral "returning" title, not "apply for your first job". */}
+      <BrowseJobsCta hasApps={isAppsError || (appsPage?.items?.length ?? 0) > 0} />
     </div>
   );
 }

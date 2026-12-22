@@ -8,11 +8,17 @@ import Sidebar from "@/components/layout/Sidebar";
 import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/enums";
 
-vi.mock("@/hooks/useAdminOverview", () => ({
-  useAdminOverview: () => ({
-    data: { inbox: { new_applications: 5, pending_jobs: 2, pending_companies: 1 } },
+vi.mock("@/hooks/useJobCounts", () => ({
+  // Two open jobs (new: 3 + 2) and a closed one whose new candidates must not count.
+  useJobCounts: () => ({
+    data: [
+      { job_id: 1, title: "a", job_status: "PUBLISHED", counts: { PENDING_ADMIN_REVIEW: 3 } },
+      { job_id: 2, title: "b", job_status: "PUBLISHED", counts: { PENDING_ADMIN_REVIEW: 2 } },
+      { job_id: 3, title: "c", job_status: "closed", counts: { PENDING_ADMIN_REVIEW: 9 } },
+    ],
     loading: false,
     error: null,
+    reload: () => undefined,
   }),
 }));
 

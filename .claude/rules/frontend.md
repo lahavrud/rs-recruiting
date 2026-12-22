@@ -35,6 +35,7 @@ Lahav rejected a first admin mockup as "AI slop" (2026-11-22). New UI follows th
 - Icons over text labels for actions like WhatsApp and phone; a circled + adds a note. No keyboard shortcuts unless asked.
 - Quiet focus states (no copper/orange glow). Small, purposeful animations, so every press visibly does something.
 - Hebrew must read as native: avoid forms like "בשלב בבדיקה" or "עבר לשיחה"; prefer impersonal phrasing ("הוגשה") over /ה.
+- **Interaction feedback in the admin (`/admin/*`; Lahav, 2026-12-22):** everything clickable answers the hand, from shared presets in `components/ui/interaction.ts` (`buttonClass`, `interactiveRow`, `interactiveOverlay`, `pressGive`), never per-component styling. Hover is a colour or wash change only: nothing moves, scales or lifts on hover. Motion belongs to three things: the press give at pointer-down (~2% scale-down, 100ms, `ease-calm`, deeper wash, released on pointer-up; reduced motion keeps the colour and drops the scale), the selection indicator (a `layoutId` element that slides between the current nav item, tab or stage), and the page switch (`AdminRouteTransition`: ~200ms fade plus 8px travel in the reading direction, Back reverses it, never starts blank). Disabled and pending controls do not give. The public site is redesigned later and is not covered; the old admin record panes (trash rotation) and `AdminInbox` (chevron nudge) predate the rule and go away in PR 5.
 - Render it (headless `chromium --screenshot`) and check desktop and 400px widths before showing it.
 
 ### Admin palette and stage colours
@@ -45,11 +46,16 @@ The admin shell (`/admin/*`) is warm, not near-black: `bg-admin-page`, rows `bg-
 - Company names are copper via `<CompanyName>` with no overrides. Don't use `!` utilities to fight a component's colour: they sit in a CSS layer and win over any later override.
 - Text must reach AA (4.5:1) on its real background; the lowest pair today is copper on `admin-row` (4.55), so don't darken the row token.
 
+### Job page (`/admin/jobs/:jobId`)
+
+Layers: tokens (`index.css`) -> primitives (`components/ui/`, `Button` role variants) -> admin patterns (`components/admin/workspace/`: `adminMotion.ts` is the one motion module, `workspaceStages.ts` the one stage map, `jobCounts.ts` the open-job definitions) -> the feature (`pages/admin/job/`). Per feature: data hooks (`useJob`, `useJobApplications`, `hooks/useJobCounts` shared store, reset on logout), URL state (`useJobRoute`: `?stage=&candidate=`, a phone's list click pushes), the move/settle/undo machine (`useStageFlow`), pure helpers (`jobPageUtils`, `jobStages` = home stages plus "closed"), presentational components. `AdminJobPage` is layout and wiring only and is keyed by `jobId`. The 900px breakpoint is `wide:`/`max-wide:` (`--breakpoint-wide`). Undo is a Toaster action and the status endpoint takes `expected_status` (409 = changed since: say so quietly, never retry). A press confirms on the button (`ActionButton`, ~0.9s hold, no callbacks after unmount); `settled` only advances when the admin is still on that candidate. Hebrew labels are impersonal (no gendered forms). Status changes are free-form on the backend, so the forward moves live in `jobPageUtils.actionsFor`.
+
 ### UI primitives — always import, never redefine locally
 
 `components/ui/` holds ~35 primitives (dialogs, empty/error states, search input, skeletons, toasts, …) — **check there before writing any new primitive**; if something close exists, extend it instead. The most rule-laden ones:
 
-- **`<Button variant="primary|ghost|danger|success" size="sm|md|lg">`** — never write button classes inline
+- **`<Button variant="primary|ghost|danger|success|quiet|outline|link|confirmed" size="sm|md|lg|control|control-sm|icon">`** — never write button classes inline. New code uses the role variants (`primary`, `quiet`, `outline`, `link`, `confirmed`) and the control heights (`control` 46px, `control-sm` 40px); the `ghost*` ones are legacy.
+- **Semantic tokens and themes** — primitives paint with `action`, `on-action`, `action-disabled`, `on-action-disabled` (neutral in every theme: a disabled button must look disabled; a request in flight uses `<Button pending>`, not `disabled`), `fg`, `fg-muted`, `wash-hover` (hover), `wash-subtle` (a resting tint), `wash-selected`, `surface-raised`, and the role radii `radius-container` (dialogs, panels) and `radius-control` (buttons, inputs; both 2px in the admin theme) (`index.css`, defaults = the site look). `data-theme="admin"` on the admin shell root remaps them to the warm admin values; portaled primitives (`Dialog`) read it from `ThemeContext`. A page's look changes by theme, never by a variant named after the page. `EmptyState`/`ErrorState` have a frameless `plain` variant.
 - **`<Eyebrow>`** — `text-[10px] font-semibold uppercase tracking-widest text-copper` — never write class string inline
 - **`<Field>`** — `id` prop → explicit `htmlFor` mode (public/auth); omit → `<label>`-wrap mode (admin dialogs). Never define locally.
 - **`<PageHeader eyebrow subtitle? action?>`** — all page headings. `action` = badges or primary CTAs.

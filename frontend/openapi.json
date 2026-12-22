@@ -494,6 +494,16 @@
             ],
             "title": "Admin Notes"
           },
+          "expected_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "$ref": "#/components/schemas/ApplicationStatus"
           }

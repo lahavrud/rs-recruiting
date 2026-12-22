@@ -341,6 +341,9 @@ class ApplicationStatusUpdate(BaseModel):
 
     status: ApplicationStatus
     admin_notes: str | None = Field(None, max_length=2000)
+    # Optimistic precondition: apply only if the application is still in this
+    # status, else 409. Lets an undo refuse to overwrite a later change.
+    expected_status: ApplicationStatus | None = None
 
 
 class ApplicationUpdate(BaseModel):

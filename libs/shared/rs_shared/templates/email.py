@@ -360,40 +360,6 @@ def build_admin_application_digest_html(
     )
 
 
-def build_job_admin_edited_html(
-    job_title: str,
-    company_name: str,
-    changed_fields: list[str],
-    dashboard_url: str,
-    former_title: str | None = None,
-) -> str:
-    return _render(
-        "job_admin_edited.html",
-        subject=f"פרסום משרה עודכן על-ידי המנהל — {job_title}",
-        preheader=f"מנהל המערכת עדכן את משרת {job_title}.",
-        job_title=job_title,
-        company_name=company_name,
-        changed_fields=changed_fields,
-        dashboard_url=dashboard_url,
-        former_title=former_title,
-    )
-
-
-def build_job_closed_company_html(
-    job_title: str,
-    company_name: str,
-    dashboard_url: str,
-) -> str:
-    return _render(
-        "job_closed_company.html",
-        subject=f"משרה נסגרה על-ידי המנהל — {job_title}",
-        preheader=f'המשרה {job_title} נסגרה ע"י מנהל המערכת.',
-        job_title=job_title,
-        company_name=company_name,
-        dashboard_url=dashboard_url,
-    )
-
-
 def build_data_export_ready_html(download_url: str, ttl_hours: int) -> str:
     return _render(
         "data_export_ready.html",

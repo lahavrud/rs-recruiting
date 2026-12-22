@@ -2,7 +2,8 @@
   "board": {
     "title": "RS Recruiting — משרות פתוחות",
     "subtitle": "עיין במשרות הפנויות בתחום ניהול ותפעול מבנים ונכסים — הגש מועמדות היום.",
-    "errorLoad": "טעינת המשרות נכשלה. נסה שוב מאוחר יותר.",
+    "errorLoad": "טעינת המשרות נכשלה. אפשר לנסות שוב.",
+    "errorLoadMore": "טעינת משרות נוספות נכשלה.",
     "noPositions": "אין משרות פתוחות כרגע. בדוק שוב בהמשך.",
     "noResults": "לא נמצאו משרות התואמות את החיפוש שלך.",
     "clearFilters": "נקה מסננים",
@@ -24,10 +25,13 @@
     "posted": "פורסם",
     "featured": "משרה חמה"
   },
+  "jobGone": {
+    "title": "המשרה הזו כבר לא פתוחה להגשות",
+    "description": "ייתכן שהמשרה אוישה או שהפרסום שלה הסתיים. יש עוד משרות פתוחות בעמוד המשרות.",
+    "cta": "לכל המשרות הפתוחות"
+  },
   "detail": {
-    "unavailable": "משרה זו אינה זמינה יותר.",
-    "errorLoad": "טעינת פרטי המשרה נכשלה. נסה שוב מאוחר יותר.",
-    "notFound": "המשרה לא נמצאה.",
+    "errorLoad": "טעינת פרטי המשרה נכשלה. אפשר לנסות שוב.",
     "backToJobs": "חזרה למשרות",
     "aboutRole": "על התפקיד",
     "requirements": "דרישות",
@@ -38,8 +42,7 @@
   },
   "application": {
     "loading": "טוען...",
-    "errorLoad": "טעינת פרטי המשרה נכשלה.",
-    "unavailable": "משרה זו אינה זמינה יותר.",
+    "errorLoad": "טעינת פרטי המשרה נכשלה. אפשר לנסות שוב.",
     "backToJob": "חזרה למשרה",
     "applyFor": "הגש מועמדות —",
     "submitted": "המועמדות התקבלה!",
@@ -67,7 +70,7 @@
     },
     "submitText": "שליחת מועמדות",
     "submittingText": "שולח...",
-    "fileHint": "PDF, DOC או DOCX — מקסימום {{maxSize}} MB",
+    "fileHint": "PDF, DOC או DOCX — מקסימום \u2066{{maxSize}} MB\u2069",
     "steps": {
       "identity": "זהות",
       "resume": "קורות חיים",
@@ -85,7 +88,7 @@
     "resumeSavedHint": "קורות החיים מהפרופיל שלכם — הגישו ככה, או החליפו לקובץ חדש.",
     "prefilledTag": "מולא מהפרופיל",
     "prefilledHint": "השלמנו פרטים מהחשבון שלכם ({{email}}). ניתן לערוך לפני הגשה.",
-    "fileSizeBytes": "{{kb}} KB",
+    "fileSizeBytes": "\u2066{{kb}} KB\u2069",
     "charCount": "{{count}} / {{max}}",
     "validation": {
       "fullNameRequired": "שם מלא נדרש",
@@ -108,12 +111,13 @@
       "passwordLowercase": "הסיסמה חייבת להכיל לפחות אות קטנה אחת באנגלית",
       "passwordDigit": "הסיסמה חייבת להכיל לפחות ספרה אחת",
       "passwordSpecial": "הסיסמה חייבת להכיל לפחות תו מיוחד אחד",
-      "passwordMismatch": "הסיסמאות אינן תואמות"
+      "passwordMismatch": "הסיסמאות אינן תואמות",
+      "fixBeforeSubmit": "יש לתקן את השדות המסומנים לפני השליחה."
     },
     "resumeErrors": {
       "required": "קורות חיים נדרשים להגשת מועמדות.",
       "invalidExtension": "רק קבצי PDF, DOC או DOCX מותרים.",
-      "fileTooBig": "הקובץ חייב להיות קטן מ-{{maxSize}} MB."
+      "fileTooBig": "הקובץ חייב להיות קטן מ-\u2066{{maxSize}} MB\u2069."
     },
     "errors": {
       "alreadyApplied": "כבר הגשת מועמדות למשרה זו.",

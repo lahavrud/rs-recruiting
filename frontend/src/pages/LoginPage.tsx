@@ -17,7 +17,7 @@ import { resendCandidateActivation } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { apiErrorKey } from "@/utils/apiError";
 import { retryAfterMinutes } from "@/utils/mfa";
-import { EMAIL_RE } from "@/utils/validators";
+import { EMAIL_RE, isSafeRedirect } from "@/utils/validators";
 
 import AuthShell from "./components/AuthShell";
 import MfaCodeStep, { type MfaRestartReason } from "./components/MfaCodeStep";
@@ -31,7 +31,10 @@ export default function LoginPage() {
   const queryRedirect = searchParams.get("redirect");
   const stateFrom = (location.state as { from?: string } | null)?.from;
   // Query param wins (email links); only allow relative paths to prevent open redirect.
-  const from = (queryRedirect?.startsWith("/") ? queryRedirect : null) ?? stateFrom ?? "/dashboard";
+  const from =
+    (isSafeRedirect(queryRedirect) ? queryRedirect : null) ??
+    (isSafeRedirect(stateFrom) ? stateFrom : null) ??
+    "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isRememberMeChecked, setIsRememberMeChecked] = useState(false);
@@ -270,7 +273,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full rounded-sm bg-copper px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gold focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+              className="w-full rounded-sm bg-copper px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isSubmitting ? t("auth:login.submittingText") : t("auth:login.submitText")}
             </button>

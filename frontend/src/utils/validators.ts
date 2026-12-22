@@ -153,3 +153,17 @@ export function validateJob(
     e.salary_max = t("common:validation.salaryMaxBelowMin");
   return e;
 }
+
+/**
+ * A post-login redirect must stay on this site. Starting with "/" isn't enough:
+ * "//host", "/\\host" and "/<tab>/host" all resolve to another origin, so the
+ * value is resolved the way the browser will and must keep this origin.
+ */
+export function isSafeRedirect(value: string | null | undefined): value is string {
+  if (!value || !value.startsWith("/")) return false;
+  try {
+    return new URL(value, window.location.origin).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
