@@ -11,10 +11,12 @@ const MAX_NUMBER_WORD = 10;
 interface Props {
   /** null while loading: the block keeps its height so nothing shifts. */
   totals: { candidates: number; jobs: number } | null;
+  /** The load failed: stop the placeholder pulsing. */
+  failed?: boolean;
 }
 
 /** Time-of-day greeting plus one status line about what is waiting. */
-export default function HomeHeading({ totals }: Props) {
+export default function HomeHeading({ totals, failed = false }: Props) {
   const { t } = useTranslation("admin");
   const jobWords = t("admin:home.numbers.f", { returnObjects: true }) as string[];
 
@@ -67,7 +69,7 @@ export default function HomeHeading({ totals }: Props) {
         <>
           {/* Same box as the status line and hairline, so the page does not move on load. */}
           <div className="mt-3 flex h-7 items-center" aria-hidden="true">
-            <div className="h-4 w-64 animate-pulse rounded-sm bg-white/5" />
+            {!failed && <div className="h-4 w-64 animate-pulse rounded-sm bg-white/5" />}
           </div>
           <span aria-hidden="true" className="mt-5 block h-px" />
         </>

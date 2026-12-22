@@ -17,6 +17,8 @@ export const LEDGER_COLS =
   "min-[900px]:grid-cols-[minmax(0,1fr)_440px] min-[900px]:gap-x-8";
 
 const GLIDE_DELAY = 0.2;
+/** The lifted tone and shadow fade over this long, in and out. */
+const LIFT_FADE_S = 0.15;
 const GLIDE = { type: "spring", stiffness: 420, damping: 38 } as const;
 
 const titleLink =
@@ -104,9 +106,20 @@ export default function JobLedgerRow({
   }
   const riseProps = {
     // Lifted while it moves, so it reads as a separate card over its neighbour.
-    style: isRising
-      ? { zIndex: 10, backgroundColor: "#272019", boxShadow: "0 10px 28px rgb(0 0 0 / 0.5)" }
-      : undefined,
+    // Tone and shadow fade in and out (~150ms) instead of switching in one frame.
+    style: isRising ? { zIndex: 10 } : undefined,
+    animate: {
+      backgroundColor: isRising ? "#272019" : tall ? "#1f1a15" : "rgba(39, 32, 25, 0)",
+      boxShadow: isRising ? "0 10px 28px rgb(0 0 0 / 0.5)" : "0 10px 28px rgb(0 0 0 / 0)",
+    },
+    transition: reduce
+      ? { duration: 0.12 }
+      : {
+          ...GLIDE,
+          delay: GLIDE_DELAY,
+          backgroundColor: { duration: LIFT_FADE_S, delay: 0 },
+          boxShadow: { duration: LIFT_FADE_S, delay: 0 },
+        },
     onLayoutAnimationComplete: () => setIsRising(false),
   };
 

@@ -71,10 +71,12 @@ interface TabsProps {
   openCount: number | null;
   closedCount: number | null;
   actions: ReactNode;
+  /** The load failed: stop the placeholders pulsing. */
+  failed?: boolean;
 }
 
 /** Open/closed tabs with the new-job action at the end of the same rule. */
-export function LedgerTabs({ tab, onTab, openCount, closedCount, actions }: TabsProps) {
+export function LedgerTabs({ tab, onTab, openCount, closedCount, actions, failed = false }: TabsProps) {
   const { t } = useTranslation("admin");
   const reduce = useReducedMotion();
   const tabs: { key: LedgerTab; count: number | null }[] = [
@@ -102,7 +104,10 @@ export function LedgerTabs({ tab, onTab, openCount, closedCount, actions }: Tabs
                 className={`text-sm font-bold tabular-nums ${selected ? "text-admin-text" : "text-admin-muted"}`}
               >
                 {count ?? (
-                  <span aria-hidden="true" className="inline-block h-3 w-3 animate-pulse rounded-sm bg-white/10" />
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block h-3 w-3 rounded-sm bg-white/10 ${failed ? "" : "animate-pulse"}`}
+                  />
                 )}
               </b>
               {selected && (

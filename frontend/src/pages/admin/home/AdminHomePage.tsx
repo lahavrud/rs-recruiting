@@ -78,13 +78,14 @@ export default function AdminHomePage() {
 
   return (
     <div className="mx-auto max-w-[1180px] pb-16 pt-2 sm:pt-6">
-      <HomeHeading totals={data ? totalNew(data) : null} />
+      <HomeHeading totals={data ? totalNew(data) : null} failed={error != null} />
       <LedgerTabs
         tab={tab}
         onTab={setTab}
         openCount={parts?.open.length ?? null}
         closedCount={parts?.closed.length ?? null}
         actions={newJobButton}
+        failed={error != null}
       />
       {body}
       <JobCreateDialog
