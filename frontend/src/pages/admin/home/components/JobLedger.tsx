@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { SPRING } from "@/components/admin/workspace/adminMotion";
 import { WORKSPACE_STAGES } from "@/components/admin/workspace/workspaceStages";
-import { pressGive } from "@/components/ui/buttonStyles";
+import { pressGive } from "@/components/ui/interaction";
 import type { JobApplicationCounts } from "@/types/jobs";
 
 import JobLedgerRow, { LEDGER_COLS } from "./JobLedgerRow";

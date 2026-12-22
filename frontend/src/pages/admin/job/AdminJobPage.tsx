@@ -8,10 +8,10 @@ import { FADE, PAGE_IN_S, PAGE_OUT_S, SLIDE_PX, SWAP } from "@/components/admin/
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
 import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
 import Button from "@/components/ui/Button";
-import { buttonClass } from "@/components/ui/buttonStyles";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import InfiniteScrollFooter from "@/components/ui/InfiniteScrollFooter";
+import { buttonClass } from "@/components/ui/interaction";
 import { useIsWide } from "@/hooks/useIsWide";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";

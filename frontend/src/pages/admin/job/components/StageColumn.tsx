@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { calm, FADE, OPEN, SETTLE, SPRING, TRAVEL_MS } from "@/components/admin/workspace/adminMotion";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
-import { interactiveRow, pressGive } from "@/components/ui/buttonStyles";
+import { interactiveRow, pressGive } from "@/components/ui/interaction";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { formatTimeAgo } from "@/utils/formatDate";
 

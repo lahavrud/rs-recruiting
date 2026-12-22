@@ -6,7 +6,7 @@ import { Link, NavLink, matchPath, useLocation } from "react-router-dom";
 
 import { SPRING } from "@/components/admin/workspace/adminMotion";
 import { totalNew } from "@/components/admin/workspace/jobCounts";
-import { pressGive } from "@/components/ui/buttonStyles";
+import { pressGive } from "@/components/ui/interaction";
 import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { UserRole } from "@/types/enums";

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { buttonClass } from "@/components/ui/buttonStyles";
+import { buttonClass } from "@/components/ui/interaction";
 import type { ApplicationWithDetails } from "@/types/candidates";
 
 import { whatsappNumber } from "../jobPageUtils";

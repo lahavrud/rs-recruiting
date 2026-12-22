@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { useIsPresent } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { pressGive } from "@/components/ui/buttonStyles";
+import { pressGive } from "@/components/ui/interaction";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import type { ApplicationStatus } from "@/types/enums";
 import { formatTimeAgo } from "@/utils/formatDate";

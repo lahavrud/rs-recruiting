@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import Sidebar from "@/components/layout/Sidebar";
-import { buttonClass, interactiveOverlay, interactiveRow, pressGive } from "@/components/ui/buttonStyles";
+import { buttonClass, interactiveOverlay, interactiveRow, pressGive } from "@/components/ui/interaction";
 import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
 import { LedgerTabs } from "@/pages/admin/home/components/JobLedger";
 import { UserRole } from "@/types/enums";

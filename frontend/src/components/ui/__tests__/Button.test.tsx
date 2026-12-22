@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import "@/i18n";
 import Button from "@/components/ui/Button";
-import { buttonClass } from "@/components/ui/buttonStyles";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { buttonClass } from "@/components/ui/interaction";
 import ActionButton from "@/pages/admin/job/components/ActionButton";
 
 describe("a disabled primary Button in the admin theme", () => {

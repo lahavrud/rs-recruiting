@@ -3,8 +3,8 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { buttonClass, interactiveRow } from "@/components/ui/buttonStyles";
 import CompanyName from "@/components/ui/CompanyName";
+import { buttonClass, interactiveRow } from "@/components/ui/interaction";
 import type { JobApplicationCounts } from "@/types/jobs";
 
 import JobSwitcher from "./JobSwitcher";

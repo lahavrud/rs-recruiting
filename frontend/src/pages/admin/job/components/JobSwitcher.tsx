@@ -6,8 +6,8 @@ import { Link } from "react-router-dom";
 
 import { calm, FADE } from "@/components/admin/workspace/adminMotion";
 import { isOpenJob, newCount } from "@/components/admin/workspace/jobCounts";
-import { interactiveRow } from "@/components/ui/buttonStyles";
 import CompanyName from "@/components/ui/CompanyName";
+import { interactiveRow } from "@/components/ui/interaction";
 import type { JobApplicationCounts } from "@/types/jobs";
 
 /**
