@@ -10,7 +10,7 @@ const rtf = new Intl.RelativeTimeFormat("he", { numeric: "auto" });
  * ICU's Hebrew data writes the dual with its number in brackets ("לפני שעתיים (2)",
  * "לפני חודשיים (2)"); the word already says it. A no-op where ICU adds nothing.
  */
-const DUAL_SUFFIX = / \(\d+\)$/;
+const DUAL_SUFFIX = /\s*\(\d+\)$/;
 
 export function formatTimeAgo(iso: string): string {
   const diffMs = new Date(iso).getTime() - Date.now();
@@ -21,7 +21,8 @@ export function formatTimeAgo(iso: string): string {
   const format = (value: number, unit: Intl.RelativeTimeFormatUnit) => rtf.format(value, unit).replace(DUAL_SUFFIX, "");
   if (Math.abs(diffMins) < 2) return format(diffSecs, "second");
   if (Math.abs(diffHours) < 2) return format(diffMins, "minute");
-  if (Math.abs(diffDays) < 2) return format(diffHours, "hour");
+  // From a day on, days: "אתמול", not "לפני 29 שעות".
+  if (Math.abs(diffHours) < HOURS_PER_DAY) return format(diffHours, "hour");
   if (Math.abs(diffDays) < DAYS_PER_MONTH) return format(diffDays, "day");
   return format(Math.round(diffDays / DAYS_PER_MONTH), "month");
 }
