@@ -58,7 +58,7 @@ const sizeCls: Record<ButtonSize, string> = {
  * pending controls do not give.
  */
 export const pressGive =
-  "cursor-pointer transition duration-100 ease-calm active:scale-[0.98] motion-reduce:active:scale-100 disabled:active:scale-100 data-pending:active:scale-100";
+  "cursor-pointer transition duration-100 ease-calm active:scale-[0.98] motion-reduce:active:scale-100 disabled:active:scale-100 aria-disabled:cursor-default aria-disabled:active:scale-100 data-pending:active:scale-100";
 
 /** A clickable row or list item: pointer, hover wash, deeper wash and a lighter give on press. */
 export const interactiveRow =

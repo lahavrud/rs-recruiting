@@ -40,6 +40,8 @@ describe("interaction feedback presets", () => {
     const cls = classes(buttonClass({ variant: "primary" }));
     expect(cls).toContain("disabled:active:scale-100");
     expect(cls).toContain("data-pending:active:scale-100");
+    expect(cls).toContain("aria-disabled:active:scale-100");
+    expect(cls).toContain("aria-disabled:cursor-default");
   });
 });
 

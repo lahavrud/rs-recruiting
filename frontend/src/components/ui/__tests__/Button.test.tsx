@@ -84,4 +84,14 @@ describe("Button pending", () => {
     expect(btn).toHaveAttribute("data-pending");
     expect(btn).not.toBeDisabled();
   });
+
+  it("ActionButton in its done phase is aria-disabled (no give, not announced as pressable)", async () => {
+    render(<ActionButton label="אישור" doneLabel="נרשם" onPress={() => Promise.resolve()} />);
+    const btn = screen.getByRole("button", { name: "אישור" });
+    fireEvent.pointerDown(btn);
+    fireEvent.click(btn);
+    const done = await screen.findByRole("button", { name: /נרשם/ });
+    expect(done).toHaveAttribute("aria-disabled", "true");
+    expect(done).not.toHaveAttribute("data-pending");
+  });
 });

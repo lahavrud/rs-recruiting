@@ -113,6 +113,8 @@ export default function ActionButton({
       // `pending`, not `disabled`: a pending press stays copper on purpose (the label dims instead).
       // `press()`'s busy guard also covers the done phase.
       pending={phase === "pending"}
+      // After success the button only holds its confirmation: not pressable, so it does not give.
+      aria-disabled={done || undefined}
       onPointerDown={() => (pointerAt.current = performance.now())}
       onClick={onClick}
       className={variant === "primary" ? "min-w-[200px]" : ""}
