@@ -30,6 +30,7 @@ import {
   RESUME_MAX_FILE_SIZE_MB,
 } from "@/utils/resume";
 
+import AlreadyApplied from "./components/AlreadyApplied";
 import ApplicationStatus from "./components/ApplicationStatus";
 import {
   checkClaimPasswords,
@@ -300,7 +301,8 @@ export default function ApplicationPage() {
   });
 
   useEffect(() => {
-    if (!job) return;
+    // An already-applied candidate gets the notice below, not the wizard.
+    if (!job || job.my_application) return;
     trackEvent("apply_start", { job_id: job.id, job_title: job.title });
   }, [job]);
 
@@ -473,6 +475,19 @@ export default function ApplicationPage() {
         hasError={!!jobFetchError}
         isNotFound={isJobNotFound}
         onRetry={reloadJob}
+      />
+    );
+  }
+
+  // The job page offers "edit my application" for this case; a candidate who
+  // reaches the apply URL anyway (an old link, Back) must not get a blank
+  // form that the server only refuses after all three steps.
+  if (job?.my_application && !isSuccess) {
+    return (
+      <AlreadyApplied
+        jobId={job.id}
+        applicationId={job.my_application.id}
+        isEditable={job.my_application.editable}
       />
     );
   }
