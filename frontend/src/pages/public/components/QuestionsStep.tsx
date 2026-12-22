@@ -112,6 +112,7 @@ export default function QuestionsStep({
         <>
           {/* Site Terms of Service consent — spans full width of the 2-col grid */}
           <div
+            data-field="terms"
             className={`sm:col-span-2 rounded-xl border p-4 transition-colors ${
               fieldErrors.terms
                 ? "border-danger/40 bg-danger/5"
@@ -150,6 +151,7 @@ export default function QuestionsStep({
 
           {/* Privacy consent — spans full width of the 2-col grid */}
           <div
+            data-field="privacy"
             className={`sm:col-span-2 rounded-xl border p-4 transition-colors ${
               fieldErrors.privacy
                 ? "border-danger/40 bg-danger/5"

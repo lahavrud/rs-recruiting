@@ -2,11 +2,11 @@ import { useState } from "react";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-const SPRING = { type: "spring", stiffness: 420, damping: 38 } as const;
+import { FADE, SPRING } from "./adminMotion";
+
 // Exit and enter overlap a little, so the ring is never empty mid-roll.
 const ENTER = { y: SPRING, opacity: { duration: 0.15 } } as const;
 const EXIT = { y: SPRING, opacity: { duration: 0.12, delay: 0.08 } } as const;
-const FADE = { duration: 0.12 } as const;
 
 /**
  * A number that rolls vertically to its new value when it changes (up when it

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import ErrorState from "@/components/ui/ErrorState";
 import PageHeader from "@/components/ui/PageHeader";
 import { useFetch } from "@/hooks/useFetch";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
@@ -11,19 +12,18 @@ import {
   type CandidateApplicationListItem,
   type CandidateApplicationsPage as ApplicationsPageResult,
 } from "@/services/candidate";
-
-import type { TFunction } from "i18next";
+import { formatDaysAgo } from "@/utils/relativeTime";
 
 const BANNER_DISMISS_MS = 4000;
 
 export default function CandidateApplicationsPage() {
-  const { t, i18n } = useTranslation("candidate");
+  const { t } = useTranslation("candidate");
   const location = useLocation();
   const navigate = useNavigate();
   const [items, setItems] = useState<CandidateApplicationListItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoadMoreError, setIsLoadMoreError] = useState(false);
   const [withdrawnBanner, setWithdrawnBanner] = useState(
     () => !!(location.state as Record<string, unknown> | null)?.withdrawn,
   );
@@ -46,24 +46,23 @@ export default function CandidateApplicationsPage() {
     data: firstPage,
     loading,
     error: fetchError,
+    reload,
   } = useFetch<ApplicationsPageResult>(listMyApplications, []);
   useResetOnTrigger(firstPage, () => {
     setItems(firstPage!.items);
     setCursor(firstPage!.next_cursor);
   });
-  useResetOnTrigger(fetchError, () =>
-    setError(t("candidate:applications.errors.loadFailed")),
-  );
 
   async function loadMore() {
     if (!cursor || loadingMore) return;
     setLoadingMore(true);
+    setIsLoadMoreError(false);
     try {
       const page = await listMyApplications(cursor);
       setItems((prev) => [...prev, ...page.items]);
       setCursor(page.next_cursor);
     } catch {
-      setError(t("candidate:applications.errors.loadFailed"));
+      setIsLoadMoreError(true);
     } finally {
       setLoadingMore(false);
     }
@@ -86,9 +85,15 @@ export default function CandidateApplicationsPage() {
         <p className="mt-6 text-white/60">{t("candidate:applications.loading")}</p>
       )}
 
-      {error && !loading && <p className="mt-6 text-danger">{error}</p>}
+      {!!fetchError && !loading && (
+        <ErrorState
+          className="mt-6"
+          message={t("candidate:applications.errors.listLoadFailed")}
+          onRetry={reload}
+        />
+      )}
 
-      {!loading && !error && items.length === 0 && (
+      {!loading && !fetchError && items.length === 0 && (
         <div className="mt-8 rounded-xl border border-white/8 bg-card p-8 text-center">
           <p className="text-white/70">{t("candidate:applications.empty")}</p>
           <Link
@@ -113,7 +118,7 @@ export default function CandidateApplicationsPage() {
                     {row.job.title}
                   </span>
                   <span className="shrink-0 text-xs text-white/50">
-                    {formatRelative(row.submitted_at, i18n.language, t)}
+                    {formatDaysAgo(row.submitted_at, t)}
                   </span>
                 </div>
                 {row.job.closed && (
@@ -127,7 +132,15 @@ export default function CandidateApplicationsPage() {
         </ul>
       )}
 
-      {!loading && cursor && (
+      {isLoadMoreError && (
+        <ErrorState
+          className="mt-6"
+          message={t("candidate:applications.errors.listLoadFailed")}
+          onRetry={loadMore}
+        />
+      )}
+
+      {!loading && cursor && !isLoadMoreError && (
         <div className="mt-6 text-center">
           <button
             type="button"
@@ -143,33 +156,4 @@ export default function CandidateApplicationsPage() {
       )}
     </div>
   );
-}
-
-/**
- * Quick relative-time formatter for a small handful of buckets. Avoids
- * pulling in date-fns/Intl.RelativeTimeFormat for what is currently just
- * the applications list — keeps the page chunk small.
- */
-function formatRelative(
-  iso: string,
-  _locale: string,
-  t: TFunction,
-): string {
-  const submitted = new Date(iso).getTime();
-  const now = Date.now();
-  const days = Math.max(0, Math.floor((now - submitted) / 86_400_000));
-  if (days === 0) return t("candidate:applications.relative.today");
-  if (days === 1) return t("candidate:applications.relative.yesterday");
-  if (days < 7) return t("candidate:applications.relative.daysAgo", { count: days });
-  if (days < 30)
-    return t("candidate:applications.relative.weeksAgo", {
-      count: Math.floor(days / 7),
-    });
-  if (days < 365)
-    return t("candidate:applications.relative.monthsAgo", {
-      count: Math.floor(days / 30),
-    });
-  return t("candidate:applications.relative.yearsAgo", {
-    count: Math.floor(days / 365),
-  });
 }

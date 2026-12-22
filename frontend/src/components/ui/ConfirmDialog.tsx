@@ -56,7 +56,7 @@ export default function ConfirmDialog({
             type="button"
             variant={variant}
             onClick={() => void onConfirm()}
-            disabled={isPending}
+            pending={isPending}
           >
             {isPending ? t("common:loading") : confirmText}
           </Button>

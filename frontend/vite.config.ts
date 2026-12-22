@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
+import fs from "fs";
 import path from "path";
 
 /** Injects the Google Tag Manager <head> snippet + <noscript> fallback into
@@ -54,6 +55,41 @@ function gtmPlugin(containerId: string): Plugin {
   };
 }
 
+/** Serves pdf.js's data files (the 14 standard fonts, the predefined CMaps, the wasm image decoders and their JS fallbacks) from
+ *  `/assets/pdfjs-data/<version>/`: dev middleware from node_modules, and emitted
+ *  into the build. They are fetched by pdf.js on demand, only for a PDF that needs
+ *  them (non-embedded fonts, CJK/CID encodings), so nothing here is in a page chunk
+ *  and no CSP change is needed (same origin, plain fetches). */
+function pdfjsDataPlugin(): Plugin {
+  const root = path.resolve(__dirname, "node_modules/pdfjs-dist");
+  const version = (JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")) as { version: string }).version;
+  const prefix = `assets/pdfjs-data/${version}/`;
+  const dirs = ["standard_fonts", "cmaps", "wasm"];
+  const types: Record<string, string> = { ".js": "text/javascript", ".wasm": "application/wasm" };
+  return {
+    name: "pdfjs-data",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = decodeURIComponent((req.url ?? "").split("?")[0]);
+        if (!url.startsWith(`/${prefix}`)) return next();
+        const rel = url.slice(`/${prefix}`.length);
+        const file = path.join(root, rel);
+        // Only the listed folders, exactly what the build emits.
+        if (!dirs.some((d) => file.startsWith(path.join(root, d) + path.sep)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return next();
+        res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
+        fs.createReadStream(file).pipe(res);
+      });
+    },
+    generateBundle() {
+      for (const dir of dirs) {
+        for (const name of fs.readdirSync(path.join(root, dir))) {
+          this.emitFile({ type: "asset", fileName: `${prefix}${dir}/${name}`, source: fs.readFileSync(path.join(root, dir, name)) });
+        }
+      }
+    },
+  };
+}
+
 export default defineConfig({
   build: {
     sourcemap: "hidden",
@@ -81,6 +117,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    pdfjsDataPlugin(),
     ...(process.env.VITE_GTM_ID ? [gtmPlugin(process.env.VITE_GTM_ID)] : []),
     ...(process.env.SENTRY_AUTH_TOKEN
       ? [

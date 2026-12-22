@@ -36,7 +36,7 @@ function stackPose(depth: number, isHidden: boolean) {
    and a footer rule with the salary in gold. */
 function JobCard({ job, order }: { job: JobPublicRead; order: number }) {
   const { t } = useTranslation(["landing", "common"]);
-  const salary = formatSalary(job.salary_min, job.salary_max);
+  const salary = formatSalary(t, job.salary_min, job.salary_max, { perMonth: true });
 
   return (
     <Link

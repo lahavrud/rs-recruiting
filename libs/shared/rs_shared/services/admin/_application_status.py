@@ -18,6 +18,7 @@ from rs_shared.services.admin.application_notes import sync_legacy_note
 from rs_shared.services.exceptions import (
     ApplicationNotEditableError,
     ApplicationNotFoundError,
+    ApplicationStatusConflictError,
 )
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.templates.email import build_application_rejection_html
@@ -29,6 +30,7 @@ async def update_application_status(
     session: AsyncSession,
     admin_notes: str | None = None,
     *,
+    expected_status: ApplicationStatus | None = None,
     actor_user_id: int | None = None,
     ip_address: str | None = None,
 ) -> tuple[ApplicationRead, list[dict[str, str]]]:
@@ -44,6 +46,8 @@ async def update_application_status(
         new_status: The target status
         session: Database session
         admin_notes: Optional notes from the admin
+        expected_status: If given, the update applies only while the
+            application is still in this status
 
     Returns:
         Tuple of (updated ApplicationRead, list of email payload dicts).
@@ -51,6 +55,7 @@ async def update_application_status(
 
     Raises:
         ApplicationNotFoundError: If application not found
+        ApplicationStatusConflictError: If ``expected_status`` no longer matches
     """
     application = await get_by_id_or_raise(
         session,
@@ -68,6 +73,11 @@ async def update_application_status(
     if old_status == ApplicationStatus.WITHDRAWN:
         raise ApplicationNotEditableError(
             "Cannot change status of a withdrawn application"
+        )
+
+    if expected_status is not None and old_status != expected_status:
+        raise ApplicationStatusConflictError(
+            f"Application is {old_status.value}, expected {expected_status.value}"
         )
 
     application.status = new_status

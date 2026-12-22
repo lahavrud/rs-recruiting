@@ -4,17 +4,9 @@ import { Link } from "react-router-dom";
 import FeaturedRibbon from "@/components/ui/FeaturedRibbon";
 import type { JobPublicRead } from "@/types/jobs";
 import { formatDate } from "@/utils/formatDate";
+import { formatSalary } from "@/utils/salary";
 
 import { CardSkeleton } from "./JobBoardSkeletons";
-
-/** Compact card-style salary: "12,000–15,000 ₪", "מ-12,000 ₪", or "עד 15,000 ₪". */
-function formatCardSalary(min: number | null, max: number | null): string | null {
-  if (min == null && max == null) return null;
-  const fmt = (n: number) => n.toLocaleString("he-IL");
-  if (min != null && max != null) return `${fmt(min)}–${fmt(max)} ₪`;
-  if (min != null) return `מ-${fmt(min)} ₪`;
-  return `עד ${fmt(max!)} ₪`;
-}
 
 interface JobCardGridProps {
   isLoading: boolean;
@@ -124,7 +116,7 @@ export default function JobCardGrid({
           <div className="mt-4 flex items-center gap-1.5 text-xs">
             <span className="text-white/35">{t("common:salary")}:</span>
             <span className="font-medium text-copper/85">
-              {formatCardSalary(job.salary_min, job.salary_max) ??
+              {formatSalary(t, job.salary_min, job.salary_max) ??
                 t("common:salaryNotSpecified")}
             </span>
           </div>

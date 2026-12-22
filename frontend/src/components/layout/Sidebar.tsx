@@ -1,11 +1,17 @@
 import { useEffect, type ReactNode } from "react";
 
+import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, matchPath, useLocation } from "react-router-dom";
 
-import { useAdminOverview } from "@/hooks/useAdminOverview";
+import { SPRING } from "@/components/admin/workspace/adminMotion";
+import { totalNew } from "@/components/admin/workspace/jobCounts";
+import { pressGive } from "@/components/ui/interaction";
 import { useAuth } from "@/hooks/useAuth";
+import { useJobCounts } from "@/hooks/useJobCounts";
+import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
 import { UserRole } from "@/types/enums";
+import { preloadOnIdle } from "@/utils/lazyWithRetry";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -36,9 +42,7 @@ function NavRow({
       end={item.to === "/dashboard"}
       onClick={onClose}
       className={({ isActive }) =>
-        `flex items-center justify-between rounded-sm py-2 text-sm transition ${
-          "px-3"
-        } ${
+        `flex items-center justify-between rounded-sm px-3 py-2 text-sm transition ${
           isActive
             ? "bg-copper/12 font-medium text-copper"
             : "text-white/40 hover:bg-white/5 hover:text-white/70"
@@ -124,6 +128,7 @@ function AdminNavRow({
 }) {
   const { t } = useTranslation("nav");
   const { pathname } = useLocation();
+  const reduced = useReducedMotion();
   // Jobs own the home and the job page; the rest match their section.
   const isActive =
     item.to === "/admin"
@@ -138,14 +143,24 @@ function AdminNavRow({
       onClick={onClose}
       title={label}
       aria-label={hasBadge ? `${label}, ${badge}` : label}
-      className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-[15px] transition-colors focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
+      className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-[15px] ${pressGive} focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
         isCollapsed ? "md:justify-center md:px-0" : ""
       } ${
         isActive
-          ? "bg-admin-row font-medium text-admin-text"
-          : "text-admin-muted hover:bg-admin-row/60 hover:text-admin-text"
+          ? "font-medium text-admin-text"
+          : "text-admin-muted hover:bg-admin-row/60 hover:text-admin-text active:bg-admin-row"
       }`}
     >
+      {isActive && (
+        // The current item's background is one shared element: it slides to the next current item.
+        <motion.span
+          layoutId="admin-nav-indicator"
+          data-indicator="nav"
+          aria-hidden="true"
+          transition={reduced ? { duration: 0 } : SPRING}
+          className="absolute inset-0 rounded-sm bg-admin-row"
+        />
+      )}
       <span className="relative flex">
         {item.icon}
         {hasBadge && isCollapsed && (
@@ -155,10 +170,10 @@ function AdminNavRow({
           />
         )}
       </span>
-      <span className={`flex-1 ${isCollapsed ? "md:hidden" : ""}`}>{label}</span>
+      <span className={`relative flex-1 ${isCollapsed ? "md:hidden" : ""}`}>{label}</span>
       {hasBadge && (
         <span
-          className={`text-[13px] tabular-nums text-stage-new-text ${isCollapsed ? "md:hidden" : ""}`}
+          className={`relative text-[13px] tabular-nums text-stage-new-text ${isCollapsed ? "md:hidden" : ""}`}
         >
           {badge}
         </span>
@@ -173,11 +188,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { t } = useTranslation("nav");
   const { user } = useAuth();
 
-  const { data: overview } = useAdminOverview(user?.role === UserRole.ADMIN);
-  // Applications waiting for a first look; the one badge the admin sidebar shows.
-  const newApplications = overview?.inbox.new_applications ?? null;
+  // The one badge the admin sidebar shows: candidates waiting for a first look in
+  // open jobs. Same store and definition as the home greeting, so the two agree
+  // and a move on the job page updates it.
+  const { data: jobCounts } = useJobCounts(user?.role === UserRole.ADMIN);
+  const newApplications = jobCounts ? totalNew(jobCounts).candidates : null;
   const { pathname } = useLocation();
-  // The job page gets the width for its own jobs rail, so the nav shrinks to icons.
+  // The job page gives its width to the stage column, so the nav shrinks to icons.
   const isCollapsed = matchPath("/admin/jobs/:id", pathname) != null;
 
   const companyNav: NavItemDef[] = [
@@ -192,6 +209,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     { labelKey: "nav:myApplications", to: "/candidate/applications" },
     { labelKey: "nav:myProfile", to: "/candidate/profile" },
   ];
+
+  // The four pages this nav links to load before the first click on them, not on it.
+  const isAdmin = user?.role === UserRole.ADMIN;
+  useEffect(() => {
+    if (!isAdmin) return;
+    return preloadOnIdle([AdminHomePage, AdminCompaniesPage, AdminCandidatesPage, AdminProfilePage]);
+  }, [isAdmin]);
 
   const flatNav = user?.role === UserRole.CANDIDATE ? candidateNav : companyNav;
 

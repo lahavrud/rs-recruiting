@@ -345,7 +345,7 @@ def build_admin_application_digest_html(
     admin_url: str,
     others: str | None = None,
 ) -> str:
-    """Daily admin digest. ``jobs``: dicts with title, company_name, count,
+    """Daily admin digest. ``jobs``: dicts with title, url, company_name, count,
     applicants (``[{name, status_label}]``) and more (names not listed).
     ``others``: optional summary line for jobs not listed."""
     count = "מועמדות חדשה אחת" if total == 1 else f"{total} מועמדויות חדשות"

@@ -374,6 +374,52 @@ async def test_update_application_status_success(
 
 
 @pytest.mark.asyncio
+async def test_update_application_status_expected_status_matches(
+    admin_client: AsyncClient,
+    application: Application,
+):
+    """expected_status equal to the current status lets the change through."""
+    response = await admin_client.put(
+        f"/api/admin/applications/{application.id}/status",
+        json={"status": "PENDING_CONTACT", "expected_status": application.status.value},
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "PENDING_CONTACT"
+
+
+@pytest.mark.asyncio
+async def test_update_application_status_expected_status_conflict(
+    admin_client: AsyncClient,
+    application: Application,
+):
+    """A stale expected_status is a 409 and nothing changes (an undo must not
+    overwrite a later change)."""
+    first = await admin_client.put(
+        f"/api/admin/applications/{application.id}/status",
+        json={"status": "PENDING_CONTACT"},
+    )
+    assert first.status_code == 200
+    second = await admin_client.put(
+        f"/api/admin/applications/{application.id}/status",
+        json={"status": "IN_ADMIN_REVIEW"},
+    )
+    assert second.status_code == 200
+
+    stale = await admin_client.put(
+        f"/api/admin/applications/{application.id}/status",
+        json={
+            "status": application.status.value,
+            "expected_status": "PENDING_CONTACT",
+        },
+    )
+    assert stale.status_code == 409
+    assert stale.json()["detail"] == "application_status_conflict"
+
+    detail = await admin_client.get(f"/api/admin/applications/{application.id}")
+    assert detail.json()["status"] == "IN_ADMIN_REVIEW"
+
+
+@pytest.mark.asyncio
 async def test_update_application_status_with_notes(
     admin_client: AsyncClient,
     application: Application,

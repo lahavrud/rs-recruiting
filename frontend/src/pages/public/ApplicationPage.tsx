@@ -3,6 +3,7 @@ import {
   type FocusEvent,
   type FormEvent,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -22,6 +23,7 @@ import type { CandidateApplicationForm } from "@/types/candidates";
 import { UserRole } from "@/types/enums";
 import type { JobPublicRead } from "@/types/jobs";
 import { trackEvent } from "@/utils/analytics";
+import { focusFirstError } from "@/utils/focusFirstError";
 import {
   RESUME_ALLOWED_EXTENSIONS,
   RESUME_MAX_FILE_SIZE_BYTES,
@@ -30,10 +32,11 @@ import {
 
 import ApplicationStatus from "./components/ApplicationStatus";
 import {
+  checkClaimPasswords,
   normalizeLinkedInUrl,
   validateField,
-  validateClaimPassword,
   describeServerError,
+  type ClaimSubmitError,
 } from "./components/applicationUtils";
 import ClaimAccountSection from "./components/ClaimAccountSection";
 import IdentityStep from "./components/IdentityStep";
@@ -67,6 +70,14 @@ const STEP_3_FIELDS = [
   "strength",
   "growth_area",
 ] as const;
+// Visual order of step 3, for focusing the first invalid field on submit.
+const STEP_3_FOCUS_ORDER = [
+  ...STEP_3_FIELDS,
+  "terms",
+  "privacy",
+  "claim_password",
+  "claim_password_confirm",
+] as const;
 
 // ── Page ──────────────────────────────────────────────────────────────────
 
@@ -93,7 +104,7 @@ export default function ApplicationPage() {
   const [isClaimingAccount, setIsClaimingAccount] = useState(false);
   const [claimPassword, setClaimPassword] = useState("");
   const [claimPasswordConfirm, setClaimPasswordConfirm] = useState("");
-  const [claimError, setClaimError] = useState<string | null>(null);
+  const [claimError, setClaimError] = useState<ClaimSubmitError | null>(null);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [resumeError, setResumeError] = useState<string | null>(null);
   // Sprint 11 PR B: logged-in candidates can apply with their existing
@@ -107,6 +118,7 @@ export default function ApplicationPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const submitErrorRef = useRef<HTMLDivElement>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -122,7 +134,8 @@ export default function ApplicationPage() {
 
   // ── Validation ──────────────────────────────────────────────────────────
 
-  function validateStep(target: Step): boolean {
+  /** `focusInvalid`: on failure, scroll to and focus the first invalid field. */
+  function validateStep(target: Step, focusInvalid = false): boolean {
     const errors: Record<string, string> = { ...fieldErrors };
     let ok = true;
 
@@ -190,6 +203,7 @@ export default function ApplicationPage() {
       delete errors.terms;
     }
     setFieldErrors(errors);
+    if (!ok && focusInvalid) focusFirstError(errors, STEP_3_FOCUS_ORDER);
     return ok;
   }
 
@@ -227,18 +241,20 @@ export default function ApplicationPage() {
     if (!Number.isFinite(jobId)) navigate("/jobs", { replace: true });
   }, [jobId, navigate]);
 
-  const { data: job, loading: isJobLoading, error: jobFetchError } = useFetch<
+  const {
+    data: job,
+    loading: isJobLoading,
+    error: jobFetchError,
+    reload: reloadJob,
+  } = useFetch<
     JobPublicRead | null
   >(async () => {
     if (!Number.isFinite(jobId)) return null;
     return getPublicJob(jobId);
   }, [jobId]);
 
-  const jobError = jobFetchError
-    ? axios.isAxiosError(jobFetchError) && jobFetchError.response?.status === 404
-      ? t("publicJobs:application.unavailable")
-      : t("publicJobs:application.errorLoad")
-    : null;
+  const isJobNotFound =
+    axios.isAxiosError(jobFetchError) && jobFetchError.response?.status === 404;
 
   // Logged-in candidate: prefill identity + autofill fields from
   // /api/candidate/me so they don't retype data they already gave us. If
@@ -390,21 +406,20 @@ export default function ApplicationPage() {
       setStep(2);
       return;
     }
-    if (!validateStep(3)) return;
+    if (!validateStep(3, true)) return;
 
     // Client-side guard for the claim password fields before the multipart
     // submission. The backend re-validates on the same source-of-truth.
+    // The submit button lives in the sticky bar at the bottom of the screen
+    // while these fields sit far above it, so a failure must move the
+    // candidate to the field, not just render text there.
     if (!isLoggedInCandidate && isClaimingAccount) {
-      if (claimPassword !== claimPasswordConfirm) {
-        setClaimError(t("publicJobs:application.validation.passwordMismatch"));
+      const claimErr = checkClaimPasswords(t, claimPassword, claimPasswordConfirm);
+      setClaimError(claimErr);
+      if (claimErr) {
+        focusFirstError({ [claimErr.field]: claimErr.message }, STEP_3_FOCUS_ORDER);
         return;
       }
-      const claimPwError = validateClaimPassword(t, claimPassword);
-      if (claimPwError) {
-        setClaimError(claimPwError);
-        return;
-      }
-      setClaimError(null);
     }
 
     setIsSubmitting(true);
@@ -438,6 +453,12 @@ export default function ApplicationPage() {
         }
       }
       setSubmitError(describeServerError(t, err));
+      // The alert renders at the top of the form, far above the sticky submit
+      // button the candidate just pressed: bring it into view.
+      requestAnimationFrame(() => {
+        submitErrorRef.current?.focus({ preventScroll: true });
+        submitErrorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -445,8 +466,15 @@ export default function ApplicationPage() {
 
   // ── Early returns ───────────────────────────────────────────────────────
 
-  if (isJobLoading || jobError) {
-    return <ApplicationStatus isLoading={isJobLoading} error={jobError} />;
+  if (isJobLoading || jobFetchError) {
+    return (
+      <ApplicationStatus
+        isLoading={isJobLoading}
+        hasError={!!jobFetchError}
+        isNotFound={isJobNotFound}
+        onRetry={reloadJob}
+      />
+    );
   }
 
   if (isSuccess) {
@@ -454,6 +482,12 @@ export default function ApplicationPage() {
   }
 
   // ── Main render ─────────────────────────────────────────────────────────
+
+  // Echoed in the sticky bar next to the submit button, where the candidate
+  // is looking when a submit is refused.
+  const hasStep3Error =
+    step === TOTAL_STEPS &&
+    (claimError !== null || STEP_3_FOCUS_ORDER.some((name) => fieldErrors[name]));
 
   const stepHint =
     step === 1
@@ -495,7 +529,12 @@ export default function ApplicationPage() {
         )}
 
         {submitError && (
-          <div className={`${errorAlertBaseCls} p-4`}>
+          <div
+            ref={submitErrorRef}
+            role="alert"
+            tabIndex={-1}
+            className={`${errorAlertBaseCls} p-4 outline-none`}
+          >
             {submitError}
           </div>
         )}
@@ -543,11 +582,20 @@ export default function ApplicationPage() {
               {!isLoggedInCandidate && (
                 <ClaimAccountSection
                   isEnabled={isClaimingAccount}
-                  onToggle={setIsClaimingAccount}
+                  onToggle={(v) => {
+                    setIsClaimingAccount(v);
+                    setClaimError(null);
+                  }}
                   password={claimPassword}
-                  onPasswordChange={setClaimPassword}
+                  onPasswordChange={(v) => {
+                    setClaimPassword(v);
+                    setClaimError(null);
+                  }}
                   passwordConfirm={claimPasswordConfirm}
-                  onPasswordConfirmChange={setClaimPasswordConfirm}
+                  onPasswordConfirmChange={(v) => {
+                    setClaimPasswordConfirm(v);
+                    setClaimError(null);
+                  }}
                   error={claimError}
                 />
               )}
@@ -577,6 +625,9 @@ export default function ApplicationPage() {
       isTermsAccepted={isLoggedInCandidate ? true : isTermsAccepted}
       onBack={handleBack}
       onNext={handleNext}
+      blockedMessage={
+        hasStep3Error ? t("publicJobs:application.validation.fixBeforeSubmit") : null
+      }
     />
     </div>
   );

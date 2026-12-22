@@ -10,6 +10,7 @@ export default function StepNav({
   isTermsAccepted,
   onBack,
   onNext,
+  blockedMessage = null,
 }: {
   step: Step;
   isSubmitting: boolean;
@@ -17,6 +18,8 @@ export default function StepNav({
   isTermsAccepted: boolean;
   onBack: () => void;
   onNext: () => void;
+  /** Why the last submit was refused; shown beside the button that was pressed. */
+  blockedMessage?: string | null;
 }) {
   const { t } = useTranslation('publicJobs');
   const isFinal = step === TOTAL_STEPS;
@@ -24,6 +27,11 @@ export default function StepNav({
   // Naturally stops before the footer (sticky can't extend past its parent).
   return (
     <div className="sticky bottom-0 z-40 border-t border-white/8 bg-page/96 px-6 py-3 backdrop-blur-md">
+      {blockedMessage && (
+        <p role="alert" className="mx-auto mb-2 max-w-2xl text-xs text-danger">
+          {blockedMessage}
+        </p>
+      )}
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
         <button
           type="button"

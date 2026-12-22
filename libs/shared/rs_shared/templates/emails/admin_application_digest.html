@@ -21,7 +21,8 @@
   <tr>
     <td style="padding:12px 0;{% if not loop.last %}border-bottom:1px solid {{ c_border }};{% endif %}">
       <p class="thi" style="margin:0;font-size:15px;color:{{ c_text }};font-family:{{ sans }};">
-        <strong>{{ job.title }}</strong> ·
+        <a href="{{ job.url }}" target="_blank"
+           style="color:{{ c_text }};text-decoration:underline;"><strong>{{ job.title }}</strong></a> ·
         <span style="color:{{ c_copper }};font-weight:500;">{{ job.company_name }}</span>
         <span class="tmi" style="color:{{ c_muted }};font-size:13px;">({{ job.count }})</span>
       </p>
