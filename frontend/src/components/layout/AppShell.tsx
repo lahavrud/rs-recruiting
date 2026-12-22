@@ -6,6 +6,7 @@ import { Link, useLocation } from "react-router-dom";
 
 import Logo from "@/components/ui/Logo";
 import Toaster from "@/components/ui/Toaster";
+import { ThemeContext } from "@/contexts/themeContext";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { useAuth } from "@/hooks/useAuth";
 import { MFA_SETUP_PATH } from "@/services/api";
@@ -14,7 +15,6 @@ import AdminRouteTransition from "./AdminRouteTransition";
 import Header from "./Header";
 import Sidebar from "./Sidebar";
 import SkipLink from "./SkipLink";
-
 
 interface Props {
   children: ReactNode;
@@ -391,32 +391,35 @@ function ShellContent({ children }: Props) {
     const pageKey = pathname.replace(/\/\d+$/, "");
     const splitPane = isSplitPaneWorkspacePath(pathname);
     const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
+    const theme = isAdminPath ? "admin" : undefined;
     return (
-      <div className="flex h-screen flex-col">
-        {!isAdminPath && <SkipLink />}
-        <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} />
-        <div className="flex flex-1 overflow-hidden">
-          <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
-          <main
-            key={pageKey}
-            id="main-content"
-            tabIndex={-1}
-            className={`${isAdminPath ? "" : "page-enter "}flex-1 focus:outline-none ${isAdminPath ? "bg-admin-page" : "bg-page"} p-4 sm:p-6 ${
-              splitPane ? "flex min-h-0 flex-col overflow-hidden" : "overflow-y-auto"
-            }`}
-          >
-            {isAdminPath ? (
-              <AdminRouteTransition
-                className={splitPane ? "flex min-h-0 flex-1 flex-col" : undefined}
-              >
-                {children}
-              </AdminRouteTransition>
-            ) : (
-              children
-            )}
-          </main>
+      <ThemeContext value={theme}>
+        <div data-theme={theme} className="flex h-screen flex-col">
+          {!isAdminPath && <SkipLink />}
+          <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} />
+          <div className="flex flex-1 overflow-hidden">
+            <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+            <main
+              key={pageKey}
+              id="main-content"
+              tabIndex={-1}
+              className={`${isAdminPath ? "" : "page-enter "}flex-1 focus:outline-none ${isAdminPath ? "bg-admin-page" : "bg-page"} p-4 sm:p-6 ${
+                splitPane ? "flex min-h-0 flex-col overflow-hidden" : "overflow-y-auto"
+              }`}
+            >
+              {isAdminPath ? (
+                <AdminRouteTransition
+                  className={splitPane ? "flex min-h-0 flex-1 flex-col" : undefined}
+                >
+                  {children}
+                </AdminRouteTransition>
+              ) : (
+                children
+              )}
+            </main>
+          </div>
         </div>
-      </div>
+      </ThemeContext>
     );
   }
 

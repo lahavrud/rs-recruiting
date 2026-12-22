@@ -1,21 +1,22 @@
 import { ApplicationStatus } from "@/types/enums";
 
 /**
+ * Stage hue classes (tokens in index.css). Literal strings so Tailwind sees
+ * them. `ring` is the circle border, `bar` the bar before a stage name, `tint`
+ * a soft fill, `wash` a quieter one for a large open area, `text` a label/count.
+ */
+const HUES = {
+  new: { ring: "border-stage-new", bar: "bg-stage-new", tint: "bg-stage-new-tint", wash: "bg-stage-new-tint/65", text: "text-stage-new-text" },
+  contact: { ring: "border-stage-contact", bar: "bg-stage-contact", tint: "bg-stage-contact-tint", wash: "bg-stage-contact-tint/65", text: "text-stage-contact-text" },
+  review: { ring: "border-stage-review", bar: "bg-stage-review", tint: "bg-stage-review-tint", wash: "bg-stage-review-tint/65", text: "text-stage-review-text" },
+  sent: { ring: "border-stage-sent", bar: "bg-stage-sent", tint: "bg-stage-sent-tint", wash: "bg-stage-sent-tint/65", text: "text-stage-sent-text" },
+} as const;
+
+/**
  * The four stages an admin works through, in pipeline order. `statuses` are
  * the backend statuses a stage sums over (the company stage covers everything
  * from "sent" to "offer"); `linkStatus` is what `?stage=` carries to the job page.
  */
-/**
- * Stage hue classes (tokens in index.css). Literal strings so Tailwind sees
- * them. `ring` is the circle border, `tint` its fill, `text` a label/count.
- */
-const HUES = {
-  new: { ring: "border-stage-new", tint: "bg-stage-new-tint", text: "text-stage-new-text" },
-  contact: { ring: "border-stage-contact", tint: "bg-stage-contact-tint", text: "text-stage-contact-text" },
-  review: { ring: "border-stage-review", tint: "bg-stage-review-tint", text: "text-stage-review-text" },
-  sent: { ring: "border-stage-sent", tint: "bg-stage-sent-tint", text: "text-stage-sent-text" },
-} as const;
-
 export const WORKSPACE_STAGES = [
   {
     key: "new",

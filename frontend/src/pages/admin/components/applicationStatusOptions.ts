@@ -4,6 +4,8 @@ import { ApplicationStatus } from "@/types/enums";
 /** Admin-settable statuses — excludes the system-driven JOB_CLOSED/WITHDRAWN. */
 export const ALL_STATUSES = [
   ApplicationStatus.PENDING_ADMIN_REVIEW,
+  ApplicationStatus.PENDING_CONTACT,
+  ApplicationStatus.IN_ADMIN_REVIEW,
   ApplicationStatus.APPROVED_BY_ADMIN,
   ApplicationStatus.REJECTED_BY_ADMIN,
   ApplicationStatus.HIRED,
@@ -20,6 +22,16 @@ export const APPLICATION_STATUS_SEGMENT_CONFIG: Record<string, StatusSegmentConf
     sliderCls: "bg-copper/10 border-copper/25",
     activeCls: "text-copper",
     dotCls: "bg-copper/65",
+  },
+  [ApplicationStatus.PENDING_CONTACT]: {
+    sliderCls: "bg-info/10 border-info/25",
+    activeCls: "text-info",
+    dotCls: "bg-info/65",
+  },
+  [ApplicationStatus.IN_ADMIN_REVIEW]: {
+    sliderCls: "bg-warning/10 border-warning/25",
+    activeCls: "text-warning",
+    dotCls: "bg-warning/65",
   },
   [ApplicationStatus.APPROVED_BY_ADMIN]: {
     sliderCls: "bg-success/10 border-success/25",

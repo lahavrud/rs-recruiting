@@ -3,6 +3,7 @@ import { Suspense, useEffect } from "react";
 import { HelmetProvider } from "react-helmet-async";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 
+import AdminRouteFallback from "@/components/admin/AdminRouteFallback";
 import AdminRoute from "@/components/guards/AdminRoute";
 import CandidateRoute from "@/components/guards/CandidateRoute";
 import CompanyRoute from "@/components/guards/CompanyRoute";
@@ -14,6 +15,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 // Eager — entry funnels Google + direct visits land on most often. Keeping
 // these in the main bundle is critical for LCP / Core Web Vitals on the
 // pages that receive organic search traffic.
+import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
 import LoginPage from "@/pages/LoginPage";
 import JobBoardPage from "@/pages/public/JobBoardPage";
 import JobDetailPage from "@/pages/public/JobDetailPage";
@@ -45,22 +47,13 @@ const ForgotPasswordPage = lazyWithRetry(() => import("@/pages/ForgotPasswordPag
 const ResetPasswordPage = lazyWithRetry(() => import("@/pages/ResetPasswordPage"));
 const DashboardPage = lazyWithRetry(() => import("@/pages/DashboardPage"));
 const NotFoundPage = lazyWithRetry(() => import("@/pages/NotFoundPage"));
-const AdminCompaniesPage = lazyWithRetry(
-  () => import("@/pages/admin/AdminCompaniesPage"),
-);
-const AdminHomePage = lazyWithRetry(() => import("@/pages/admin/home/AdminHomePage"));
 const AdminJobsPage = lazyWithRetry(() => import("@/pages/admin/AdminJobsPage"));
+const AdminJobPage = lazyWithRetry(() => import("@/pages/admin/job/AdminJobPage"));
 const AdminApplicationsPage = lazyWithRetry(
   () => import("@/pages/admin/AdminApplicationsPage"),
 );
 const AdminReviewQueuePage = lazyWithRetry(
   () => import("@/pages/admin/AdminReviewQueuePage"),
-);
-const AdminCandidatesPage = lazyWithRetry(
-  () => import("@/pages/admin/AdminCandidatesPage"),
-);
-const AdminProfilePage = lazyWithRetry(
-  () => import("@/pages/admin/AdminProfilePage"),
 );
 const MfaSetupPage = lazyWithRetry(() => import("@/pages/admin/MfaSetupPage"));
 const CompanyJobsPage = lazyWithRetry(() => import("@/pages/company/CompanyJobsPage"));
@@ -112,6 +105,9 @@ function GtmPageView() {
  *  page background so there's no light-flash, and shows a subtle copper
  *  ring so the user knows something is happening. */
 function RouteFallback() {
+  const { pathname } = useLocation();
+  // Admin pages load inside the admin shell: show their own skeleton, not a spinner on a blank page.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return <AdminRouteFallback />;
   return (
     <div className="flex min-h-screen items-center justify-center bg-page">
       <div
@@ -232,11 +228,11 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/admin/jobs/:id"
+                  path="/admin/jobs/:jobId"
                   element={
                     <AdminRoute>
                       <RouteErrorBoundary>
-                        <AdminJobsPage />
+                        <AdminJobPage />
                       </RouteErrorBoundary>
                     </AdminRoute>
                   }

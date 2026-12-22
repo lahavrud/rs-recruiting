@@ -1,0 +1,304 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useTranslation } from "react-i18next";
+import { Link, useParams } from "react-router-dom";
+
+import { FADE, PAGE_IN_S, PAGE_OUT_S, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
+import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
+import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
+import { UP_STATE } from "@/components/layout/routeDirection";
+import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
+import ErrorState from "@/components/ui/ErrorState";
+import InfiniteScrollFooter from "@/components/ui/InfiniteScrollFooter";
+import { buttonClass } from "@/components/ui/interaction";
+import { useIsWide } from "@/hooks/useIsWide";
+import { useJobCounts } from "@/hooks/useJobCounts";
+import { usePageTitle } from "@/hooks/usePageTitle";
+import { useToastOffset } from "@/hooks/useToastOffset";
+import type { ApplicationStatus } from "@/types/enums";
+
+import { AnnounceContext } from "./announce";
+import CandidatePage from "./components/CandidatePage";
+import JobDialogs from "./components/JobDialogs";
+import JobHeader from "./components/JobHeader";
+import StageColumn, { type StageColumnHandle } from "./components/StageColumn";
+import Verdict from "./components/Verdict";
+import { applicationsOfStage, stageCounts } from "./jobPageUtils";
+import { JOB_STAGES, stageCountsOfRow, stageOf, type JobStageKey } from "./jobStages";
+import { useJob } from "./useJob";
+import { useJobApplications } from "./useJobApplications";
+import { useJobRoute } from "./useJobRoute";
+import { useStageFlow } from "./useStageFlow";
+
+/** Keeps the page's toasts above the phone's action bar. */
+const TOAST_ABOVE_BAR = "6.25rem";
+
+/**
+ * `/admin/jobs/:jobId`: where the admin works one job. The stage column
+ * (stages with counts, the open one unfolded to names) beside the candidate's
+ * page. This component is layout and wiring only; data lives in the hooks.
+ * The workspace is keyed by job, so switching job starts from a clean state.
+ */
+export default function AdminJobPage() {
+  const { jobId } = useParams();
+  return <JobWorkspace key={jobId} jobId={Number(jobId)} />;
+}
+
+function JobWorkspace({ jobId }: { jobId: number }) {
+  const { t } = useTranslation("admin");
+  const reduced = useReducedMotion();
+  const isWide = useIsWide();
+  const [editOpen, setEditOpen] = useState(false);
+  const [barId, setBarId] = useState<number | null>(null);
+  const columnRef = useRef<StageColumnHandle>(null);
+  const deskRef = useRef<HTMLDivElement>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const [restore, setRestore] = useState<{ id: number; nonce: number } | null>(null);
+
+  const { data: allJobs, reload: reloadCounts } = useJobCounts();
+  const countsRow = allJobs?.find((j) => j.job_id === jobId);
+  const { job, error: jobError, setJob, reload: reloadJob } = useJob(jobId);
+  usePageTitle(job?.title ?? countsRow?.title ?? t("admin:jobPage.title"));
+
+  const route = useJobRoute();
+  const list = useJobApplications(jobId, route.candidate);
+  const { items, updateItem } = list;
+
+  // Counts: from the loaded list when it holds the whole job, else from the counts endpoint.
+  const counts = useMemo(() => {
+    const fromRow = stageCountsOfRow(countsRow);
+    if (list.isLoading || list.hasMore) return fromRow;
+    return stageCounts(items) as Record<JobStageKey, number | null>;
+  }, [countsRow, list.isLoading, list.hasMore, items]);
+
+  // The stage on screen: the URL's, else where the linked candidate is, else the first stage with work.
+  const linked = route.candidate != null ? items.find((a) => a.id === route.candidate) : undefined;
+  const firstWithWork = JOB_STAGES.find((s) => s.key !== "closed" && (counts[s.key] ?? 0) > 0)?.key ?? "new";
+  const stage = route.stage ?? (linked ? stageOf(linked.status) : firstWithWork);
+  const stageItems = applicationsOfStage(items, stage);
+  const openApp = linked;
+
+  // Wide: someone is always open when the stage has anyone (and stays open after
+  // they move on, so the confirmation is seen). Phone: the stages first.
+  const firstId = stageItems[0]?.id;
+  const { select: selectInUrl } = route;
+  useEffect(() => {
+    if (isWide && !list.isLoading && route.candidate == null && firstId != null) selectInUrl(firstId, stage);
+  }, [isWide, list.isLoading, route.candidate, firstId, stage, selectInUrl]);
+
+  const flow = useStageFlow({
+    jobId,
+    items,
+    updateItem,
+    stage,
+    openId: openApp?.id ?? null,
+    isWide,
+    allJobs: allJobs ?? null,
+    reloadCounts,
+    show: (id, to) => selectInUrl(id, to),
+    measureRow: (id) => columnRef.current?.measure(id) ?? null,
+  });
+
+  // Phone: the toasts sit above the fixed action bar.
+  useToastOffset(TOAST_ABOVE_BAR, !isWide && openApp != null);
+
+  function selectCandidate(id: number) {
+    flow.reset();
+    selectInUrl(id, stage, { push: !isWide });
+  }
+  function pickStage(next: JobStageKey) {
+    if (next === stage && (isWide || route.candidate == null)) return;
+    flow.reset();
+    setBarId(null);
+    selectInUrl(null, next);
+  }
+  function backToStages() {
+    if (openApp) setRestore({ id: openApp.id, nonce: Date.now() });
+    flow.reset();
+    setBarId(null);
+    route.back(stage);
+  }
+  function resetScroll() {
+    if (deskRef.current) deskRef.current.scrollTop = 0;
+  }
+  const move = (app: NonNullable<typeof openApp>) => (to: ApplicationStatus) => flow.move(app, to);
+  // The phone bar keeps the leaving candidate's confirmation until the next card is fully in: name it
+  // here, because no card animation has run yet when the first candidate was opened from the list.
+  const settle = (app: NonNullable<typeof openApp>) => {
+    const movedOn = flow.settled(app);
+    if (movedOn) setBarId(app.id);
+    return movedOn;
+  };
+
+  if (jobError === "notFound") {
+    return (
+      <EmptyState
+        variant="plain"
+        headline={t("admin:jobPage.notFound.headline")}
+        description={t("admin:jobPage.notFound.description")}
+        action={
+          <Link to="/admin" state={UP_STATE} className={buttonClass({ variant: "link", size: "control-sm" })}>
+            {t("admin:jobPage.back")}
+          </Link>
+        }
+      />
+    );
+  }
+  if (jobError) {
+    return <ErrorState variant="plain" message={t("admin:jobPage.load.jobError")} onRetry={reloadJob} />;
+  }
+
+  // Skeleton until the candidate can mount: loading, or the first one is about to be chosen for the admin.
+  const awaitingFirst = isWide && route.candidate == null && firstId != null;
+  // A linked candidate that is not on the loaded pages is being fetched, or turned out not to exist.
+  const linkedGone = route.candidate != null && openApp == null && list.linkedGone;
+  const linkedFailed = route.candidate != null && openApp == null && list.linkedFailed;
+  const linkedPending = route.candidate != null && openApp == null && !list.linkedGone && !list.linkedFailed;
+  const showSkeleton = openApp == null && !linkedGone && (list.isLoading || awaitingFirst || linkedPending);
+  const showCard = isWide || openApp != null || route.candidate != null;
+  const showStages = isWide || route.candidate == null;
+  const offer = flow.offer && openApp && flow.offer.forId === openApp.id ? flow.offer.target : null;
+  const barApp = items.find((a) => a.id === (barId ?? openApp?.id));
+  const pageMotion = reduced
+    ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: FADE } }
+    : {
+        initial: { opacity: 0, x: -SLIDE_PX },
+        animate: { opacity: 1, x: 0, transition: { opacity: { duration: PAGE_IN_S }, x: SWAP } },
+      };
+
+  return (
+    <AnnounceContext.Provider value={setAnnouncement}>
+    <div className={JOB_GRID_CLS}>
+      {/* One live region for the whole page: it outlives the candidate pages that fade in and out. */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+      {showStages && (
+        // Below wide: bleed 12px each side and pad it back, so the header's negative margins (hover wash, focus
+      // outline) sit inside the scrollport instead of being clipped by its overflow.
+      <aside className={`min-h-0 overflow-y-auto pb-10 max-wide:-mx-3 max-wide:px-3 ${JOB_ASIDE_SURFACE_CLS}`}>
+          <JobHeader
+            jobId={jobId}
+            title={job?.title ?? countsRow?.title ?? null}
+            company={countsRow?.company_name ?? null}
+            location={job?.location ?? null}
+            jobs={allJobs ?? []}
+            onEdit={() => setEditOpen(true)}
+          />
+          <StageColumn
+            ref={columnRef}
+            counts={counts}
+            openStage={stage}
+            people={stageItems}
+            isLoading={list.isLoading}
+            error={list.error != null}
+            selectedId={isWide ? (openApp?.id ?? null) : null}
+            arriving={flow.arriving}
+            restoreFocus={restore}
+            onPickStage={pickStage}
+            onSelect={selectCandidate}
+            onRetry={list.reload}
+            sentinel={<InfiniteScrollFooter sentinelRef={list.sentinelRef} isFetchingMore={list.isFetchingMore} />}
+          />
+        </aside>
+      )}
+
+      {showCard && (
+        <DeskPane ref={deskRef}>
+          {linkedFailed ? (
+            <>
+              <ErrorState
+                variant="plain"
+                className="pb-2"
+                message={t(list.linkedOffline ? "admin:jobPage.load.candidateOffline" : "admin:jobPage.load.candidateError")}
+                retryLabel={t("admin:jobPage.retry")}
+                onRetry={list.retryLinked}
+              />
+              {/* Below wide the stages are hidden while a candidate is in the URL, so this is the way back. */}
+              {!isWide && (
+                <Button type="button" variant="link" size="control-sm" onClick={backToStages}>
+                  {t("admin:jobPage.backToStages")}
+                </Button>
+              )}
+            </>
+          ) : linkedGone ? (
+            <EmptyState
+              variant="plain"
+              className="mx-auto max-w-[768px]"
+              headline={t("admin:jobPage.candidateNotFound")}
+              // Below wide the stages are hidden while a candidate is in the URL, so this is the way back.
+              action={
+                isWide ? undefined : (
+                  <Button type="button" variant="link" size="control-sm" onClick={backToStages}>
+                    {t("admin:jobPage.backToStages")}
+                  </Button>
+                )
+              }
+            />
+          ) : showSkeleton ? (
+            // Outside the presence: the first candidate then mounts already in, with no blank between.
+            <DeskSkeleton />
+          ) : (
+            // The scroll goes back to the top once the old page is at zero opacity, before the next fades in.
+            // (Focus uses preventScroll, so nothing else would do it.)
+            <AnimatePresence mode="wait" initial={false} onExitComplete={resetScroll}>
+              {openApp && (
+                <motion.div
+                  key={openApp.id}
+                  {...pageMotion}
+                  exit={{ opacity: 0, transition: { duration: PAGE_OUT_S } }}
+                  onAnimationComplete={() => setBarId(openApp.id)}
+                >
+                  <CandidatePage
+                    app={openApp}
+                    isWide={isWide}
+                    offer={offer}
+                    focusNonce={flow.focus?.id === openApp.id ? flow.focus.nonce : 0}
+                    onBack={backToStages}
+                    onMove={move(openApp)}
+                    onSettled={() => settle(openApp)}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
+        </DeskPane>
+      )}
+
+      {/* Phone: the decision bar belongs to the candidate whose card is fully in; until then the old one stays, confirmed and inert. */}
+      {!isWide && openApp && barApp && (
+        <Verdict
+          key={barApp.id}
+          app={barApp}
+          bar
+          inert={barApp.id !== openApp.id}
+          onMove={move(barApp)}
+          onSettled={() => settle(barApp)}
+        />
+      )}
+
+      <JobDialogs
+        job={job}
+        companyName={countsRow?.company_name}
+        editOpen={editOpen}
+        onEditClose={() => setEditOpen(false)}
+        onSaved={(next) => {
+          setJob(next);
+          reloadCounts();
+        }}
+      />
+    </div>
+    </AnnounceContext.Provider>
+  );
+}
+
+/** The scrolling area of the candidate's page. */
+function DeskPane({ children, ref }: { children: React.ReactNode; ref: React.Ref<HTMLDivElement> }) {
+  return (
+    <div ref={ref} className={`${JOB_DESK_CLS} overflow-y-auto`}>
+      {children}
+    </div>
+  );
+}

@@ -254,6 +254,14 @@ class CandidateNotFoundError(Exception):
     pass
 
 
+class ApplicationStatusConflictError(Exception):
+    """Raised when an admin status change names the status it expects the
+    application to be in (``expected_status``) and it has since moved on, e.g.
+    an undo that would otherwise revert someone else's later change."""
+
+    pass
+
+
 class ApplicationNotEditableError(Exception):
     """Raised when a candidate tries to edit or withdraw an application that is
     no longer NEW. WITHDRAWN applications map to 404 (invisible) instead."""

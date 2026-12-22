@@ -2,18 +2,21 @@ import { useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { splitJobs, totalNew } from "@/components/admin/workspace/jobCounts";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
+import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToast } from "@/hooks/useToast";
+import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
 
 import JobCreateDialog from "../components/JobCreateDialog";
 import HomeHeading from "./components/HomeHeading";
 import JobLedger, { LedgerTabs } from "./components/JobLedger";
 import LedgerSkeleton from "./components/LedgerSkeleton";
-import { splitJobs, totalNew, type LedgerTab } from "./homeUtils";
-import { useJobCounts } from "./useJobCounts";
+
+import type { LedgerTab } from "./homeUtils";
 
 /**
  * Admin home: the jobs, ordered by what needs attention, each with its stage
@@ -30,9 +33,9 @@ export default function AdminHomePage() {
   const { data, loading, error, reload } = useJobCounts();
   const parts = data ? splitJobs(data) : null;
 
-  // Warm the job page chunk, so opening a job shows the page, not a spinner.
+  // Warm the job page chunk, so opening a job shows the page, not a fallback.
   useEffect(() => {
-    void import("@/pages/admin/AdminJobsPage");
+    preloadJobPage();
   }, []);
 
   const newJobButton = (
@@ -78,13 +81,14 @@ export default function AdminHomePage() {
 
   return (
     <div className="mx-auto max-w-[1180px] pb-16 pt-2 sm:pt-6">
-      <HomeHeading totals={data ? totalNew(data) : null} />
+      <HomeHeading totals={data ? totalNew(data) : null} failed={error != null} />
       <LedgerTabs
         tab={tab}
         onTab={setTab}
         openCount={parts?.open.length ?? null}
         closedCount={parts?.closed.length ?? null}
         actions={newJobButton}
+        failed={error != null}
       />
       {body}
       <JobCreateDialog
