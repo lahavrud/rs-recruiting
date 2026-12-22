@@ -1,3 +1,5 @@
+import { getConsent } from "@/utils/consent";
+
 function getClientId(): string {
   // Prefer the _ga cookie set by gtag.js — keeps server-side events in the
   // same GA4 session as client-side page_view events for non-blocked users.
@@ -19,6 +21,10 @@ export function trackEvent(
   name: string,
   params: Record<string, string | number | boolean>,
 ): void {
+  // Nothing is sent and no rs_cid is written until the visitor has said yes to
+  // analytics in the cookie sheet. Read on every call, so a choice made
+  // mid-session takes effect on the next event (grant starts, refusal stops).
+  if (getConsent()?.analytics !== true) return;
   const client_id = getClientId();
   fetch("/api/analytics/collect", {
     method: "POST",
