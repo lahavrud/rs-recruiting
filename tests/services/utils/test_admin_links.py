@@ -1,5 +1,7 @@
 from urllib.parse import parse_qs, urlsplit
 
+import pytest
+
 from rs_shared.services.utils.admin_links import admin_login_url
 
 
@@ -9,3 +11,11 @@ def test_admin_login_url_encodes_the_whole_redirect():
     assert url == "https://rs.test/login?redirect=%2Fadmin%2Fjobs%2F5%3Fstage%3Dnew"
     # One query value, decoded back to the path (the ?stage= is not split off).
     assert parse_qs(urlsplit(url).query) == {"redirect": ["/admin/jobs/5?stage=new"]}
+
+
+@pytest.mark.parametrize(
+    "path", ["admin/jobs/5", "//evil.example/admin", "https://evil.example/admin", ""]
+)
+def test_admin_login_url_refuses_a_path_that_is_not_a_site_path(path):
+    with pytest.raises(ValueError):
+        admin_login_url("https://rs.test", path)
