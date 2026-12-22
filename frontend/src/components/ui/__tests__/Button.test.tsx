@@ -6,19 +6,8 @@ import Button from "@/components/ui/Button";
 import { buttonClass } from "@/components/ui/buttonStyles";
 import ActionButton from "@/pages/admin/job/components/ActionButton";
 
- 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
-const css = readFileSync(resolve(__dirname, "../../../index.css"), "utf8");
-/** The body of a CSS rule that starts with `selector {`. */
-function ruleBody(selector: string) {
-  const start = css.indexOf(`${selector} {`);
-  return start < 0 ? "" : css.slice(start, css.indexOf("}", start));
-}
-
 describe("a disabled primary Button in the admin theme", () => {
-  it("gets the disabled styling, from tokens the admin theme leaves neutral", () => {
+  it("gets the disabled styling (the tokens themselves are pinned in themeTokens.test.ts)", () => {
     render(
       <div data-theme="admin">
         <Button disabled>הזמנה</Button>
@@ -30,12 +19,6 @@ describe("a disabled primary Button in the admin theme", () => {
     expect(cls).toContain("disabled:text-on-action-disabled");
     expect(cls).toContain("disabled:cursor-not-allowed");
 
-    // jsdom has no Tailwind: assert on the stylesheet that the admin scope does not repaint them
-    // copper (the regression: a disabled primary looked enabled), nor flatten every disabled cursor.
-    const admin = ruleBody('[data-theme="admin"]');
-    expect(admin).not.toMatch(/action-disabled/);
-    expect(css).not.toMatch(/\[data-theme="admin"\] button:disabled/);
-    expect(ruleBody("@theme static")).toMatch(/--color-action-disabled: rgb\(255 255 255/);
   });
 
   it("is what Links get too, from the same class string", () => {
@@ -60,7 +43,7 @@ describe("ActionButton while pending", () => {
     expect(btn).toHaveAttribute("aria-disabled", "true");
     expect(btn).toHaveAttribute("data-pending");
     expect(btn).toHaveAttribute("aria-busy", "true");
-    expect(btn.className).toContain("bg-action");
+    expect(btn.className.split(" ")).toContain("bg-action");
     expect(btn.className).toContain("data-pending:hover:bg-action");
   });
 });
