@@ -826,7 +826,7 @@
     "load": {
       "jobError": "לא הצלחנו לטעון את המשרה.",
       "candidateError": "משהו השתבש בטעינה.",
-      "candidateOffline": "בדקו את החיבור ונסו שוב.",
+      "candidateOffline": "בדקו את החיבור לאינטרנט.",
       "pick": "בחרו שם מהרשימה."
     },
     "deleteDone": "המשרה נמחקה",
