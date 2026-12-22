@@ -5,8 +5,9 @@ import type { JobApplicationCounts } from "@/types/jobs";
 
 /**
  * The admin's per-job counts as one shared store: the home ledger, the job
- * page and the sidebar badge all read the same answer, concurrent callers
- * share one request, and `reload()` refreshes every consumer. The last answer
+ * page and the sidebar badge all read the same answer, components that mount
+ * together share one request, and `reload()` (a new request, newest wins)
+ * refreshes every consumer. The last answer
  * is kept (stale-while-revalidate), so a page that mounts shows the previous
  * numbers at once and they roll to the fresh ones. Cleared on logout.
  */
@@ -18,6 +19,9 @@ interface Snapshot {
 let snapshot: Snapshot = { data: null, error: null };
 let inFlight: Promise<void> | null = null;
 let generation = 0;
+/** Requests are numbered; an answer older than one already applied is dropped. */
+let issued = 0;
+let applied = 0;
 const listeners = new Set<() => void>();
 
 function emit(next: Snapshot) {
@@ -25,15 +29,18 @@ function emit(next: Snapshot) {
   listeners.forEach((l) => l());
 }
 
-function load(): Promise<void> {
-  if (inFlight) return inFlight;
-  const mine = generation;
+function fetchCounts(): Promise<void> {
+  const mineGeneration = generation;
+  const mine = ++issued;
+  const current = () => mineGeneration === generation && mine > applied;
   const request = getJobApplicationCounts()
     .then((data) => {
-      if (mine === generation) emit({ data, error: null });
+      if (!current()) return;
+      applied = mine;
+      emit({ data, error: null });
     })
     .catch((error: unknown) => {
-      if (mine === generation) emit({ data: snapshot.data, error });
+      if (current()) emit({ data: snapshot.data, error });
     })
     .finally(() => {
       if (inFlight === request) inFlight = null;
@@ -42,15 +49,25 @@ function load(): Promise<void> {
   return request;
 }
 
-/** Refetch now. A request already in flight is reused, and a late one cannot overwrite a newer answer. */
+/** Mount-time loads share one request. */
+function load(): Promise<void> {
+  return inFlight ?? fetchCounts();
+}
+
+/**
+ * Refetch now, always with a new request: one already in flight left before
+ * the change that asked for this, so its answer may be stale. The newest
+ * request wins; a late older answer cannot overwrite it.
+ */
 export function reloadJobCounts(): void {
-  void load();
+  void fetchCounts();
 }
 
 /** Forget the answer (logout, tests). A request still in flight is ignored when it lands. */
 export function resetJobCountsCache(): void {
   generation += 1;
   inFlight = null;
+  applied = 0;
   emit({ data: null, error: null });
 }
 
