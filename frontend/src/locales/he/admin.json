@@ -345,7 +345,7 @@
       "OFFER": "הצעה",
       "REJECTED_BY_COMPANY": "נדחה ע״י החברה",
       "REJECTED_BY_ADMIN": "נדחה",
-      "HIRED": "גויס",
+      "HIRED": "גיוס",
       "JOB_CLOSED": "משרה נסגרה",
       "WITHDRAWN": "בוטלה מועמדות"
     },
@@ -610,9 +610,9 @@
       "evening": "ערב טוב"
     },
     "status": {
-      "none": "אין מועמדים חדשים. הכול מטופל.",
-      "whoOne": "<hl>מועמד חדש אחד</hl> מחכה לך",
-      "whoMany": "<num/> <hl>מועמדים חדשים</hl> מחכים לך",
+      "none": "אין מועמדויות חדשות. הכול מטופל.",
+      "whoOne": "<hl>מועמדות חדשה אחת</hl> מחכה לך",
+      "whoMany": "<num/> <hl>מועמדויות חדשות</hl> מחכות לך",
       "whereOne": "במשרה אחת.",
       "whereWords": "ב{{n}} משרות.",
       "whereDigits": "ב־{{count}} משרות."
@@ -683,16 +683,16 @@
       }
     },
     "status": {
-      "PENDING_ADMIN_REVIEW": "חדש",
+      "PENDING_ADMIN_REVIEW": "חדשה",
       "PENDING_CONTACT": "לשיחה",
       "IN_ADMIN_REVIEW": "בבדיקה",
-      "APPROVED_BY_ADMIN": "הועבר לחברה",
+      "APPROVED_BY_ADMIN": "הועברה לחברה",
       "INTERVIEWING": "בראיונות",
       "OFFER": "הצעה",
       "HIRED": "גויס",
-      "REJECTED_BY_ADMIN": "נדחה",
-      "REJECTED_BY_COMPANY": "נדחה בחברה",
-      "WITHDRAWN": "ביטל מועמדות",
+      "REJECTED_BY_ADMIN": "נדחתה",
+      "REJECTED_BY_COMPANY": "נדחתה בחברה",
+      "WITHDRAWN": "בוטלה",
       "JOB_CLOSED": "המשרה נסגרה"
     }
   },
@@ -716,8 +716,8 @@
     "empty": {
       "new": "אין קורות חיים חדשים במשרה הזו.",
       "contact": "אין מי שמחכה לשיחה.",
-      "review": "אין מועמדים בבדיקה.",
-      "company": "עוד לא הועברו מועמדים לחברה.",
+      "review": "אין מועמדויות בבדיקה.",
+      "company": "עוד לא הועברו מועמדויות לחברה.",
       "closed": "אין מועמדויות סגורות."
     },
     "listError": "לא הצלחנו לטעון את המועמדויות. בדקו את החיבור.",
@@ -793,9 +793,9 @@
       "conflict": "המועמדות כבר השתנתה, אין מה לבטל."
     },
     "next": {
-      "nextJob": "למשרה הבאה עם מועמדים חדשים: {{title}}",
+      "nextJob": "למשרה הבאה עם מועמדויות חדשות: {{title}}",
       "go": "מעבר",
-      "allDone": "אין עוד מועמדים חדשים. הכל מטופל."
+      "allDone": "אין עוד מועמדויות חדשות. הכל מטופל."
     },
     "cv": {
       "open": "פתיחה במסך מלא",

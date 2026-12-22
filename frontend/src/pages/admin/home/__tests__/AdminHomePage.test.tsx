@@ -71,7 +71,7 @@ describe("AdminHomePage", () => {
     // Closed jobs live under their own tab.
     expect(screen.queryByText("משרה שנסגרה")).not.toBeInTheDocument();
     expect(
-      screen.getByText((_, el) => el?.tagName === "P" && /^2\s*מועמדים חדשים/.test(el.textContent ?? "")),
+      screen.getByText((_, el) => el?.tagName === "P" && /^2\s*מועמדויות חדשות/.test(el.textContent ?? "")),
     ).toBeInTheDocument();
   });
 
@@ -110,7 +110,7 @@ describe("AdminHomePage", () => {
     vi.mocked(getJobApplicationCounts).mockResolvedValue([]);
     renderPage();
     expect(await screen.findByText("אין משרות פתוחות")).toBeInTheDocument();
-    expect(screen.getByText("אין מועמדים חדשים. הכול מטופל.")).toBeInTheDocument();
+    expect(screen.getByText("אין מועמדויות חדשות. הכול מטופל.")).toBeInTheDocument();
   });
 
   it("shows an error with retry, then recovers", async () => {
