@@ -19,6 +19,7 @@ from rs_shared.services.exceptions import (
     ApplicationNotEditableError,
     ApplicationNoteNotFoundError,
     ApplicationNotFoundError,
+    ApplicationStatusConflictError,
     CandidateAlreadyDeletedError,
     CandidateNotFoundError,
     CompanyNotFoundError,
@@ -65,6 +66,7 @@ EXCEPTION_STATUS_MAP: dict[type[Exception], int] = {
     ApplicationAlreadyEditableError: status.HTTP_409_CONFLICT,
     ApplicationAlreadyLockedError: status.HTTP_409_CONFLICT,
     ApplicationNotEditableError: status.HTTP_409_CONFLICT,
+    ApplicationStatusConflictError: status.HTTP_409_CONFLICT,
     InvitePendingForEmailError: status.HTTP_409_CONFLICT,
     EmailAlreadyExistsError: status.HTTP_409_CONFLICT,
     # The job's state changed under a feed the admin already had open — a
@@ -123,6 +125,7 @@ EXCEPTION_CODE_MAP: dict[type[Exception], str] = {
     ApplicationAlreadyEditableError: "already_applied_editable",
     ApplicationAlreadyLockedError: "already_applied_locked",
     ApplicationNotEditableError: "application_not_editable",
+    ApplicationStatusConflictError: "application_status_conflict",
     InvitePendingForEmailError: "invite_pending",
     EmailAlreadyExistsError: "email_already_exists",
     # Forbidden

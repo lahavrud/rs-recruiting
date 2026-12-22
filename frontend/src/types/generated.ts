@@ -2006,6 +2006,7 @@ export interface components {
         ApplicationStatusUpdate: {
             /** Admin Notes */
             admin_notes?: string | null;
+            expected_status?: components["schemas"]["ApplicationStatus"] | null;
             status: components["schemas"]["ApplicationStatus"];
         };
         /**

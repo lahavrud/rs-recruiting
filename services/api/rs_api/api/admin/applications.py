@@ -35,6 +35,7 @@ from rs_shared.services.admin.applications import (
 from rs_shared.services.exceptions import (
     ApplicationNotEditableError,
     ApplicationNotFoundError,
+    ApplicationStatusConflictError,
     InvalidCursorError,
 )
 
@@ -141,6 +142,7 @@ async def update_application_status_endpoint(
                 body.status,
                 session,
                 admin_notes=body.admin_notes,
+                expected_status=body.expected_status,
                 actor_user_id=current_admin.id,
                 ip_address=client_ip(request),
             )
@@ -148,7 +150,7 @@ async def update_application_status_endpoint(
                 await queue_email(session, **payload)
     except ApplicationNotFoundError as e:
         raise service_exception_to_http(e) from e
-    except ApplicationNotEditableError as e:
+    except (ApplicationNotEditableError, ApplicationStatusConflictError) as e:
         raise service_exception_to_http(e) from e
 
     return result
