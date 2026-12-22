@@ -1,12 +1,9 @@
 import { useEffect, useState } from "react";
 
-import axios from "axios";
-
 import { getJob } from "@/services/adminJobs";
 import type { JobRead } from "@/types/jobs";
 
-const NOT_FOUND = 404;
-const UNPROCESSABLE = 422;
+import { isNotFoundError } from "./loadErrors";
 
 export type JobLoadError = "notFound" | "failed";
 
@@ -30,8 +27,7 @@ export function useJob(jobId: number) {
       })
       .catch((err: unknown) => {
         if (ctrl.signal.aborted) return;
-        const status = axios.isAxiosError(err) ? err.response?.status : undefined;
-        setError(status === NOT_FOUND || status === UNPROCESSABLE ? "notFound" : "failed");
+        setError(isNotFoundError(err) ? "notFound" : "failed");
       });
     return () => ctrl.abort();
   }, [jobId, attempt]);

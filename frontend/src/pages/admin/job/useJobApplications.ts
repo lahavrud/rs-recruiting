@@ -5,6 +5,7 @@ import { getApplication, getApplications } from "@/services/adminApplications";
 import type { ApplicationWithDetails } from "@/types/candidates";
 
 import { dedupeById } from "./jobPageUtils";
+import { isNotFoundError } from "./loadErrors";
 
 const PAGE_SIZE = 100;
 
@@ -22,8 +23,10 @@ export function useJobApplications(jobId: number, linkedId: number | null) {
   const list = useInfiniteList<ApplicationWithDetails>(fetcher);
   const items = useMemo(() => dedupeById(list.items), [list.items]);
   const { prependItem, isLoading } = list;
-  // The id that turned out not to exist in this job (deleted, withdrawn, or another job's).
-  const [goneId, setGoneId] = useState<number | null>(null);
+  // How the deep-linked candidate's own fetch ended, for that id: it does not exist in this job
+  // (deleted, withdrawn, another job's), or the fetch failed and can be retried.
+  const [outcome, setOutcome] = useState<{ id: number; kind: "notFound" | "failed" } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const missing = linkedId != null && !isLoading && !items.some((a) => a.id === linkedId);
 
   useEffect(() => {
@@ -33,16 +36,24 @@ export function useJobApplications(jobId: number, linkedId: number | null) {
       .then((a) => {
         if (!alive) return;
         if (a.job_id === jobId) prependItem(a);
-        else setGoneId(linkedId);
+        else setOutcome({ id: linkedId, kind: "notFound" });
       })
-      // Any failure: the page would otherwise sit on a skeleton for ever. The line it shows is calm.
-      .catch(() => {
-        if (alive) setGoneId(linkedId);
+      .catch((err: unknown) => {
+        if (alive) setOutcome({ id: linkedId, kind: isNotFoundError(err) ? "notFound" : "failed" });
       });
     return () => {
       alive = false;
+      // Cleared as the fetch is replaced (another candidate, a retry), so coming back shows the skeleton, not a stale line.
+      setOutcome(null);
     };
-  }, [missing, linkedId, jobId, prependItem]);
+  }, [missing, linkedId, jobId, prependItem, attempt]);
 
-  return { ...list, items, linkedGone: linkedId != null && goneId === linkedId };
+  const linkedOutcome = linkedId != null && outcome?.id === linkedId ? outcome.kind : null;
+  return {
+    ...list,
+    items,
+    linkedGone: linkedOutcome === "notFound",
+    linkedFailed: linkedOutcome === "failed",
+    retryLinked: () => setAttempt((n) => n + 1),
+  };
 }

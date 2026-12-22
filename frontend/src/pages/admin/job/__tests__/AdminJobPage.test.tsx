@@ -506,6 +506,17 @@ describe("AdminJobPage", () => {
     expect(screen.queryByRole("status", { name: "טוען…" })).not.toBeInTheDocument();
   });
 
+  it("offers a retry, not the not-found line, when the candidate fetch fails without an answer", async () => {
+    mockGetApplication.mockRejectedValueOnce(Object.assign(new Error("net"), { isAxiosError: true, code: "ERR_NETWORK" }));
+    renderPage("/admin/jobs/7?stage=new&candidate=999");
+    const alert = await screen.findByText("לא הצלחנו לטעון את המועמדות.");
+    expect(screen.queryByText("לא מצאנו את המועמדות הזו במשרה")).not.toBeInTheDocument();
+    mockGetApplication.mockResolvedValueOnce(app(999, "דנה נטעמה", ApplicationStatus.PENDING_ADMIN_REVIEW));
+    fireEvent.click(within(alert.closest("[role=alert]") as HTMLElement).getByRole("button"));
+    expect(await screen.findByRole("article", { name: "דנה נטעמה" })).toBeInTheDocument();
+    expect(mockGetApplication).toHaveBeenCalledTimes(2);
+  });
+
   it("treats a candidate that belongs to another job as not found", async () => {
     mockGetApplication.mockResolvedValue({ ...app(50, "זר זרה", ApplicationStatus.PENDING_ADMIN_REVIEW), job_id: 8 });
     renderPage("/admin/jobs/7?stage=new&candidate=50");

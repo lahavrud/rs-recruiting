@@ -152,7 +152,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   const awaitingFirst = isWide && route.candidate == null && firstId != null;
   // A linked candidate that is not on the loaded pages is being fetched, or turned out not to exist.
   const linkedGone = route.candidate != null && openApp == null && list.linkedGone;
-  const linkedPending = route.candidate != null && openApp == null && !list.linkedGone;
+  const linkedFailed = route.candidate != null && openApp == null && list.linkedFailed;
+  const linkedPending = route.candidate != null && openApp == null && !list.linkedGone && !list.linkedFailed;
   const showSkeleton = openApp == null && !linkedGone && (list.isLoading || awaitingFirst || linkedPending);
   const showCard = isWide || openApp != null || route.candidate != null;
   const showStages = isWide || route.candidate == null;
@@ -202,7 +203,9 @@ function JobWorkspace({ jobId }: { jobId: number }) {
 
       {showCard && (
         <DeskPane ref={deskRef}>
-          {linkedGone ? (
+          {linkedFailed ? (
+            <ErrorState variant="plain" message={t("admin:jobPage.load.candidateError")} onRetry={list.retryLinked} />
+          ) : linkedGone ? (
             <p className="mx-auto max-w-[768px] pt-8 text-[17px] text-admin-muted wide:pt-12">
               {t("admin:jobPage.candidateNotFound")}
             </p>
