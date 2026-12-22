@@ -194,6 +194,7 @@ export default function CandidateApplicationDetailPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <PageHeader
+        isPageTitle
         eyebrow={t("candidate:applications.detail.eyebrow")}
         subtitle={data.job.title}
       />

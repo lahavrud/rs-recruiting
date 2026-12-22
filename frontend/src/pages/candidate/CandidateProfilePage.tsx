@@ -62,6 +62,7 @@ export default function CandidateProfilePage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
+        isPageTitle
         eyebrow={t("candidate:profile.eyebrow")}
         subtitle={t("candidate:profile.subtitle")}
       />

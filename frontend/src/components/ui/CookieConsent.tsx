@@ -1,17 +1,57 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 
 import { getConsent, saveConsent, applyGtmConsent } from "@/utils/consent";
 
+import { COOKIE_SHEET_VAR, PHONE_QUERY, isConsentDeferredPath } from "./cookieConsentUtils";
+
+const CHOICE_BUTTON =
+  "rounded-sm border border-white/15 px-2.5 py-1.5 text-[11px] text-white/55 transition-colors hover:border-white/30 hover:text-white/80";
+
+/**
+ * First-visit cookie choice. On a phone it is a slim sheet across the bottom
+ * edge that publishes its height as --cookie-sheet-h: the page pads its end
+ * by it and the sticky apply bars sit on top of it, so it covers neither a
+ * form's last field nor the apply button. From `sm` up it is a small card in
+ * the corner. It waits out the auth forms (see isConsentDeferredPath).
+ */
 export default function CookieConsent() {
   const { t } = useTranslation('cookies');
+  const { pathname } = useLocation();
   const [isVisible, setIsVisible] = useState(() => getConsent() === null);
   const [isClosing, setIsClosing] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isAnalyticsEnabled, setIsAnalyticsEnabled] = useState(true);
+  const sheetRef = useRef<HTMLDivElement>(null);
 
-  if (!isVisible) return null;
+  const isShown = isVisible && !isConsentDeferredPath(pathname);
+
+  // Published only while the sheet is up: once it starts sliding away
+  // (isClosing) the bars and the page's end follow it down, rather than
+  // dropping 260ms later when it unmounts.
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    if (!isShown || isClosing || !sheet) return;
+    const root = document.documentElement;
+    const phone = window.matchMedia?.(PHONE_QUERY);
+    const publish = () => {
+      if (phone?.matches) root.style.setProperty(COOKIE_SHEET_VAR, `${sheet.offsetHeight}px`);
+      else root.style.removeProperty(COOKIE_SHEET_VAR);
+    };
+    publish();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish);
+    ro?.observe(sheet);
+    phone?.addEventListener("change", publish);
+    return () => {
+      ro?.disconnect();
+      phone?.removeEventListener("change", publish);
+      root.style.removeProperty(COOKIE_SHEET_VAR);
+    };
+  }, [isShown, isClosing]);
+
+  if (!isShown) return null;
 
   function dismiss(isAnalytics: boolean) {
     saveConsent({ analytics: isAnalytics });
@@ -22,11 +62,12 @@ export default function CookieConsent() {
 
   return (
     <div
-      className={`fixed bottom-4 inset-x-4 sm:inset-x-auto sm:end-4 sm:w-80 z-50 ${
+      ref={sheetRef}
+      className={`fixed inset-x-0 bottom-0 sm:bottom-4 sm:inset-x-auto sm:end-4 sm:w-80 z-50 ${
         isClosing ? "animate-cookie-down" : "animate-cookie-up"
       }`}
     >
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-void shadow-2xl ring-1 ring-white/5">
+      <div className="overflow-hidden border-t border-white/10 bg-void shadow-2xl sm:rounded-xl sm:border sm:ring-1 sm:ring-white/5">
         {/* Settings panel — animated expand/collapse */}
         <div
           className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out ${
@@ -90,9 +131,9 @@ export default function CookieConsent() {
         </div>
 
         {/* Main card */}
-        <div className="px-4 py-3.5">
-          {/* Header */}
-          <div className="mb-2.5 flex items-center gap-2">
+        <div className="px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:py-3.5">
+          {/* Header — dropped on the phone sheet to keep it slim */}
+          <div className="mb-2.5 hidden items-center gap-2 sm:flex">
             <svg
               width="14"
               height="14"
@@ -127,7 +168,8 @@ export default function CookieConsent() {
             </span>
           </div>
 
-          <p className="mb-3 text-[11px] leading-relaxed text-white/50">
+          {/* Readable size on the phone sheet; the corner card keeps its small print. */}
+          <p className="mb-2 text-sm leading-relaxed text-white/50 sm:mb-3 sm:text-[11px]">
             {t("cookies:banner")}
           </p>
 
@@ -140,19 +182,14 @@ export default function CookieConsent() {
             >
               {t("cookies:settings")}
             </button>
+            {/* Accept and reject carry the same quiet outline: an equal
+                choice, and the page's one copper accent stays on its own
+                action (the apply bar sits right above this sheet). */}
             <div className="flex flex-1 justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => dismiss(false)}
-                className="rounded-sm border border-white/15 px-2.5 py-1.5 text-[11px] text-white/55 transition-colors hover:border-white/30 hover:text-white/80"
-              >
+              <button type="button" onClick={() => dismiss(false)} className={CHOICE_BUTTON}>
                 {t("cookies:essentialOnly")}
               </button>
-              <button
-                type="button"
-                onClick={() => dismiss(true)}
-                className="rounded-sm bg-copper px-2.5 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-gold"
-              >
+              <button type="button" onClick={() => dismiss(true)} className={CHOICE_BUTTON}>
                 {t("cookies:acceptAll")}
               </button>
             </div>
