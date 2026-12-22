@@ -12,7 +12,7 @@ export type ButtonVariant =
 /** `control` and `control-sm` are the two control heights (46px, 40px); `icon` is a square 40px. */
 export type ButtonSize = "xs" | "sm" | "md" | "lg" | "control" | "control-sm" | "icon";
 
-export const variantCls: Record<ButtonVariant, string> = {
+const variantCls: Record<ButtonVariant, string> = {
   primary:
     // Disabled is a neutral fill, not faded copper: brown-on-brown text read ~2:1.
     "bg-action font-medium text-on-action hover:bg-action-hover disabled:cursor-not-allowed disabled:bg-action-disabled disabled:text-on-action-disabled disabled:hover:bg-action-disabled data-pending:hover:bg-action",
@@ -33,7 +33,7 @@ export const variantCls: Record<ButtonVariant, string> = {
   confirmed: "bg-action/75 font-medium text-on-action disabled:cursor-default",
 };
 
-export const sizeCls: Record<ButtonSize, string> = {
+const sizeCls: Record<ButtonSize, string> = {
   xs: "px-2 py-1 text-[11px]",
   sm: "px-3 py-1.5 text-sm",
   md: "px-4 py-2 text-sm",
