@@ -1,8 +1,13 @@
-export const INPUT_CLS =
+const FIELD_CLS =
   "block w-full rounded-control border border-white/10 bg-well px-3 py-2.5 text-sm text-white/85 sm:py-3 sm:text-base " +
-  "placeholder:text-white/20 focus:border-copper/50 focus:ring-1 focus:ring-copper/20 focus:outline-none";
+  "placeholder:text-white/20 focus:outline-none";
+
+export const INPUT_CLS = `${FIELD_CLS} focus:border-copper/50 focus:ring-1 focus:ring-copper/20`;
 
 export const TEXTAREA_CLS = `${INPUT_CLS} resize-y`;
+
+/** The admin's textarea: a quiet neutral focus border, no copper glow (frontend.md, "Look and feel"). */
+export const ADMIN_TEXTAREA_CLS = `${FIELD_CLS} focus:border-fg/40 resize-y`;
 
 export const SELECT_CLS = INPUT_CLS;
 
