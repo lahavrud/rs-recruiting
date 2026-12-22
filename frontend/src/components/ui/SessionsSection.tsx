@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
@@ -61,12 +61,14 @@ export default function SessionsSection() {
     { kind: "others" } | { kind: "one"; session: SessionRead } | null
   >(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const { data: sessions, loading, error } = useFetch(listSessions, [refreshTick]);
 
   async function handleConfirm() {
-    if (!pending) return;
+    if (!pending || busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setActionError(null);
     try {
@@ -84,21 +86,23 @@ export default function SessionsSection() {
       setPending(null);
     } catch (err) {
       setPending(null);
-      setActionError(
-        t(
-          apiErrorKey(err, {
-            409: "ui:sessions.errors.currentUnknown",
-            429: "ui:sessions.errors.tooMany",
-          }),
-        ),
-      );
+      setActionError(t(apiErrorKey(err, { 409: "ui:sessions.errors.currentUnknown" })));
+      // The row may already be gone (revoked elsewhere): show the real list.
+      setRefreshTick((n) => n + 1);
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   }
 
   const list: SessionRead[] = sessions ?? [];
   const hasOthers = list.some((s) => !s.is_current);
+  const copyKey =
+    pending?.kind === "one"
+      ? pending.session.is_current
+        ? "confirmCurrent"
+        : "confirmOne"
+      : "confirmOthers";
   const unknownDevice = t("ui:sessions.unknownDevice");
 
   return (
@@ -126,7 +130,9 @@ export default function SessionsSection() {
       </p>
 
       {loading && (
-        <p className="text-xs text-white/30">{t("ui:sessions.loading")}</p>
+        <p role="status" className="text-xs text-white/30">
+          {t("ui:sessions.loading")}
+        </p>
       )}
 
       {!loading && error != null && (
@@ -167,6 +173,9 @@ export default function SessionsSection() {
                 size="xs"
                 className="shrink-0"
                 disabled={busy}
+                aria-label={t("ui:sessions.revokeLabel", {
+                  device: parseDevice(s.user_agent, unknownDevice),
+                })}
                 onClick={() => setPending({ kind: "one", session: s })}
               >
                 {t("ui:sessions.revoke")}
@@ -178,7 +187,11 @@ export default function SessionsSection() {
 
       <div className="mt-auto flex items-center justify-between gap-3">
         <div className="text-[11px]">
-          {actionError && <span className="text-danger">{actionError}</span>}
+          {actionError && (
+            <p role="alert" className="text-danger">
+              {actionError}
+            </p>
+          )}
         </div>
         {hasOthers && (
           <Button
@@ -196,20 +209,8 @@ export default function SessionsSection() {
         onOpenChange={(open) => {
           if (!open && !busy) setPending(null);
         }}
-        title={
-          pending?.kind === "one" && pending.session.is_current
-            ? t("ui:sessions.confirmCurrent.title")
-            : pending?.kind === "one"
-              ? t("ui:sessions.confirmOne.title")
-              : t("ui:sessions.confirmOthers.title")
-        }
-        message={
-          pending?.kind === "one" && pending.session.is_current
-            ? t("ui:sessions.confirmCurrent.message")
-            : pending?.kind === "one"
-              ? t("ui:sessions.confirmOne.message")
-              : t("ui:sessions.confirmOthers.message")
-        }
+        title={t(`ui:sessions.${copyKey}.title`)}
+        message={t(`ui:sessions.${copyKey}.message`)}
         confirmLabel={
           pending?.kind === "others"
             ? t("ui:sessions.logoutOthers")
