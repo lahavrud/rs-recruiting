@@ -1,3 +1,5 @@
+import { pressGive } from "@/components/ui/interaction";
+
 export interface StatusSegmentConfig {
   sliderCls: string;
   activeCls: string;
@@ -13,7 +15,16 @@ interface StatusSegmentedControlProps<T extends string> {
   ariaLabel: string;
 }
 
-/** Status as a segmented control — sliding highlight encodes selection independent of color. Shared by Jobs' `StatusPills` and the Applications record header. */
+/**
+ * Status as a segmented control. The selected option carries its own filled pill and dot, so
+ * selection reads without colour. Shared by Jobs' `StatusPills` and the Applications record header.
+ *
+ * The options wrap onto a second row when the space runs out, each label kept on one line: a
+ * single fixed row clipped the last option at 400px once a label ran long ("הועברה לחברה"). Each
+ * option is as wide as its label, then rows share out the spare width, so the pill sits inside
+ * the option rather than sliding across equal slots. The dot is always laid out (hidden when not
+ * selected) so picking an option never changes widths and re-wraps the rows.
+ */
 export default function StatusSegmentedControl<T extends string>({
   statuses,
   value,
@@ -22,26 +33,12 @@ export default function StatusSegmentedControl<T extends string>({
   labelFor,
   ariaLabel,
 }: StatusSegmentedControlProps<T>) {
-  const activeIdx = statuses.indexOf(value);
-  const cfg = config[value];
-
   return (
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className="relative mt-1 flex overflow-hidden rounded-lg border border-white/10 bg-well"
+      className="mt-1 flex flex-wrap gap-[3px] rounded-lg border border-white/10 bg-well p-[3px]"
     >
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-[3px] rounded-md border ${cfg.sliderCls}`}
-        style={{
-          width: `calc(100% / ${statuses.length})`,
-          insetInlineStart: `calc(${activeIdx} * 100% / ${statuses.length})`,
-          transition:
-            "inset-inline-start 220ms cubic-bezier(0.4, 0, 0.2, 1), background-color 180ms ease, border-color 180ms ease",
-        }}
-      />
-
       {statuses.map((s) => {
         const isActive = value === s;
         const c = config[s];
@@ -52,17 +49,25 @@ export default function StatusSegmentedControl<T extends string>({
             role="radio"
             aria-checked={isActive}
             onClick={() => onChange(s)}
-            className={`relative z-10 flex flex-1 items-center justify-center gap-1.5 py-2 text-xs font-medium transition-colors duration-200 ${
+            className={`relative flex flex-auto items-center justify-center rounded-md px-2 py-[5px] text-xs font-medium whitespace-nowrap ${pressGive} ${
               isActive ? c.activeCls : "text-white/38 hover:text-white/60"
             }`}
           >
             <span
               aria-hidden="true"
-              className={`size-1.5 shrink-0 rounded-full transition-[opacity,transform] duration-200 ${c.dotCls} ${
-                isActive ? "scale-100 opacity-100" : "scale-0 opacity-0"
+              className={`pointer-events-none absolute inset-0 rounded-md border transition-opacity duration-200 ${c.sliderCls} ${
+                isActive ? "opacity-100" : "opacity-0"
               }`}
             />
-            {labelFor(s)}
+            <span className="relative flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className={`size-1.5 shrink-0 rounded-full transition-[opacity,transform] duration-200 ${c.dotCls} ${
+                  isActive ? "scale-100 opacity-100" : "scale-0 opacity-0"
+                }`}
+              />
+              {labelFor(s)}
+            </span>
           </button>
         );
       })}
