@@ -218,7 +218,7 @@
     "noMatches": "אין המלצות AI להצגה כרגע.",
     "matchesLoadError": "טעינת ההתאמות נכשלה.",
     "applicationsLoadError": "טעינת הבקשות נכשלה.",
-    "filterAll": "הכל",
+    "filterAll": "הכול",
     "searchPlaceholder": "חיפוש בשם משרה, מיקום, תיאור…",
     "filters": "סינון",
     "openFilters": "פתח סינון",
@@ -325,7 +325,7 @@
     },
     "filters": "סינון",
     "openFilters": "פתח סינון",
-    "filterAll": "הכל",
+    "filterAll": "הכול",
     "filterByJob": "סינון לפי משרה",
     "allJobs": "כל המשרות",
     "filterByCompany": "סינון לפי חברה",
@@ -795,7 +795,7 @@
     "next": {
       "nextJob": "למשרה הבאה עם מועמדויות חדשות: {{title}}",
       "go": "מעבר",
-      "allDone": "אין עוד מועמדויות חדשות. הכל מטופל."
+      "allDone": "אין עוד מועמדויות חדשות. הכול מטופל."
     },
     "cv": {
       "open": "פתיחה במסך מלא",
