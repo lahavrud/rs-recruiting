@@ -7,6 +7,7 @@ import { ResumeViewer } from "@/components/ui/ResumeViewer";
 import { isIOS } from "@/utils/resume";
 
 import { loadResume } from "../resumeCache";
+import PdfSheet from "./PdfSheet";
 
 const SHEET = "bg-canvas text-ink shadow-paper";
 /** Chromium's PDF viewer frames the page with a dark margin; cropping it keeps the sheet paper-coloured. */
@@ -50,12 +51,17 @@ function PaperPanel({ resumePath, name, message }: { resumePath: string; name: s
   );
 }
 
-/** The PDF in an iframe: the sheet stays paper-coloured until it has loaded, then the PDF fades in. */
+/**
+ * The PDF on the sheet, drawn by pdf.js (PdfSheet) so that no dark frame can show; if pdf.js cannot
+ * open the file, the browser's viewer in an iframe takes over (today's behaviour): the sheet stays
+ * paper-coloured until it has loaded and settled, then the PDF fades in.
+ */
 function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
   const { t } = useTranslation(["admin", "common"]);
   const [state, setState] = useState<{ kind: "loading" } | { kind: "ready"; url: string } | { kind: "fallback" }>({
     kind: "loading",
   });
+  const [engine, setEngine] = useState<"pdfjs" | "iframe">("pdfjs");
   const [loaded, setLoaded] = useState(false);
   const [shown, setShown] = useState(false);
   const reader = useReader(resumePath, name);
@@ -111,7 +117,9 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
       <div className="mb-1 flex justify-end xwide:hidden">{expand("")}</div>
       <div className="absolute top-0 hidden start-full ms-2 xwide:block">{expand("")}</div>
       <div className={`${SHEET} relative h-[78vh] min-h-[560px] w-full overflow-hidden`}>
-        {state.kind === "ready" ? (
+        {state.kind === "ready" && engine === "pdfjs" ? (
+          <PdfSheet url={state.url} title={t("admin:jobPage.cv.iframeTitle", { name })} onFail={() => setEngine("iframe")} />
+        ) : state.kind === "ready" ? (
           <iframe
             src={`${state.url}#toolbar=0&navpanes=0&view=FitH`}
             title={t("admin:jobPage.cv.iframeTitle", { name })}
