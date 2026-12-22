@@ -56,6 +56,7 @@ const AdminReviewQueuePage = lazyWithRetry(
   () => import("@/pages/admin/AdminReviewQueuePage"),
 );
 const MfaSetupPage = lazyWithRetry(() => import("@/pages/admin/MfaSetupPage"));
+const AdminNotFoundPage = lazyWithRetry(() => import("@/pages/admin/AdminNotFoundPage"));
 const CompanyJobsPage = lazyWithRetry(() => import("@/pages/company/CompanyJobsPage"));
 const CompanyPostJobPage = lazyWithRetry(() => import("@/pages/company/CompanyPostJobPage"));
 const CompanyEditJobPage = lazyWithRetry(() => import("@/pages/company/CompanyEditJobPage"));
@@ -300,6 +301,16 @@ export default function App() {
                   element={
                     <AdminRoute>
                       <MfaSetupPage />
+                    </AdminRoute>
+                  }
+                />
+
+                {/* Any other admin address: a not-found page inside the admin shell, not the public 404. */}
+                <Route
+                  path="/admin/*"
+                  element={
+                    <AdminRoute>
+                      <AdminNotFoundPage />
                     </AdminRoute>
                   }
                 />

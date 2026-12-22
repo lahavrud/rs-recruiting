@@ -74,7 +74,9 @@ ESLint 600-line hard limit. Extract to `pages/<section>/components/`. Parent own
 
 Routes live in `App.tsx`. Guards (`components/guards/`, always import from there):
 `/admin/*` → `AdminRoute`, `/company/*` → `CompanyRoute`, `/candidate/*` →
-`CandidateRoute`, `/dashboard` → `ProtectedRoute` (role-aware); everything else is public.
+`CandidateRoute`, `/dashboard` → `ProtectedRoute` (role-aware); everything else is public. An unknown
+`/admin/*` address renders `AdminNotFoundPage` inside the admin shell (the `/admin/*`
+route), never the public 404.
 
 | Condition | Shell |
 |---|---|
