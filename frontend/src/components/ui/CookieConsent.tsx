@@ -165,7 +165,8 @@ export default function CookieConsent() {
             </span>
           </div>
 
-          <p className="mb-2 text-[11px] leading-relaxed text-white/50 sm:mb-3">
+          {/* Readable size on the phone sheet; the corner card keeps its small print. */}
+          <p className="mb-2 text-sm leading-relaxed text-white/50 sm:mb-3 sm:text-[11px]">
             {t("cookies:banner")}
           </p>
 

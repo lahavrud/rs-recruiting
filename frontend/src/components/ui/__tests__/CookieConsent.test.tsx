@@ -96,6 +96,13 @@ describe("CookieConsent", () => {
     expect(accept.className).not.toMatch(/\bbg-/);
   });
 
+  it("sets its text at 14px on a phone and keeps the small print from sm up", () => {
+    renderAt("/jobs/11");
+    const text = screen.getByText(t("cookies:banner"));
+    expect(text.className.split(" ")).toEqual(expect.arrayContaining(["text-sm", "sm:text-[11px]"]));
+    expect(text.className).not.toMatch(/(^|\s)text-\[11px\]/);
+  });
+
   it("does not reserve room from sm up, where it is a corner card", () => {
     setPhone(false);
     renderAt("/jobs/11");
