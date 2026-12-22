@@ -3,6 +3,7 @@
 Login credential tests (authenticate_user) live in test_login.py.
 """
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
@@ -25,13 +26,21 @@ from rs_shared.models import (
     UserMfa,
 )
 from rs_shared.services.auth.session import (
+    _nuke_user_refresh_tokens,
     create_user_tokens,
     get_invite_by_hash,
     logout_user,
     refresh_user_tokens,
 )
 from rs_shared.services.exceptions import InvalidCredentialsError
-from tests.conftest import TestSessionLocal, audit_rows
+from tests.conftest import (
+    TestSessionLocal,
+    assert_session_lock_first,
+    audit_rows,
+    recorded_sql,
+    rotation_in_flight,
+    wait_for_lock_waiter,
+)
 
 
 def _active_user(email: str = "session-test@example.com") -> User:
@@ -584,3 +593,105 @@ async def test_replay_nuke_survives_a_failed_audit_write(session: AsyncSession):
             select(RefreshToken).where(RefreshToken.user_id == user_id)  # pyright: ignore[reportArgumentType]
         )
         assert remaining.scalars().all() == []
+
+
+# ── the per-user session lock (#1252) ────────────────────────────────────────
+
+
+async def _user_with_tokens(email: str, *raws: str) -> int:
+    async with TestSessionLocal() as s:
+        user = _active_user(email)
+        s.add(user)
+        await s.flush()
+        assert user.id is not None
+        for raw in raws:
+            s.add(
+                RefreshToken(
+                    token_hash=hash_token(raw),
+                    user_id=user.id,
+                    expires_at=datetime.now(timezone.utc) + timedelta(days=7),
+                )
+            )
+        await s.commit()
+        return user.id
+
+
+async def _hashes(user_id: int) -> set[str]:
+    async with TestSessionLocal() as s:
+        rows = await s.execute(
+            select(RefreshToken.token_hash).where(RefreshToken.user_id == user_id)  # pyright: ignore[reportArgumentType]
+        )
+        return set(rows.scalars())
+
+
+@pytest.mark.asyncio
+async def test_refresh_takes_the_session_lock_before_its_token_row(test_db):
+    await _user_with_tokens("order-refresh@example.com", "raw-order")
+    async with TestSessionLocal() as s:
+        with recorded_sql() as sql:
+            await refresh_user_tokens("raw-order", s)
+        await s.commit()
+    assert_session_lock_first(sql, "FOR SHARE")
+
+
+@pytest.mark.asyncio
+async def test_replay_nuke_removes_a_rotation_in_flight(test_db):
+    """The stolen-token response must also catch a session rotating right now."""
+    user_id = await _user_with_tokens("nuke-race@example.com", "raw-thief")
+    with patch(
+        "rs_shared.core.infrastructure.database.async_session", TestSessionLocal
+    ):
+        async with rotation_in_flight("raw-thief"):
+            nuke = asyncio.create_task(_nuke_user_refresh_tokens(user_id))
+            await wait_for_lock_waiter()
+        await asyncio.wait_for(nuke, 5)
+    assert await _hashes(user_id) == set()
+
+
+@pytest.mark.asyncio
+async def test_replay_nuke_takes_the_session_lock_first(test_db):
+    user_id = await _user_with_tokens("nuke-order@example.com", "x")
+    with (
+        patch("rs_shared.core.infrastructure.database.async_session", TestSessionLocal),
+        recorded_sql() as sql,
+    ):
+        await _nuke_user_refresh_tokens(user_id)
+    assert "SET LOCAL lock_timeout = '5s'" in sql
+    assert_session_lock_first(sql, "FOR NO KEY UPDATE")
+
+
+@pytest.mark.asyncio
+async def test_two_refreshes_of_one_token_one_rotates_the_other_is_refused(test_db):
+    """Two tabs sharing a cookie: the loser waits on the token row, then finds
+    it consumed (401), instead of a unique-violation 500 on usedrefreshtoken."""
+    user_id = await _user_with_tokens("two-tabs@example.com", "raw-tab")
+    async with rotation_in_flight("raw-tab") as new_raw:
+
+        async def _second() -> None:
+            async with TestSessionLocal() as s:
+                await refresh_user_tokens("raw-tab", s)
+
+        second = asyncio.create_task(_second())
+        await wait_for_lock_waiter()
+    with pytest.raises(InvalidCredentialsError):
+        await asyncio.wait_for(second, 5)
+    assert await _hashes(user_id) == {hash_token(new_raw)}
+
+
+@pytest.mark.asyncio
+async def test_deleting_the_user_during_a_refresh_waits_and_cascades(test_db):
+    """Account deletion locks the user row and then cascades to refreshtoken:
+    the same order as the refresh, so it waits instead of deadlocking."""
+    user_id = await _user_with_tokens("delete-race@example.com", "raw-del")
+
+    async def _delete_user() -> None:
+        async with TestSessionLocal() as s:
+            user = await s.get(User, user_id)
+            await s.delete(user)
+            await s.commit()
+
+    async with rotation_in_flight("raw-del"):
+        deletion = asyncio.create_task(_delete_user())
+        await wait_for_lock_waiter()
+    await asyncio.wait_for(deletion, 5)
+    assert await _hashes(user_id) == set()

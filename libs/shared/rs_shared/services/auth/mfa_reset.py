@@ -16,9 +16,13 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.transactions import defer_after_commit
-from rs_shared.models import MfaChallenge, MfaRecoveryCode, RefreshToken, User, UserMfa
+from rs_shared.models import MfaChallenge, MfaRecoveryCode, User, UserMfa
 from rs_shared.services.auth._mfa_notify import MfaEvent, notify_mfa_event
 from rs_shared.services.auth.login_throttle import clear_all_login_failures
+from rs_shared.services.auth.session_lock import (
+    lock_user_sessions,
+    revoke_user_sessions,
+)
 from rs_shared.services.utils.audit import record_audit_event
 
 logger = logging.getLogger(__name__)
@@ -46,10 +50,14 @@ async def reset_user_mfa(
     if user is None or user.id is None:
         return False
 
-    for model in (UserMfa, MfaRecoveryCode, MfaChallenge, RefreshToken):
+    # The per-user session lock (#1252) first, so a refresh in flight can't
+    # keep its rotated session past the reset.
+    await lock_user_sessions(session, user.id)
+    for model in (UserMfa, MfaRecoveryCode, MfaChallenge):
         await session.execute(
             delete(model).where(model.user_id == user.id)  # pyright: ignore[reportArgumentType, reportAttributeAccessIssue]
         )
+    await revoke_user_sessions(session, user.id)
     await record_audit_event(
         session,
         actor_user_id=None,

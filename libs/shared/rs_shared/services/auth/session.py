@@ -8,7 +8,7 @@ import logging
 from datetime import datetime, timezone
 
 from sqlalchemy import delete as sa_delete
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.security import (
@@ -24,6 +24,7 @@ from rs_shared.models import (
     User,
 )
 from rs_shared.services.auth.mfa import is_mfa_enabled
+from rs_shared.services.auth.session_lock import revoke_user_sessions
 from rs_shared.services.exceptions import InvalidCredentialsError
 from rs_shared.services.utils.audit import (
     record_audit_event,
@@ -66,11 +67,13 @@ async def _nuke_user_refresh_tokens(user_id: int) -> None:
     from rs_shared.core.infrastructure.database import async_session as _session_factory
 
     async with _session_factory() as nuke_session:
-        await nuke_session.execute(
-            sa_delete(RefreshToken).where(
-                RefreshToken.user_id == user_id  # pyright: ignore[reportArgumentType]
-            )
-        )
+        # This session waits for the user lock while the request's own session
+        # is parked on us. Postgres can't see that cycle, so if the caller ever
+        # held the lock here it would hang forever (no statement or lock
+        # timeout is configured). refresh_user_tokens calls this before it
+        # takes FOR SHARE; the timeout turns a regression into an error.
+        await nuke_session.execute(text("SET LOCAL lock_timeout = '5s'"))
+        await revoke_user_sessions(nuke_session, user_id)
         # A replayed token is a stolen-token signal (or two tabs refreshing
         # at once, see refresh_user_tokens): keep it past the app logs'
         # retention, next to the user's other auth events. Best-effort: a
@@ -190,8 +193,14 @@ async def refresh_user_tokens(
         await _delete_refresh_token(db_token.id)
         raise InvalidCredentialsError("Invalid or expired refresh token")
 
+    # The rotating side of the per-user session lock (#1252, see
+    # ``lock_user_sessions``): FOR SHARE waits for any revocation in flight,
+    # and holds off new ones until we commit. Taken here and not earlier: the
+    # replay nuke above locks in its own session, which would wait on us.
     user_result = await session.execute(
-        select(User).where(User.id == db_token.user_id)  # pyright: ignore[reportArgumentType]
+        select(User)
+        .where(User.id == db_token.user_id)  # pyright: ignore[reportArgumentType]
+        .with_for_update(read=True)
     )
     user = user_result.scalar_one_or_none()
     if user is None or not user.is_active:
@@ -212,17 +221,28 @@ async def refresh_user_tokens(
     remember_me = db_token.remember_me
     user_agent = db_token.user_agent
     mfa_verified = db_token.mfa_verified
+    token_user_id = db_token.user_id
+    token_expires_at = db_token.expires_at
 
-    # Rotate: delete the consumed token and record its hash atomically so a
-    # later replay is detected.
+    # Rotate: consume the token and record its hash atomically so a later
+    # replay is detected. Conditional on the row still existing: we read it
+    # before taking the lock, so a revocation that committed while we waited,
+    # or another tab's refresh of the same token, has removed it. Rotating
+    # from that stale read would bring a signed-out session back.
+    consumed = await session.execute(
+        sa_delete(RefreshToken)
+        .where(RefreshToken.id == db_token.id)  # pyright: ignore[reportArgumentType]
+        .returning(RefreshToken.id)  # pyright: ignore[reportArgumentType]
+    )
+    if consumed.first() is None:
+        raise InvalidCredentialsError("Invalid or expired refresh token")
     session.add(
         UsedRefreshToken(
-            token_hash=db_token.token_hash,
-            user_id=db_token.user_id,
-            expires_at=db_token.expires_at,
+            token_hash=token_hash,
+            user_id=token_user_id,
+            expires_at=token_expires_at,
         )
     )
-    await session.delete(db_token)
     await session.flush()
 
     access_token, raw_refresh = await create_user_tokens(

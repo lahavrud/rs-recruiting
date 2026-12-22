@@ -1,11 +1,14 @@
 """Tests for password-reset endpoints (forgot-password + reset-password)."""
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from httpx import AsyncClient
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
+from rs_api.main import app
+from rs_shared.core.infrastructure.database import get_session
 from rs_shared.core.infrastructure.security import (
     get_password_hash,
     hash_token,
@@ -13,6 +16,15 @@ from rs_shared.core.infrastructure.security import (
 )
 from rs_shared.enums import UserRole
 from rs_shared.models import PasswordResetToken, RefreshToken, User
+from tests.conftest import (
+    TestSessionLocal,
+    assert_session_lock_first,
+    pausing_after_session_lock,
+    recorded_sql,
+    refresh_blocked_behind_the_lock,
+    rotation_in_flight,
+    wait_for_lock_waiter,
+)
 
 
 # Pull in the (no-longer-autouse) per-email rate-limit mock for every test in
@@ -347,3 +359,96 @@ async def test_reset_password_rejects_weak_password(
         json={"token": raw_token, "new_password": "weak"},
     )
     assert resp.status_code == 422
+
+
+# --- The per-user session lock (#1252): a refresh in flight must not outlive
+# the reset, whichever reaches the DB first.
+
+_RAW_RESET = "raw-reset-race"
+
+
+async def _user_with_session_and_link(email: str) -> User:
+    async with TestSessionLocal() as session:
+        user = await _make_user(session, email=email)
+        session.add_all(
+            [
+                RefreshToken(
+                    token_hash=hash_token("raw-other"),
+                    user_id=user.id,
+                    expires_at=datetime.now(timezone.utc) + timedelta(days=7),
+                ),
+                PasswordResetToken(
+                    token_hash=hash_token(_RAW_RESET),
+                    user_id=user.id,
+                    expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+                    used=False,
+                ),
+            ]
+        )
+        await session.commit()
+    return user
+
+
+async def _reset(session_dep):
+    app.dependency_overrides[get_session] = session_dep
+    try:
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            return await client.post(
+                "/auth/reset-password",
+                json={"token": _RAW_RESET, "new_password": "RotatedPass1!"},
+            )
+    finally:
+        app.dependency_overrides.pop(get_session, None)
+
+
+async def _plain_session():
+    async with TestSessionLocal() as session:
+        yield session
+
+
+async def _token_rows(user_id: int) -> int:
+    async with TestSessionLocal() as session:
+        rows = await session.execute(
+            select(RefreshToken.id).where(RefreshToken.user_id == user_id)
+        )
+        return len(rows.all())
+
+
+@pytest.mark.asyncio
+async def test_reset_password_removes_a_rotation_in_flight(test_db):
+    user = await _user_with_session_and_link("inflight-reset@example.com")
+    async with rotation_in_flight("raw-other"):
+        task = asyncio.create_task(_reset(_plain_session))
+        await wait_for_lock_waiter()
+    resp = await asyncio.wait_for(task, 10)
+    assert resp.status_code == 200
+    assert await _token_rows(user.id) == 0  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_reset_password_refuses_a_rotation_behind_it(test_db):
+    user = await _user_with_session_and_link("behind-reset@example.com")
+    out: dict = {}
+
+    async def _dep():
+        async with pausing_after_session_lock(
+            refresh_blocked_behind_the_lock("raw-other", out)
+        ) as session:
+            yield session
+
+    resp = await _reset(_dep)
+    await asyncio.wait_for(out["task"], 5)
+    assert resp.status_code == 200
+    assert out["result"] == "refused"
+    assert await _token_rows(user.id) == 0  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_reset_password_takes_the_session_lock_first(test_db):
+    await _user_with_session_and_link("order-reset@example.com")
+    with recorded_sql() as sql:
+        resp = await _reset(_plain_session)
+    assert resp.status_code == 200
+    assert_session_lock_first(sql, "FOR NO KEY UPDATE")

@@ -24,7 +24,16 @@ from rs_shared.core.infrastructure.security import get_password_hash, hash_token
 from rs_shared.enums import UserRole
 from rs_shared.models import RefreshToken, UsedRefreshToken, User
 from rs_shared.services.auth.session import refresh_user_tokens
-from tests.conftest import TestSessionLocal, audit_rows
+from tests.conftest import (
+    TestSessionLocal,
+    assert_session_lock_first,
+    audit_rows,
+    pausing_after_session_lock,
+    recorded_sql,
+    refresh_blocked_behind_the_lock,
+    rotation_in_flight,
+    wait_for_lock_waiter,
+)
 
 
 async def _override_session():
@@ -368,8 +377,8 @@ async def test_revoke_others_ignores_expired_cookie_row(test_db):
 
 
 def _racing_session(rotate_before_select: bool, out: dict):
-    """Session whose first statement (the cookie-row lookup) races a refresh
-    from another tab: ``refresh_user_tokens`` on a second connection."""
+    """Session whose first statement (the per-user session lock, #1252) races a
+    refresh from another tab: ``refresh_user_tokens`` on a second connection."""
 
     async def _rotate():
         async with TestSessionLocal() as other:
@@ -477,6 +486,95 @@ async def test_limits_are_per_route_not_per_path_alias_shares_canonical(test_db)
         limiter.enabled = False
     assert canon == [204] * 10
     assert alias == 429
+
+
+# --- The per-user session lock (#1252): a refresh in flight on another device
+# must not outlive a revocation, whichever of the two reaches the DB first.
+
+_REVOKES = ["others", "all", "one"]
+
+
+async def _revoke(kind: str, target_id: int):
+    async with await _client() as client:
+        if kind == "others":
+            return await client.delete(
+                "/auth/sessions/others", headers=_cookie("raw-me")
+            )
+        if kind == "all":
+            return await client.delete("/auth/sessions")
+        return await client.delete(f"/auth/sessions/{target_id}")
+
+
+async def _seed_two_devices(email: str) -> tuple[User, RefreshToken]:
+    async with TestSessionLocal() as session:
+        user = await _seed_user(session, email)
+        await _add_token(session, user.id, raw="raw-me")  # type: ignore[arg-type]
+        other = await _add_token(session, user.id, raw="raw-other")  # type: ignore[arg-type]
+    _override_user(user)
+    return user, other
+
+
+async def _hashes(user_id: int) -> set[str]:
+    async with TestSessionLocal() as session:
+        rows = await session.execute(
+            select(RefreshToken.token_hash).where(RefreshToken.user_id == user_id)
+        )
+        return set(rows.scalars())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", _REVOKES)
+async def test_revoke_waits_for_a_rotation_in_flight_and_removes_its_row(test_db, kind):
+    """The rotation inserted its new row but hasn't committed when the revoke
+    starts. Before #1252 the DELETE skipped that row and the session lived on."""
+    user, other = await _seed_two_devices(f"inflight-{kind}@test.com")
+    async with rotation_in_flight("raw-other") as new_raw:
+        task = asyncio.create_task(_revoke(kind, other.id))  # type: ignore[arg-type]
+        await wait_for_lock_waiter()
+    resp = await asyncio.wait_for(task, 5)
+
+    if kind == "one":
+        # The row that was clicked no longer exists: say so instead of a 204
+        # that deleted nothing. The refreshed list shows the rotated session.
+        assert resp.status_code == 404
+        assert hash_token(new_raw) in await _hashes(user.id)  # type: ignore[arg-type]
+    else:
+        assert resp.status_code == 204
+        assert hash_token(new_raw) not in await _hashes(user.id)  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", _REVOKES)
+async def test_a_rotation_behind_the_revoke_is_refused(test_db, kind):
+    """The refresh read its token row before the revoke deleted it, then waited
+    on the lock: it must not rotate from that stale read."""
+    user, other = await _seed_two_devices(f"behind-{kind}@test.com")
+    out: dict = {}
+
+    async def _dep():
+        async with pausing_after_session_lock(
+            refresh_blocked_behind_the_lock("raw-other", out)
+        ) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = _dep
+    resp = await _revoke(kind, other.id)  # type: ignore[arg-type]
+    await asyncio.wait_for(out["task"], 5)
+
+    assert resp.status_code == 204
+    assert out["result"] == "refused"
+    assert hash_token("raw-other") not in await _hashes(user.id)  # type: ignore[arg-type]
+    assert len(await _hashes(user.id)) == (0 if kind == "all" else 1)  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", _REVOKES)
+async def test_revokes_take_the_session_lock_before_any_token_row(test_db, kind):
+    _, other = await _seed_two_devices(f"order-{kind}@test.com")
+    with recorded_sql() as sql:
+        resp = await _revoke(kind, other.id)  # type: ignore[arg-type]
+    assert resp.status_code == 204
+    assert_session_lock_first(sql, "FOR NO KEY UPDATE")
 
 
 # --- Guard: the refresh cookie is Path=/auth, so only /auth routes receive it.
