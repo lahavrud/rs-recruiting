@@ -55,17 +55,9 @@ export default function DataExportSection() {
         <p className="text-xs text-white/55">
           {t("candidate:profile.export.description")}
         </p>
-        <div className="mt-auto flex items-center justify-between gap-3">
-          <div className="text-[11px]">
-            {state === "queued" && (
-              <span className="text-copper">
-                {t("candidate:profile.export.queuedMessage")}
-              </span>
-            )}
-            {state === "error" && error && (
-              <span className="text-danger">{error}</span>
-            )}
-          </div>
+        {/* The message goes under the button, not beside it: sharing one row,
+            it squeezed the button to ~60px and three lines of text. */}
+        <div className="mt-auto flex flex-col items-end">
           <button
             type="button"
             disabled={busy}
@@ -76,6 +68,16 @@ export default function DataExportSection() {
               ? t("candidate:profile.export.requesting")
               : t("candidate:profile.export.request")}
           </button>
+          <div className="w-full text-[11px]" role="status" aria-live="polite">
+            {state === "queued" && (
+              <p className="mt-2 text-copper">
+                {t("candidate:profile.export.queuedMessage")}
+              </p>
+            )}
+            {state === "error" && error && (
+              <p className="mt-2 text-danger">{error}</p>
+            )}
+          </div>
         </div>
       </div>
     </SettingsCard>
