@@ -1,6 +1,6 @@
-import { useCallback, useRef } from "react";
+import { useCallback } from "react";
 
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { stageFromParam, type JobStageKey } from "./jobStages";
 
@@ -9,11 +9,15 @@ import { stageFromParam, type JobStageKey } from "./jobStages";
  * A reload keeps it, and on a phone opening a candidate is a history entry, so
  * the system Back gesture returns to the stages. Moving on by itself (after an
  * action, or the first candidate being chosen for you) replaces the entry.
+ * Entries we pushed are marked in `location.state`, so "back" never leaves the
+ * job after the system Back already popped one.
  */
+const OWN_ENTRY = { jobPush: true };
 export function useJobRoute() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const pushed = useRef(0);
+  const location = useLocation();
+  const isOwnEntry = (location.state as typeof OWN_ENTRY | null)?.jobPush === true;
 
   const stage = stageFromParam(params.get("stage"));
   const candidate = Number(params.get("candidate")) || null;
@@ -23,23 +27,19 @@ export function useJobRoute() {
       const next = new URLSearchParams();
       next.set("stage", nextStage);
       if (id != null) next.set("candidate", String(id));
-      if (opts.push) pushed.current += 1;
-      setParams(next, { replace: !opts.push });
+      // A replaced entry stays ours if it was.
+      setParams(next, { replace: !opts.push, state: opts.push || isOwnEntry ? OWN_ENTRY : null });
     },
-    [setParams],
+    [setParams, isOwnEntry],
   );
 
   /** Leave the candidate for the stages: undo our own history entry when there is one. */
   const back = useCallback(
     (currentStage: JobStageKey) => {
-      if (pushed.current > 0) {
-        pushed.current -= 1;
-        navigate(-1);
-      } else {
-        select(null, currentStage);
-      }
+      if (isOwnEntry) navigate(-1);
+      else select(null, currentStage);
     },
-    [navigate, select],
+    [navigate, select, isOwnEntry],
   );
 
   return { stage, candidate, select, back };

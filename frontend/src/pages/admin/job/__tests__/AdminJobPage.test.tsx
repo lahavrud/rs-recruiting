@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
@@ -92,6 +92,31 @@ function stubMatchMedia(wide: boolean) {
 function press(el: HTMLElement) {
   fireEvent.pointerDown(el);
   fireEvent.click(el);
+}
+
+/** Shows the URL's query and a system-Back button, for the URL-sync tests. */
+function UrlProbe() {
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid="search">{search}</output>
+      <button type="button" onClick={() => navigate(-1)}>
+        system-back
+      </button>
+    </>
+  );
+}
+
+function renderWithProbe(url = "/admin/jobs/7") {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <UrlProbe />
+      <Routes>
+        <Route path="/admin/jobs/:jobId" element={<AdminJobPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
 }
 
 const SECOND_MS = 1000;
@@ -353,5 +378,84 @@ describe("AdminJobPage", () => {
     const page = await screen.findByRole("article", { name: "דנה אחת" });
     fireEvent.click(within(page).getByRole("button", { name: "כל השלבים" }));
     await waitFor(() => expect(screen.queryByRole("article")).not.toBeInTheDocument());
+  });
+
+  it("scrolls the desk back to the top when the next candidate opens", async () => {
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    const desk = page.closest<HTMLElement>(".overflow-y-auto")!;
+    desk.scrollTop = 306;
+    press(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    await screen.findByRole("article", { name: "רוני שתיים" }, { timeout: 3 * SECOND_MS });
+    expect(desk.scrollTop).toBe(0);
+  });
+
+  it("URL: a phone's row click pushes an entry, 'all stages' and system Back both return to the stages", async () => {
+    stubMatchMedia(false);
+    renderWithProbe();
+    fireEvent.click(await screen.findByRole("button", { name: /דנה אחת/ }));
+    await screen.findByRole("article", { name: "דנה אחת" });
+    expect(screen.getByTestId("search")).toHaveTextContent("candidate=1");
+    fireEvent.click(screen.getByRole("button", { name: "system-back" }));
+    await waitFor(() => expect(screen.queryByRole("article")).not.toBeInTheDocument());
+    expect(screen.getByTestId("search")).not.toHaveTextContent("candidate");
+    // open again, then leave with the page's own button: it pops the entry it pushed
+    fireEvent.click(await screen.findByRole("button", { name: /רוני שתיים/ }));
+    const page = await screen.findByRole("article", { name: "רוני שתיים" });
+    fireEvent.click(within(page).getByRole("button", { name: "כל השלבים" }));
+    await waitFor(() => expect(screen.queryByRole("article")).not.toBeInTheDocument());
+    expect(screen.getByTestId("search")).not.toHaveTextContent("candidate");
+  });
+
+  it("URL: 'back' after the system Back stays inside the job", async () => {
+    stubMatchMedia(false);
+    renderWithProbe("/admin/jobs/7?stage=PENDING_ADMIN_REVIEW");
+    fireEvent.click(await screen.findByRole("button", { name: /דנה אחת/ }));
+    await screen.findByRole("article", { name: "דנה אחת" });
+    fireEvent.click(screen.getByRole("button", { name: "system-back" }));
+    await waitFor(() => expect(screen.queryByRole("article")).not.toBeInTheDocument());
+    // a candidate opened from a deep link (not pushed by us): the in-page back replaces, it never navigates out
+    fireEvent.click(await screen.findByRole("button", { name: /רוני שתיים/ }));
+    await screen.findByRole("article", { name: "רוני שתיים" });
+    fireEvent.click(screen.getByRole("button", { name: "system-back" }));
+    await waitFor(() => expect(screen.queryByRole("article")).not.toBeInTheDocument());
+    expect(screen.getByTestId("search")).toHaveTextContent("stage=PENDING_ADMIN_REVIEW");
+  });
+
+  it("URL: a deep link keeps the place, and an unknown candidate is fetched once", async () => {
+    mockGetApplication.mockResolvedValue({ ...app(99, "נועה תשעים", ApplicationStatus.PENDING_ADMIN_REVIEW) });
+    renderWithProbe("/admin/jobs/7?stage=new&candidate=99");
+    expect(await screen.findByRole("article", { name: "נועה תשעים" })).toBeInTheDocument();
+    expect(mockGetApplication).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("search")).toHaveTextContent("candidate=99");
+  });
+
+  it("phone: the bar shows the confirmation until the next card is in, never the old candidate's next action", async () => {
+    stubMatchMedia(false);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /דנה אחת/ }));
+    await screen.findByRole("article", { name: "דנה אחת" });
+    const bar = () => document.querySelector<HTMLElement>(".fixed.bottom-0");
+    const labels: string[] = [];
+    const record = () => {
+      const label = bar()?.querySelector("button")?.textContent?.trim() ?? "";
+      const card = screen.queryByRole("article", { name: "רוני שתיים" }) ? "next" : "first";
+      const entry = `${card}:${label}`;
+      if (labels.at(-1) !== entry) labels.push(entry);
+    };
+    const observer = new MutationObserver(record);
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    record();
+    await new Promise((r) => setTimeout(r, ARMED_MS));
+    press(bar()!.querySelector("button")!);
+    await waitFor(() => expect(labels.at(-1)).toBe("next:אישור לשיחה"), { timeout: 4 * SECOND_MS });
+    observer.disconnect();
+    expect(labels.some((l) => l.includes("העברה לבדיקה"))).toBe(false);
+    // while the first card is still showing, the bar only ever shows its own button or its confirmation
+    expect(labels.filter((l) => l.startsWith("first:")).every((l) => /אישור לשיחה|האישור נרשם/.test(l))).toBe(true);
+    // once the next card is showing, the confirmation is not replaced by anything but that card's action
+    const nextLabels = labels.filter((l) => l.startsWith("next:"));
+    expect(nextLabels.at(-1)).toBe("next:אישור לשיחה");
+    expect(nextLabels.every((l) => /האישור נרשם|אישור לשיחה/.test(l))).toBe(true);
   });
 });

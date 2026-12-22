@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
@@ -16,7 +16,7 @@ import CandidatePage from "./components/CandidatePage";
 import DeskSkeleton from "./components/DeskSkeleton";
 import JobDialogs from "./components/JobDialogs";
 import JobHeader from "./components/JobHeader";
-import StageColumn from "./components/StageColumn";
+import StageColumn, { type StageColumnHandle } from "./components/StageColumn";
 import Verdict from "./components/Verdict";
 import { applicationsOfStage, stageCounts } from "./jobPageUtils";
 import { JOB_STAGES, stageCountsOfRow, stageOf, type JobStageKey } from "./jobStages";
@@ -45,6 +45,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   const isWide = useIsWide();
   const [editOpen, setEditOpen] = useState(false);
   const [barId, setBarId] = useState<number | null>(null);
+  const columnRef = useRef<StageColumnHandle>(null);
+  const deskRef = useRef<HTMLDivElement>(null);
   const [restore, setRestore] = useState<{ id: number; nonce: number } | null>(null);
 
   const { data: allJobs, reload: reloadCounts } = useJobCounts();
@@ -88,6 +90,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
     allJobs: allJobs ?? null,
     reloadCounts,
     show: (id, to) => selectInUrl(id, to),
+    measureRow: (id) => columnRef.current?.measure(id) ?? null,
   });
 
   // Phone: the toasts sit above the fixed action bar.
@@ -116,7 +119,17 @@ function JobWorkspace({ jobId }: { jobId: number }) {
     setBarId(null);
     route.back(stage);
   }
+  function resetScroll() {
+    if (deskRef.current) deskRef.current.scrollTop = 0;
+  }
   const move = (app: NonNullable<typeof openApp>) => (to: ApplicationStatus) => flow.move(app, to);
+  // The phone bar keeps the leaving candidate's confirmation until the next card is fully in: name it
+  // here, because no card animation has run yet when the first candidate was opened from the list.
+  const settle = (app: NonNullable<typeof openApp>) => {
+    const movedOn = flow.settled(app);
+    if (movedOn) setBarId(app.id);
+    return movedOn;
+  };
 
   if (jobError) {
     return <ErrorState variant="admin" message={t("admin:jobPage.load.jobError")} onRetry={reloadJob} />;
@@ -146,6 +159,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
             onEdit={() => setEditOpen(true)}
           />
           <StageColumn
+            ref={columnRef}
             counts={counts}
             openStage={stage}
             people={stageItems}
@@ -163,8 +177,9 @@ function JobWorkspace({ jobId }: { jobId: number }) {
       )}
 
       {showCard && (
-        <DeskPane>
-          <AnimatePresence mode="wait" initial={false}>
+        <DeskPane ref={deskRef}>
+          {/* Focus uses preventScroll, so the next candidate would open at the previous one's offset. */}
+          <AnimatePresence mode="wait" initial={false} onExitComplete={resetScroll}>
             {openApp ? (
               <motion.div
                 key={openApp.id}
@@ -179,7 +194,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
                   focusNonce={flow.focus?.id === openApp.id ? flow.focus.nonce : 0}
                   onBack={backToStages}
                   onMove={move(openApp)}
-                  onSettled={() => flow.settled(openApp)}
+                  onSettled={() => settle(openApp)}
                 />
               </motion.div>
             ) : list.isLoading ? (
@@ -199,7 +214,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
           bar
           inert={barApp.id !== openApp.id}
           onMove={move(barApp)}
-          onSettled={() => flow.settled(barApp)}
+          onSettled={() => settle(barApp)}
         />
       )}
 
@@ -217,7 +232,11 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   );
 }
 
-/** The scrolling area of the candidate's page; scrolls back to the top when a page has faded out. */
-function DeskPane({ children }: { children: React.ReactNode }) {
-  return <div className="min-h-0 flex-1 overflow-y-auto wide:px-2">{children}</div>;
+/** The scrolling area of the candidate's page. */
+function DeskPane({ children, ref }: { children: React.ReactNode; ref: React.Ref<HTMLDivElement> }) {
+  return (
+    <div ref={ref} className="min-h-0 flex-1 overflow-y-auto wide:px-2">
+      {children}
+    </div>
+  );
 }

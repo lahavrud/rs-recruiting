@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +22,13 @@ export interface Arriving {
   to: JobStageKey;
 }
 
+/** Asked by the page's move flow: where a row is on screen right now. */
+export interface StageColumnHandle {
+  measure: (id: number) => Arriving["fromRect"] | null;
+}
+
 interface Props {
+  ref?: Ref<StageColumnHandle>;
   /** Per-stage count, or null while nothing is known yet. */
   counts: Record<JobStageKey, number | null>;
   openStage: JobStageKey;
@@ -48,15 +54,14 @@ const UNDER_HEADER_PX = 10;
 const ROW = "flex min-h-11 w-full items-baseline justify-between gap-3 rounded-sm px-3 py-2.5 text-start";
 
 function Person({
-  id,
   name,
   ago,
   current,
   onSelect,
   slot,
   hidden,
+  register,
 }: {
-  id: number;
   name: string;
   ago: string;
   current?: boolean;
@@ -64,13 +69,14 @@ function Person({
   /** The place a travelling name lands in; filled, and hidden until it lands. */
   slot?: boolean;
   hidden?: boolean;
+  /** Hands the row's button to the column, which measures rows and finds slots. */
+  register?: (el: HTMLButtonElement | null) => void;
 }) {
   return (
     <li>
       <button
         type="button"
-        data-person={slot ? undefined : id}
-        data-slot={slot ? id : undefined}
+        ref={register}
         onClick={onSelect}
         tabIndex={onSelect ? 0 : -1}
         aria-hidden={onSelect ? undefined : true}
@@ -86,12 +92,12 @@ function Person({
 }
 
 /** The name in flight: above the lists, and under the destination header only for its last few px. */
-function Flyer({ arriving }: { arriving: Arriving }) {
+function Flyer({ arriving, findSlot }: { arriving: Arriving; findSlot: () => HTMLElement | null }) {
   const el = useRef<HTMLDivElement>(null);
   const [underHeader, setUnderHeader] = useState(false);
   useLayoutEffect(() => {
     const node = el.current;
-    const slot = document.querySelector<HTMLElement>(`[data-slot="${arriving.id}"]`);
+    const slot = findSlot();
     if (!node || !slot) return;
     const from = arriving.fromRect;
     const controls = animate(0, 1, {
@@ -104,7 +110,7 @@ function Flyer({ arriving }: { arriving: Arriving }) {
       },
     });
     return () => controls.stop();
-  }, [arriving]);
+  }, [arriving, findSlot]);
   const r = arriving.fromRect;
   return (
     <div
@@ -136,10 +142,22 @@ function Skeleton({ rows }: { rows: number }) {
  * under the destination header at the end of its flight. Nothing animates on
  * first data: the skeleton has as many rows as the cached count says.
  */
-export default function StageColumn(p: Props) {
+export default function StageColumn({ ref, ...p }: Props) {
   const { t } = useTranslation("admin");
   const reduced = useReducedMotion();
   const nav = useRef<HTMLElement>(null);
+  // Row buttons by candidate id, and the slot a travelling name lands in.
+  const rowEls = useRef(new Map<number, HTMLElement>());
+  const slotEl = useRef<HTMLElement | null>(null);
+  const findSlot = useCallback(() => slotEl.current, []);
+  useImperativeHandle(ref, () => ({
+    measure: (id) => {
+      const el = rowEls.current.get(id);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { top: r.top, left: r.left, width: r.width, height: r.height };
+    },
+  }));
   const [landed, setLanded] = useState<number | null>(null);
   const open = reduced ? FADE : OPEN;
 
@@ -150,7 +168,7 @@ export default function StageColumn(p: Props) {
   }, [p.arriving]);
 
   useEffect(() => {
-    if (p.restoreFocus) nav.current?.querySelector<HTMLElement>(`[data-person="${p.restoreFocus.id}"]`)?.focus();
+    if (p.restoreFocus) rowEls.current.get(p.restoreFocus.id)?.focus();
   }, [p.restoreFocus]);
 
   const skeletonRows = Math.min(SKELETON_MAX, Math.max(1, p.counts[p.openStage] ?? SKELETON_DEFAULT));
@@ -166,7 +184,10 @@ export default function StageColumn(p: Props) {
           const rows = p.people.map((person) => (
             <Person
               key={person.id}
-              id={person.id}
+              register={(el) => {
+                if (el) rowEls.current.set(person.id, el);
+                else rowEls.current.delete(person.id);
+              }}
               name={person.candidate.full_name}
               ago={formatTimeAgo(person.created_at)}
               current={person.id === p.selectedId}
@@ -247,7 +268,7 @@ export default function StageColumn(p: Props) {
                     className="overflow-hidden px-1.5"
                   >
                     <ol>
-                      <Person id={a.id} name={a.name} ago={a.ago} slot hidden={landed !== a.id} />
+                      <Person name={a.name} ago={a.ago} slot hidden={landed !== a.id} register={(el) => (slotEl.current = el)} />
                     </ol>
                   </motion.div>
                 )}
@@ -256,7 +277,7 @@ export default function StageColumn(p: Props) {
           );
         })}
       </ol>
-      {p.arriving && landed !== p.arriving.id && <Flyer arriving={p.arriving} />}
+      {p.arriving && landed !== p.arriving.id && <Flyer arriving={p.arriving} findSlot={findSlot} />}
     </nav>
   );
 }

@@ -51,13 +51,8 @@ interface Args {
   reloadCounts: () => void;
   /** Put a candidate (and their stage) in the URL, replacing the entry. */
   show: (id: number, stage: JobStageKey) => void;
-}
-
-function rowBox(id: number) {
-  const el = document.querySelector<HTMLElement>(`[data-person="${id}"]`);
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  return { top: r.top, left: r.left, width: r.width, height: r.height };
+  /** Where a candidate's row is on screen now (null when it is not shown). The column owns the DOM. */
+  measureRow: (id: number) => Arriving["fromRect"] | null;
 }
 
 /**
@@ -67,7 +62,7 @@ function rowBox(id: number) {
  * stage is empty, and undo that refuses to overwrite a later change. PR 4's and
  * PR 5's actions (contact, decline with reason) go through `move` and `offerUndo`.
  */
-export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, allJobs, reloadCounts, show }: Args) {
+export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, allJobs, reloadCounts, show, measureRow }: Args) {
   const { t } = useTranslation("admin");
   const toast = useToast();
   const navigate = useNavigate();
@@ -81,9 +76,9 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
   const undoToast = useRef<{ toastId: number; appId: number } | null>(null);
 
   // Callbacks that outlive a render read the latest values from here.
-  const live = useRef({ items, openId, stage, allJobs, show });
+  const live = useRef({ items, openId, stage, allJobs, show, measureRow });
   useEffect(() => {
-    live.current = { items, openId, stage, allJobs, show };
+    live.current = { items, openId, stage, allJobs, show, measureRow };
   });
   useEffect(
     () => () => {
@@ -149,7 +144,7 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
     prefetchResume(next?.candidate.resume_path);
 
     const toStage = stageOf(res.status);
-    const box = isWide && !reduced && toStage !== live.current.stage ? rowBox(app.id) : null;
+    const box = isWide && !reduced && toStage !== live.current.stage ? live.current.measureRow(app.id) : null;
     if (box) {
       setArriving({
         id: app.id,

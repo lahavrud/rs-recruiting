@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 
 import { useInfiniteList } from "@/hooks/useInfiniteList";
 import { getApplication, getApplications } from "@/services/adminApplications";
@@ -22,12 +22,10 @@ export function useJobApplications(jobId: number, linkedId: number | null) {
   const list = useInfiniteList<ApplicationWithDetails>(fetcher);
   const items = useMemo(() => dedupeById(list.items), [list.items]);
   const { prependItem, isLoading } = list;
-  const asked = useRef<number | null>(null);
   const missing = linkedId != null && !isLoading && !items.some((a) => a.id === linkedId);
 
   useEffect(() => {
-    if (!missing || linkedId == null || asked.current === linkedId) return;
-    asked.current = linkedId;
+    if (!missing || linkedId == null) return;
     let alive = true;
     getApplication(linkedId)
       .then((a) => {
