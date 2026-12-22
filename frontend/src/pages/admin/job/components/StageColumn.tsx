@@ -3,7 +3,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { calm, FADE, OPEN, SETTLE, SPRING, TRAVEL_MS } from "@/components/admin/workspace/adminMotion";
+import { ACCORDION, calm, INSTANT, SETTLE, TRAVEL_MS } from "@/components/admin/workspace/adminMotion";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
 import { interactiveRow, pressGive } from "@/components/ui/interaction";
 import type { ApplicationWithDetails } from "@/types/candidates";
@@ -175,7 +175,8 @@ export default function StageColumn({ ref, ...p }: Props) {
     },
   }));
   const [landed, setLanded] = useState<number | null>(null);
-  const open = reduced ? FADE : OPEN;
+  // Reduced motion: the column switches in one frame (no glide of headers, lists or bar).
+  const open = reduced ? INSTANT : ACCORDION;
 
   useEffect(() => {
     if (!p.arriving) return;
@@ -239,17 +240,11 @@ export default function StageColumn({ ref, ...p }: Props) {
                   isOpen ? "font-semibold text-admin-text" : "font-medium text-admin-muted hover:text-admin-text"
                 }`}
               >
-                {isOpen ? (
-                  // The open stage's bar is one shared element: it slides to the next stage that opens.
-                  <motion.span
-                    layoutId="stage-indicator"
-                    data-indicator="stage"
-                    transition={reduced ? { duration: 0 } : SPRING}
-                    className={`h-[18px] w-1 rounded-sm ${stage.hue.bar}`}
-                  />
-                ) : (
-                  <span className={`h-[18px] w-1 rounded-sm opacity-55 ${stage.hue.bar}`} />
-                )}
+                {/* The bar belongs to its header and rides with it as the accordion moves; nothing crosses other rows. */}
+                <span
+                  data-indicator={isOpen ? "stage" : undefined}
+                  className={`h-[18px] w-1 rounded-sm transition-opacity duration-150 ${stage.hue.bar} ${isOpen ? "" : "opacity-55"}`}
+                />
                 <span>{t(`admin:jobPage.stages.${stage.key}`)}</span>
                 <span className={`ms-auto min-w-4 text-[15.5px] ${stage.hue.text}`}>
                   {shown == null ? (

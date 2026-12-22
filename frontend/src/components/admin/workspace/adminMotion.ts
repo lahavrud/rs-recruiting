@@ -21,6 +21,14 @@ export const PUSH: Transition = { type: "spring", stiffness: 900, damping: 66 };
 export const FADE_S = 0.12;
 export const FADE: Transition = { duration: FADE_S };
 
+/**
+ * The stage accordion: a tween that has settled by ~280 ms (a spring's tail kept the column moving for
+ * ~600 ms). Expo-out, no overshoot.
+ */
+export const ACCORDION: Transition = { duration: 0.28, ease: [0.16, 1, 0.3, 1] };
+/** Reduced motion: a change is one frame, not a glide. */
+export const INSTANT: Transition = { duration: 0 };
+
 /** Springs by role. */
 export const SWAP = calm(0.28);
 export const OPEN = calm(0.28);
