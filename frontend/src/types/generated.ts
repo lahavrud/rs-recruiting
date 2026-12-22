@@ -1748,9 +1748,7 @@ export interface paths {
         post?: never;
         /**
          * Revoke All Sessions
-         * @description Revoke all sessions for the current user, this device included.
-         *
-         *     Kept for API compatibility; the SPA uses ``/others`` instead.
+         * @description Revoke all sessions, this device included (the SPA uses ``/others``).
          */
         delete: operations["revoke_all_sessions_auth_sessions_delete"];
         options?: never;

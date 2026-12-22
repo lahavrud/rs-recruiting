@@ -9329,7 +9329,7 @@
     },
     "/auth/sessions": {
       "delete": {
-        "description": "Revoke all sessions for the current user, this device included.\n\nKept for API compatibility; the SPA uses ``/others`` instead.",
+        "description": "Revoke all sessions, this device included (the SPA uses ``/others``).",
         "operationId": "revoke_all_sessions_auth_sessions_delete",
         "responses": {
           "204": {
