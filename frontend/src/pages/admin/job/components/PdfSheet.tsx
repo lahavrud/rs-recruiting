@@ -15,7 +15,7 @@ const FADE_MS = 150;
  * No text layer: "read full screen" opens the ResumeViewer for selecting text.
  * `onFail` is called when pdf.js cannot open or draw the file.
  */
-export default function PdfSheet({ url, title, onFail }: { url: string; title: string; onFail: () => void }) {
+export default function PdfSheet({ blob, title, onFail }: { blob: Blob; title: string; onFail: () => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   const pages = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
@@ -42,8 +42,9 @@ export default function PdfSheet({ url, title, onFail }: { url: string; title: s
     async function run() {
       try {
         const { getDocument } = await import("../pdfjsLoader");
-        // The bytes come from the resume cache's object URL (memory): no second download.
-        const data = await (await fetch(url)).arrayBuffer();
+        // The bytes come from the resume cache's Blob (memory): no second download, and no fetch of a
+        // blob: URL, which the production CSP (connect-src) blocks.
+        const data = await blob.arrayBuffer();
         const loading = getDocument({ data });
         task = loading;
         doc = await loading.promise;
@@ -100,7 +101,7 @@ export default function PdfSheet({ url, title, onFail }: { url: string; title: s
       host?.replaceChildren();
       void task?.destroy();
     };
-  }, [url]);
+  }, [blob]);
 
   return (
     <div ref={scroller} className="absolute inset-0 overflow-y-auto" role="document" aria-label={title}>

@@ -9,7 +9,7 @@ import { isInlinePreviewable } from "@/utils/resume";
  */
 const MAX_ENTRIES = 6;
 
-export type ResumeSource = { kind: "pdf"; url: string } | { kind: "other" };
+export type ResumeSource = { kind: "pdf"; url: string; blob: Blob } | { kind: "other" };
 
 const cache = new Map<string, Promise<ResumeSource>>();
 const urls = new Map<string, string>();
@@ -41,7 +41,8 @@ export function loadResume(resumePath: string): Promise<ResumeSource> {
     if (!isInlinePreviewable(blob.type, key)) return { kind: "other" };
     const url = URL.createObjectURL(blob);
     urls.set(key, url);
-    return { kind: "pdf", url };
+    // The Blob is kept for pdf.js: the object URL cannot be fetched under the production CSP (connect-src has no blob:).
+    return { kind: "pdf", url, blob };
   });
   // A failed fetch is not remembered, so opening the candidate tries again.
   request.catch(() => cache.delete(key));

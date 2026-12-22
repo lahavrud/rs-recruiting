@@ -58,7 +58,7 @@ function PaperPanel({ resumePath, name, message }: { resumePath: string; name: s
  */
 function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
   const { t } = useTranslation(["admin", "common"]);
-  const [state, setState] = useState<{ kind: "loading" } | { kind: "ready"; url: string } | { kind: "fallback" }>({
+  const [state, setState] = useState<{ kind: "loading" } | { kind: "ready"; url: string; blob: Blob } | { kind: "fallback" }>({
     kind: "loading",
   });
   const [engine, setEngine] = useState<"pdfjs" | "iframe">("pdfjs");
@@ -70,7 +70,7 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
     let cancelled = false;
     loadResume(resumePath)
       .then((src) => {
-        if (!cancelled) setState(src.kind === "pdf" ? { kind: "ready", url: src.url } : { kind: "fallback" });
+        if (!cancelled) setState(src.kind === "pdf" ? { kind: "ready", url: src.url, blob: src.blob } : { kind: "fallback" });
       })
       .catch(() => {
         if (!cancelled) setState({ kind: "fallback" });
@@ -118,7 +118,7 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
       <div className="absolute top-0 hidden start-full ms-2 xwide:block">{expand("")}</div>
       <div className={`${SHEET} relative h-[78vh] min-h-[560px] w-full overflow-hidden`}>
         {state.kind === "ready" && engine === "pdfjs" ? (
-          <PdfSheet url={state.url} title={t("admin:jobPage.cv.iframeTitle", { name })} onFail={() => setEngine("iframe")} />
+          <PdfSheet blob={state.blob} title={t("admin:jobPage.cv.iframeTitle", { name })} onFail={() => setEngine("iframe")} />
         ) : state.kind === "ready" ? (
           <iframe
             src={`${state.url}#toolbar=0&navpanes=0&view=FitH`}

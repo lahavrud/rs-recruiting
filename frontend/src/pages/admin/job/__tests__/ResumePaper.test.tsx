@@ -21,8 +21,8 @@ const pagesHost = () => document.querySelector("[role=document] > div") as HTMLE
 
 beforeEach(() => {
   vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} unobserve() {} });
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }));
-  mockLoadResume.mockResolvedValue({ kind: "pdf", url: "blob:cv" });
+  vi.stubGlobal("fetch", vi.fn());
+  mockLoadResume.mockResolvedValue({ kind: "pdf", url: "blob:cv", blob: new Blob(["%PDF"]) });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -43,7 +43,8 @@ describe("ResumePaper (wide)", () => {
     render(<ResumePaper resumePath="resumes/a.pdf" name="דנה" isWide />);
     await waitFor(() => expect(pagesHost()).toHaveClass("opacity-100"));
     expect(mockLoadResume).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith("blob:cv");
+    // the object URL is never fetched (the production CSP blocks blob: in connect-src)
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("falls back to the browser's viewer in an iframe when pdf.js fails", async () => {
