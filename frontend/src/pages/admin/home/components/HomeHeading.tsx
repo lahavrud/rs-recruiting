@@ -91,7 +91,7 @@ export default function HomeHeading({ totals, pendingIds = [], failed = false }:
       </h1>
       {status != null ? (
         <>
-          <p className="mt-3 min-h-7 max-w-[56ch] text-base text-admin-muted">{status}</p>
+          <p className="mt-3 min-h-7 max-w-[56ch] text-base text-balance text-admin-muted">{status}</p>
           <span aria-hidden="true" className="brass-hairline mt-5 block h-px w-[min(420px,70%)]" />
         </>
       ) : (

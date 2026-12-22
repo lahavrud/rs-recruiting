@@ -14,9 +14,9 @@ export default function JobPreview({ job, className = "" }: { job: JobRead; clas
   const salary = formatSalary(t, job.salary_min, job.salary_max, { perMonth: true });
   return (
     <article aria-label={t("admin:jobPage.preview.label")} className={`max-w-[768px] text-admin-text ${className}`}>
+      {/* No title: the job header shows it, right beside or above. */}
       <Eyebrow>{t("admin:jobPage.preview.label")}</Eyebrow>
-      <h2 className="mt-3 text-xl font-semibold leading-tight">{job.title}</h2>
-      {job.short_description && <p className="mt-2 text-[15px] leading-relaxed text-admin-muted">{job.short_description}</p>}
+      {job.short_description && <p className="mt-3 text-[15px] leading-relaxed text-admin-muted">{job.short_description}</p>}
       <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[15px]">
         <dt className="text-admin-muted">{t("admin:jobPage.preview.salary")}</dt>
         <dd>{salary ?? t("admin:jobPage.preview.noSalary")}</dd>
