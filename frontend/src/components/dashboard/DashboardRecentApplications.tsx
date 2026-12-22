@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import ErrorState from "@/components/ui/ErrorState";
 import Eyebrow from "@/components/ui/Eyebrow";
 import type { CandidateApplicationListItem } from "@/services/candidate";
 
@@ -32,10 +33,25 @@ function formatRelative(
 
 export function RecentApplications({
   items,
+  isError = false,
+  onRetry,
 }: {
   items: CandidateApplicationListItem[] | null;
+  isError?: boolean;
+  onRetry?: () => void;
 }) {
   const { t, i18n } = useTranslation(["candidate", "dashboard"]);
+
+  if (isError) {
+    return (
+      <section>
+        <Eyebrow className="mb-3">
+          {t("dashboard:candidate.recentApplications.title")}
+        </Eyebrow>
+        <ErrorState message={t("candidate:applications.errors.listLoadFailed")} onRetry={onRetry} />
+      </section>
+    );
+  }
 
   if (items === null) {
     return (
