@@ -94,6 +94,31 @@ describe("useApplicationNotes", () => {
     expect(result.current.notes?.[0].pending).toBeFalsy();
   });
 
+  it("a note saved while the list was reloading is not lost when the list arrives without it", async () => {
+    mockList.mockRejectedValueOnce(new Error("offline"));
+    const { result } = renderHook(() => useApplicationNotes(APP));
+    await act(flush);
+    expect(result.current.error).toBeTruthy();
+
+    const list = deferred<ApplicationNoteRead[]>();
+    const saved = deferred<ApplicationNoteRead>();
+    mockList.mockReturnValueOnce(list.promise);
+    mockCreate.mockReturnValueOnce(saved.promise);
+    act(() => result.current.reload());
+    let done!: Promise<void>;
+    act(() => {
+      done = result.current.add("new", ME);
+    });
+    // The server answered the list before it committed the note.
+    await act(async () => list.resolve([note(1, "old")]));
+    expect(bodies(result.current.notes)).toEqual(["old"]);
+    await act(async () => {
+      saved.resolve(note(9, "new", "2026-12-20T10:00:00Z"));
+      await done;
+    });
+    expect(bodies(result.current.notes)).toEqual(["new", "old"]);
+  });
+
   it("a failed add takes the note back, rethrows, and keeps the text as a draft", async () => {
     const { result } = await loaded([note(1, "ראשון")]);
     mockCreate.mockRejectedValueOnce(new Error("offline"));

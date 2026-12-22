@@ -99,6 +99,17 @@ export interface NoteAuthor {
   email: string;
 }
 
+/**
+ * The saved note takes its optimistic copy's place. With no copy (the list
+ * arrived while the save was in flight, without it) it is inserted in order,
+ * unless the list already has it.
+ */
+function placeSaved(notes: NoteView[], tempId: number, saved: NoteView): NoteView[] {
+  if (notes.some((n) => n.id === tempId)) return notes.map((n) => (n.id === tempId ? { ...saved, clientKey: n.clientKey } : n));
+  if (notes.some((n) => n.id === saved.id)) return notes;
+  return [saved, ...notes].sort(byNewest);
+}
+
 async function add(appId: number, body: string, author: NoteAuthor | null): Promise<void> {
   const mine = generation;
   const tempId = -++tempIds;
@@ -130,7 +141,7 @@ async function add(appId: number, body: string, author: NoteAuthor | null): Prom
   }
   if (mine !== generation) return;
   if (drafts.get(appId)?.trim() === text) drafts.delete(appId);
-  if (cache.get(appId)?.notes) patch(appId, (notes) => notes.map((n) => (n.id === tempId ? { ...saved, clientKey: n.clientKey } : n)));
+  if (cache.get(appId)?.notes) patch(appId, (notes) => placeSaved(notes, tempId, saved));
   // Added before the list arrived (or after it failed): load it again, the new note included.
   else if (inFlight.has(appId)) stale.add(appId);
   else fetchNotes(appId);
