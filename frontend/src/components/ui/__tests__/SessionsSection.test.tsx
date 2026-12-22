@@ -64,7 +64,7 @@ describe("SessionsSection", () => {
     expect(m.listSessions).toHaveBeenCalledTimes(2);
   });
 
-  const rowRevoke = () => screen.findAllByRole("button", { name: /^הסר:/ });
+  const rowRevoke = () => screen.findAllByRole("button", { name: /^הסרה:/ });
   const confirmIn = async (label: string) => {
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: label }));
