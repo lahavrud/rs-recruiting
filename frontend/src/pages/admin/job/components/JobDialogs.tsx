@@ -9,18 +9,24 @@ import JobDialog from "@/pages/admin/components/JobDialog";
 import { deleteJob } from "@/services/adminJobs";
 import type { JobRead } from "@/types/jobs";
 
-/** Edit the job, or delete it (behind a confirmation). Owns the dialogs' state and their toasts. */
+import ContactCompanyDialog from "./ContactCompanyDialog";
+
+/** Edit the job, delete it (behind a confirmation), or email its company. Owns the dialogs' state and their toasts. */
 export default function JobDialogs({
   job,
   companyName,
   editOpen,
   onEditClose,
+  contactOpen,
+  onContactClose,
   onSaved,
 }: {
   job: JobRead | null;
   companyName?: string;
   editOpen: boolean;
   onEditClose: () => void;
+  contactOpen: boolean;
+  onContactClose: () => void;
   onSaved: (job: JobRead) => void;
 }) {
   const { t } = useTranslation("admin");
@@ -66,6 +72,7 @@ export default function JobDialogs({
         variant="danger"
         onConfirm={handleDelete}
       />
+      <ContactCompanyDialog job={job} companyName={companyName} open={contactOpen} onClose={onContactClose} />
     </>
   );
 }

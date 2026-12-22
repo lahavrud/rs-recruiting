@@ -10,6 +10,8 @@ import type { JobApplicationCounts } from "@/types/jobs";
 
 import JobSwitcher from "./JobSwitcher";
 
+const jobActionCls = `inline-flex h-9 items-center rounded-sm px-2 text-[14px] text-admin-muted hover:text-admin-text ${interactiveRow}`;
+
 interface Props {
   jobId: number;
   title: string | null;
@@ -17,10 +19,11 @@ interface Props {
   location: string | null;
   jobs: JobApplicationCounts[];
   onEdit: () => void;
+  onContact: () => void;
 }
 
-/** Back link, the title (a button that opens the job switcher), company and place, and the edit action. */
-export default function JobHeader({ jobId, title, company, location, jobs, onEdit }: Props) {
+/** Back link, the title (a button that opens the job switcher), company and place, and the job's own actions. */
+export default function JobHeader({ jobId, title, company, location, jobs, onEdit, onContact }: Props) {
   const { t } = useTranslation("admin");
   const [switcher, setSwitcher] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
@@ -55,13 +58,14 @@ export default function JobHeader({ jobId, title, company, location, jobs, onEdi
         {company && location ? ", " : ""}
         {location}
       </p>
-      <button
-        type="button"
-        onClick={onEdit}
-        className={`-mx-2 mt-1 inline-flex h-9 items-center rounded-sm px-2 text-[14px] text-admin-muted hover:text-admin-text ${interactiveRow}`}
-      >
-        {t("admin:jobPage.editJob")}
-      </button>
+      <div className="-mx-2 mt-1 flex flex-wrap gap-x-1">
+        <button type="button" onClick={onEdit} className={jobActionCls}>
+          {t("admin:jobPage.editJob")}
+        </button>
+        <button type="button" onClick={onContact} className={jobActionCls}>
+          {t("admin:jobPage.contactCompany.action")}
+        </button>
+      </div>
     </header>
   );
 }

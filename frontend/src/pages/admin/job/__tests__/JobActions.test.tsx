@@ -6,11 +6,12 @@ import "@/i18n";
 import { resetJobCountsCache } from "@/hooks/useJobCounts";
 import AdminJobPage from "@/pages/admin/job/AdminJobPage";
 
-const { mockGetJob, mockCounts, mockApprove, mockReject } = vi.hoisted(() => ({
+const { mockGetJob, mockCounts, mockApprove, mockReject, mockContact } = vi.hoisted(() => ({
   mockGetJob: vi.fn(),
   mockCounts: vi.fn(),
   mockApprove: vi.fn(),
   mockReject: vi.fn(),
+  mockContact: vi.fn(),
 }));
 
 vi.mock("@/services/adminApplications", () => ({
@@ -24,6 +25,7 @@ vi.mock("@/services/adminJobs", () => ({
   getJobApplicationCounts: mockCounts,
   approveJob: mockApprove,
   rejectJob: mockReject,
+  contactJob: mockContact,
   deleteJob: vi.fn(),
   updateJob: vi.fn(),
 }));
@@ -132,5 +134,34 @@ describe("PendingApproval on the job page", () => {
     const alert = await within(bar).findByRole("alert");
     expect(alert).toHaveTextContent("כבר הוחלט על המשרה הזו. רעננו את הדף.");
     expect(within(alert).queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("contacting the company from the job page", () => {
+  it("opens from the job header, sends the note, confirms, then closes", async () => {
+    mockContact.mockResolvedValue(undefined);
+    renderPage();
+    await screen.findByText("חברה א");
+    fireEvent.click(screen.getByRole("button", { name: "פנייה לחברה" }));
+    const dialog = await screen.findByRole("dialog", { name: "פנייה לחברה" });
+    expect(dialog).toHaveTextContent('מייל על המשרה "רכזת גיוס" יישלח אל חברה א.');
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "  אפשר לעדכן את השכר?  " } });
+    press(within(dialog).getByRole("button", { name: "שליחת המייל" }));
+    await waitFor(() => expect(mockContact).toHaveBeenCalledWith(PENDING.id, "אפשר לעדכן את השכר?"));
+    expect(await within(dialog).findByRole("button", { name: /המייל נשלח/ })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "פנייה לחברה" })).not.toBeInTheDocument(), HOLD_WAIT);
+  });
+
+  it("keeps the note and says what failed when the send fails", async () => {
+    mockContact.mockRejectedValue(axiosError(429));
+    renderPage();
+    await screen.findByText("חברה א");
+    fireEvent.click(screen.getByRole("button", { name: "פנייה לחברה" }));
+    const dialog = await screen.findByRole("dialog", { name: "פנייה לחברה" });
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "שאלה" } });
+    press(within(dialog).getByRole("button", { name: "שליחת המייל" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("נשלחו יותר מדי פניות");
+    expect(within(dialog).getByRole("textbox")).toHaveValue("שאלה");
+    expect(within(dialog).getByRole("button", { name: "שליחת המייל" })).toBeInTheDocument();
   });
 });

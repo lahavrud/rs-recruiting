@@ -30,7 +30,6 @@ import {
 import { JobStatus } from "@/types/enums";
 import type { JobRead } from "@/types/jobs";
 
-import ContactJobDialog from "./components/ContactJobDialog";
 import JobCreateDialog from "./components/JobCreateDialog";
 import JobDialog from "./components/JobDialog";
 import JobRecordPane from "./components/JobRecordPane";
@@ -38,6 +37,7 @@ import JobsFilterPanel from "./components/JobsFilterPanel";
 import JobsList from "./components/JobsList";
 import JobsRailList from "./components/JobsRailList";
 import JobsTable from "./components/JobsTable";
+import ContactCompanyDialog from "./job/components/ContactCompanyDialog";
 
 const ALL_STATUSES = [
   JobStatus.PENDING_APPROVAL,
@@ -379,7 +379,8 @@ export default function AdminJobsPage() {
 
   const dialogs = (
     <>
-      <ContactJobDialog
+      <ContactCompanyDialog
+        open={contactPending != null}
         job={contactPending}
         companyName={contactPending ? companyNameById.get(contactPending.company_id) : undefined}
         onClose={() => setContactPending(null)}

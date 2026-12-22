@@ -52,6 +52,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   const reduced = useReducedMotion();
   const isWide = useIsWide();
   const [editOpen, setEditOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const [barId, setBarId] = useState<number | null>(null);
   const columnRef = useRef<StageColumnHandle>(null);
   const deskRef = useRef<HTMLDivElement>(null);
@@ -208,6 +209,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
             location={job?.location ?? null}
             jobs={allJobs ?? []}
             onEdit={() => setEditOpen(true)}
+            onContact={() => setContactOpen(true)}
           />
           <StageColumn
             ref={columnRef}
@@ -306,6 +308,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
         companyName={countsRow?.company_name}
         editOpen={editOpen}
         onEditClose={() => setEditOpen(false)}
+        contactOpen={contactOpen}
+        onContactClose={() => setContactOpen(false)}
         onSaved={(next) => {
           setJob(next);
           reloadCounts();
