@@ -209,9 +209,7 @@ async def update_job(
         JobNotFoundError: If no job with that id exists.
     """
     result = await session.execute(
-        select(Job)
-        .options(selectinload(Job.company).selectinload(CompanyProfile.user))
-        .where(Job.id == job_id)  # pyright: ignore[reportArgumentType]
+        select(Job).options(selectinload(Job.company)).where(Job.id == job_id)  # pyright: ignore[reportArgumentType]
     )
     job = result.scalar_one_or_none()
     if job is None:

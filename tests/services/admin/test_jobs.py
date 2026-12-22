@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.transactions import transactional
+from rs_shared.core.tasks import queue_email
 from rs_shared.enums import ApplicationStatus, JobStatus
 from rs_shared.models import Application, CandidateProfile, CompanyProfile, Job
 from rs_shared.schemas import JobAdminCreate, JobAdminUpdate
@@ -177,22 +178,49 @@ async def test_update_job_not_found(session: AsyncSession):
 _PATCH_EMAIL = "rs_shared.services.admin._job_close.queue_email"
 
 
+@pytest.fixture
+def outbox_writes():
+    """Record every email any service module tries to write to the outbox.
+
+    Patches the single sink every ``queue_email`` ends in (``insert_email``),
+    not one importing module's alias, so an email from any path is seen. The
+    autouse ``mock_enqueue_email`` fixture stubs ``queue_email`` in
+    ``_job_close``; restore the real one there so the candidates' emails reach
+    the sink too. Returns the recipient addresses, in order.
+    """
+    with (
+        patch(_PATCH_EMAIL, new=queue_email),
+        patch(
+            "rs_shared.core.services.email_outbox.insert_email",
+            new_callable=AsyncMock,
+            return_value=None,  # None = "deduped": no SQS nudge is deferred
+        ) as sink,
+    ):
+
+        class _Writes:
+            @property
+            def recipients(self) -> list[str]:
+                return [c.kwargs["to"] for c in sink.call_args_list]
+
+        yield _Writes()
+
+
 @pytest.mark.asyncio
 async def test_update_job_field_edit_emails_no_one(
-    session: AsyncSession, company_with_user: CompanyProfile
+    session: AsyncSession, company_with_user: CompanyProfile, outbox_writes
 ):
     created = await admin_create_job(_payload(company_with_user.id), session)
     await session.commit()
 
-    with patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email:
-        await update_job(
-            created.id,
-            JobAdminUpdate(title="Updated Title", location="חיפה"),
-            session,
-        )
-        await session.commit()
+    assert company_with_user.user_id is not None  # a real company user exists
+    await update_job(
+        created.id,
+        JobAdminUpdate(title="Updated Title", location="חיפה"),
+        session,
+    )
+    await session.commit()
 
-    mock_email.assert_not_called()
+    assert outbox_writes.recipients == []
 
 
 # ── delete_job ────────────────────────────────────────────────────────────────
@@ -254,32 +282,32 @@ async def test_delete_job_not_found(session: AsyncSession):
 
 @pytest.mark.asyncio
 async def test_close_published_job_emails_candidates_not_company(
-    session: AsyncSession, company_with_user: CompanyProfile, make_application
+    session: AsyncSession,
+    company_with_user: CompanyProfile,
+    make_application,
+    outbox_writes,
 ):
     """Closing sweeps and notifies the candidates; the company gets nothing."""
     created = await admin_create_job(_payload(company_with_user.id), session)
     app = await make_application(session, created.id, "cand@test.com")
     await session.commit()
 
-    with patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email:
-        await update_job(
-            created.id,
-            JobAdminUpdate(status=JobStatus.CLOSED, title="New Title"),
-            session,
-            actor_user_id=1,
-        )
-        await session.commit()
+    await update_job(
+        created.id,
+        JobAdminUpdate(status=JobStatus.CLOSED, title="New Title"),
+        session,
+        actor_user_id=1,
+    )
+    await session.commit()
 
-    recipients = [c.kwargs["to"] for c in mock_email.call_args_list]
-    assert recipients == ["cand@test.com"]
-    assert company_with_user.contact_email not in recipients
+    assert outbox_writes.recipients == ["cand@test.com"]
     await session.refresh(app)
     assert app.status == ApplicationStatus.JOB_CLOSED
 
 
 @pytest.mark.asyncio
 async def test_status_change_out_of_pending_approval_emails_company_nothing(
-    session: AsyncSession, company_with_user: CompanyProfile
+    session: AsyncSession, company_with_user: CompanyProfile, outbox_writes
 ):
     job = Job(
         company_id=company_with_user.id,
@@ -295,11 +323,10 @@ async def test_status_change_out_of_pending_approval_emails_company_nothing(
     session.add(job)
     await session.commit()
 
-    with patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email:
-        await update_job(job.id, JobAdminUpdate(status=JobStatus.PUBLISHED), session)
-        await session.commit()
+    await update_job(job.id, JobAdminUpdate(status=JobStatus.PUBLISHED), session)
+    await session.commit()
 
-    mock_email.assert_not_called()
+    assert outbox_writes.recipients == []
 
 
 @pytest.mark.asyncio
@@ -453,7 +480,10 @@ async def test_non_published_to_closed_cascades(
 
 @pytest.mark.asyncio
 async def test_closing_never_published_job_sweeps_and_emails_company_nothing(
-    session: AsyncSession, company_with_user: CompanyProfile, make_application
+    session: AsyncSession,
+    company_with_user: CompanyProfile,
+    make_application,
+    outbox_writes,
 ):
     """Sweeping is broader than announcing.
 
@@ -476,12 +506,10 @@ async def test_closing_never_published_job_sweeps_and_emails_company_nothing(
     app = await make_application(session, job.id, "pending@test.com")
     await session.commit()
 
-    with patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email:
-        await update_job(job.id, JobAdminUpdate(status=JobStatus.CLOSED), session)
-        await session.commit()
+    await update_job(job.id, JobAdminUpdate(status=JobStatus.CLOSED), session)
+    await session.commit()
 
-    recipients = [c.kwargs["to"] for c in mock_email.call_args_list]
-    assert company_with_user.contact_email not in recipients
+    assert outbox_writes.recipients == ["pending@test.com"]
 
     await session.refresh(app)
     assert app.status == ApplicationStatus.JOB_CLOSED
