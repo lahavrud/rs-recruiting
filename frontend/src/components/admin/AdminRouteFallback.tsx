@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
+import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
 
 const JOB_PATH = /^\/admin\/jobs\/\d+$/;
 
@@ -15,15 +16,15 @@ export default function AdminRouteFallback() {
   const { pathname } = useLocation();
   if (JOB_PATH.test(pathname)) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col wide:grid wide:grid-cols-[320px_minmax(0,1fr)] wide:gap-8">
-        <div aria-hidden="true" className="hidden animate-pulse space-y-2 wide:block wide:rounded-sm wide:bg-admin-panel wide:p-3.5">
+      <div className={JOB_GRID_CLS}>
+        <div aria-hidden="true" className={`hidden animate-pulse space-y-2 wide:block ${JOB_ASIDE_SURFACE_CLS}`}>
           <div className="h-6 w-40 rounded-sm bg-white/8" />
           <div className="h-5 w-28 rounded-sm bg-white/6" />
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="h-12 rounded-sm bg-white/6" />
           ))}
         </div>
-        <div className="min-h-0 flex-1 wide:px-2">
+        <div className={JOB_DESK_CLS}>
           <DeskSkeleton />
         </div>
       </div>
