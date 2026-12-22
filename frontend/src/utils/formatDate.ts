@@ -6,17 +6,24 @@ const DAYS_PER_MONTH = 30;
 
 const rtf = new Intl.RelativeTimeFormat("he", { numeric: "auto" });
 
+/**
+ * ICU's Hebrew data writes the dual with its number in brackets ("לפני שעתיים (2)",
+ * "לפני חודשיים (2)"); the word already says it. A no-op where ICU adds nothing.
+ */
+const DUAL_SUFFIX = / \(\d+\)$/;
+
 export function formatTimeAgo(iso: string): string {
   const diffMs = new Date(iso).getTime() - Date.now();
   const diffSecs = Math.round(diffMs / MS_PER_SECOND);
   const diffMins = Math.round(diffSecs / SECONDS_PER_MINUTE);
   const diffHours = Math.round(diffMins / MINUTES_PER_HOUR);
   const diffDays = Math.round(diffHours / HOURS_PER_DAY);
-  if (Math.abs(diffMins) < 2) return rtf.format(diffSecs, "second");
-  if (Math.abs(diffHours) < 2) return rtf.format(diffMins, "minute");
-  if (Math.abs(diffDays) < 2) return rtf.format(diffHours, "hour");
-  if (Math.abs(diffDays) < DAYS_PER_MONTH) return rtf.format(diffDays, "day");
-  return rtf.format(Math.round(diffDays / DAYS_PER_MONTH), "month");
+  const format = (value: number, unit: Intl.RelativeTimeFormatUnit) => rtf.format(value, unit).replace(DUAL_SUFFIX, "");
+  if (Math.abs(diffMins) < 2) return format(diffSecs, "second");
+  if (Math.abs(diffHours) < 2) return format(diffMins, "minute");
+  if (Math.abs(diffDays) < 2) return format(diffHours, "hour");
+  if (Math.abs(diffDays) < DAYS_PER_MONTH) return format(diffDays, "day");
+  return format(Math.round(diffDays / DAYS_PER_MONTH), "month");
 }
 
 export function formatDate(iso: string): string {
