@@ -28,9 +28,12 @@ export default function CookieConsent() {
 
   const isShown = isVisible && !isConsentDeferredPath(pathname);
 
+  // Published only while the sheet is up: once it starts sliding away
+  // (isClosing) the bars and the page's end follow it down, rather than
+  // dropping 260ms later when it unmounts.
   useEffect(() => {
     const sheet = sheetRef.current;
-    if (!isShown || !sheet) return;
+    if (!isShown || isClosing || !sheet) return;
     const root = document.documentElement;
     const phone = window.matchMedia?.(PHONE_QUERY);
     const publish = () => {
@@ -46,7 +49,7 @@ export default function CookieConsent() {
       phone?.removeEventListener("change", publish);
       root.style.removeProperty(COOKIE_SHEET_VAR);
     };
-  }, [isShown]);
+  }, [isShown, isClosing]);
 
   if (!isShown) return null;
 

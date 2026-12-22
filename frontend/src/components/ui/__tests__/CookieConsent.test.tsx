@@ -87,6 +87,18 @@ describe("CookieConsent", () => {
     expect(getConsent()?.analytics).toBe(false);
   });
 
+  it("drops the reserved room as soon as the sheet starts closing", () => {
+    vi.useFakeTimers();
+    setPhone(true);
+    renderAt("/jobs/11");
+    expect(document.documentElement.style.getPropertyValue(SHEET_VAR)).toBe(`${SHEET_PX}px`);
+
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:acceptAll") }));
+    // Still sliding away, not yet unmounted.
+    expect(screen.getByRole("button", { name: t("cookies:acceptAll") })).toBeInTheDocument();
+    expect(document.documentElement.style.getPropertyValue(SHEET_VAR)).toBe("");
+  });
+
   it("gives accept and reject the same quiet outline, with no copper fill", () => {
     renderAt("/jobs/11");
     const accept = screen.getByRole("button", { name: t("cookies:acceptAll") });
