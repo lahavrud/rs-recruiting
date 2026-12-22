@@ -569,7 +569,7 @@ export interface paths {
         };
         /**
          * Get Job Endpoint
-         * @description Fetch a single job by id, regardless of status.
+         * @description Fetch a job by id (any status), with its company's account flag and contact.
          */
         get: operations["get_job_endpoint_api_admin_jobs__job_id__get"];
         /**
@@ -639,7 +639,7 @@ export interface paths {
         put?: never;
         /**
          * Contact Job Posting
-         * @description Send a contextual email to the company that owns a job posting.
+         * @description Email the job's company. 409 ``company_has_no_account``: nothing was sent.
          */
         post: operations["contact_job_posting_api_admin_jobs__job_id__contact_post"];
         delete?: never;
@@ -2960,6 +2960,57 @@ export interface components {
             title: string;
         };
         /**
+         * JobAdminDetail
+         * @description A job as the admin job page reads it: ``JobRead`` plus how to reach the company.
+         *
+         *     ``company_has_account`` is False for a company profile with no user (one the
+         *     admin created). Such a company has no inbox the system emails, so the job
+         *     page offers the contact person's details instead of sending.
+         */
+        JobAdminDetail: {
+            company_contact: components["schemas"]["JobCompanyContact"];
+            /** Company Has Account */
+            company_has_account: boolean;
+            /** Company Id */
+            company_id: number;
+            /**
+             * Company Name
+             * @default
+             */
+            company_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Id */
+            id: number;
+            /** Is Featured */
+            is_featured: boolean;
+            /** Location */
+            location: string;
+            /** Requirements */
+            requirements: components["schemas"]["JobRequirementItem"][];
+            /** Salary Max */
+            salary_max: number;
+            /** Salary Min */
+            salary_min: number;
+            /** Short Description */
+            short_description: string;
+            status: components["schemas"]["JobStatus"];
+            /** Tags */
+            tags: string[];
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
          * JobAdminUpdate
          * @description Admin-only update schema. Adds ``is_featured`` toggle.
          */
@@ -3015,6 +3066,18 @@ export interface components {
             candidate: components["schemas"]["CandidateProfileRead"];
             /** Score */
             score: number;
+        };
+        /**
+         * JobCompanyContact
+         * @description The company's contact person, as captured on its profile.
+         */
+        JobCompanyContact: {
+            /** Email */
+            email?: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone?: string | null;
         };
         /**
          * JobContactEmailRequest
@@ -4597,7 +4660,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JobRead"];
+                    "application/json": components["schemas"]["JobAdminDetail"];
                 };
             };
             /** @description Validation Error */

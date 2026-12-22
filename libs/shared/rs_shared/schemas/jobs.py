@@ -220,6 +220,26 @@ class JobRead(BaseModel):
         return obj
 
 
+class JobCompanyContact(BaseModel):
+    """The company's contact person, as captured on its profile."""
+
+    name: str
+    email: str | None = None
+    phone: str | None = None
+
+
+class JobAdminDetail(JobRead):
+    """A job as the admin job page reads it: ``JobRead`` plus how to reach the company.
+
+    ``company_has_account`` is False for a company profile with no user (one the
+    admin created). Such a company has no inbox the system emails, so the job
+    page offers the contact person's details instead of sending.
+    """
+
+    company_has_account: bool
+    company_contact: JobCompanyContact
+
+
 class MyApplicationInfo(BaseModel):
     """The candidate-facing slice of a candidate's own application.
 

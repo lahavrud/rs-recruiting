@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { getJob } from "@/services/adminJobs";
-import type { JobRead } from "@/types/jobs";
+import type { JobAdminDetail, JobRead } from "@/types/jobs";
 
 import { isNotFoundError } from "./loadErrors";
 
@@ -13,7 +13,7 @@ export type JobLoadError = "notFound" | "failed";
  * the URL) is told apart, because retrying cannot help.
  */
 export function useJob(jobId: number) {
-  const [job, setJob] = useState<JobRead | null>(null);
+  const [job, setJob] = useState<JobAdminDetail | null>(null);
   const [error, setError] = useState<JobLoadError | null>(Number.isNaN(jobId) ? "notFound" : null);
   const [attempt, setAttempt] = useState(0);
 
@@ -32,5 +32,8 @@ export function useJob(jobId: number) {
     return () => ctrl.abort();
   }, [jobId, attempt]);
 
-  return { job, error, setJob, reload: () => setAttempt((n) => n + 1) };
+  // Edits and approval answer with a plain `JobRead`: keep what only the detail carries (the company's account and contact).
+  const update = useCallback((next: JobRead) => setJob((prev) => (prev ? { ...prev, ...next } : prev)), []);
+
+  return { job, error, setJob: update, reload: () => setAttempt((n) => n + 1) };
 }

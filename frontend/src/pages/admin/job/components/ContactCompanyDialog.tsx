@@ -7,11 +7,12 @@ import { FADE, SETTLE } from "@/components/admin/workspace/adminMotion";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Field from "@/components/ui/Field";
+import { buttonClass } from "@/components/ui/interaction";
 import { contactJob } from "@/services/adminJobs";
 import { TEXTAREA_CLS } from "@/styles/forms";
-import type { JobRead } from "@/types/jobs";
+import type { JobAdminDetail } from "@/types/jobs";
 
-import { approvalErrorKeyFor } from "../jobPageUtils";
+import { approvalErrorKeyFor, isNoAccountError } from "../jobPageUtils";
 import ActionButton from "./ActionButton";
 
 /** The backend's limit on the note (`JobContactEmailRequest.admin_note`). */
@@ -21,6 +22,11 @@ const NOTE_MAX = 2000;
  * An email to the company about this job, with an optional note from the
  * admin. The send button confirms itself, then the dialog closes; a failure is
  * said under the note, which is kept, so nothing typed is lost.
+ *
+ * A company with no account has no inbox the system sends to, so nothing is
+ * offered to send: the dialog says so and gives the contact person's details.
+ * The same happens if the send is refused for that reason (409
+ * `company_has_no_account`). It never says "sent" when nothing was.
  */
 export default function ContactCompanyDialog({
   job,
@@ -28,7 +34,7 @@ export default function ContactCompanyDialog({
   open,
   onClose,
 }: {
-  job: JobRead | null;
+  job: JobAdminDetail | null;
   companyName?: string;
   open: boolean;
   onClose: () => void;
@@ -39,6 +45,9 @@ export default function ContactCompanyDialog({
   const [failure, setFailure] = useState<string | null>(null);
   // Bumped on every open, so the send button starts fresh.
   const [round, setRound] = useState(0);
+  // The send was refused: the company has no account after all.
+  const [refused, setRefused] = useState(false);
+  const noAccount = job?.company_has_account === false || refused;
 
   function close() {
     setFailure(null);
@@ -55,8 +64,26 @@ export default function ContactCompanyDialog({
     setWasOpen(open);
     if (open) {
       setNote("");
+      setRefused(false);
       setRound((n) => n + 1);
     }
+  }
+
+  if (noAccount && job) {
+    return (
+      <Dialog
+        open={open}
+        onOpenChange={onOpenChange}
+        title={t("admin:jobPage.contactCompany.noAccount.title")}
+        footer={
+          <Button type="button" variant="quiet" size="control" onClick={close}>
+            {t("common:close")}
+          </Button>
+        }
+      >
+        <NoAccountBody job={job} />
+      </Dialog>
+    );
   }
 
   return (
@@ -84,6 +111,10 @@ export default function ContactCompanyDialog({
               }}
               onSettled={close}
               onFailed={(err) => {
+                if (isNoAccountError(err)) {
+                  setRefused(true);
+                  return;
+                }
                 // The send button stays, so pressing it again is the retry.
                 const key = approvalErrorKeyFor(err);
                 setFailure(key === "notFound" || key === "tooMany" ? key : "generic");
@@ -119,5 +150,47 @@ export default function ContactCompanyDialog({
         )}
       </AnimatePresence>
     </Dialog>
+  );
+}
+
+const LINK_CLS = `${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`;
+
+/** Why nothing can be sent, and who to reach instead. */
+function NoAccountBody({ job }: { job: JobAdminDetail }) {
+  const { t } = useTranslation("admin");
+  const { name, phone, email } = job.company_contact;
+  return (
+    <div className="text-[15px] text-fg">
+      <p role="status">{t("admin:jobPage.contactCompany.noAccount.body")}</p>
+      {(phone || email) && <p className="mt-2">{t("admin:jobPage.contactCompany.noAccount.reach")}</p>}
+      <dl className="mt-4 grid grid-cols-[auto_1fr] items-center gap-x-6">
+        {name && (
+          <>
+            <dt className="text-admin-muted">{t("admin:jobPage.contactCompany.noAccount.contact")}</dt>
+            <dd className="flex h-10 items-center">{name}</dd>
+          </>
+        )}
+        {phone && (
+          <>
+            <dt className="text-admin-muted">{t("admin:jobPage.contactCompany.noAccount.phone")}</dt>
+            <dd>
+              <a href={`tel:${phone}`} dir="ltr" className={LINK_CLS}>
+                {phone}
+              </a>
+            </dd>
+          </>
+        )}
+        {email && (
+          <>
+            <dt className="text-admin-muted">{t("admin:jobPage.contactCompany.noAccount.email")}</dt>
+            <dd>
+              <a href={`mailto:${email}`} dir="ltr" className={LINK_CLS}>
+                {email}
+              </a>
+            </dd>
+          </>
+        )}
+      </dl>
+    </div>
   );
 }

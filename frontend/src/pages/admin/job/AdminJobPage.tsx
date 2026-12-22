@@ -210,6 +210,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
             jobs={allJobs ?? []}
             onEdit={() => setEditOpen(true)}
             onContact={() => setContactOpen(true)}
+            canEmail={job?.company_has_account !== false}
           />
           <StageColumn
             ref={columnRef}

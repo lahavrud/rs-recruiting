@@ -31,11 +31,20 @@ vi.mock("@/services/adminJobs", () => ({
 }));
 vi.mock("@/hooks/useToast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }) }));
 
-const PENDING = { id: 9, title: "רכזת גיוס", location: "חיפה", company_id: 1, status: "PENDING_APPROVAL" };
+const CONTACT = { name: "דנה כהן", email: "dana@example.test", phone: "0527654321" };
+const PENDING = {
+  id: 9,
+  title: "רכזת גיוס",
+  location: "חיפה",
+  company_id: 1,
+  status: "PENDING_APPROVAL",
+  company_has_account: true,
+  company_contact: CONTACT,
+};
 const HOLD_WAIT = { timeout: 3000 };
 
-function axiosError(status: number) {
-  return Object.assign(new Error("failed"), { isAxiosError: true, response: { status } });
+function axiosError(status: number, detail?: string) {
+  return Object.assign(new Error("failed"), { isAxiosError: true, response: { status, data: { detail } } });
 }
 
 function renderPage() {
@@ -166,5 +175,34 @@ describe("contacting the company from the job page", () => {
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("נשלחו יותר מדי פניות");
     expect(within(dialog).getByRole("textbox")).toHaveValue("שאלה");
     expect(within(dialog).getByRole("button", { name: "שליחת המייל" })).toBeInTheDocument();
+  });
+
+  it("offers the contact person, not a send, when the company has no account", async () => {
+    mockGetJob.mockResolvedValue({ ...PENDING, company_has_account: false });
+    renderPage();
+    await screen.findByText("חברה א");
+    expect(screen.queryByRole("button", { name: "פנייה לחברה" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "פרטי איש הקשר" }));
+    const dialog = await screen.findByRole("dialog", { name: "פרטי איש הקשר" });
+    expect(dialog).toHaveTextContent("לחברה אין עדיין חשבון במערכת, ולכן אין לאן לשלוח מייל.");
+    expect(dialog).toHaveTextContent(CONTACT.name);
+    expect(within(dialog).getByRole("link", { name: CONTACT.phone })).toHaveAttribute("href", `tel:${CONTACT.phone}`);
+    expect(within(dialog).getByRole("link", { name: CONTACT.email })).toHaveAttribute("href", `mailto:${CONTACT.email}`);
+    expect(within(dialog).queryByRole("button", { name: "שליחת המייל" })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(mockContact).not.toHaveBeenCalled();
+  });
+
+  it("never says sent when the send is refused for a company with no account", async () => {
+    mockContact.mockRejectedValue(axiosError(409, "company_has_no_account"));
+    renderPage();
+    await screen.findByText("חברה א");
+    fireEvent.click(screen.getByRole("button", { name: "פנייה לחברה" }));
+    const dialog = await screen.findByRole("dialog", { name: "פנייה לחברה" });
+    press(within(dialog).getByRole("button", { name: "שליחת המייל" }));
+    const told = await screen.findByRole("dialog", { name: "פרטי איש הקשר" });
+    expect(within(told).getByRole("status")).toHaveTextContent("אין לאן לשלוח מייל");
+    expect(within(told).getByRole("link", { name: CONTACT.phone })).toBeInTheDocument();
+    expect(screen.queryByText(/המייל נשלח/)).not.toBeInTheDocument();
   });
 });

@@ -20,10 +20,12 @@ interface Props {
   jobs: JobApplicationCounts[];
   onEdit: () => void;
   onContact: () => void;
+  /** False when the company has no account: there is nothing to email, only a contact person to reach. */
+  canEmail: boolean;
 }
 
 /** Back link, the title (a button that opens the job switcher), company and place, and the job's own actions. */
-export default function JobHeader({ jobId, title, company, location, jobs, onEdit, onContact }: Props) {
+export default function JobHeader({ jobId, title, company, location, jobs, onEdit, onContact, canEmail }: Props) {
   const { t } = useTranslation("admin");
   const [switcher, setSwitcher] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
@@ -63,7 +65,7 @@ export default function JobHeader({ jobId, title, company, location, jobs, onEdi
           {t("admin:jobPage.editJob")}
         </button>
         <button type="button" onClick={onContact} className={jobActionCls}>
-          {t("admin:jobPage.contactCompany.action")}
+          {t(canEmail ? "admin:jobPage.contactCompany.action" : "admin:jobPage.contactCompany.actionNoAccount")}
         </button>
       </div>
     </header>

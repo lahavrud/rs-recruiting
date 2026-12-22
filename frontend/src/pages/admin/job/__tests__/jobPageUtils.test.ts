@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import { ApplicationStatus } from "@/types/enums";
 
-import { actionsFor, approvalErrorKeyFor, askKeyFor, errorKeyFor, nextAfter, whatsappNumber } from "../jobPageUtils";
+import {
+  actionsFor,
+  approvalErrorKeyFor,
+  askKeyFor,
+  errorKeyFor,
+  isNoAccountError,
+  nextAfter,
+  whatsappNumber,
+} from "../jobPageUtils";
 import { stageFromParam, stageOf } from "../jobStages";
 
 describe("stages", () => {
@@ -54,6 +62,14 @@ describe("helpers", () => {
     expect(approvalErrorKeyFor(err(404))).toBe("notFound");
     expect(approvalErrorKeyFor(err(429))).toBe("tooMany");
     expect(approvalErrorKeyFor(new Error("x"))).toBe("generic");
+  });
+  it("tells a refused send to a company with no account from any other 409", () => {
+    const err = (status: number, detail: string) =>
+      Object.assign(new Error("x"), { isAxiosError: true, response: { status, data: { detail } } });
+    expect(isNoAccountError(err(409, "company_has_no_account"))).toBe(true);
+    expect(isNoAccountError(err(409, "job_not_published"))).toBe(false);
+    expect(isNoAccountError(err(400, "company_has_no_account"))).toBe(false);
+    expect(isNoAccountError(new Error("x"))).toBe(false);
   });
   it("builds a wa.me number from an Israeli mobile", () => {
     expect(whatsappNumber("050-123 4567")).toBe("972501234567");

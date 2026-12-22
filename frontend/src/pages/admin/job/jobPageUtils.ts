@@ -61,6 +61,13 @@ export function errorKeyFor(err: unknown): string {
   return "generic";
 }
 
+/** The contact send was refused because the company has no account, so there was nowhere to send. */
+export function isNoAccountError(err: unknown): boolean {
+  if (!axios.isAxiosError(err) || err.response?.status !== 409) return false;
+  const data: unknown = err.response.data;
+  return typeof data === "object" && data !== null && (data as { detail?: unknown }).detail === "company_has_no_account";
+}
+
 /**
  * i18n key (under `jobPage.approval.errors`) for a failed job approve or reject.
  * 400 is the backend's "job is not pending approval" (decided elsewhere meanwhile).

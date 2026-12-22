@@ -3,6 +3,7 @@ import api from "@/services/api";
 import type { JobStatus } from "@/types/enums";
 import type {
   JobAdminCreate,
+  JobAdminDetail,
   JobAdminUpdate,
   JobApplicationCounts,
   JobRead,
@@ -53,8 +54,8 @@ export async function getJobs(
   return res.data;
 }
 
-export async function getJob(id: number, signal?: AbortSignal): Promise<JobRead> {
-  const res = await api.get<JobRead>(`/api/admin/jobs/${id}`, { signal });
+export async function getJob(id: number, signal?: AbortSignal): Promise<JobAdminDetail> {
+  const res = await api.get<JobAdminDetail>(`/api/admin/jobs/${id}`, { signal });
   return res.data;
 }
 

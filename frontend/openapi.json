@@ -3164,6 +3164,106 @@
         "title": "JobAdminCreate",
         "type": "object"
       },
+      "JobAdminDetail": {
+        "description": "A job as the admin job page reads it: ``JobRead`` plus how to reach the company.\n\n``company_has_account`` is False for a company profile with no user (one the\nadmin created). Such a company has no inbox the system emails, so the job\npage offers the contact person's details instead of sending.",
+        "properties": {
+          "company_contact": {
+            "$ref": "#/components/schemas/JobCompanyContact"
+          },
+          "company_has_account": {
+            "title": "Company Has Account",
+            "type": "boolean"
+          },
+          "company_id": {
+            "title": "Company Id",
+            "type": "integer"
+          },
+          "company_name": {
+            "default": "",
+            "title": "Company Name",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_featured": {
+            "title": "Is Featured",
+            "type": "boolean"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/JobRequirementItem"
+            },
+            "title": "Requirements",
+            "type": "array"
+          },
+          "salary_max": {
+            "title": "Salary Max",
+            "type": "integer"
+          },
+          "salary_min": {
+            "title": "Salary Min",
+            "type": "integer"
+          },
+          "short_description": {
+            "title": "Short Description",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "company_id",
+          "title",
+          "short_description",
+          "description",
+          "requirements",
+          "tags",
+          "is_featured",
+          "location",
+          "salary_min",
+          "salary_max",
+          "status",
+          "created_at",
+          "updated_at",
+          "company_has_account",
+          "company_contact"
+        ],
+        "title": "JobAdminDetail",
+        "type": "object"
+      },
       "JobAdminUpdate": {
         "description": "Admin-only update schema. Adds ``is_featured`` toggle.",
         "properties": {
@@ -3356,6 +3456,42 @@
           "score"
         ],
         "title": "JobCandidateMatchRead",
+        "type": "object"
+      },
+      "JobCompanyContact": {
+        "description": "The company's contact person, as captured on its profile.",
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "JobCompanyContact",
         "type": "object"
       },
       "JobContactEmailRequest": {
@@ -6651,7 +6787,7 @@
         ]
       },
       "get": {
-        "description": "Fetch a single job by id, regardless of status.",
+        "description": "Fetch a job by id (any status), with its company's account flag and contact.",
         "operationId": "get_job_endpoint_api_admin_jobs__job_id__get",
         "parameters": [
           {
@@ -6669,7 +6805,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JobRead"
+                  "$ref": "#/components/schemas/JobAdminDetail"
                 }
               }
             },
@@ -6855,7 +6991,7 @@
     },
     "/api/admin/jobs/{job_id}/contact": {
       "post": {
-        "description": "Send a contextual email to the company that owns a job posting.",
+        "description": "Email the job's company. 409 ``company_has_no_account``: nothing was sent.",
         "operationId": "contact_job_posting_api_admin_jobs__job_id__contact_post",
         "parameters": [
           {

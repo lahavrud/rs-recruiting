@@ -7,7 +7,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/hooks/useToast";
 import JobDialog from "@/pages/admin/components/JobDialog";
 import { deleteJob } from "@/services/adminJobs";
-import type { JobRead } from "@/types/jobs";
+import type { JobAdminDetail, JobRead } from "@/types/jobs";
 
 import ContactCompanyDialog from "./ContactCompanyDialog";
 
@@ -21,7 +21,7 @@ export default function JobDialogs({
   onContactClose,
   onSaved,
 }: {
-  job: JobRead | null;
+  job: JobAdminDetail | null;
   companyName?: string;
   editOpen: boolean;
   onEditClose: () => void;

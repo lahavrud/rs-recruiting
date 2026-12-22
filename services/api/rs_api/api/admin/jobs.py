@@ -19,6 +19,7 @@ from rs_shared.enums import JobStatus
 from rs_shared.models import User
 from rs_shared.schemas import (
     JobAdminCreate,
+    JobAdminDetail,
     JobAdminUpdate,
     JobCandidateMatchRead,
     JobContactEmailRequest,
@@ -28,6 +29,7 @@ from rs_shared.services.admin.jobs import (
     JobSortColumn,
     admin_create_job,
     delete_job,
+    get_admin_job,
     list_jobs,
     update_job,
 )
@@ -38,8 +40,8 @@ from rs_shared.services.admin.jobs_workflow import (
     reject_job,
 )
 from rs_shared.services.admin.matches import get_job_candidate_matches
-from rs_shared.services.company.jobs import get_job
 from rs_shared.services.exceptions import (
+    CompanyHasNoAccountError,
     CompanyNotFoundError,
     InvalidCursorError,
     JobNotFoundError,
@@ -114,15 +116,15 @@ async def create_job(
         raise service_exception_to_http(e) from e
 
 
-@router.get("/jobs/{job_id}", response_model=JobRead)
+@router.get("/jobs/{job_id}", response_model=JobAdminDetail)
 async def get_job_endpoint(
     job_id: int,
     current_admin: User = Depends(get_current_admin),
     session: AsyncSession = Depends(get_session),
-) -> JobRead:
-    """Fetch a single job by id, regardless of status."""
+) -> JobAdminDetail:
+    """Fetch a job by id (any status), with its company's account flag and contact."""
     try:
-        return await get_job(job_id, session)
+        return await get_admin_job(job_id, session)
     except JobNotFoundError as e:
         raise service_exception_to_http(e) from e
 
@@ -213,11 +215,11 @@ async def contact_job_posting(
     current_admin: User = Depends(get_current_admin),
     session: AsyncSession = Depends(get_session),
 ) -> None:
-    """Send a contextual email to the company that owns a job posting."""
+    """Email the job's company. 409 ``company_has_no_account``: nothing was sent."""
     try:
         # Queueing the email writes an outbox row, so this endpoint now needs a
         # transaction like the rest — it had none while the send was fire-and-forget.
         async with transactional(session):
             await contact_job(job_id, body.admin_note, session)
-    except JobNotFoundError as e:
+    except (JobNotFoundError, CompanyHasNoAccountError) as e:
         raise service_exception_to_http(e) from e
