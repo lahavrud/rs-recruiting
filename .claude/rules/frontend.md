@@ -102,7 +102,11 @@ renders the public shell regardless of auth state.
 - **AuthContext**: resolves initial state synchronously from `localStorage`, then
   verifies via `/api/auth/me` (see `auth.md`).
 - **`lazyWithRetry`**: drop-in `React.lazy` that recovers from stale-chunk errors after a
-  deploy invalidates hashed filenames. Use it for all route-level lazy imports.
+  deploy invalidates hashed filenames. Use it for all route-level lazy imports. Its
+  `preload()` shares the fetch with the render, and a mount that finds the module loaded
+  renders it without suspending (no route skeleton); a failed preload is forgotten, so
+  the render fetches again. Preload through the same route object the router renders
+  (e.g. `AdminJobRoute` in `preloadJobPage.ts`), not a bare `import()`.
 - **`useInfiniteList`** pairs with the backend's `CursorPage[T]` keyset-pagination
   envelope; use both ends together.
 - **`passwordComplexity.ts`** mirrors the backend password rule and returns an i18n key

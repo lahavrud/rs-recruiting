@@ -16,6 +16,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 // these in the main bundle is critical for LCP / Core Web Vitals on the
 // pages that receive organic search traffic.
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
+import { AdminJobRoute } from "@/pages/admin/job/preloadJobPage";
 import LoginPage from "@/pages/LoginPage";
 import JobBoardPage from "@/pages/public/JobBoardPage";
 import JobDetailPage from "@/pages/public/JobDetailPage";
@@ -48,7 +49,6 @@ const ResetPasswordPage = lazyWithRetry(() => import("@/pages/ResetPasswordPage"
 const DashboardPage = lazyWithRetry(() => import("@/pages/DashboardPage"));
 const NotFoundPage = lazyWithRetry(() => import("@/pages/NotFoundPage"));
 const AdminJobsPage = lazyWithRetry(() => import("@/pages/admin/AdminJobsPage"));
-const AdminJobPage = lazyWithRetry(() => import("@/pages/admin/job/AdminJobPage"));
 const AdminApplicationsPage = lazyWithRetry(
   () => import("@/pages/admin/AdminApplicationsPage"),
 );
@@ -233,7 +233,7 @@ export default function App() {
                   element={
                     <AdminRoute>
                       <RouteErrorBoundary>
-                        <AdminJobPage />
+                        <AdminJobRoute />
                       </RouteErrorBoundary>
                     </AdminRoute>
                   }
