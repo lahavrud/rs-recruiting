@@ -74,6 +74,27 @@ describe("reduced motion", () => {
     expect(container.querySelector(".animate-bounce")).toBeNull();
   });
 
+  it("stops the scroll chevron's looping bounce", () => {
+    const { container } = render(
+      <HelmetProvider>
+        <MemoryRouter>
+          <AboutPage />
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+    // Tailwind animate-* classes loop in CSS, out of motion's reach. Every one
+    // on the page must sit behind motion-safe:, which Tailwind compiles to
+    // @media (prefers-reduced-motion: no-preference). Checked in Chromium
+    // too: animation-name is "none" under reduce and "bounce" without it.
+    const animated = [...container.querySelectorAll<HTMLElement>("[class*='animate-']")];
+    const chevron = animated.find((el) => el.className.includes("animate-bounce"));
+    expect(chevron).toBeDefined();
+    const ungated = animated.flatMap((el) =>
+      el.className.split(/\s+/).filter((c) => c.includes("animate-") && !c.startsWith("motion-safe:")),
+    );
+    expect(ungated).toEqual([]);
+  });
+
   it("only fades routes in when there is no motion preference", () => {
     const gated = mediaBlocks(css, "(prefers-reduced-motion: no-preference)").join("\n");
     expect(gated).toMatch(/\.page-enter\s*\{[^}]*animation:\s*page-in/);
