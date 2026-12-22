@@ -9,6 +9,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToast } from "@/hooks/useToast";
+import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
 
 import JobCreateDialog from "../components/JobCreateDialog";
 import HomeHeading from "./components/HomeHeading";
@@ -32,9 +33,9 @@ export default function AdminHomePage() {
   const { data, loading, error, reload } = useJobCounts();
   const parts = data ? splitJobs(data) : null;
 
-  // Warm the job page chunk, so opening a job shows the page, not a spinner.
+  // Warm the job page chunk, so opening a job shows the page, not a fallback.
   useEffect(() => {
-    void import("@/pages/admin/job/AdminJobPage");
+    preloadJobPage();
   }, []);
 
   const newJobButton = (
@@ -50,7 +51,7 @@ export default function AdminHomePage() {
   if (error != null) {
     body = (
       <ErrorState
-        variant="admin"
+        variant="plain"
         message={t("admin:home.error")}
         retryLabel={t("admin:home.retry")}
         onRetry={reload}
@@ -61,7 +62,7 @@ export default function AdminHomePage() {
   } else if (tab === "open" && parts.open.length === 0) {
     body = (
       <EmptyState
-        variant="admin"
+        variant="plain"
         headline={t("admin:home.empty.openHeadline")}
         description={t("admin:home.empty.openBody")}
       />
@@ -69,7 +70,7 @@ export default function AdminHomePage() {
   } else if (tab === "closed" && parts.closed.length === 0) {
     body = (
       <EmptyState
-        variant="admin"
+        variant="plain"
         headline={t("admin:home.empty.closedHeadline")}
         description={t("admin:home.empty.closedBody")}
       />

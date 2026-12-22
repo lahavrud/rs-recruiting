@@ -35,7 +35,7 @@ export default function JobHeader({ jobId, title, company, location, jobs, onEdi
           aria-expanded={switcher}
           aria-label={`${title ?? ""}. ${t("admin:jobPage.switchJob")}`}
           onClick={() => setSwitcher((o) => !o)}
-          className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-1.5 rounded-sm px-2 text-start hover:bg-white/6"
+          className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-1.5 rounded-sm px-2 text-start hover:bg-wash-hover"
         >
           {title ? (
             <span className="min-w-0 text-[19px] leading-snug font-semibold text-admin-text">{title}</span>
@@ -56,7 +56,7 @@ export default function JobHeader({ jobId, title, company, location, jobs, onEdi
       <button
         type="button"
         onClick={onEdit}
-        className="-mx-2 mt-1 inline-flex h-9 items-center rounded-sm px-2 text-[14px] text-admin-muted hover:bg-white/6 hover:text-admin-text"
+        className="-mx-2 mt-1 inline-flex h-9 items-center rounded-sm px-2 text-[14px] text-admin-muted hover:bg-wash-hover hover:text-admin-text"
       >
         {t("admin:jobPage.editJob")}
       </button>

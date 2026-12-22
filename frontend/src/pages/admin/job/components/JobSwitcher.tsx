@@ -69,7 +69,7 @@ export default function JobSwitcher({
               <Link
                 to={`/admin/jobs/${j.job_id}`}
                 onClick={onClose}
-                className="flex min-h-12 items-center justify-between gap-3 rounded-sm px-3 py-2 hover:bg-white/8"
+                className="flex min-h-12 items-center justify-between gap-3 rounded-sm px-3 py-2 hover:bg-wash-hover"
               >
                 <span className="min-w-0">
                   <span className="block truncate text-[16px] text-admin-text">{j.title}</span>

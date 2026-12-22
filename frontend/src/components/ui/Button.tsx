@@ -7,12 +7,12 @@ type Variant =
   | "ghost-danger"
   | "danger"
   | "success"
-  | "admin-primary"
-  | "admin-confirmed"
-  | "admin-quiet"
-  | "admin-outline"
-  | "admin-link";
-type Size = "xs" | "sm" | "md" | "lg" | "admin" | "admin-sm";
+  | "quiet"
+  | "outline"
+  | "link"
+  | "confirmed";
+/** `control` and `control-sm` are the two control heights (46px, 40px); `icon` is a square 40px. */
+type Size = "xs" | "sm" | "md" | "lg" | "control" | "control-sm" | "icon";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
@@ -24,7 +24,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const variantCls: Record<Variant, string> = {
   primary:
     // Disabled is a neutral fill, not faded copper: brown-on-brown text read ~2:1.
-    "bg-copper font-medium text-white hover:bg-gold disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/55 disabled:hover:bg-white/10",
+    "bg-action font-medium text-on-action hover:bg-action-hover disabled:cursor-not-allowed disabled:bg-action-off disabled:text-on-action-off disabled:hover:bg-action-off",
   ghost:
     "border border-white/20 text-white/60 hover:border-white/40 hover:text-white/90 disabled:cursor-not-allowed disabled:opacity-60",
   "ghost-dim":
@@ -35,16 +35,11 @@ const variantCls: Record<Variant, string> = {
     "border border-danger/40 text-danger hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-50",
   success:
     "bg-success/15 font-medium text-success hover:bg-success/25 disabled:cursor-not-allowed disabled:opacity-50",
-  // Admin workspace (warm palette): one copper action, quiet and outline for the rest.
-  "admin-primary":
-    "bg-copper font-medium text-void hover:bg-copper-light disabled:cursor-default",
-  "admin-confirmed": "bg-copper/75 font-medium text-void disabled:cursor-default",
-  "admin-quiet":
-    "text-admin-muted hover:bg-white/6 hover:text-admin-text disabled:cursor-default",
-  "admin-outline":
-    "border border-white/20 text-admin-text hover:bg-white/8 disabled:cursor-default",
-  "admin-link":
-    "text-admin-text underline decoration-white/30 underline-offset-4 hover:bg-white/6 disabled:cursor-default",
+  // Roles, painted with semantic tokens (a theme scope remaps them; see index.css).
+  quiet: "text-fg-muted hover:bg-wash-hover hover:text-fg disabled:cursor-default",
+  outline: "border border-fg/20 text-fg hover:bg-wash-hover disabled:cursor-default",
+  link: "text-fg underline decoration-fg/30 underline-offset-4 hover:bg-wash-hover disabled:cursor-default",
+  confirmed: "bg-action/75 font-medium text-on-action disabled:cursor-default",
 };
 
 const sizeCls: Record<Size, string> = {
@@ -52,8 +47,9 @@ const sizeCls: Record<Size, string> = {
   sm: "px-3 py-1.5 text-sm",
   md: "px-4 py-2 text-sm",
   lg: "px-6 py-2.5 text-sm",
-  admin: "h-[46px] px-5 text-[15px]",
-  "admin-sm": "h-10 px-3 text-[15px]",
+  control: "h-[46px] px-5 text-[15px]",
+  "control-sm": "h-10 px-3 text-[15px]",
+  icon: "size-10",
 };
 
 export default function Button({

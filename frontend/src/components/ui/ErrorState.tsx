@@ -7,8 +7,8 @@ interface ErrorStateProps {
   message?: string;
   onRetry?: () => void;
   className?: string;
-  /** "admin": one line and a retry button, no frame (admin home). */
-  variant?: "card" | "admin";
+  /** "plain": one line and a retry button, no frame (inherits the theme). */
+  variant?: "card" | "plain";
   retryLabel?: string;
 }
 
@@ -24,12 +24,12 @@ export default function ErrorState({
   retryLabel,
 }: ErrorStateProps) {
   const { t } = useTranslation('common');
-  if (variant === "admin") {
+  if (variant === "plain") {
     return (
       <div role="alert" className={`py-14 ${className}`}>
-        <p className="text-base text-admin-text">{message ?? t("common:genericError")}</p>
+        <p className="text-base text-fg">{message ?? t("common:genericError")}</p>
         {onRetry && (
-          <Button variant="admin-outline" size="admin-sm" className="mt-4" onClick={onRetry}>
+          <Button variant="outline" size="control-sm" className="mt-4" onClick={onRetry}>
             {retryLabel ?? t("common:retry")}
           </Button>
         )}

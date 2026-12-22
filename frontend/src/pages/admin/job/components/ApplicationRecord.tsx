@@ -18,8 +18,8 @@ export default function ApplicationRecord({ app }: { app: ApplicationWithDetails
     <section aria-label={t("admin:jobPage.record.label")} className="mt-1">
       <Button
         type="button"
-        variant="admin-quiet"
-        size="admin-sm"
+        variant="quiet"
+        size="control-sm"
         onClick={() => setHistory((s) => !s)}
         aria-expanded={history}
         className="-mx-3"

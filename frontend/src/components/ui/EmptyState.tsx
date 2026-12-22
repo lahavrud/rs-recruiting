@@ -3,14 +3,14 @@ import type { ReactNode } from "react";
 import Eyebrow from "@/components/ui/Eyebrow";
 
 interface EmptyStateProps {
-  /** Required for the default card; the admin variant has none. */
+  /** Required for the default card; the plain variant has none. */
   eyebrow?: string;
   headline: string;
   description?: string;
   action?: ReactNode;
   className?: string;
-  /** "admin": no box, eyebrow or rule, just text on the page tone (admin home). */
-  variant?: "card" | "admin";
+  /** "plain": no box, eyebrow or rule, just text on the page, in the theme's text tones. */
+  variant?: "card" | "plain";
 }
 
 /**
@@ -25,12 +25,12 @@ export default function EmptyState({
   className = "",
   variant = "card",
 }: EmptyStateProps) {
-  if (variant === "admin") {
+  if (variant === "plain") {
     return (
       <div className={`py-14 ${className}`}>
-        <h2 className="text-xl font-semibold text-admin-text">{headline}</h2>
+        <h2 className="text-xl font-semibold text-fg">{headline}</h2>
         {description && (
-          <p className="mt-2 max-w-md text-base text-admin-muted">{description}</p>
+          <p className="mt-2 max-w-md text-base text-fg-muted">{description}</p>
         )}
         {action && <div className="mt-5">{action}</div>}
       </div>

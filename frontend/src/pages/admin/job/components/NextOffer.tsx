@@ -19,13 +19,13 @@ export default function NextOffer({ target }: { target: NextOfferTarget }) {
       initial={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={reduced ? FADE : SETTLE}
-      className="mt-1.5 flex flex-wrap items-center justify-between gap-3 rounded-sm bg-white/5 px-4 py-3"
+      className="mt-1.5 flex flex-wrap items-center justify-between gap-3 rounded-sm bg-wash-hover px-4 py-3"
     >
       <p className="min-w-0 text-[15.5px] text-admin-text">
         {target.kind === "job" ? t("admin:jobPage.next.nextJob", { title: target.title }) : t("admin:jobPage.next.allDone")}
       </p>
       {target.kind === "job" && (
-        <Button type="button" variant="admin-outline" size="admin-sm" onClick={target.onGo}>
+        <Button type="button" variant="outline" size="control-sm" onClick={target.onGo}>
           {t("admin:jobPage.next.go")}
         </Button>
       )}

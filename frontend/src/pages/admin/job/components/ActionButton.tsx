@@ -97,7 +97,7 @@ export default function ActionButton({
   }
 
   const done = phase === "done";
-  const adminVariant = variant === "quiet" ? "admin-quiet" : done ? "admin-confirmed" : "admin-primary";
+  const buttonVariant = variant === "quiet" ? "quiet" : done ? "confirmed" : "primary";
   return (
     <>
     {/* The button that was pressed owns the announcement, and only once the server has accepted. */}
@@ -107,8 +107,8 @@ export default function ActionButton({
     <Button
       ref={scope}
       type="button"
-      variant={adminVariant}
-      size="admin"
+      variant={buttonVariant}
+      size="control"
       disabled={phase !== "idle"}
       aria-busy={phase === "pending"}
       onPointerDown={() => (pointerAt.current = performance.now())}
