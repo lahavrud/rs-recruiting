@@ -14,7 +14,14 @@ def test_admin_login_url_encodes_the_whole_redirect():
 
 
 @pytest.mark.parametrize(
-    "path", ["admin/jobs/5", "//evil.example/admin", "https://evil.example/admin", ""]
+    "path",
+    [
+        "admin/jobs/5",
+        "//evil.example/admin",
+        "/\\evil.example/admin",
+        "https://evil.example/admin",
+        "",
+    ],
 )
 def test_admin_login_url_refuses_a_path_that_is_not_a_site_path(path):
     with pytest.raises(ValueError):
