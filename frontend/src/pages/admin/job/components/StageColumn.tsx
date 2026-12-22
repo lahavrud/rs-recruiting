@@ -8,6 +8,7 @@ import RollingNumber from "@/components/admin/workspace/RollingNumber";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { formatTimeAgo } from "@/utils/formatDate";
 
+import { flyerLayer } from "../flyerLayer";
 import { JOB_STAGES, type JobStageKey } from "../jobStages";
 
 /** The name that has just been moved: where it was, and the stage it is going to. */
@@ -50,7 +51,6 @@ const SKELETON_DEFAULT = 3;
 /** The gap left by a row closes this long after its name has set off. */
 const GAP_CLOSE_DELAY_S = 0.06;
 /** Fallback when the destination header cannot be found: the last stretch of the flight, in px. */
-const NEAR_SLOT_PX = 10;
 const ROW = "flex min-h-11 w-full items-baseline justify-between gap-3 rounded-sm px-3 py-2.5 text-start";
 
 function Person({
@@ -115,9 +115,9 @@ function Flyer({
         // Follow the slot as it opens and the gap above it closes.
         const to = slot.getBoundingClientRect();
         node.style.transform = `translate(${(to.left - from.left) * p}px, ${(to.top - from.top) * p}px)`;
-        // Under the destination header from the moment the name's top edge reaches the header's top.
-        const top = from.top + (to.top - from.top) * p;
-        setUnderHeader(head != null ? top >= head.getBoundingClientRect().top : Math.abs(to.top - top) < NEAR_SLOT_PX);
+        // Under the destination header as soon as it overlaps it at all.
+        const box = { top: from.top + (to.top - from.top) * p, left: to.left, width: from.width, height: from.height };
+        setUnderHeader(flyerLayer(box, head?.getBoundingClientRect() ?? null, to) === "under");
       },
     });
     return () => controls.stop();
