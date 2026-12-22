@@ -241,18 +241,20 @@ export default function ApplicationPage() {
     if (!Number.isFinite(jobId)) navigate("/jobs", { replace: true });
   }, [jobId, navigate]);
 
-  const { data: job, loading: isJobLoading, error: jobFetchError } = useFetch<
+  const {
+    data: job,
+    loading: isJobLoading,
+    error: jobFetchError,
+    reload: reloadJob,
+  } = useFetch<
     JobPublicRead | null
   >(async () => {
     if (!Number.isFinite(jobId)) return null;
     return getPublicJob(jobId);
   }, [jobId]);
 
-  const jobError = jobFetchError
-    ? axios.isAxiosError(jobFetchError) && jobFetchError.response?.status === 404
-      ? t("publicJobs:application.unavailable")
-      : t("publicJobs:application.errorLoad")
-    : null;
+  const isJobNotFound =
+    axios.isAxiosError(jobFetchError) && jobFetchError.response?.status === 404;
 
   // Logged-in candidate: prefill identity + autofill fields from
   // /api/candidate/me so they don't retype data they already gave us. If
@@ -464,8 +466,15 @@ export default function ApplicationPage() {
 
   // ── Early returns ───────────────────────────────────────────────────────
 
-  if (isJobLoading || jobError) {
-    return <ApplicationStatus isLoading={isJobLoading} error={jobError} />;
+  if (isJobLoading || jobFetchError) {
+    return (
+      <ApplicationStatus
+        isLoading={isJobLoading}
+        hasError={!!jobFetchError}
+        isNotFound={isJobNotFound}
+        onRetry={reloadJob}
+      />
+    );
   }
 
   if (isSuccess) {

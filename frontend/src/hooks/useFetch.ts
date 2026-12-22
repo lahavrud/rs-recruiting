@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface UseFetchResult<T> {
   data: T | null;
   loading: boolean;
   error: unknown;
+  /** Runs the fetch again (an error state's retry button). */
+  reload: () => void;
 }
 
 interface State<T> {
@@ -31,6 +33,8 @@ function initialState<T>(): State<T> {
  * renders for every role but may only call an endpoint for some of them); the
  * result stays idle (`data: null, loading: false`) until it flips true.
  *
+ * `reload()` runs the fetch again with the same deps, for a retry button.
+ *
  * Not for paginated/list fetching — use `useInfiniteList` for that.
  */
 export function useFetch<T>(
@@ -44,6 +48,8 @@ export function useFetch<T>(
     error: null,
   }));
   const fnRef = useRef(fn);
+  const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     fnRef.current = fn;
@@ -69,7 +75,7 @@ export function useFetch<T>(
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, enabled]);
+  }, [...deps, enabled, attempt]);
 
-  return state;
+  return { ...state, reload };
 }
