@@ -29,6 +29,7 @@ import hashlib
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import NamedTuple
 
 from sqlalchemy import delete, select
 
@@ -789,6 +790,56 @@ def _status_history(
     )
 
 
+# Round-robin across the full enriched pipeline so seeded data exercises
+# every stage and both rejection actors.
+_APPLICATION_STATUSES = [
+    ApplicationStatus.PENDING_ADMIN_REVIEW,
+    ApplicationStatus.PENDING_CONTACT,
+    ApplicationStatus.IN_ADMIN_REVIEW,
+    ApplicationStatus.APPROVED_BY_ADMIN,
+    ApplicationStatus.INTERVIEWING,
+    ApplicationStatus.OFFER,
+    ApplicationStatus.HIRED,
+    ApplicationStatus.REJECTED_BY_COMPANY,
+    ApplicationStatus.REJECTED_BY_ADMIN,
+]
+
+
+def _status_for(i: int, offset: int) -> ApplicationStatus:
+    return _APPLICATION_STATUSES[(i + offset) % len(_APPLICATION_STATUSES)]
+
+
+class _Timeline(NamedTuple):
+    registered_at: datetime
+    applied_at: datetime
+    events: list[_StatusTransition]
+    updated_at: datetime
+
+
+def _timeline(i: int, offset: int, status: ApplicationStatus) -> _Timeline:
+    """Timestamps for candidate ``i``'s ``offset``-th application, never in the future.
+
+    Keeps the original relative spacing (candidates registered 6 days apart,
+    the application 3+ days after), then shifts the whole timeline back so its
+    last event lands at most ``NOW - (2 + i) hours``: order is preserved and a
+    few applications stay recent. Without the shift, ``70 - i * 6`` goes
+    negative from i = 12 and most data landed up to ~259 days ahead.
+    Registration is also kept at least a day before the application.
+    """
+    registered_at = _days_ago(70 - i * 6)
+    applied_at = registered_at + timedelta(days=3 + offset * 10 + (i % 3) * 4)
+    events, updated_at, _ = _status_history(status, applied_at)
+
+    latest = max([applied_at, updated_at, *(e[0] for e in events)])
+    shift = max(latest - (NOW - timedelta(hours=2 + i)), timedelta(0))
+    registered_at -= shift
+    applied_at -= shift
+    updated_at -= shift
+    events = [(at - shift, a, b) for at, a, b in events]
+    registered_at = min(registered_at, applied_at - timedelta(days=1))
+    return _Timeline(registered_at, applied_at, events, updated_at)
+
+
 def _print_result(entity: str, action: str, detail: str = "") -> None:
     icon = "✅" if action == "created" else "⏭️"
     print(f"  {icon} {entity}: {detail}")
@@ -937,7 +988,10 @@ async def seed(resume_fixtures: list[Path] | None = None) -> None:
             )
             resume_hash = hashlib.sha256(resume_content).hexdigest()
 
-            registered_at = _days_ago(70 - i * 6)
+            # Earliest over both applications, so registration never trails one.
+            registered_at = min(
+                _timeline(i, o, _status_for(i, o)).registered_at for o in range(2)
+            )
             user_id: int | None = None
             consent_kwargs: dict = {}
             if cand["registered"]:
@@ -1001,19 +1055,6 @@ async def seed(resume_fixtures: list[Path] | None = None) -> None:
 
         # ── מועמדויות ──
         published_jobs = [j for j in all_jobs if j.status == JobStatus.PUBLISHED]
-        # Round-robin across the full enriched pipeline so seeded data exercises
-        # every stage and both rejection actors.
-        statuses = [
-            ApplicationStatus.PENDING_ADMIN_REVIEW,
-            ApplicationStatus.PENDING_CONTACT,
-            ApplicationStatus.IN_ADMIN_REVIEW,
-            ApplicationStatus.APPROVED_BY_ADMIN,
-            ApplicationStatus.INTERVIEWING,
-            ApplicationStatus.OFFER,
-            ApplicationStatus.HIRED,
-            ApplicationStatus.REJECTED_BY_COMPANY,
-            ApplicationStatus.REJECTED_BY_ADMIN,
-        ]
 
         for i, candidate in enumerate(created_candidates):
             cand_data = CANDIDATES[i]
@@ -1035,14 +1076,11 @@ async def seed(resume_fixtures: list[Path] | None = None) -> None:
                     )
                     continue
 
-                app_status = statuses[(i + offset) % len(statuses)]
-                registered_at = _days_ago(70 - i * 6)
-                applied_at = registered_at + timedelta(
-                    days=3 + offset * 10 + (i % 3) * 4
+                app_status = _status_for(i, offset)
+                _, applied_at, status_events, updated_at = _timeline(
+                    i, offset, app_status
                 )
-                status_events, updated_at, admin_notes = _status_history(
-                    app_status, applied_at
-                )
+                admin_notes = _status_history(app_status, applied_at)[2]
                 # An application only carries pushed_by_admin_id once it has been
                 # forwarded to the employer — i.e. it reached a company-visible
                 # status. RS-only states (pending review, admin screen-out) stay
