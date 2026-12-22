@@ -149,6 +149,7 @@
   --color-fg-muted: var(--color-admin-muted);
   --color-surface-raised: var(--color-admin-lift);
   --radius-container: 2px;
+  --radius-control: 2px;
 }
 
 html {
