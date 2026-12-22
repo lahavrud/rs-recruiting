@@ -1,6 +1,7 @@
 import { lazy, type ComponentType } from "react";
 
 const RELOAD_FLAG = "rsr.lazy-reload";
+const IDLE_FALLBACK_MS = 1500;
 
 /**
  * Drop-in replacement for `React.lazy` that survives a deploy happening
@@ -21,7 +22,7 @@ const RELOAD_FLAG = "rsr.lazy-reload";
 export function lazyWithRetry<T extends ComponentType<unknown>>(
   factory: () => Promise<{ default: T }>,
 ) {
-  return lazy(async () => {
+  const component = lazy(async () => {
     try {
       const mod = await factory();
       // Successful load — clear any leftover flag from a previous deploy.
@@ -45,4 +46,18 @@ export function lazyWithRetry<T extends ComponentType<unknown>>(
       throw err;
     }
   });
+  // Fetch the chunk ahead of the first render. A failure here is ignored: the render path retries and reports it.
+  return Object.assign(component, { preload: () => void factory().catch(() => undefined) });
 }
+
+/** Run `preload` of each lazy route once the browser is idle (a short timeout where there is no idle callback). */
+export function preloadOnIdle(routes: { preload: () => void }[]): () => void {
+  const run = () => routes.forEach((r) => r.preload());
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(run);
+    return () => cancelIdleCallback(id);
+  }
+  const id = setTimeout(run, IDLE_FALLBACK_MS);
+  return () => clearTimeout(id);
+}
+

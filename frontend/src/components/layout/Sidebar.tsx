@@ -9,7 +9,9 @@ import { totalNew } from "@/components/admin/workspace/jobCounts";
 import { pressGive } from "@/components/ui/interaction";
 import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
+import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
 import { UserRole } from "@/types/enums";
+import { preloadOnIdle } from "@/utils/lazyWithRetry";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -207,6 +209,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     { labelKey: "nav:myApplications", to: "/candidate/applications" },
     { labelKey: "nav:myProfile", to: "/candidate/profile" },
   ];
+
+  // The four pages this nav links to load before the first click on them, not on it.
+  const isAdmin = user?.role === UserRole.ADMIN;
+  useEffect(() => {
+    if (!isAdmin) return;
+    return preloadOnIdle([AdminHomePage, AdminCompaniesPage, AdminCandidatesPage, AdminProfilePage]);
+  }, [isAdmin]);
 
   const flatNav = user?.role === UserRole.CANDIDATE ? candidateNav : companyNav;
 

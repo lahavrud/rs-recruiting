@@ -15,6 +15,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 // Eager — entry funnels Google + direct visits land on most often. Keeping
 // these in the main bundle is critical for LCP / Core Web Vitals on the
 // pages that receive organic search traffic.
+import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
 import LoginPage from "@/pages/LoginPage";
 import JobBoardPage from "@/pages/public/JobBoardPage";
 import JobDetailPage from "@/pages/public/JobDetailPage";
@@ -46,10 +47,6 @@ const ForgotPasswordPage = lazyWithRetry(() => import("@/pages/ForgotPasswordPag
 const ResetPasswordPage = lazyWithRetry(() => import("@/pages/ResetPasswordPage"));
 const DashboardPage = lazyWithRetry(() => import("@/pages/DashboardPage"));
 const NotFoundPage = lazyWithRetry(() => import("@/pages/NotFoundPage"));
-const AdminCompaniesPage = lazyWithRetry(
-  () => import("@/pages/admin/AdminCompaniesPage"),
-);
-const AdminHomePage = lazyWithRetry(() => import("@/pages/admin/home/AdminHomePage"));
 const AdminJobsPage = lazyWithRetry(() => import("@/pages/admin/AdminJobsPage"));
 const AdminJobPage = lazyWithRetry(() => import("@/pages/admin/job/AdminJobPage"));
 const AdminApplicationsPage = lazyWithRetry(
@@ -57,12 +54,6 @@ const AdminApplicationsPage = lazyWithRetry(
 );
 const AdminReviewQueuePage = lazyWithRetry(
   () => import("@/pages/admin/AdminReviewQueuePage"),
-);
-const AdminCandidatesPage = lazyWithRetry(
-  () => import("@/pages/admin/AdminCandidatesPage"),
-);
-const AdminProfilePage = lazyWithRetry(
-  () => import("@/pages/admin/AdminProfilePage"),
 );
 const MfaSetupPage = lazyWithRetry(() => import("@/pages/admin/MfaSetupPage"));
 const CompanyJobsPage = lazyWithRetry(() => import("@/pages/company/CompanyJobsPage"));
