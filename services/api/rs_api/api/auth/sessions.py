@@ -24,17 +24,19 @@ limiter = get_limiter()
 _REFRESH_COOKIE = "refresh_token"
 
 
-def _no_store(response: Response) -> None:
+_NO_STORE = {"Cache-Control": "no-store"}
+
+
+def no_store(response: Response) -> None:
     """Session data is per-user and cookie-dependent: never cacheable."""
-    response.headers["Cache-Control"] = "no-store"
+    response.headers.update(_NO_STORE)
 
 
-# The canonical paths live under ``/auth`` because the refresh cookie is
-# ``Path=/auth``: the browser never sends it to ``/api/auth/...``, which is why
-# ``is_current`` was always false. The ``/api/auth/sessions*`` aliases only keep
-# already-loaded SPA bundles working for one release; delete them afterwards.
-router = APIRouter(tags=["auth"], dependencies=[Depends(_no_store)])
-_ALIAS = "/api/auth/sessions"
+# The paths live under ``/auth`` because the refresh cookie is ``Path=/auth``:
+# the browser never sends it to ``/api/auth/...``, which is why ``is_current``
+# was always false. ``sessions_alias.py`` re-registers these handlers under the
+# old ``/api/auth/sessions`` paths for one release.
+router = APIRouter(tags=["auth"], dependencies=[Depends(no_store)])
 _CANON = "/auth/sessions"
 
 
@@ -44,8 +46,7 @@ def _current_hash(request: Request) -> str | None:
 
 
 @router.get(_CANON, response_model=list[SessionRead])
-@router.get(_ALIAS, response_model=list[SessionRead], include_in_schema=False)
-@limiter.limit("60/minute")
+@limiter.shared_limit("60/minute", scope="sessions-list")
 async def list_sessions(
     request: Request,
     current_user: User = Depends(get_current_user),
@@ -82,10 +83,7 @@ async def list_sessions(
 
 
 @router.delete(_CANON + "/others", status_code=status.HTTP_204_NO_CONTENT)
-@router.delete(
-    _ALIAS + "/others", status_code=status.HTTP_204_NO_CONTENT, include_in_schema=False
-)
-@limiter.limit("10/minute")
+@limiter.shared_limit("10/minute", scope="sessions-revoke-others")
 async def revoke_other_sessions(
     request: Request,
     current_user: User = Depends(get_current_user),
@@ -101,18 +99,27 @@ async def revoke_other_sessions(
     """
     current_hash = _current_hash(request)
     async with transactional(session):
+        # FOR UPDATE: a refresh in another tab rotates (deletes + re-inserts)
+        # this row. Without the lock it could commit between this SELECT and the
+        # DELETE below, and the DELETE would remove the rotated row too, logging
+        # this device out. With it the rotation waits (and then leaves its new
+        # row), or has already won and we answer 409.
         current = (
             await session.execute(
-                select(RefreshToken.id).where(
+                select(RefreshToken.id)
+                .where(
                     RefreshToken.user_id == current_user.id,  # type: ignore[arg-type]
                     RefreshToken.token_hash == current_hash,  # type: ignore[arg-type]
+                    RefreshToken.expires_at > datetime.now(timezone.utc),  # type: ignore[operator]
                 )
+                .with_for_update()
             )
         ).scalar_one_or_none()
         if current is None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="current_session_unknown",
+                headers=_NO_STORE,
             )
         result = await session.execute(
             sa_delete(RefreshToken).where(
@@ -135,11 +142,6 @@ async def revoke_other_sessions(
 
 
 @router.delete(_CANON + "/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
-@router.delete(
-    _ALIAS + "/{session_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    include_in_schema=False,
-)
 @limiter.limit("30/minute")
 async def revoke_session(
     request: Request,
@@ -164,6 +166,7 @@ async def revoke_session(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="session_not_found",
+            headers=_NO_STORE,
         )
 
     # Delete the row directly — no UsedRefreshToken entry.
@@ -194,8 +197,7 @@ async def revoke_session(
 
 
 @router.delete(_CANON, status_code=status.HTTP_204_NO_CONTENT)
-@router.delete(_ALIAS, status_code=status.HTTP_204_NO_CONTENT, include_in_schema=False)
-@limiter.limit("10/minute")
+@limiter.shared_limit("10/minute", scope="sessions-revoke-all")
 async def revoke_all_sessions(
     request: Request,
     current_user: User = Depends(get_current_user),

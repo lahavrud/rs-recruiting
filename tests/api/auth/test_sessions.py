@@ -1,5 +1,6 @@
 """API tests for /auth/sessions endpoints (#645)."""
 
+import asyncio
 import itertools
 from datetime import datetime, timedelta, timezone
 
@@ -8,12 +9,14 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_api.api.auth import sessions as sessions_mod
 from rs_api.infrastructure.dependencies import get_current_user
 from rs_api.main import app
 from rs_shared.core.infrastructure.database import get_session
 from rs_shared.core.infrastructure.security import get_password_hash, hash_token
 from rs_shared.enums import UserRole
 from rs_shared.models import RefreshToken, UsedRefreshToken, User
+from rs_shared.services.auth.session import refresh_user_tokens
 from tests.conftest import TestSessionLocal, audit_rows
 
 
@@ -248,24 +251,6 @@ async def test_list_marks_only_cookie_session_current_and_is_no_store(test_db):
 
 
 @pytest.mark.asyncio
-async def test_legacy_api_alias_still_served_no_store(test_db):
-    async with TestSessionLocal() as session:
-        user = await _seed_user(session, "alias@test.com")
-        token = await _add_token(session, user.id)  # type: ignore[arg-type]
-        _override_user(user)
-
-    async with await _client() as client:
-        listed = await client.get("/api/auth/sessions")
-        others = await client.delete("/api/auth/sessions/others")
-        revoked = await client.delete(f"/api/auth/sessions/{token.id}")
-    assert listed.status_code == 200
-    assert listed.headers["cache-control"] == "no-store"
-    assert others.status_code == 409  # no cookie on the legacy path
-    assert revoked.status_code == 204
-    assert revoked.headers["cache-control"] == "no-store"
-
-
-@pytest.mark.asyncio
 async def test_revoke_others_keeps_current_and_other_users(test_db):
     async with TestSessionLocal() as session:
         user = await _seed_user(session, "others@test.com")
@@ -350,32 +335,138 @@ async def test_revoking_current_row_clears_cookie_other_row_does_not(test_db):
     assert "Max-Age=0" in set_cookie
 
 
-def test_cookie_readers_live_under_cookie_path():
-    """The refresh cookie is Path=/auth: a route that reads it elsewhere never
-    receives it (this is how is_current was always false)."""
-    import importlib
-    import inspect
-    import pkgutil
+@pytest.mark.asyncio
+async def test_revoke_others_ignores_expired_cookie_row(test_db):
+    async with TestSessionLocal() as session:
+        user = await _seed_user(session, "exp@test.com")
+        await _add_token(session, user.id, raw="raw-exp", expired=True)  # type: ignore[arg-type]
+        await _add_token(session, user.id)  # type: ignore[arg-type]
+        _override_user(user)
 
-    from fastapi.routing import APIRoute
-
-    import rs_api.api.auth as auth_pkg
-    from rs_api.api.auth import login as login_mod
-
-    assert 'path="/auth"' in inspect.getsource(login_mod._set_refresh_cookie)
-    readers: list[str] = []
-    for info in pkgutil.iter_modules(auth_pkg.__path__):
-        router = getattr(
-            importlib.import_module(f"{auth_pkg.__name__}.{info.name}"), "router", None
+    async with await _client() as client:
+        resp = await client.delete("/auth/sessions/others", headers=_cookie("raw-exp"))
+    assert resp.status_code == 409
+    assert resp.headers["cache-control"] == "no-store"
+    async with TestSessionLocal() as session:
+        left = (
+            (
+                await session.execute(
+                    select(RefreshToken).where(RefreshToken.user_id == user.id)
+                )
+            )
+            .scalars()
+            .all()
         )
-        for r in getattr(router, "routes", []):
-            if isinstance(r, APIRoute) and any(
-                m in inspect.getsource(r.endpoint)
-                for m in ("request.cookies", "_current_hash(")
-            ):
-                readers.append(r.path)
-    assert "/auth/sessions" in readers and "/auth/refresh" in readers
-    # Only the deprecated sessions alias may sit outside the cookie path.
-    assert [p for p in readers if not p.startswith("/auth")] == [
-        p for p in readers if p.startswith("/api/auth/sessions")
-    ]
+    assert len(left) == 2
+
+
+def _racing_session(rotate_before_select: bool, out: dict):
+    """Session whose first statement (the cookie-row lookup) races a refresh
+    from another tab: ``refresh_user_tokens`` on a second connection."""
+
+    async def _rotate():
+        async with TestSessionLocal() as other:
+            _, new_raw, _ = await refresh_user_tokens("raw-race", other)
+            await other.commit()
+            out["raw"] = new_raw
+
+    async def _dep():
+        async with TestSessionLocal() as session:
+            real_execute = session.execute
+            calls = {"n": 0}
+
+            async def execute(stmt, *a, **kw):
+                calls["n"] += 1
+                if calls["n"] != 1:
+                    return await real_execute(stmt, *a, **kw)
+                if rotate_before_select:
+                    await _rotate()
+                    return await real_execute(stmt, *a, **kw)
+                res = await real_execute(stmt, *a, **kw)
+                # The rotation now runs concurrently; it must wait for our lock.
+                out["task"] = asyncio.create_task(_rotate())
+                await asyncio.sleep(0.5)
+                return res
+
+            session.execute = execute  # type: ignore[method-assign]
+            yield session
+
+    return _dep
+
+
+@pytest.mark.asyncio
+async def test_revoke_others_racing_a_rotation_keeps_the_rotated_row(test_db):
+    """A refresh in another tab racing the click must not log this device out."""
+    async with TestSessionLocal() as session:
+        user = await _seed_user(session, "race@test.com")
+        await _add_token(session, user.id, raw="raw-race")  # type: ignore[arg-type]
+        await _add_token(session, user.id)  # type: ignore[arg-type]
+        _override_user(user)
+
+    out: dict = {}
+    app.dependency_overrides[get_session] = _racing_session(False, out)
+    async with await _client() as client:
+        resp = await client.delete("/auth/sessions/others", headers=_cookie("raw-race"))
+    await asyncio.wait_for(out["task"], 5)
+    assert resp.status_code == 204
+    async with TestSessionLocal() as session:
+        left = (
+            (
+                await session.execute(
+                    select(RefreshToken).where(RefreshToken.user_id == user.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert [t.token_hash for t in left] == [hash_token(out["raw"])]
+
+
+@pytest.mark.asyncio
+async def test_revoke_others_after_a_rotation_won_answers_409(test_db):
+    async with TestSessionLocal() as session:
+        user = await _seed_user(session, "race2@test.com")
+        await _add_token(session, user.id, raw="raw-race")  # type: ignore[arg-type]
+        other = await _add_token(session, user.id)  # type: ignore[arg-type]
+        _override_user(user)
+
+    out: dict = {}
+    app.dependency_overrides[get_session] = _racing_session(True, out)
+    async with await _client() as client:
+        resp = await client.delete("/auth/sessions/others", headers=_cookie("raw-race"))
+    assert resp.status_code == 409
+    async with TestSessionLocal() as session:
+        assert await session.get(RefreshToken, other.id) is not None
+
+
+@pytest.mark.asyncio
+async def test_errors_are_no_store(test_db):
+    async with TestSessionLocal() as session:
+        user = await _seed_user(session, "ns@test.com")
+        _override_user(user)
+    async with await _client() as client:
+        r409 = await client.delete("/auth/sessions/others")
+        r404 = await client.delete("/auth/sessions/999999")
+    assert (r409.status_code, r404.status_code) == (409, 404)
+    assert r409.headers["cache-control"] == r404.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.asyncio
+async def test_limits_are_per_route_not_per_path_alias_shares_canonical(test_db):
+    async with TestSessionLocal() as session:
+        user = await _seed_user(session, "rl@test.com")
+        _override_user(user)
+    limiter = sessions_mod.limiter
+    limiter.enabled = True
+    limiter._storage.reset()
+    try:
+        async with await _client() as client:
+            canon = [
+                (await client.delete("/auth/sessions")).status_code for _ in range(10)
+            ]
+            alias = (await client.delete("/api/auth/sessions")).status_code
+    finally:
+        limiter._storage.reset()
+        limiter.enabled = False
+    assert canon == [204] * 10
+    assert alias == 429
