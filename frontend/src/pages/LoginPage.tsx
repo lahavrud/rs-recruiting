@@ -13,8 +13,10 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
+import { ADMIN_HOME_PATH } from "@/services/api";
 import { resendCandidateActivation } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
+import { UserRole } from "@/types/enums";
 import { apiErrorKey } from "@/utils/apiError";
 import { retryAfterMinutes } from "@/utils/mfa";
 import { EMAIL_RE, isSafeRedirect } from "@/utils/validators";
@@ -24,17 +26,19 @@ import MfaCodeStep, { type MfaRestartReason } from "./components/MfaCodeStep";
 
 export default function LoginPage() {
   const { t } = useTranslation('auth');
-  const { login, isAuthenticated, isInitializing } = useAuth();
+  const { login, isAuthenticated, isInitializing, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const queryRedirect = searchParams.get("redirect");
   const stateFrom = (location.state as { from?: string } | null)?.from;
   // Query param wins (email links); only allow relative paths to prevent open redirect.
-  const from =
+  const requested =
     (isSafeRedirect(queryRedirect) ? queryRedirect : null) ??
-    (isSafeRedirect(stateFrom) ? stateFrom : null) ??
-    "/dashboard";
+    (isSafeRedirect(stateFrom) ? stateFrom : null);
+  const from = requested ?? "/dashboard";
+  // Admins (the only role with a code step) land on the jobs home, not a hop through /dashboard's redirect.
+  const adminHome = requested ?? ADMIN_HOME_PATH;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isRememberMeChecked, setIsRememberMeChecked] = useState(false);
@@ -117,7 +121,8 @@ export default function LoginPage() {
   }
 
   if (isInitializing) return null;
-  if (isAuthenticated) return <Navigate to={from} replace />;
+  // Signed in already (or just now, through the code step): an admin's home is /admin, so no hop through /dashboard.
+  if (isAuthenticated) return <Navigate to={user?.role === UserRole.ADMIN ? adminHome : from} replace />;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -184,7 +189,7 @@ export default function LoginPage() {
           <MfaCodeStep
             mfaToken={mfaToken}
             email={email}
-            onDone={() => navigate(from, { replace: true })}
+            onDone={() => navigate(adminHome, { replace: true })}
             onRestart={handleMfaRestart}
           />
         ) : (
