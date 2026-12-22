@@ -10,12 +10,13 @@ import { useInfiniteList } from "@/hooks/useInfiniteList";
 import { getPublicJobs } from "@/services/jobs";
 import { errorAlertClsLg } from "@/styles/forms";
 import type { JobPublicRead } from "@/types/jobs";
+import { formatSalary } from "@/utils/salary";
 
 import JobBoardFilterChip from "./components/JobBoardFilterChip";
 import JobBoardFilterPanel from "./components/JobBoardFilterPanel";
 import JobBoardHero from "./components/JobBoardHero";
 import { FilterSidebarSkeleton, SearchBarSkeleton } from "./components/JobBoardSkeletons";
-import { getSalaryBounds, formatSalaryShort } from "./components/jobBoardUtils";
+import { getSalaryBounds } from "./components/jobBoardUtils";
 import JobCardGrid from "./components/JobCardGrid";
 import MobileFilterDrawer from "./components/MobileFilterDrawer";
 
@@ -320,7 +321,7 @@ export default function JobBoardPage() {
                   ))}
                   {isSalaryActive && (
                     <JobBoardFilterChip
-                      label={`${t("publicJobs:board.salaryRange")}: ${formatSalaryShort(effectiveSalaryRange[0])} – ${formatSalaryShort(effectiveSalaryRange[1])}`}
+                      label={`${t("publicJobs:board.salaryRange")}: ${formatSalary(t, effectiveSalaryRange[0], effectiveSalaryRange[1])}`}
                       onRemove={handleResetSalary}
                     />
                   )}

@@ -10,10 +10,12 @@ from fastapi import HTTPException, status
 from rs_api.infrastructure.error_handling import service_exception_to_http
 from rs_shared.services.exceptions import (
     AccountLockedError,
+    ActivationTokenAlreadyUsedError,
     CompanyNotFoundError,
     CompanyNotPendingError,
     EmailAlreadyExistsError,
     InactiveUserError,
+    InvalidActivationTokenError,
     InvalidCredentialsError,
     JobCannotBeDeletedError,
     JobCannotBeUpdatedError,
@@ -109,6 +111,15 @@ class TestServiceExceptionToHttp:
         http_exception = service_exception_to_http(JobNotFoundError("internal id=42"))
         assert http_exception.detail == "job_not_found"
         assert "42" not in str(http_exception.detail)
+
+
+def test_already_active_activation_keeps_400_with_its_own_code():
+    """Old clients only look at the 400; new ones read the code."""
+    exc = service_exception_to_http(ActivationTokenAlreadyUsedError("x"))
+    assert exc.status_code == 400
+    assert exc.detail == "account_already_active"
+    generic = service_exception_to_http(InvalidActivationTokenError("x"))
+    assert generic.detail == "invalid_activation_token"
 
 
 def test_lock_errors_carry_retry_after_in_seconds():

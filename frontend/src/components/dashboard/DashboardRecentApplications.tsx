@@ -3,39 +3,14 @@ import { Link } from "react-router-dom";
 
 import Eyebrow from "@/components/ui/Eyebrow";
 import type { CandidateApplicationListItem } from "@/services/candidate";
-
-import type { TFunction } from "i18next";
-
-function formatRelative(
-  iso: string,
-  _locale: string,
-  t: TFunction,
-): string {
-  const submitted = new Date(iso).getTime();
-  const now = Date.now();
-  const days = Math.max(0, Math.floor((now - submitted) / 86_400_000));
-  if (days === 0) return t("candidate:applications.relative.today");
-  if (days === 1) return t("candidate:applications.relative.yesterday");
-  if (days < 7) return t("candidate:applications.relative.daysAgo", { count: days });
-  if (days < 30)
-    return t("candidate:applications.relative.weeksAgo", {
-      count: Math.floor(days / 7),
-    });
-  if (days < 365)
-    return t("candidate:applications.relative.monthsAgo", {
-      count: Math.floor(days / 30),
-    });
-  return t("candidate:applications.relative.yearsAgo", {
-    count: Math.floor(days / 365),
-  });
-}
+import { formatDaysAgo } from "@/utils/relativeTime";
 
 export function RecentApplications({
   items,
 }: {
   items: CandidateApplicationListItem[] | null;
 }) {
-  const { t, i18n } = useTranslation(["candidate", "dashboard"]);
+  const { t } = useTranslation(["candidate", "dashboard"]);
 
   if (items === null) {
     return (
@@ -111,7 +86,7 @@ export function RecentApplications({
                     {row.job.title}
                   </span>
                   <span className="shrink-0 text-[11px] text-white/45">
-                    {formatRelative(row.submitted_at, i18n.language, t)}
+                    {formatDaysAgo(row.submitted_at, t)}
                   </span>
                 </div>
                 {row.job.closed && (

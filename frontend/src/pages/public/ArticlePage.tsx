@@ -9,16 +9,9 @@ import { getArticle } from "@/content/articles";
 import { useFetch } from "@/hooks/useFetch";
 import { getPublicJobs } from "@/services/jobs";
 import { formatDateLong as formatDate } from "@/utils/formatDate";
+import { formatSalary } from "@/utils/salary";
 
 const RELATED_JOBS_LIMIT = 6;
-
-function formatSalary(min: number | null, max: number | null): string | null {
-  if (!min && !max) return null;
-  const fmt = (n: number) => n.toLocaleString("he-IL");
-  if (min && max) return `${fmt(min)}–${fmt(max)} ₪`;
-  if (min) return `מ-${fmt(min)} ₪`;
-  return `עד ${fmt(max!)} ₪`;
-}
 
 function RelatedJobs() {
   const { t } = useTranslation(["https", "ui"]);
@@ -43,7 +36,7 @@ function RelatedJobs() {
 
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
         {jobs.map((j) => {
-          const salary = formatSalary(j.salary_min, j.salary_max);
+          const salary = formatSalary(t, j.salary_min, j.salary_max);
           return (
             <li key={j.id}>
               <Link
