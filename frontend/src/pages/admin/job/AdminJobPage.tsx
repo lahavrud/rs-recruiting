@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
-
 import { FADE, PAGE_IN_S, PAGE_OUT_S, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
 import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";

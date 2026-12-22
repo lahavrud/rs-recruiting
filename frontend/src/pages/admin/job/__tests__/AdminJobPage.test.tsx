@@ -521,7 +521,7 @@ describe("AdminJobPage", () => {
     stubMatchMedia(false);
     mockGetApplication.mockRejectedValue(Object.assign(new Error("5xx"), { isAxiosError: true, response: { status: 503 } }));
     renderPage("/admin/jobs/7?stage=new&candidate=999");
-    expect(await screen.findByText("משהו השתבש בטעינה. נסו שוב.")).toBeInTheDocument();
+    expect(await screen.findByText("משהו השתבש בטעינה.")).toBeInTheDocument();
     expect(screen.queryByText("בדקו את החיבור ונסו שוב.")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "נסו שוב" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "כל השלבים" }));
