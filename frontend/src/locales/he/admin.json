@@ -701,6 +701,7 @@
     "back": "כל המשרות",
     "editJob": "עריכת משרה",
     "switchJob": "החלפת משרה",
+    "candidateNotFound": "לא מצאנו את המועמדות הזו במשרה",
     "switcherLabel": "משרות",
     "switcherNew": "{{count}} חדשים",
     "switcherNone": "אין משרות פתוחות",

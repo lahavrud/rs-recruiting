@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useInfiniteList } from "@/hooks/useInfiniteList";
 import { getApplication, getApplications } from "@/services/adminApplications";
@@ -22,6 +22,8 @@ export function useJobApplications(jobId: number, linkedId: number | null) {
   const list = useInfiniteList<ApplicationWithDetails>(fetcher);
   const items = useMemo(() => dedupeById(list.items), [list.items]);
   const { prependItem, isLoading } = list;
+  // The id that turned out not to exist in this job (deleted, withdrawn, or another job's).
+  const [goneId, setGoneId] = useState<number | null>(null);
   const missing = linkedId != null && !isLoading && !items.some((a) => a.id === linkedId);
 
   useEffect(() => {
@@ -29,13 +31,18 @@ export function useJobApplications(jobId: number, linkedId: number | null) {
     let alive = true;
     getApplication(linkedId)
       .then((a) => {
-        if (alive && a.job_id === jobId) prependItem(a);
+        if (!alive) return;
+        if (a.job_id === jobId) prependItem(a);
+        else setGoneId(linkedId);
       })
-      .catch(() => undefined);
+      // Any failure: the page would otherwise sit on a skeleton for ever. The line it shows is calm.
+      .catch(() => {
+        if (alive) setGoneId(linkedId);
+      });
     return () => {
       alive = false;
     };
   }, [missing, linkedId, jobId, prependItem]);
 
-  return { ...list, items };
+  return { ...list, items, linkedGone: linkedId != null && goneId === linkedId };
 }

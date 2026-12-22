@@ -122,33 +122,33 @@
   --color-action: var(--color-copper);
   --color-action-hover: var(--color-gold);
   --color-on-action: #fff;
-  /* The action while disabled. */
-  --color-action-off: rgb(255 255 255 / 0.1);
-  --color-on-action-off: rgb(255 255 255 / 0.55);
+  /* The action while disabled: neutral in every theme, so a disabled button never looks pressable. */
+  --color-action-disabled: rgb(255 255 255 / 0.1);
+  --color-on-action-disabled: rgb(255 255 255 / 0.55);
   --color-fg: rgb(255 255 255 / 0.9);
   --color-fg-muted: rgb(255 255 255 / 0.6);
   --color-wash-hover: rgb(255 255 255 / 0.06);
   --color-wash-selected: rgb(255 255 255 / 0.1);
-  /* Raised surfaces (dialogs) and their corner radius. */
+  /* A static tint (a resting state), as opposed to the hover wash. */
+  --color-wash-subtle: rgb(255 255 255 / 0.06);
+  /* Raised surfaces (dialogs). */
   --color-surface-raised: var(--color-card-raised);
-  --radius-dialog: 0.75rem;
+  /* Corner radii by role: containers (dialogs, panels) and controls (buttons, inputs). */
+  --radius-container: 0.75rem;
+  --radius-control: var(--radius-sm);
 }
 
 /* Admin theme: the shell root carries data-theme="admin" (AppShell). Warm
-   surfaces and text; the copper action stays copper but reads dark-on-copper,
-   and stays copper (no grey) while a press is pending. */
+   surfaces and text; the copper action reads dark-on-copper. The disabled
+   tokens are deliberately not remapped: a disabled action must look disabled.
+   (A pending ActionButton keeps its copper through its own data-pending look.) */
 [data-theme="admin"] {
   --color-action-hover: var(--color-copper-light);
   --color-on-action: var(--color-void);
-  --color-action-off: var(--color-copper);
-  --color-on-action-off: var(--color-void);
   --color-fg: var(--color-admin-text);
   --color-fg-muted: var(--color-admin-muted);
   --color-surface-raised: var(--color-admin-lift);
-  --radius-dialog: 2px;
-}
-[data-theme="admin"] button:disabled {
-  cursor: default;
+  --radius-container: 2px;
 }
 
 html {

@@ -83,7 +83,7 @@ export default function Dialog({
           }
           className={[
             "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-1.5rem)] -translate-x-1/2 -translate-y-1/2 sm:w-[calc(100vw-2rem)]",
-            "rounded-dialog border border-white/8 bg-surface-raised p-4 text-white/85 shadow-2xl shadow-black/60 sm:p-6",
+            "rounded-container border border-white/8 bg-surface-raised p-4 text-white/85 shadow-2xl shadow-black/60 sm:p-6",
             "max-h-[calc(100vh-1.5rem)] overflow-y-auto sm:max-h-[calc(100vh-2rem)]",
             sizeCls[size],
           ].join(" ")}

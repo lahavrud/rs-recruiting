@@ -37,8 +37,8 @@ const CLOSED: JobStage = {
   hue: {
     ring: "border-admin-muted",
     bar: "bg-admin-muted",
-    tint: "bg-wash-hover",
-    wash: "bg-wash-hover",
+    tint: "bg-wash-subtle",
+    wash: "bg-wash-subtle",
     text: "text-admin-muted",
   },
   statuses: [],

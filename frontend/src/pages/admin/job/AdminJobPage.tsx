@@ -6,6 +6,8 @@ import { Link, useParams } from "react-router-dom";
 
 import { FADE, PAGE_IN_S, PAGE_OUT_S, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
+import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
+import { buttonClass } from "@/components/ui/buttonStyles";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import InfiniteScrollFooter from "@/components/ui/InfiniteScrollFooter";
@@ -15,6 +17,7 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToastOffset } from "@/hooks/useToastOffset";
 import type { ApplicationStatus } from "@/types/enums";
 
+import { AnnounceContext } from "./announce";
 import CandidatePage from "./components/CandidatePage";
 import JobDialogs from "./components/JobDialogs";
 import JobHeader from "./components/JobHeader";
@@ -49,6 +52,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   const [barId, setBarId] = useState<number | null>(null);
   const columnRef = useRef<StageColumnHandle>(null);
   const deskRef = useRef<HTMLDivElement>(null);
+  const [announcement, setAnnouncement] = useState("");
   const [restore, setRestore] = useState<{ id: number; nonce: number } | null>(null);
 
   const { data: allJobs, reload: reloadCounts } = useJobCounts();
@@ -133,7 +137,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
         headline={t("admin:jobPage.notFound.headline")}
         description={t("admin:jobPage.notFound.description")}
         action={
-          <Link to="/admin" className="inline-flex h-10 items-center text-fg underline decoration-fg/30 underline-offset-4">
+          <Link to="/admin" className={buttonClass({ variant: "link", size: "control-sm" })}>
             {t("admin:jobPage.back")}
           </Link>
         }
@@ -146,7 +150,10 @@ function JobWorkspace({ jobId }: { jobId: number }) {
 
   // Skeleton until the candidate can mount: loading, or the first one is about to be chosen for the admin.
   const awaitingFirst = isWide && route.candidate == null && firstId != null;
-  const showSkeleton = openApp == null && (list.isLoading || awaitingFirst);
+  // A linked candidate that is not on the loaded pages is being fetched, or turned out not to exist.
+  const linkedGone = route.candidate != null && openApp == null && list.linkedGone;
+  const linkedPending = route.candidate != null && openApp == null && !list.linkedGone;
+  const showSkeleton = openApp == null && !linkedGone && (list.isLoading || awaitingFirst || linkedPending);
   const showCard = isWide || openApp != null || route.candidate != null;
   const showStages = isWide || route.candidate == null;
   const offer = flow.offer && openApp && flow.offer.forId === openApp.id ? flow.offer.target : null;
@@ -159,9 +166,14 @@ function JobWorkspace({ jobId }: { jobId: number }) {
       };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col wide:grid wide:grid-cols-[320px_minmax(0,1fr)] wide:gap-8">
+    <AnnounceContext.Provider value={setAnnouncement}>
+    <div className={JOB_GRID_CLS}>
+      {/* One live region for the whole page: it outlives the candidate pages that fade in and out. */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       {showStages && (
-        <aside className="min-h-0 overflow-y-auto pb-10 wide:rounded-sm wide:bg-admin-panel wide:p-3.5">
+        <aside className={`min-h-0 overflow-y-auto pb-10 ${JOB_ASIDE_SURFACE_CLS}`}>
           <JobHeader
             jobId={jobId}
             title={job?.title ?? countsRow?.title ?? null}
@@ -190,7 +202,11 @@ function JobWorkspace({ jobId }: { jobId: number }) {
 
       {showCard && (
         <DeskPane ref={deskRef}>
-          {showSkeleton ? (
+          {linkedGone ? (
+            <p className="mx-auto max-w-[768px] pt-8 text-[17px] text-admin-muted wide:pt-12">
+              {t("admin:jobPage.candidateNotFound")}
+            </p>
+          ) : showSkeleton ? (
             // Outside the presence: the first candidate then mounts already in, with no blank between.
             <DeskSkeleton />
           ) : (
@@ -243,13 +259,14 @@ function JobWorkspace({ jobId }: { jobId: number }) {
         }}
       />
     </div>
+    </AnnounceContext.Provider>
   );
 }
 
 /** The scrolling area of the candidate's page. */
 function DeskPane({ children, ref }: { children: React.ReactNode; ref: React.Ref<HTMLDivElement> }) {
   return (
-    <div ref={ref} className="min-h-0 flex-1 overflow-y-auto wide:px-2">
+    <div ref={ref} className={`${JOB_DESK_CLS} overflow-y-auto`}>
       {children}
     </div>
   );

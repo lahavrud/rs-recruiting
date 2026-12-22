@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { buttonClass } from "@/components/ui/buttonStyles";
 import type { ApplicationWithDetails } from "@/types/candidates";
 
 import { whatsappNumber } from "../jobPageUtils";
@@ -35,7 +36,7 @@ function Item({ kind, href, label, name }: { kind: keyof typeof ICONS; href: str
       href={href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       aria-label={`${label}: ${name}`}
-      className="group relative inline-grid size-10 place-items-center rounded-sm text-admin-muted outline-offset-2 transition-colors hover:bg-wash-hover hover:text-admin-text"
+      className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative`}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-[1.6]" strokeLinecap="round" strokeLinejoin="round">
         {ICONS[kind]}

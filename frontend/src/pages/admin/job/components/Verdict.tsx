@@ -9,6 +9,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { ApplicationStatus } from "@/types/enums";
 
+import { useAnnounce } from "../announce";
 import { actionsFor, askKeyFor, errorKeyFor, firstName, isRetryable, type StatusAction } from "../jobPageUtils";
 import { JOB_STAGES, stageOf } from "../jobStages";
 import ActionButton, { type ActionButtonHandle } from "./ActionButton";
@@ -51,7 +52,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
   const [gen, setGen] = useState(0);
   const [declineOpen, setDeclineOpen] = useState(false);
   const [declinePending, setDeclinePending] = useState(false);
-  const [declined, setDeclined] = useState(false);
+  const announce = useAnnounce();
   const primary = useRef<ActionButtonHandle>(null);
   const quiet = useRef<ActionButtonHandle>(null);
 
@@ -82,12 +83,12 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
 
   async function confirmDecline() {
     setDeclinePending(true);
-    setDeclined(false);
+    announce("");
     setFailure(null);
     try {
       await onMove(ApplicationStatus.REJECTED_BY_ADMIN);
       setDeclineOpen(false);
-      setDeclined(true);
+      announce(t("admin:jobPage.actions.declineDone"));
       onSettled();
     } catch (err) {
       setDeclineOpen(false);
@@ -125,9 +126,6 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
           : "sticky top-0 z-10 -mx-4 bg-admin-page px-4 py-3.5"
       }
     >
-      <p role="status" aria-live="polite" className="sr-only">
-        {declined ? t("admin:jobPage.actions.declineDone") : ""}
-      </p>
       <div className={bar ? "" : "flex flex-wrap items-center gap-x-4 gap-y-3"}>
         {!bar && (
           <div className="grid min-w-0 gap-px">

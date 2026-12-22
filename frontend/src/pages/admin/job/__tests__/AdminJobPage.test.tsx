@@ -123,10 +123,11 @@ const SECOND_MS = 1000;
 /** A button ignores presses for a moment after it appears (ActionButton's ARM_MS), unless the pointer went down. */
 const ARMED_MS = 450;
 
-/** What a screen reader would be told: the text of every live region inside the page. */
-function liveText(root: HTMLElement) {
-  return within(root)
+/** What a screen reader would be told: the text of the page's live region (not the loading skeletons, which are named). */
+function liveText() {
+  return screen
     .queryAllByRole("status")
+    .filter((el) => !el.hasAttribute("aria-label"))
     .map((el) => el.textContent ?? "")
     .join("");
 }
@@ -186,7 +187,7 @@ describe("AdminJobPage", () => {
       expect(mockUpdateStatus).toHaveBeenCalledWith(1, { status: ApplicationStatus.PENDING_CONTACT }),
     );
     expect(await within(page).findByRole("button", { name: /האישור נרשם/ })).toBeInTheDocument();
-    expect(liveText(page)).toBe("האישור נרשם");
+    expect(liveText()).toBe("האישור נרשם");
     expect(mockToast.info).toHaveBeenCalledWith("אישור לשיחה נרשם: דנה אחת", expect.any(Number), expect.objectContaining({ label: "ביטול" }));
     // after the hold the page advances by itself
     expect(await screen.findByRole("article", { name: "רוני שתיים" }, { timeout: 3 * SECOND_MS })).toBeInTheDocument();
@@ -281,9 +282,9 @@ describe("AdminJobPage", () => {
     const page = await screen.findByRole("article", { name: "דנה אחת" });
     press(within(page).getByRole("button", { name: "אישור לשיחה" }));
     await waitFor(() => expect(mockUpdateStatus).toHaveBeenCalled());
-    expect(liveText(page)).toBe("");
+    expect(liveText()).toBe("");
     await act(async () => accept());
-    await waitFor(() => expect(liveText(page)).toBe("האישור נרשם"));
+    await waitFor(() => expect(liveText()).toBe("האישור נרשם"));
   });
 
   it("announces nothing when the request fails", async () => {
@@ -292,7 +293,7 @@ describe("AdminJobPage", () => {
     const page = await screen.findByRole("article", { name: "דנה אחת" });
     press(within(page).getByRole("button", { name: "אישור לשיחה" }));
     await within(page).findByRole("alert");
-    expect(liveText(page)).toBe("");
+    expect(liveText()).toBe("");
   });
 
   it("announces the action that was pressed (company dropped), not the primary one", async () => {
@@ -304,7 +305,7 @@ describe("AdminJobPage", () => {
     const page = await screen.findByRole("article", { name: "שי שש" });
     await new Promise((r) => setTimeout(r, ARMED_MS));
     press(within(page).getByRole("button", { name: "החברה לא המשיכה" }));
-    await waitFor(() => expect(liveText(page)).toBe("הרישום נשמר"));
+    await waitFor(() => expect(liveText()).toBe("הרישום נשמר"));
   });
 
   it("announces a successful decline", async () => {
@@ -313,7 +314,7 @@ describe("AdminJobPage", () => {
     fireEvent.click(within(page).getByRole("button", { name: "דחייה" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "דחייה ושליחת מייל" }));
-    await waitFor(() => expect(liveText(page)).toBe("המועמדות נדחתה"));
+    await waitFor(() => expect(liveText()).toBe("המועמדות נדחתה"));
   });
 
   it("keeps the admin where they are when a late answer arrives after they opened someone else", async () => {
@@ -482,5 +483,50 @@ describe("AdminJobPage", () => {
     await within(page).findByRole("button", { name: /האישור נרשם/ });
     expect(within(page).getByText("קורות חיים חדשים")).toBeInTheDocument();
     expect(within(page).queryByText("מחכה לשיחה")).not.toBeInTheDocument();
+  });
+
+  it("keeps the decline announcement after the declined page has faded out", async () => {
+    renderPage();
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    fireEvent.click(within(page).getByRole("button", { name: "דחייה" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "דחייה ושליחת מייל" }));
+    await waitFor(() => expect(liveText()).toBe("המועמדות נדחתה"));
+    // the page moves on to the next candidate; the region is not part of that page
+    await screen.findByRole("article", { name: "רוני שתיים" });
+    expect(screen.queryByRole("article", { name: "דנה אחת" })).not.toBeInTheDocument();
+    expect(liveText()).toBe("המועמדות נדחתה");
+  });
+
+  it("shows a calm line, not a blank desk, for a candidate id that is not in this job", async () => {
+    mockGetApplication.mockRejectedValue(Object.assign(new Error("nf"), { isAxiosError: true, response: { status: 404 } }));
+    renderPage("/admin/jobs/7?stage=new&candidate=999");
+    expect(await screen.findByText("לא מצאנו את המועמדות הזו במשרה")).toBeInTheDocument();
+    expect(screen.queryByRole("article")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "טוען…" })).not.toBeInTheDocument();
+  });
+
+  it("treats a candidate that belongs to another job as not found", async () => {
+    mockGetApplication.mockResolvedValue({ ...app(50, "זר זרה", ApplicationStatus.PENDING_ADMIN_REVIEW), job_id: 8 });
+    renderPage("/admin/jobs/7?stage=new&candidate=50");
+    expect(await screen.findByText("לא מצאנו את המועמדות הזו במשרה")).toBeInTheDocument();
+    expect(screen.queryByText("זר זרה")).not.toBeInTheDocument();
+  });
+
+  it("never leaves the desk blank between the skeleton and the first candidate", async () => {
+    const blanks: string[] = [];
+    const check = () => {
+      const desk = document.querySelector("[class*='overflow-y-auto']:not(aside)");
+      if (!desk) return;
+      const filled = desk.querySelector("[role='status'][aria-label], article");
+      if (!filled) blanks.push(desk.innerHTML.slice(0, 80));
+    };
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true });
+    renderPage();
+    await screen.findByRole("article", { name: "דנה אחת" });
+    await new Promise((r) => setTimeout(r, 100));
+    observer.disconnect();
+    expect(blanks).toEqual([]);
   });
 });

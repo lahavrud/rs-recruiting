@@ -13,6 +13,8 @@ import {
 } from "@/components/admin/workspace/adminMotion";
 import Button from "@/components/ui/Button";
 
+import { useAnnounce } from "../announce";
+
 type Phase = "idle" | "pending" | "done";
 
 export interface ActionButtonHandle {
@@ -49,6 +51,7 @@ export default function ActionButton({
   ref?: Ref<ActionButtonHandle>;
 }) {
   const reduced = useReducedMotion();
+  const announce = useAnnounce();
   const [scope, animate] = useAnimate<HTMLButtonElement>();
   const [phase, setPhase] = useState<Phase>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -73,6 +76,7 @@ export default function ActionButton({
   async function press() {
     if (busy.current) return;
     busy.current = true;
+    announce("");
     setPhase("pending");
     try {
       await onPress();
@@ -86,6 +90,8 @@ export default function ActionButton({
     }
     if (!alive.current) return;
     setPhase("done");
+    // Only once the server has accepted; the page-level region outlives this button.
+    announce(doneLabel);
     timer.current = setTimeout(() => settled.current?.(), HOLD_MS);
   }
 
@@ -100,16 +106,15 @@ export default function ActionButton({
   const buttonVariant = variant === "quiet" ? "quiet" : done ? "confirmed" : "primary";
   return (
     <>
-    {/* The button that was pressed owns the announcement, and only once the server has accepted. */}
-    <span role="status" aria-live="polite" className="sr-only">
-      {done ? doneLabel : ""}
-    </span>
     <Button
       ref={scope}
       type="button"
       variant={buttonVariant}
       size="control"
-      disabled={phase !== "idle"}
+      // Not `disabled`: that paints the neutral disabled look, and a pending press stays copper on
+      // purpose (the label dims instead). `press()`'s busy guard makes further clicks no-ops.
+      aria-disabled={phase !== "idle"}
+      data-pending={phase === "pending" ? "" : undefined}
       aria-busy={phase === "pending"}
       onPointerDown={() => (pointerAt.current = performance.now())}
       onClick={onClick}

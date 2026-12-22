@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { buttonClass } from "@/components/ui/buttonStyles";
 import CompanyName from "@/components/ui/CompanyName";
 import type { JobApplicationCounts } from "@/types/jobs";
 
@@ -24,7 +25,7 @@ export default function JobHeader({ jobId, title, company, location, jobs, onEdi
   const anchor = useRef<HTMLButtonElement>(null);
   return (
     <header className="relative pb-5">
-      <Link to="/admin" className="inline-flex h-9 items-center text-[14px] text-admin-muted hover:text-admin-text">
+      <Link to="/admin" className={`${buttonClass({ variant: "quiet", size: "control-sm" })} -mx-3`}>
         {t("admin:jobPage.back")}
       </Link>
       <div className="relative">
