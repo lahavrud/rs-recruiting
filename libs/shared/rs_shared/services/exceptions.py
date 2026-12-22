@@ -51,6 +51,17 @@ class InvalidActivationTokenError(AuthError):
     pass
 
 
+class ActivationTokenAlreadyUsedError(InvalidActivationTokenError):
+    """Raised when a used activation token belongs to an already-active account.
+
+    Mail scanners open links before the person does, and people click twice;
+    the client can then say "already active, log in" instead of "invalid".
+    A subclass, so existing `except InvalidActivationTokenError` still holds.
+    """
+
+    pass
+
+
 class InvalidPasswordResetTokenError(AuthError):
     """Raised when a password-reset token is missing, expired, or already used."""
 

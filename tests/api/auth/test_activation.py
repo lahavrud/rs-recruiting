@@ -130,6 +130,36 @@ async def test_activate_used_token_returns_400(test_db):
     app.dependency_overrides[get_session] = _override_session
 
     assert resp.status_code == 400
+    # The account was never activated: a plain invalid link.
+    assert resp.json()["detail"] == "invalid_activation_token"
+
+
+@pytest.mark.asyncio
+async def test_activate_twice_returns_account_already_active(test_db):
+    """The second POST with the same token is still 400, with its own code."""
+    async with TestSessionLocal() as session:
+        _user, token = await _make_pending_candidate(session)
+
+        async def _use_this_session() -> AsyncSession:
+            yield session
+
+        app.dependency_overrides[get_session] = _use_this_session
+
+        with patch(
+            "rs_api.api.auth.activation.queue_email",
+            new_callable=AsyncMock,
+        ):
+            async with AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            ) as client:
+                first = await client.post(f"/auth/activate?token={token}")
+                second = await client.post(f"/auth/activate?token={token}")
+
+    app.dependency_overrides[get_session] = _override_session
+
+    assert first.status_code == 200
+    assert second.status_code == 400
+    assert second.json()["detail"] == "account_already_active"
 
 
 async def _make_pending_candidate(

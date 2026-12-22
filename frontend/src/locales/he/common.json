@@ -27,6 +27,13 @@
   "salaryMin": "שכר מינימום",
   "salaryMax": "שכר מקסימום",
   "salaryPerMonth": "₪ לחודש",
+  "salaryFormat": {
+    "range": "\u2066{{min}}–{{max}}\u2069 {{unit}}",
+    "from": "מ-{{amount}} {{unit}}",
+    "upTo": "עד {{amount}} {{unit}}",
+    "unit": "₪",
+    "unitPerMonth": "₪/חודש"
+  },
   "noResultsHeadline": "אין תוצאות",
   "discardTitle": "לצאת ללא שמירה?",
   "discardMessage": "השינויים שביצעת לא יישמרו.",

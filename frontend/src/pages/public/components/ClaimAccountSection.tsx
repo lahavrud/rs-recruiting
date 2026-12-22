@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { INPUT_CLS } from "@/styles/forms";
 import { checkPasswordComplexity } from "@/utils/passwordComplexity";
 
+import type { ClaimSubmitError } from "./applicationUtils";
+
 export default function ClaimAccountSection({
   isEnabled,
   onToggle,
@@ -20,7 +22,8 @@ export default function ClaimAccountSection({
   onPasswordChange: (v: string) => void;
   passwordConfirm: string;
   onPasswordConfirmChange: (v: string) => void;
-  error: string | null;
+  /** Set by the parent's submit-time check; shown under the field it names. */
+  error: ClaimSubmitError | null;
 }) {
   const { t } = useTranslation(['publicJobs', 'sm']);
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -37,6 +40,14 @@ export default function ClaimAccountSection({
     if (val && val !== pw) return t("publicJobs:application.validation.passwordMismatch");
     return null;
   }
+
+  // A submit-time error sits under the field it belongs to, where the parent
+  // scrolls and focuses: a single line under both fields was ~1500px below
+  // the fold with nothing pointing at it, so the submit looked dead.
+  const shownPasswordError =
+    error?.field === "claim_password" ? error.message : passwordError;
+  const shownConfirmError =
+    error?.field === "claim_password_confirm" ? error.message : confirmError;
 
   return (
     <div className="sm:col-span-2 mt-3 rounded-xl border border-white/10 bg-card p-4">
@@ -57,7 +68,7 @@ export default function ClaimAccountSection({
 
       {isEnabled && (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <div>
+          <div data-field="claim_password">
             <label
               htmlFor="claim_password"
               className="block text-xs text-white/55"
@@ -79,18 +90,23 @@ export default function ClaimAccountSection({
                 setIsPasswordTouched(true);
                 setPasswordError(validatePassword(e.target.value));
               }}
-              aria-invalid={!!passwordError}
+              aria-invalid={!!shownPasswordError}
+              aria-describedby={
+                shownPasswordError ? "claim_password-error" : "claim_password-hint"
+              }
               className={`mt-1 ${INPUT_CLS}`}
             />
-            {passwordError ? (
-              <p className="mt-1 text-xs text-danger">{passwordError}</p>
+            {shownPasswordError ? (
+              <p id="claim_password-error" className="mt-1 text-xs text-danger">
+                {shownPasswordError}
+              </p>
             ) : (
-              <p className="mt-1 text-xs text-white/35">
+              <p id="claim_password-hint" className="mt-1 text-xs text-white/35">
                 {t("publicJobs:application.claim.passwordHint")}
               </p>
             )}
           </div>
-          <div>
+          <div data-field="claim_password_confirm">
             <label
               htmlFor="claim_password_confirm"
               className="block text-xs text-white/55"
@@ -108,16 +124,18 @@ export default function ClaimAccountSection({
                 if (confirmError) setConfirmError(null);
               }}
               onBlur={(e) => setConfirmError(validateConfirm(e.target.value, password))}
-              aria-invalid={!!confirmError}
+              aria-invalid={!!shownConfirmError}
+              aria-describedby={
+                shownConfirmError ? "claim_password_confirm-error" : undefined
+              }
               className={`mt-1 ${INPUT_CLS}`}
             />
-            {confirmError && (
-              <p className="mt-1 text-xs text-danger">{confirmError}</p>
+            {shownConfirmError && (
+              <p id="claim_password_confirm-error" className="mt-1 text-xs text-danger">
+                {shownConfirmError}
+              </p>
             )}
           </div>
-          {error && (
-            <p className="text-xs text-danger sm:col-span-2">{error}</p>
-          )}
         </div>
       )}
     </div>

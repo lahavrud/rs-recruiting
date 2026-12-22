@@ -10,7 +10,10 @@ from rs_shared.core.infrastructure.security import get_password_hash, hash_token
 from rs_shared.enums import UserRole
 from rs_shared.models import ActivationToken, CandidateProfile, User
 from rs_shared.services.auth.activation import activate_company, activate_user
-from rs_shared.services.exceptions import InvalidActivationTokenError
+from rs_shared.services.exceptions import (
+    ActivationTokenAlreadyUsedError,
+    InvalidActivationTokenError,
+)
 from rs_shared.services.utils.legal import CURRENT_PRIVACY_POLICY_VERSION
 
 
@@ -74,8 +77,35 @@ async def test_activate_company_rejects_used_token(session: AsyncSession):
     )
     await session.commit()
 
-    with pytest.raises(InvalidActivationTokenError):
+    with pytest.raises(InvalidActivationTokenError) as exc_info:
         await activate_company(token, session)
+    # The account isn't active, so this is a plain "invalid link".
+    assert not isinstance(exc_info.value, ActivationTokenAlreadyUsedError)
+
+
+@pytest.mark.asyncio
+async def test_second_activation_of_active_account_says_already_active(
+    session: AsyncSession,
+):
+    """A second click (or a mail scanner's first) still fails, but distinguishably."""
+    user = await _make_pending_user(session, email="twice@test.com")
+    token = _make_token(user.id)
+    session.add(
+        ActivationToken(
+            token_hash=hash_token(token),
+            user_id=user.id,
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=24),
+        )
+    )
+    await session.commit()
+
+    await activate_user(token, session)
+    await session.commit()
+
+    with pytest.raises(ActivationTokenAlreadyUsedError):
+        await activate_user(token, session)
+    # Subclass: callers catching the generic error keep working.
+    assert issubclass(ActivationTokenAlreadyUsedError, InvalidActivationTokenError)
 
 
 @pytest.mark.asyncio

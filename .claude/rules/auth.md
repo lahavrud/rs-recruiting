@@ -62,6 +62,7 @@ Company registration requires a pending, unexpired invite (`validate_invite_toke
 **Candidate:** `/register-candidate` → activation email (2h TTL) → `/activate?token=` → `CandidateProfile` created + consent (timestamp, policy version, IP, UA) written from the activation request, not the registration request
 
 - Unactivated login (any role): `401 detail=account_pending_activation`
+- A used activation token on an already-active account: `400 detail=account_already_active` (the SPA offers login). It needs the real token, so it reveals nothing to a prober; a used token on an inactive account stays `invalid_activation_token`.
 - Login page surfaces "resend activation" affordance for candidates: `POST /api/auth/candidate/resend-activation`
 
 ## AuthContext invariant

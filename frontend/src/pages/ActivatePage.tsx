@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -9,7 +10,11 @@ import { activateAccount } from "@/services/auth";
 
 import AuthShell from "./components/AuthShell";
 
-type State = "loading" | "success" | "error";
+type State = "loading" | "success" | "alreadyActive" | "error";
+
+// The token was already used and the account is active: a second click, or a
+// mail scanner opened the link first. Not an error for the person.
+const ALREADY_ACTIVE = "account_already_active";
 
 export default function ActivatePage() {
   const { t } = useTranslation('auth');
@@ -22,7 +27,10 @@ export default function ActivatePage() {
     if (!token) return;
     activateAccount(token)
       .then(() => setState("success"))
-      .catch(() => setState("error"));
+      .catch((err: unknown) => {
+        const detail = axios.isAxiosError(err) ? err.response?.data?.detail : undefined;
+        setState(detail === ALREADY_ACTIVE ? "alreadyActive" : "error");
+      });
   }, [token]);
 
   if (state === "loading") {
@@ -33,7 +41,8 @@ export default function ActivatePage() {
     );
   }
 
-  if (state === "success") {
+  if (state === "success" || state === "alreadyActive") {
+    const copy = state === "success" ? "success" : "alreadyActive";
     return (
       <AuthShell>
         <div className="w-full max-w-md rounded-xl border border-success/20 bg-success/8 p-10 text-center">
@@ -44,10 +53,10 @@ export default function ActivatePage() {
             ✓
           </div>
           <h2 className="mt-5 text-lg font-semibold text-white/90">
-            {t("auth:activate.success.title")}
+            {t(`auth:activate.${copy}.title`)}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-white/50">
-            {t("auth:activate.success.message")}
+            {t(`auth:activate.${copy}.message`)}
           </p>
           <Button
             variant="primary"

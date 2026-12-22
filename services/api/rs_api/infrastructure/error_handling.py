@@ -13,6 +13,7 @@ from fastapi import HTTPException, status
 
 from rs_shared.services.exceptions import (
     AccountLockedError,
+    ActivationTokenAlreadyUsedError,
     ApplicationAlreadyEditableError,
     ApplicationAlreadyExistsError,
     ApplicationAlreadyLockedError,
@@ -76,6 +77,7 @@ EXCEPTION_STATUS_MAP: dict[type[Exception], int] = {
     JobNotOwnedByCompanyError: status.HTTP_403_FORBIDDEN,
     # Bad request — invalid tokens
     InvalidActivationTokenError: status.HTTP_400_BAD_REQUEST,
+    ActivationTokenAlreadyUsedError: status.HTTP_400_BAD_REQUEST,
     InvalidPasswordResetTokenError: status.HTTP_400_BAD_REQUEST,
     InvalidAccountDeletionTokenError: status.HTTP_400_BAD_REQUEST,
     # Unauthorized errors (401) — all login failures return 401 regardless of
@@ -132,6 +134,7 @@ EXCEPTION_CODE_MAP: dict[type[Exception], str] = {
     JobNotOwnedByCompanyError: "job_not_owned",
     # Token / credential issues
     InvalidActivationTokenError: "invalid_activation_token",
+    ActivationTokenAlreadyUsedError: "account_already_active",
     InvalidPasswordResetTokenError: (
         "invalid_password_reset_token"  # pragma: allowlist secret
     ),

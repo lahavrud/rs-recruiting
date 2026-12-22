@@ -1,6 +1,11 @@
 import { AxiosError, AxiosHeaders } from "axios";
 
-import { describeServerError, normalizeLinkedInUrl, validateField } from "../applicationUtils";
+import {
+  checkClaimPasswords,
+  describeServerError,
+  normalizeLinkedInUrl,
+  validateField,
+} from "../applicationUtils";
 
 import type { TFunction } from "i18next";
 
@@ -77,5 +82,29 @@ describe("normalizeLinkedInUrl", () => {
     ["", ""],
   ])("%s → %s", (input, expected) => {
     expect(normalizeLinkedInUrl(input)).toBe(expected);
+  });
+});
+
+describe("checkClaimPasswords (site audit B1: point at the field at fault)", () => {
+  it("blames the password field when it is empty, not the empty confirmation", () => {
+    expect(checkClaimPasswords(t, "", "")).toEqual({
+      field: "claim_password",
+      message: "publicJobs:application.validation.passwordMin",
+    });
+  });
+
+  it("blames the password field when it is weak, even if the two match", () => {
+    expect(checkClaimPasswords(t, "abc", "abc")?.field).toBe("claim_password");
+  });
+
+  it("blames the confirmation on a mismatch of a valid password", () => {
+    expect(checkClaimPasswords(t, "Strong-Pass-1", "Strong-Pass-2")).toEqual({
+      field: "claim_password_confirm",
+      message: "publicJobs:application.validation.passwordMismatch",
+    });
+  });
+
+  it("passes a valid, matching pair", () => {
+    expect(checkClaimPasswords(t, "Strong-Pass-1", "Strong-Pass-1")).toBeNull();
   });
 });

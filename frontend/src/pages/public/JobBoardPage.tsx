@@ -3,19 +3,20 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
+import ErrorState from "@/components/ui/ErrorState";
 import SeoHead from "@/components/ui/SeoHead";
 import { SITE_URL, SITE_NAME } from "@/components/ui/SeoHeadUtils";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useInfiniteList } from "@/hooks/useInfiniteList";
 import { getPublicJobs } from "@/services/jobs";
-import { errorAlertClsLg } from "@/styles/forms";
 import type { JobPublicRead } from "@/types/jobs";
+import { formatSalary } from "@/utils/salary";
 
 import JobBoardFilterChip from "./components/JobBoardFilterChip";
 import JobBoardFilterPanel from "./components/JobBoardFilterPanel";
 import JobBoardHero from "./components/JobBoardHero";
 import { FilterSidebarSkeleton, SearchBarSkeleton } from "./components/JobBoardSkeletons";
-import { getSalaryBounds, formatSalaryShort } from "./components/jobBoardUtils";
+import { getSalaryBounds } from "./components/jobBoardUtils";
 import JobCardGrid from "./components/JobCardGrid";
 import MobileFilterDrawer from "./components/MobileFilterDrawer";
 
@@ -34,6 +35,7 @@ export default function JobBoardPage() {
     isLoading,
     error: fetchError,
     sentinelRef,
+    reload,
   } = useInfiniteList<JobPublicRead>(fetcher);
 
   const initialQuery = searchParams.get("q") ?? "";
@@ -202,14 +204,6 @@ export default function JobBoardPage() {
     return { "@context": "https://schema.org", "@graph": [breadcrumb, itemList] };
   }, [isLoading, jobs, t]);
 
-  if (fetchError) {
-    return (
-      <div className={`${errorAlertClsLg} text-center`}>
-        {t("publicJobs:board.errorLoad")}
-      </div>
-    );
-  }
-
   const baseFilterPanelProps = {
     query,
     onQueryChange: setQuery,
@@ -320,7 +314,7 @@ export default function JobBoardPage() {
                   ))}
                   {isSalaryActive && (
                     <JobBoardFilterChip
-                      label={`${t("publicJobs:board.salaryRange")}: ${formatSalaryShort(effectiveSalaryRange[0])} – ${formatSalaryShort(effectiveSalaryRange[1])}`}
+                      label={`${t("publicJobs:board.salaryRange")}: ${formatSalary(t, effectiveSalaryRange[0], effectiveSalaryRange[1])}`}
                       onRemove={handleResetSalary}
                     />
                   )}
@@ -335,14 +329,28 @@ export default function JobBoardPage() {
               </div>
             )}
 
-            <JobCardGrid
-              isLoading={isLoading}
-              filtered={filtered}
-              hasActiveFilter={hasActiveFilter}
-              searchParamsString={searchParams.toString()}
-              onClearFilters={clearFilters}
-              sentinelRef={sentinelRef}
-            />
+            {/* The error renders inside the page frame, under the hero: as an
+                early return it was a bare box behind the fixed header and
+                the page looked blank. */}
+            {fetchError && !isLoading && jobs.length === 0 ? (
+              <ErrorState message={t("publicJobs:board.errorLoad")} onRetry={reload} />
+            ) : (
+              <JobCardGrid
+                isLoading={isLoading}
+                filtered={filtered}
+                hasActiveFilter={hasActiveFilter}
+                searchParamsString={searchParams.toString()}
+                onClearFilters={clearFilters}
+                sentinelRef={sentinelRef}
+              />
+            )}
+            {fetchError && jobs.length > 0 && (
+              <ErrorState
+                className="mt-6"
+                message={t("publicJobs:board.errorLoadMore")}
+                onRetry={reload}
+              />
+            )}
           </div>
         </div>
 
