@@ -517,6 +517,16 @@ describe("AdminJobPage", () => {
     expect(mockGetApplication).toHaveBeenCalledTimes(2);
   });
 
+  it("gives a way back to the stages when the candidate is not found on a phone", async () => {
+    stubMatchMedia(false);
+    mockGetApplication.mockRejectedValue(Object.assign(new Error("nf"), { isAxiosError: true, response: { status: 404 } }));
+    renderPage("/admin/jobs/7?stage=new&candidate=999");
+    await screen.findByText("לא מצאנו את המועמדות הזו במשרה");
+    fireEvent.click(screen.getByRole("button", { name: "כל השלבים" }));
+    expect(await screen.findByRole("button", { name: /לשיחה/ })).toBeInTheDocument();
+    expect(screen.queryByText("לא מצאנו את המועמדות הזו במשרה")).not.toBeInTheDocument();
+  });
+
   it("treats a candidate that belongs to another job as not found", async () => {
     mockGetApplication.mockResolvedValue({ ...app(50, "זר זרה", ApplicationStatus.PENDING_ADMIN_REVIEW), job_id: 8 });
     renderPage("/admin/jobs/7?stage=new&candidate=50");

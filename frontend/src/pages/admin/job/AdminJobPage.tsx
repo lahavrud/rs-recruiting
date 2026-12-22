@@ -7,6 +7,7 @@ import { Link, useParams } from "react-router-dom";
 import { FADE, PAGE_IN_S, PAGE_OUT_S, SLIDE_PX, SWAP } from "@/components/admin/workspace/adminMotion";
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
 import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
+import Button from "@/components/ui/Button";
 import { buttonClass } from "@/components/ui/buttonStyles";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
@@ -206,9 +207,19 @@ function JobWorkspace({ jobId }: { jobId: number }) {
           {linkedFailed ? (
             <ErrorState variant="plain" message={t("admin:jobPage.load.candidateError")} onRetry={list.retryLinked} />
           ) : linkedGone ? (
-            <p className="mx-auto max-w-[768px] pt-8 text-[17px] text-admin-muted wide:pt-12">
-              {t("admin:jobPage.candidateNotFound")}
-            </p>
+            <EmptyState
+              variant="plain"
+              className="mx-auto max-w-[768px]"
+              headline={t("admin:jobPage.candidateNotFound")}
+              // Below wide the stages are hidden while a candidate is in the URL, so this is the way back.
+              action={
+                isWide ? undefined : (
+                  <Button type="button" variant="link" size="control-sm" onClick={backToStages}>
+                    {t("admin:jobPage.backToStages")}
+                  </Button>
+                )
+              }
+            />
           ) : showSkeleton ? (
             // Outside the presence: the first candidate then mounts already in, with no blank between.
             <DeskSkeleton />
