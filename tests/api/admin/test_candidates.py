@@ -99,8 +99,12 @@ async def test_list_candidates_sort_by_name(
 
 
 @pytest.mark.asyncio
-async def test_list_candidates_invalid_sort_returns_422(admin_client: AsyncClient):
-    response = await admin_client.get("/api/admin/candidates", params={"sort": "email"})
+# "score" was the AI ranking, removed with the embeddings.
+@pytest.mark.parametrize("sort", ["email", "score"])
+async def test_list_candidates_invalid_sort_returns_422(
+    admin_client: AsyncClient, sort: str
+):
+    response = await admin_client.get("/api/admin/candidates", params={"sort": sort})
     assert response.status_code == 422
 
 

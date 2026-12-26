@@ -55,7 +55,7 @@ from rs_shared.services.utils.legal import (
 
 # Resume PDFs used as placeholder uploads in seed data — cycled round-robin
 # across candidates. Override at runtime with --resumes-dir or --resumes-s3-prefix
-# to use realistic synthetic resumes so the matching engine produces meaningful scores.
+# to use realistic synthetic resumes, so the CV summaries read like real ones.
 _RESUME_FIXTURES_DIR = Path(__file__).parent / "fixtures" / "resumes"
 _RESUME_FIXTURES = sorted(_RESUME_FIXTURES_DIR.glob("*.pdf"))
 
