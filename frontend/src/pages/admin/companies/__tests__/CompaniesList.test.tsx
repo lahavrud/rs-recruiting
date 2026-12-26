@@ -246,6 +246,8 @@ describe("CompaniesList", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "קשת" } });
     expect(await screen.findByText("hr@keshet.example.com")).toBeInTheDocument();
     expect(toggle).toHaveAttribute("aria-expanded", "true");
+    // The chevron follows the section, not only the hand toggle.
+    expect(toggle.querySelector("svg")).toHaveClass("rotate-180");
     expect(toggle).toHaveTextContent("אחת תואמת לחיפוש");
     // The hit is below; the list above doesn't also say "no results".
     expect(screen.queryByText("אין תוצאות לחיפוש הזה.")).not.toBeInTheDocument();
@@ -253,6 +255,7 @@ describe("CompaniesList", () => {
     // Folded by hand, it stays folded for that query.
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle.querySelector("svg")).not.toHaveClass("rotate-180");
   });
 
   it("re-sends an expired approval link from the pending section", async () => {

@@ -175,7 +175,7 @@ export default function InvitesSection({
               )
             : count != null &&
               count > 0 && <span className="text-small tabular-nums">{t("admin:companiesList.invitesPending", { count })}</span>}
-          <DisclosureChevron open={open} />
+          <DisclosureChevron open={isOpen} />
         </button>
       </h2>
       <AnimatePresence initial={false}>
