@@ -7,6 +7,8 @@ const WHEEL_PX_PER_STEP = 50;
 /** `deltaMode` 1 counts lines (Firefox with a mouse wheel). */
 const LINE_PX = 16;
 const DOM_DELTA_LINE = 1;
+/** Wheel travel older than this starts a new step: 30px now and 30px a minute later are not one step. */
+const WHEEL_IDLE_MS = 200;
 
 interface Zoom {
   zoom: number;
@@ -40,13 +42,18 @@ export function useZoomGestures(paneRef: RefObject<HTMLElement | null>, { zoom, 
     const pane = paneRef.current;
     if (!pane) return;
     let wheel = 0;
+    let wheelAt = 0;
     let pinch: { from: number; zoom: number; ratio: number } | null = null;
 
     // Not React's onWheel: it is passive, and only a non-passive listener can stop the page zoom.
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
-      wheel += e.deltaMode === DOM_DELTA_LINE ? e.deltaY * LINE_PX : e.deltaY;
+      const delta = e.deltaMode === DOM_DELTA_LINE ? e.deltaY * LINE_PX : e.deltaY;
+      // A pause or a change of direction starts over.
+      if (e.timeStamp - wheelAt > WHEEL_IDLE_MS || Math.sign(delta) !== Math.sign(wheel)) wheel = 0;
+      wheelAt = e.timeStamp;
+      wheel += delta;
       if (Math.abs(wheel) < WHEEL_PX_PER_STEP) return;
       if (wheel < 0) latest.current.zoomIn();
       else latest.current.zoomOut();

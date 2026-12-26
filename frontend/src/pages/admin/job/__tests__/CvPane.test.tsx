@@ -178,6 +178,29 @@ describe("CvPane zoom", () => {
     expect(level()).toHaveTextContent("100%");
   });
 
+  it("starts the wheel count over after a pause or a change of direction", async () => {
+    fakePdf();
+    renderPane();
+    const doc = screen.getByRole("document");
+    const wheel = (deltaY: number, at: number) => {
+      const e = new WheelEvent("wheel", { deltaY, ctrlKey: true, bubbles: true, cancelable: true });
+      Object.defineProperty(e, "timeStamp", { value: at });
+      act(() => {
+        doc.dispatchEvent(e);
+      });
+    };
+    wheel(-30, 1000);
+    wheel(-30, 1100); // 60px in one spin: a step
+    expect(level()).toHaveTextContent("125%");
+    wheel(-30, 2000);
+    wheel(-30, 3000); // 30px, a pause, 30px: not a step
+    expect(level()).toHaveTextContent("125%");
+    wheel(-40, 4000);
+    wheel(30, 4050); // back the other way: counts from zero, not from -40
+    wheel(30, 4100);
+    expect(level()).toHaveTextContent("100%");
+  });
+
   it("draws the pages again at the new width when the pane is resized", async () => {
     const resized: ResizeObserverCallback[] = [];
     vi.stubGlobal(
