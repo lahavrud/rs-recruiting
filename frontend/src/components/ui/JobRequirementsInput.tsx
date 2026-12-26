@@ -353,7 +353,7 @@ export default function JobRequirementsInput({ value, onChange, error }: Props) 
           </svg>
           {t("common:addRequirement")}
         </button>
-        <span className="text-[11px] text-white/25">
+        <span className="text-(length:--fs-label) text-white/25">
           {t("common:requirementCount", {
             count: value.length,
             min: JOB_REQ_MIN_COUNT,

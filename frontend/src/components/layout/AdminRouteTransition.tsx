@@ -3,7 +3,7 @@ import { useLayoutEffect, type ReactNode } from "react";
 import { useAnimate, useReducedMotion } from "motion/react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
-import { calm, FADE, PAGE_START_OPACITY, SLIDE_PX } from "@/components/admin/workspace/adminMotion";
+import { calm, FADE, PAGE_START_OPACITY, SLIDE_PX } from "@/design/motion";
 
 import { routeDirection, travelFrom } from "./routeDirection";
 

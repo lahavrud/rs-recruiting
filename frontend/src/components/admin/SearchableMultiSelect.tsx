@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 
+import DisclosureChevron from "@/components/ui/DisclosureChevron";
 import { INPUT_CLS, SELECT_CLS } from "@/styles/forms";
 
 interface Option<T> {
@@ -120,19 +121,7 @@ export default function SearchableMultiSelect<T extends string | number>({
         >
           {triggerLabel}
         </span>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 16 16"
-          fill="currentColor"
-          className={`size-3.5 shrink-0 text-white/40 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-          aria-hidden="true"
-        >
-          <path
-            fillRule="evenodd"
-            d="M4.22 5.72a.75.75 0 0 1 1.06 0L8 8.44l2.72-2.72a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 0-1.06Z"
-            clipRule="evenodd"
-          />
-        </svg>
+        <DisclosureChevron open={isOpen} className="size-3.5 shrink-0 text-white/40" />
       </button>
       {createPortal(
         <div

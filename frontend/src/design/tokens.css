@@ -60,8 +60,6 @@
   /* Where a screen goes from one column to two side by side, site-wide. Use
      `wide:`/`max-wide:` for that, not md/lg. */
   --breakpoint-wide: 900px;
-  /* Where the desk has a margin beside the CV sheet for its expand button. */
-  --breakpoint-xwide: 1360px;
 
   /* Admin workspace: warm browns instead of near-black. Read through the
      semantic tokens (theme-admin.css), not by utility. */
@@ -161,11 +159,29 @@
   --overlay-blur: var(--blur-sm);
 
   /* Form parts (the site look; the admin maps them to its quiet focus). */
-  --field-label: rgb(255 255 255 / 0.55);
-  --field-hint: rgb(255 255 255 / 0.3);
+  /* Written as Tailwind writes `text-white/55`, so the site paints the same as before. */
+  --field-label: color-mix(in oklab, #fff 55%, transparent);
+  --field-hint: color-mix(in oklab, #fff 30%, transparent);
   --input-border: rgb(255 255 255 / 0.1);
   --input-focus-border: rgb(184 115 51 / 0.5);
   --input-focus-ring: rgb(184 115 51 / 0.2);
+
+  /* Dialog frame, text and close button (the site look; the admin maps them to its line, fg and fg-muted). */
+  --dialog-border: color-mix(in oklab, #fff 8%, transparent);
+  --dialog-text: color-mix(in oklab, #fff 85%, transparent);
+  --dialog-title: #fff;
+  --dialog-description: color-mix(in oklab, #fff 60%, transparent);
+  --dialog-close: color-mix(in oklab, #fff 30%, transparent);
+  --dialog-close-hover: color-mix(in oklab, #fff 70%, transparent);
+  --dialog-close-wash: color-mix(in oklab, #fff 8%, transparent);
+  --dialog-close-ring: color-mix(in oklab, #fff 30%, transparent);
+  /* The `dismiss` button (a shared dialog's cancel): the legacy ghost on the site, the quiet role in the admin. */
+  --dismiss-border: color-mix(in oklab, #fff 20%, transparent);
+  --dismiss-border-hover: color-mix(in oklab, #fff 40%, transparent);
+  --dismiss-fg: color-mix(in oklab, #fff 60%, transparent);
+  --dismiss-fg-hover: color-mix(in oklab, #fff 90%, transparent);
+  --dismiss-wash-hover: transparent;
+  --dismiss-wash-active: transparent;
 
   /* The one easing of interaction feedback (press, wash): quick out, no bounce. */
   --ease-calm: cubic-bezier(0.16, 1, 0.3, 1);
@@ -179,4 +195,10 @@
   --press-sink: 1px;
   --duration-press: 100ms;
   --duration-hover: 120ms;
+
+  /* The two smallest sizes the shared primitives use (field hints, badges, eyebrows),
+     as `text-(length:--fs-label)`. The site keeps its 11px and 10px; the admin raises
+     both to its 12px floor. */
+  --fs-label: 11px;
+  --fs-tag: 10px;
 }

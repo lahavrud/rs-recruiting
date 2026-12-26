@@ -3,10 +3,11 @@ import { useId, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { FADE, SETTLE } from "@/components/admin/workspace/adminMotion";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import Icon from "@/components/ui/Icon";
 import { buttonClass } from "@/components/ui/interaction";
+import { FADE, SETTLE } from "@/design/motion";
 import { useAuth } from "@/hooks/useAuth";
 
 import { useAnnounce } from "../announce";
@@ -83,21 +84,18 @@ export default function ApplicationNotes({ appId }: { appId: number }) {
           onClick={openComposer}
           className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative -ms-2.5`}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[22px] fill-none stroke-current stroke-[1.5]" strokeLinecap="round">
-            <circle cx="12" cy="12" r="9.25" />
-            <path d="M12 8v8M8 12h8" />
-          </svg>
+          <Icon name="add-note" className="size-[22px]" />
           {/* Hidden while the composer is open: a touch leaves the + hovered, and the tip would cover the field. */}
           {!composing && <Tip label={t("admin:jobPage.notes.add")} align="start" />}
         </button>
-        <h2 className={count > 0 || composing ? "text-[15px] font-medium text-admin-text" : "sr-only"}>
+        <h2 className={count > 0 || composing ? "text-body font-medium text-fg" : "sr-only"}>
           {t("admin:jobPage.notes.label")}
         </h2>
         {notes && count === 0 && !composing && (
-          <p className="text-[15px] text-admin-muted">{t("admin:jobPage.notes.empty")}</p>
+          <p className="text-body text-fg-muted">{t("admin:jobPage.notes.empty")}</p>
         )}
         {error != null && !loading && (
-          <p role="alert" className="flex flex-wrap items-center gap-x-3 text-[15px] text-admin-muted">
+          <p role="alert" className="flex flex-wrap items-center gap-x-3 text-body text-fg-muted">
             <span>{t("admin:jobPage.notes.loadError")}</span>
             <Button type="button" variant="link" size="control-sm" onClick={reload}>
               {t("admin:jobPage.notes.errors.retry")}

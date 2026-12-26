@@ -73,7 +73,7 @@ export default function InviteFormDialog({
       size="md"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="quiet" onClick={onClose} disabled={isSubmitting}>
             {t("admin:companies.inviteForm.cancelButton")}
           </Button>
           <Button onClick={handleSubmit} disabled={isSubmitting || !form.email}>
@@ -206,7 +206,7 @@ function InviteFlowExplainer() {
               <div className="flex size-7 items-center justify-center rounded-full border border-copper/35 bg-copper/10 text-copper">
                 {step.icon}
               </div>
-              <p className="mt-1.5 leading-tight text-[10px] text-white/65">
+              <p className="mt-1.5 leading-tight text-xs text-white/65">
                 {step.label}
               </p>
             </div>

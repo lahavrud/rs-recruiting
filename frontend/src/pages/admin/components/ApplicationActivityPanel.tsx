@@ -86,7 +86,7 @@ export default function ApplicationActivityPanel({ applicationId }: Props) {
           event.action === "application.status_change" ? (
             <StatusChangeBadges detail={event.detail} />
           ) : (
-            <p className="text-sm text-white/75">{describeEvent(event)}</p>
+            <p className="text-body text-fg">{describeEvent(event)}</p>
           )
         }
       />

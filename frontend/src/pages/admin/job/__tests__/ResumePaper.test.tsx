@@ -26,6 +26,20 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+describe("ResumePaper paper theme", () => {
+  it.each([
+    ["no CV", null, true],
+    ["the phone panel", "resumes/a.pdf", false],
+    ["the inline sheet", "resumes/a.pdf", true],
+  ] as const)("%s sits in a nested paper scope, so it paints with the semantic tokens", (_name, path, isWide) => {
+    mockGetDocument.mockReturnValue(fakeDoc(() => Promise.resolve()));
+    const { container } = render(<ResumePaper resumePath={path} name="דנה" isWide={isWide} />);
+    const sheet = container.querySelector("[data-theme=paper]");
+    expect(sheet).not.toBeNull();
+    expect(sheet).toHaveClass("bg-surface", "text-fg");
+  });
+});
+
 describe("ResumePaper (wide)", () => {
   it("shows the paper, with nothing drawn, until page 1 has rendered, then fades the pages in", async () => {
     let finish!: () => void;

@@ -4,9 +4,9 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, matchPath, useLocation } from "react-router-dom";
 
-import { SPRING } from "@/components/admin/workspace/adminMotion";
 import { totalNew } from "@/components/admin/workspace/jobCounts";
 import { pressGive } from "@/components/ui/interaction";
+import { SPRING } from "@/design/motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
@@ -51,7 +51,7 @@ function NavRow({
     >
       <span>{t(item.labelKey)}</span>
       {item.badge != null && item.badge > 0 && (
-        <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-copper px-1 py-px text-[10px] font-semibold text-white">
+        <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-copper px-1 py-px text-(length:--fs-tag) font-semibold text-white">
           {item.badge}
         </span>
       )}
@@ -143,12 +143,12 @@ function AdminNavRow({
       onClick={onClose}
       title={label}
       aria-label={hasBadge ? `${label}, ${badge}` : label}
-      className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-[15px] ${pressGive} focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
+      className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-(length:--text-body) ${pressGive} focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
         isCollapsed ? "md:justify-center md:px-0" : ""
       } ${
         isActive
-          ? "font-medium text-admin-text"
-          : "text-admin-muted hover:bg-admin-row/60 hover:text-admin-text active:bg-admin-row"
+          ? "font-medium text-fg"
+          : "text-fg-muted hover:bg-surface-row/60 hover:text-fg active:bg-surface-row"
       }`}
     >
       {isActive && (
@@ -158,7 +158,7 @@ function AdminNavRow({
           data-indicator="nav"
           aria-hidden="true"
           transition={reduced ? { duration: 0 } : SPRING}
-          className="absolute inset-0 rounded-sm bg-admin-row"
+          className="absolute inset-0 rounded-sm bg-surface-row"
         />
       )}
       <span className="relative flex">
@@ -173,7 +173,7 @@ function AdminNavRow({
       <span className={`relative flex-1 ${isCollapsed ? "md:hidden" : ""}`}>{label}</span>
       {hasBadge && (
         <span
-          className={`relative text-[13px] tabular-nums text-stage-new-text ${isCollapsed ? "md:hidden" : ""}`}
+          className={`relative text-(length:--text-meta) tabular-nums text-stage-new-text ${isCollapsed ? "md:hidden" : ""}`}
         >
           {badge}
         </span>

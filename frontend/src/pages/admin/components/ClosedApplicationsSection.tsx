@@ -93,14 +93,14 @@ export default function ClosedApplicationsSection({
                     <p className="truncate font-medium text-white/85">
                       {app.candidate.full_name}
                     </p>
-                    <p className="truncate text-xs text-white/40">{app.job.title}</p>
+                    <p className="truncate text-xs text-fg-muted">{app.job.title}</p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <StatusBadge
                       label={statusLabels[app.status]}
                       colorCls={statusColors[app.status]}
                     />
-                    <span className="text-[11px] text-white/40">
+                    <span className="text-xs text-fg-muted">
                       {formatDate(app.created_at)}
                     </span>
                   </div>
@@ -122,11 +122,11 @@ export default function ClosedApplicationsSection({
                         <p className="font-medium text-white/60">
                           {app.candidate.full_name}
                         </p>
-                        <p className="text-xs text-white/35">{app.candidate.email}</p>
+                        <p className="text-xs text-fg-muted">{app.candidate.email}</p>
                       </td>
                       <td className="px-4 py-3">
                         <p className="text-white/55">{app.job.title}</p>
-                        <p className="text-xs text-white/35">{app.job.location}</p>
+                        <p className="text-xs text-fg-muted">{app.job.location}</p>
                       </td>
                       <td className="px-4 py-3">
                         <StatusBadge

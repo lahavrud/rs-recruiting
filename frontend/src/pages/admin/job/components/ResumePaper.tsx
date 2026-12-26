@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import Button from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
 import { ResumeViewer } from "@/components/ui/ResumeViewer";
 import { isIOS } from "@/utils/resume";
 
@@ -35,14 +36,6 @@ function LoadingCue({ visible }: { visible: boolean }) {
   );
 }
 
-function ExpandIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-[1.6]" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
-    </svg>
-  );
-}
-
 /** Full-screen reader, opened by the margin button (wide) or the sheet's action (phone). */
 function useReader(resumePath: string, name: string) {
   const [open, setOpen] = useState(false);
@@ -58,11 +51,11 @@ function PaperPanel({ resumePath, name, message }: { resumePath: string; name: s
   const reader = useReader(resumePath, name);
   return (
     <div data-theme="paper" className={`${SHEET} flex min-h-40 flex-col items-start justify-center gap-3 p-6`}>
-      {message && <p className="text-[15px] text-fg-muted">{message}</p>}
+      {message && <p className="text-body text-fg-muted">{message}</p>}
       <button
         type="button"
         onClick={reader.open}
-        className="inline-flex h-11 items-center rounded-sm bg-fg/8 px-4 text-[15px] font-medium text-fg outline-offset-2 transition-colors hover:bg-fg/14"
+        className="inline-flex h-11 items-center rounded-sm bg-fg/8 px-4 text-body font-medium text-fg outline-offset-2 transition-colors hover:bg-fg/14"
       >
         {t("admin:jobPage.cv.read")}
       </button>
@@ -136,14 +129,15 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
       size="icon"
       className={cls}
     >
-      <ExpandIcon />
+      <Icon name="expand" />
     </Button>
   );
   return (
     <div className="relative">
       {/* Beside the sheet when the desk has a margin for it, above it otherwise; never over the CV. */}
-      <div className="mb-1 flex justify-end xwide:hidden">{expand("")}</div>
-      <div className="absolute top-0 hidden start-full ms-2 xwide:block">{expand("")}</div>
+      {/* The desk (a size container, no padding of its own) is 904px wide on a 1360px screen: from there the sheet has a margin. */}
+      <div className="mb-1 flex justify-end @min-[904px]/desk:hidden">{expand("")}</div>
+      <div className="absolute top-0 hidden start-full ms-2 @min-[904px]/desk:block">{expand("")}</div>
       <div data-theme="paper" className={`${SHEET} relative h-[78vh] min-h-[560px] w-full overflow-hidden`}>
         {state.kind === "ready" && engine === "pdfjs" ? (
           <PdfSheet blob={state.blob} title={t("admin:jobPage.cv.iframeTitle", { name })} onFail={() => setEngine("iframe")} onReady={() => setInked(true)} />
@@ -188,7 +182,7 @@ export default function ResumePaper({
   if (!resumePath) {
     return (
       <div data-theme="paper" className={SHEET}>
-        <p className="p-6 text-[15px] text-fg-muted">{t("admin:jobPage.cv.none")}</p>
+        <p className="p-6 text-body text-fg-muted">{t("admin:jobPage.cv.none")}</p>
       </div>
     );
   }

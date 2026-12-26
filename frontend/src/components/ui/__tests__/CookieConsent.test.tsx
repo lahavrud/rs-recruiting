@@ -111,7 +111,7 @@ describe("CookieConsent", () => {
   it("sets its text at 14px on a phone and keeps the small print from sm up", () => {
     renderAt("/jobs/11");
     const text = screen.getByText(t("cookies:banner"));
-    expect(text.className.split(" ")).toEqual(expect.arrayContaining(["text-sm", "sm:text-[11px]"]));
+    expect(text.className.split(" ")).toEqual(expect.arrayContaining(["text-sm", "sm:text-(length:--fs-label)"]));
     expect(text.className).not.toMatch(/(^|\s)text-\[11px\]/);
   });
 

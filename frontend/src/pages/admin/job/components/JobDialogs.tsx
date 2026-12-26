@@ -69,7 +69,7 @@ export default function JobDialogs({
         title={t("admin:jobs.deleteConfirmTitle")}
         message={t("admin:jobs.deleteConfirmMessage")}
         confirmLabel={t("admin:jobs.deleteConfirmYes")}
-        variant="danger"
+        variant="destructive"
         onConfirm={handleDelete}
       />
       <ContactCompanyDialog job={job} companyName={companyName} open={contactOpen} onClose={onContactClose} />

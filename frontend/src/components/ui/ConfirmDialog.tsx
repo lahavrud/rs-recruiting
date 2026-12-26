@@ -50,7 +50,7 @@ export default function ConfirmDialog({
         <>
           <Button
             type="button"
-            variant="ghost"
+            variant="dismiss"
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >

@@ -1,8 +1,8 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { FADE, SETTLE } from "@/components/admin/workspace/adminMotion";
 import Button from "@/components/ui/Button";
+import { FADE, SETTLE } from "@/design/motion";
 
 import { isNoteRetryable } from "../notesUtils";
 
@@ -37,7 +37,7 @@ export default function NoteFailure({ code, onRetry, scrollTarget }: Props) {
           }}
           className="overflow-hidden"
         >
-          <p role="alert" className="flex flex-wrap items-center gap-x-3 pt-2 text-[15px] text-admin-text">
+          <p role="alert" className="flex flex-wrap items-center gap-x-3 pt-2 text-body text-fg">
             <span>{t(`admin:jobPage.notes.errors.${code}`)}</span>
             {isNoteRetryable(code) && (
               <Button type="button" variant="link" size="control-sm" onClick={onRetry}>

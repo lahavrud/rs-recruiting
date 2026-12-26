@@ -14,7 +14,7 @@ function RouteErrorFallback({ resetError }: { resetError: () => void }) {
   const { t } = useTranslation(["common", "ui"]);
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-      <p className="text-[10px] font-semibold uppercase tracking-widest text-copper">
+      <p className="text-(length:--fs-tag) font-semibold uppercase tracking-widest text-copper">
         {t("common:errorEyebrow")}
       </p>
       <p className="mt-4 max-w-sm text-sm text-white/50">

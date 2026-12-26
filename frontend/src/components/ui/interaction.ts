@@ -8,6 +8,8 @@ export type ButtonVariant =
   | "link"
   | "confirmed"
   | "destructive"
+  /** A shared dialog's cancel: the legacy ghost on the site, `quiet` under the admin theme (design/tokens.css). */
+  | "dismiss"
   /** @deprecated The site look of `secondary`; use `secondary`. */
   | "ghost"
   /** @deprecated */
@@ -29,7 +31,10 @@ const variantCls: Record<ButtonVariant, string> = {
   secondary:
     "border border-line-strong text-fg-muted hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-60",
   destructive:
-    "border border-destructive/40 text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50",
+    // No hover wash: any wash under the text drops it below 4.5:1 on the dialog surface (4.12 at /10, 4.37 at /6).
+    "border border-destructive/40 text-destructive hover:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
+  dismiss:
+    "border border-(--dismiss-border) text-(--dismiss-fg) hover:border-(--dismiss-border-hover) hover:bg-(--dismiss-wash-hover) hover:text-(--dismiss-fg-hover) active:bg-(--dismiss-wash-active) disabled:cursor-not-allowed disabled:opacity-60",
   // Legacy, painted with raw values. Each keeps its own class string (not an alias of its
   // role) until its last site caller moves, so the public pages render byte-for-byte the same.
   ghost:
@@ -49,14 +54,14 @@ const variantCls: Record<ButtonVariant, string> = {
 };
 
 const sizeCls: Record<ButtonSize, string> = {
-  xs: "px-2 py-1 text-[11px]",
+  xs: "px-2 py-1 text-(length:--fs-label)",
   sm: "px-3 py-1.5 text-sm",
   md: "px-4 py-2 text-sm",
   lg: "px-6 py-2.5 text-sm",
-  control: "h-control px-5 text-[15px]",
-  "control-sm": "h-control-sm px-3 text-[15px]",
-  /** Control-sm height with the 14px text of a navigation link. */
-  nav: "h-control-sm px-3 text-[14px]",
+  control: "h-control px-5 text-(length:--text-body)",
+  "control-sm": "h-control-sm px-3 text-(length:--text-body)",
+  /** Control-sm height with the small text of a navigation link. Sizes set the font size only (the site is 15/14px, the admin rem). */
+  nav: "h-control-sm px-3 text-(length:--text-small)",
   icon: "size-control-sm",
 };
 

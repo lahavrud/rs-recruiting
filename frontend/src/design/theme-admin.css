@@ -29,6 +29,19 @@
   --color-destructive: #e0645a;
   --color-on-destructive: var(--color-void);
 
+  /* The admin's type floor, in rem so the browser's font-size setting applies: reading
+     text 16px, secondary 14px, labels 12px, nothing smaller. The owner reads on a
+     large monitor and found the old 14px grey answers and 10-11px labels unreadable. */
+  --text-meta: 0.8125rem;
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-lead: 1.125rem;
+  --text-title: 1.25rem;
+  --text-headline: 1.8125rem;
+  --text-display: 2.5rem;
+  --fs-label: 0.75rem;
+  --fs-tag: 0.75rem;
+
   --radius-container: 2px;
   --radius-control: 2px;
 
@@ -37,6 +50,21 @@
   --input-border: var(--color-line-strong);
   --input-focus-border: var(--color-focus);
   --input-focus-ring: transparent;
+
+  --dialog-border: var(--color-line);
+  --dialog-text: var(--color-fg);
+  --dialog-title: var(--color-fg);
+  --dialog-description: var(--color-fg-muted);
+  --dialog-close: var(--color-fg-muted); /* 7.4:1 on the dialog surface; a control icon needs 3:1 */
+  --dialog-close-hover: var(--color-fg);
+  --dialog-close-wash: var(--color-wash-hover);
+  --dialog-close-ring: var(--color-focus);
+  --dismiss-border: transparent;
+  --dismiss-border-hover: transparent;
+  --dismiss-fg: var(--color-fg-muted);
+  --dismiss-fg-hover: var(--color-fg);
+  --dismiss-wash-hover: var(--color-wash-hover);
+  --dismiss-wash-active: var(--color-wash-selected);
 
   /* Stage hues: admin only (tokens.css points the stage utilities here). */
   --stage-new: #c9a84c;
