@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rs_shared.core.infrastructure.security import get_password_hash
 from rs_shared.enums import (
     ApplicationStatus,
-    CandidateApplicationState,
     JobStatus,
     UserRole,
 )
@@ -18,7 +17,7 @@ from rs_shared.services.candidate.applications import (
     list_my_applications,
 )
 from rs_shared.services.exceptions import ApplicationNotFoundError, InvalidCursorError
-from tests.conftest import TestSessionLocal
+from tests.conftest import CANDIDATE_STATE_BY_STATUS, TestSessionLocal
 
 
 async def _company_and_job(
@@ -335,24 +334,6 @@ async def test_admin_stages_leak_no_status_to_candidate(test_db, stage):
         assert [r.detail for r in rows] == [f"{stage.value}->WITHDRAWN"]
 
 
-# The expected coarse state for every internal status. Spelled out here, not
-# derived from the code under test, so a change to the mapping is a visible
-# change to this table.
-_EXPECTED_STATE: dict[ApplicationStatus, CandidateApplicationState] = {
-    ApplicationStatus.PENDING_ADMIN_REVIEW: CandidateApplicationState.RECEIVED,
-    ApplicationStatus.PENDING_CONTACT: CandidateApplicationState.IN_PROCESS,
-    ApplicationStatus.IN_ADMIN_REVIEW: CandidateApplicationState.IN_PROCESS,
-    ApplicationStatus.APPROVED_BY_ADMIN: CandidateApplicationState.IN_PROCESS,
-    ApplicationStatus.INTERVIEWING: CandidateApplicationState.IN_PROCESS,
-    ApplicationStatus.OFFER: CandidateApplicationState.IN_PROCESS,
-    ApplicationStatus.HIRED: CandidateApplicationState.HIRED,
-    ApplicationStatus.REJECTED_BY_COMPANY: CandidateApplicationState.CLOSED,
-    ApplicationStatus.REJECTED_BY_ADMIN: CandidateApplicationState.CLOSED,
-    ApplicationStatus.WITHDRAWN: CandidateApplicationState.CLOSED,
-    ApplicationStatus.JOB_CLOSED: CandidateApplicationState.CLOSED,
-}
-
-
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "status", [s for s in ApplicationStatus if s != ApplicationStatus.WITHDRAWN]
@@ -369,8 +350,8 @@ async def test_list_and_detail_carry_coarse_state_only(test_db, status):
             session, candidate_id=cand.id, application_id=a.id
         )
 
-    assert page.items[0].state is _EXPECTED_STATE[status]
-    assert detail.state is _EXPECTED_STATE[status]
+    assert page.items[0].state.value == CANDIDATE_STATE_BY_STATUS[status]
+    assert detail.state.value == CANDIDATE_STATE_BY_STATUS[status]
     for payload in (page.items[0].model_dump_json(), detail.model_dump_json()):
         assert status.value not in payload
         assert "status" not in payload.lower()

@@ -764,6 +764,25 @@ FAKE_PNG: bytes = _make_png()
 FAKE_LOGO: bytes = FAKE_PNG
 FAKE_SIG_B64: str = _base64.b64encode(FAKE_PNG).decode()
 
+# The coarse state a candidate sees for each internal application status, as
+# the literal wire value. The one expected table for every candidate-facing
+# test (mapping, API, export): spelled out here rather than derived from the
+# code under test, and asserted to cover every status, so a new status fails
+# until someone decides what candidates see for it.
+CANDIDATE_STATE_BY_STATUS: dict[ApplicationStatus, str] = {
+    ApplicationStatus.PENDING_ADMIN_REVIEW: "received",
+    ApplicationStatus.PENDING_CONTACT: "in_process",
+    ApplicationStatus.IN_ADMIN_REVIEW: "in_process",
+    ApplicationStatus.APPROVED_BY_ADMIN: "in_process",
+    ApplicationStatus.INTERVIEWING: "in_process",
+    ApplicationStatus.OFFER: "in_process",
+    ApplicationStatus.HIRED: "hired",
+    ApplicationStatus.REJECTED_BY_COMPANY: "closed",
+    ApplicationStatus.REJECTED_BY_ADMIN: "closed",
+    ApplicationStatus.WITHDRAWN: "closed",
+    ApplicationStatus.JOB_CLOSED: "closed",
+}
+
 _STRONG_PASSWORD = "SecurePass1!"
 
 
