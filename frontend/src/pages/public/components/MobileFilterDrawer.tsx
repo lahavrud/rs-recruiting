@@ -1,5 +1,9 @@
+import { useRef } from "react";
+
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+
+import { useModalFocus } from "@/hooks/useModalFocus";
 
 import JobBoardFilterPanel from "./JobBoardFilterPanel";
 
@@ -18,17 +22,26 @@ export default function MobileFilterDrawer({
   ...filterPanelProps
 }: MobileFilterDrawerProps) {
   const { t } = useTranslation(['common', 'http', 'ltr', 'publicJobs']);
+  // Modal while open: focus starts on its close button, Tab stays inside, Escape closes it and
+  // focus goes back to the filters button.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  useModalFocus({ open, onClose, keep: [panelRef, scrimRef], closeWhen: "(min-width: 64rem)" });
 
   return createPortal(
     <div
       className={`fixed inset-0 z-[100] lg:hidden ${open ? "pointer-events-auto" : "pointer-events-none"}`}
       aria-hidden={!open}
+      // Closed, it stays mounted for the slide-out; inert keeps its controls out of the tab order.
+      inert={!open}
     >
       <div
+        ref={scrimRef}
         onClick={onClose}
         className={`absolute inset-0 bg-black/65 transition-opacity duration-200 ${open ? "opacity-100" : "opacity-0"}`}
       />
       <div
+        ref={panelRef}
         className={`absolute inset-y-0 start-0 flex w-[88%] max-w-sm flex-col bg-card-raised shadow-2xl shadow-black/50 transition-transform duration-200 ease-out ${open ? "translate-x-0" : "ltr:-translate-x-full rtl:translate-x-full"}`}
         role="dialog"
         aria-modal="true"
