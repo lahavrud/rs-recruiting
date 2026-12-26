@@ -445,3 +445,39 @@ async def test_candidate_endpoints_require_admin(
         f"/api/admin/candidates/{candidate_profile.id}"
     )
     assert delete_resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_search_candidates_by_phone(
+    admin_client: AsyncClient, session: AsyncSession
+):
+    """`/candidates/search` finds a person by a number typed another way."""
+    session.add(
+        CandidateProfile(
+            full_name="נועה כהן", email="noa@test.com", phone="050-123-4567"
+        )
+    )
+    await session.commit()
+
+    response = await admin_client.get(
+        "/api/admin/candidates/search", params={"q": "+972 50 123 4567"}
+    )
+
+    assert response.status_code == 200
+    assert [(h["full_name"], h["applications"]) for h in response.json()] == [
+        ("נועה כהן", [])
+    ]
+
+
+@pytest.mark.asyncio
+async def test_search_candidates_needs_two_characters(admin_client: AsyncClient):
+    response = await admin_client.get("/api/admin/candidates/search", params={"q": "נ"})
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_search_candidates_requires_admin(public_client: AsyncClient):
+    response = await public_client.get(
+        "/api/admin/candidates/search", params={"q": "נועה"}
+    )
+    assert response.status_code == 401
