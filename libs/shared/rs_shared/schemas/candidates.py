@@ -336,6 +336,10 @@ class ApplicationStatusUpdate(BaseModel):
     # Optimistic precondition: apply only if the application is still in this
     # status, else 409. Lets an undo refuse to overwrite a later change.
     expected_status: ApplicationStatus | None = None
+    # False for a move that only takes an earlier one back (the job page's
+    # undo): the candidate already had whatever that status sends, so a
+    # reopened-then-undone decline does not email them a second time.
+    notify_candidate: bool = True
 
 
 class ApplicationUpdate(BaseModel):

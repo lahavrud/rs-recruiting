@@ -1896,6 +1896,11 @@ export interface components {
             /** Admin Notes */
             admin_notes?: string | null;
             expected_status?: components["schemas"]["ApplicationStatus"] | null;
+            /**
+             * Notify Candidate
+             * @default true
+             */
+            notify_candidate: boolean;
             status: components["schemas"]["ApplicationStatus"];
         };
         /**

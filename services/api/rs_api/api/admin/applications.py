@@ -145,6 +145,7 @@ async def update_application_status_endpoint(
                 session,
                 admin_notes=body.admin_notes,
                 expected_status=body.expected_status,
+                notify_candidate=body.notify_candidate,
                 actor_user_id=current_admin.id,
                 ip_address=client_ip(request),
             )

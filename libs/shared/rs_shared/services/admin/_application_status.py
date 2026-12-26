@@ -31,6 +31,7 @@ async def update_application_status(
     admin_notes: str | None = None,
     *,
     expected_status: ApplicationStatus | None = None,
+    notify_candidate: bool = True,
     actor_user_id: int | None = None,
     ip_address: str | None = None,
 ) -> tuple[ApplicationRead, list[dict[str, str]]]:
@@ -48,6 +49,8 @@ async def update_application_status(
         admin_notes: Optional notes from the admin
         expected_status: If given, the update applies only while the
             application is still in this status
+        notify_candidate: False sends the candidate nothing, for a move
+            that takes an earlier one back (an undo)
 
     Returns:
         Tuple of (updated ApplicationRead, list of email payload dicts).
@@ -104,7 +107,8 @@ async def update_application_status(
     # is a separate, company-owned notification. The actor is now explicit in
     # the status, so we no longer infer it from ``pushed_by_admin_id``.
     newly_rejected_by_admin = (
-        new_status == ApplicationStatus.REJECTED_BY_ADMIN
+        notify_candidate
+        and new_status == ApplicationStatus.REJECTED_BY_ADMIN
         and old_status != ApplicationStatus.REJECTED_BY_ADMIN
     )
     if newly_rejected_by_admin:
