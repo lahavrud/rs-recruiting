@@ -23,7 +23,8 @@ def serialize_export(
     Schema is intentionally explicit + versioned so future tooling can parse
     historic exports. 2.0 replaced each application's internal ``status`` with
     the coarse ``state`` and its Hebrew ``state_label``, the values the
-    candidate sees on the site (Lahav, 2026-12-26).
+    candidate sees on the site, and dropped ``updated_at``, which dated staff
+    moves that the coarse state hides (Lahav, 2026-12-26).
 
     Admin notes (``application.admin_notes`` and ``application_note``) are
     deliberately NOT exported: internal staff annotations (Lahav, 2026-12-21).
@@ -73,7 +74,6 @@ def serialize_export(
                 "growth_area": app.growth_area,
                 "resume_filename": app.resume_path,
                 "submitted_at": app.created_at.isoformat(),
-                "updated_at": app.updated_at.isoformat(),
             }
             for app in applications
         ],

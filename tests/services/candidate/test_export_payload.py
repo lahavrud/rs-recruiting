@@ -38,6 +38,14 @@ def test_application_entry_has_coarse_state_not_internal_status():
     assert ApplicationStatus.REJECTED_BY_COMPANY.value not in str(entry)
 
 
+def test_application_entry_has_submitted_at_but_no_updated_at():
+    """updated_at would date staff moves that the coarse state hides."""
+    user, profile, app = _rows(ApplicationStatus.INTERVIEWING)
+    [entry] = serialize_export(user, profile, [app], [])["applications"]
+    assert entry["submitted_at"] == app.created_at.isoformat()
+    assert "updated_at" not in entry
+
+
 def test_profile_may_be_missing():
     user, _, _ = _rows(ApplicationStatus.PENDING_ADMIN_REVIEW)
     assert serialize_export(user, None, [], [])["profile"] is None

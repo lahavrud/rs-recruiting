@@ -329,6 +329,7 @@ async def test_export_carries_coarse_state_never_internal_status(
     label = CANDIDATE_STATE_LABELS[CandidateApplicationState(state)]
     assert (entry["state"], entry["state_label"]) == (state, label)
     assert "status" not in entry
+    assert "updated_at" not in entry
     # No internal status name anywhere in the file, not just this field.
     for internal in ApplicationStatus:
         assert internal.value not in raw
