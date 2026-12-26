@@ -1,0 +1,180 @@
+{
+  "_comment": "The admin search's phone rule, one table for both sides: tests/services/admin/test__filters.py (_phone_digit_terms) and frontend/src/utils/__tests__/phoneSearch.test.ts. terms: the digit strings searched in phones, empty when the query isn't phone-shaped or is too short. phone_shaped: digits and separators only, after trimming and dropping direction marks.",
+  "cases": [
+    {
+      "q": "+972 50-111-2233",
+      "phone_shaped": true,
+      "terms": [
+        "972501112233",
+        "0501112233"
+      ]
+    },
+    {
+      "q": "00972-50-1112233",
+      "phone_shaped": true,
+      "terms": [
+        "00972501112233",
+        "0501112233"
+      ]
+    },
+    {
+      "q": "972501112233",
+      "phone_shaped": true,
+      "terms": [
+        "972501112233",
+        "0501112233"
+      ],
+      "note": "10+ digits read as international"
+    },
+    {
+      "q": "972-1234",
+      "phone_shaped": true,
+      "terms": [
+        "9721234"
+      ],
+      "note": "a bare 972 short of a full number is not rewritten"
+    },
+    {
+      "q": "97250",
+      "phone_shaped": true,
+      "terms": [
+        "97250"
+      ]
+    },
+    {
+      "q": "972-1",
+      "phone_shaped": true,
+      "terms": [
+        "9721"
+      ]
+    },
+    {
+      "q": "0501",
+      "phone_shaped": true,
+      "terms": [
+        "0501"
+      ]
+    },
+    {
+      "q": "050-1234567",
+      "phone_shaped": true,
+      "terms": [
+        "0501234567"
+      ]
+    },
+    {
+      "q": "+972 50 123 4567",
+      "phone_shaped": true,
+      "terms": [
+        "972501234567",
+        "0501234567"
+      ]
+    },
+    {
+      "q": "050",
+      "phone_shaped": true,
+      "terms": [],
+      "note": "too short: the hint shows"
+    },
+    {
+      "q": "05",
+      "phone_shaped": true,
+      "terms": []
+    },
+    {
+      "q": " 050 ",
+      "phone_shaped": true,
+      "terms": []
+    },
+    {
+      "q": "+972 5",
+      "phone_shaped": true,
+      "terms": [],
+      "note": "the minimum counts the local form, 05"
+    },
+    {
+      "q": "+972 50",
+      "phone_shaped": true,
+      "terms": []
+    },
+    {
+      "q": "00972-50",
+      "phone_shaped": true,
+      "terms": []
+    },
+    {
+      "q": "(05)",
+      "phone_shaped": true,
+      "terms": []
+    },
+    {
+      "q": "-",
+      "phone_shaped": true,
+      "terms": []
+    },
+    {
+      "q": "\u200e+972 50-123-4567\u200e",
+      "phone_shaped": true,
+      "terms": [
+        "972501234567",
+        "0501234567"
+      ],
+      "note": "pasted from WhatsApp Web: LRM around the number"
+    },
+    {
+      "q": "\u202a050-123-4567\u202c",
+      "phone_shaped": true,
+      "terms": [
+        "0501234567"
+      ],
+      "note": "LRE ... PDF"
+    },
+    {
+      "q": "\u2066050 123\u2069",
+      "phone_shaped": true,
+      "terms": [
+        "050123"
+      ],
+      "note": "LRI ... PDI"
+    },
+    {
+      "q": "\u200f050\u200f",
+      "phone_shaped": true,
+      "terms": [],
+      "note": "RLM, still too short"
+    },
+    {
+      "q": "",
+      "phone_shaped": false,
+      "terms": []
+    },
+    {
+      "q": "  ",
+      "phone_shaped": false,
+      "terms": [],
+      "note": "callers trim, so blank is no query"
+    },
+    {
+      "q": "dan",
+      "phone_shaped": false,
+      "terms": []
+    },
+    {
+      "q": "dan2024",
+      "phone_shaped": false,
+      "terms": [],
+      "note": "digits inside a word are a name/email search"
+    },
+    {
+      "q": "05a",
+      "phone_shaped": false,
+      "terms": []
+    },
+    {
+      "q": "\u0660\u0665\u0660\u0661\u0661\u0661\u0662\u0662\u0663\u0663",
+      "phone_shaped": false,
+      "terms": [],
+      "note": "non-ASCII digits are not a phone (Postgres's \\D strips them)"
+    }
+  ]
+}

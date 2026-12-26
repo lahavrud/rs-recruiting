@@ -17,6 +17,10 @@ _IL_PREFIX = "^(00)?972"
 # A full international number has at least this many digits (972 50 123 4567
 # has 12); a shorter bare 972... is more likely the middle of a local number.
 _INTL_MIN_DIGITS = 10
+# Invisible direction marks that WhatsApp Web and contacts apps wrap around a
+# copied number: LRM/RLM, the embeddings and overrides, and the isolates.
+# They aren't whitespace, so strip() keeps them and the query isn't digits.
+_BIDI_MARKS = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
 
 def candidate_not_deleted() -> ColumnElement[bool]:
@@ -38,8 +42,10 @@ def _phone_digit_terms(q: str) -> list[str]:
     international number: written with ``+`` or ``00``, or 10+ digits. So
     "+972 50-123" finds "050-1234567", while a bare "972-1234" stays a
     raw-digits search. The minimum counts the local form: "+972 5" is "05",
-    which would match most numbers.
+    which would match most numbers. Direction marks from a pasted number are
+    ignored.
     """
+    q = _BIDI_MARKS.sub("", q)
     if not _PHONE_SHAPED.fullmatch(q):
         return []
     raw = _NON_DIGIT.sub("", q)

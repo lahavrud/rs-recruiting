@@ -1,40 +1,43 @@
 import { describe, expect, it } from "vitest";
 
-import { isPhoneQueryTooShort, isPhoneShaped, queryDir } from "@/utils/phoneSearch";
+import { isPhoneQueryTooShort, isPhoneShaped, phoneDigitTerms, queryDir } from "@/utils/phoneSearch";
 
-// The cases mirror tests/services/admin/test__filters.py::test_phone_digit_terms.
-describe("isPhoneQueryTooShort", () => {
-  it.each(["050", "05", " 050 ", "+972 5", "+972 50", "00972-50", "(05)", "-"])(
-    "%s is too short to match a phone",
-    (q) => {
-      expect(isPhoneQueryTooShort(q)).toBe(true);
-    },
-  );
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
-  it.each([
-    "0501",
-    "050-1234567",
-    "+972 50 123 4567",
-    "972501112233",
-    // A bare 972 short of a full number is plain digits, not "0".
-    "972-1",
-    "97250",
-  ])("%s is long enough", (q) => {
-    expect(isPhoneQueryTooShort(q)).toBe(false);
+
+
+interface PhoneCase {
+  q: string;
+  phone_shaped: boolean;
+  terms: string[];
+}
+
+// One case table with the backend (tests/services/admin/test__filters.py), so
+// the hint can't drift from what the search matches.
+const { cases } = JSON.parse(
+  readFileSync(resolve(__dirname, "../../../../tests/fixtures/phone_search_cases.json"), "utf8"),
+) as { cases: PhoneCase[] };
+
+describe.each(cases)("phone rule: $q", ({ q, phone_shaped, terms }) => {
+  it("searches the same digits as the backend", () => {
+    expect(phoneDigitTerms(q)).toEqual(terms);
   });
 
-  it.each(["", "  ", "dan", "dan2024", "05a", "٠٥٠"])(
-    "%j is not a phone search",
-    (q) => {
-      expect(isPhoneQueryTooShort(q)).toBe(false);
-    },
-  );
+  it("is phone-shaped exactly when the table says", () => {
+    expect(isPhoneShaped(q)).toBe(phone_shaped);
+  });
+
+  it("is too short exactly when phone-shaped with nothing to search", () => {
+    expect(isPhoneQueryTooShort(q)).toBe(phone_shaped && terms.length === 0);
+  });
 });
 
 describe("isPhoneShaped / queryDir", () => {
   it("reads a phone left to right and anything else by its content", () => {
     expect(isPhoneShaped("+972 50 123 4567")).toBe(true);
     expect(queryDir("+972 50 123 4567")).toBe("ltr");
+    expect(queryDir("\u200E+972 50 123 4567\u200E")).toBe("ltr");
     expect(queryDir("דנה")).toBe("auto");
     expect(queryDir("dana@test.com")).toBe("auto");
   });
