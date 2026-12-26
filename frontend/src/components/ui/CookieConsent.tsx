@@ -7,6 +7,8 @@ import { getConsent, saveConsent, applyGtmConsent } from "@/utils/consent";
 
 import { COOKIE_SHEET_VAR, PHONE_QUERY, isConsentDeferredPath } from "./cookieConsentUtils";
 
+const SETTINGS_ID = "cookie-settings";
+
 const CHOICE_BUTTON =
   "rounded-sm border border-white/15 px-2.5 py-1.5 text-(length:--fs-label) text-white/55 transition-colors hover:border-white/30 hover:text-white/80";
 
@@ -23,7 +25,8 @@ export default function CookieConsent() {
   const [isVisible, setIsVisible] = useState(() => getConsent() === null);
   const [isClosing, setIsClosing] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isAnalyticsEnabled, setIsAnalyticsEnabled] = useState(true);
+  // Off until the visitor turns it on: nothing is pre-ticked before consent.
+  const [isAnalyticsEnabled, setIsAnalyticsEnabled] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
 
   const isShown = isVisible && !isConsentDeferredPath(pathname);
@@ -61,15 +64,19 @@ export default function CookieConsent() {
   }
 
   return (
-    <div
+    <section
       ref={sheetRef}
+      aria-label={t("cookies:regionLabel")}
       className={`fixed inset-x-0 bottom-0 sm:bottom-4 sm:inset-x-auto sm:end-4 sm:w-80 z-50 ${
         isClosing ? "animate-cookie-down" : "animate-cookie-up"
       }`}
     >
       <div className="overflow-hidden border-t border-white/10 bg-void shadow-2xl sm:rounded-xl sm:border sm:ring-1 sm:ring-white/5">
-        {/* Settings panel — animated expand/collapse */}
+        {/* Settings panel — animated expand/collapse. Collapsed it is inert, so its
+            switch and save button are no hidden Tab stops. */}
         <div
+          id={SETTINGS_ID}
+          inert={!isSettingsOpen}
           className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out ${
             isSettingsOpen ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
           }`}
@@ -178,6 +185,8 @@ export default function CookieConsent() {
             <button
               type="button"
               onClick={() => setIsSettingsOpen((v) => !v)}
+              aria-expanded={isSettingsOpen}
+              aria-controls={SETTINGS_ID}
               className="shrink-0 text-(length:--fs-label) text-white/35 underline underline-offset-2 transition-colors hover:text-white/65"
             >
               {t("cookies:settings")}
@@ -196,6 +205,6 @@ export default function CookieConsent() {
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

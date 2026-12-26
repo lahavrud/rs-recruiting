@@ -124,7 +124,6 @@ export default function App() {
       <BrowserRouter>
         <ScrollToTop />
         <GtmPageView />
-        <CookieConsent />
         <AuthProvider>
           <AppShell>
             <Suspense fallback={<RouteFallback />}>
@@ -399,6 +398,9 @@ export default function App() {
             </Suspense>
           </AppShell>
         </AuthProvider>
+        {/* After the page in the DOM, so the skip link is the first Tab stop; it is fixed,
+            so where it shows doesn't change. */}
+        <CookieConsent />
       </BrowserRouter>
     </HelmetProvider>
   );

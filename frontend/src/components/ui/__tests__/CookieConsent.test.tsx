@@ -121,4 +121,43 @@ describe("CookieConsent", () => {
     expect(screen.getByRole("button", { name: t("cookies:acceptAll") })).toBeInTheDocument();
     expect(document.documentElement.style.getPropertyValue(SHEET_VAR)).toBe("");
   });
+
+  // Audit P1: the collapsed settings panel's switch and save button were the first, hidden,
+  // Tab stops of every page; the banner had no name; "הגדרות" had no state; and the analytics
+  // switch was on before any consent.
+  it("is a named region", () => {
+    renderAt("/jobs/11");
+    expect(screen.getByRole("region", { name: t("cookies:regionLabel") })).toBeInTheDocument();
+  });
+
+  it("keeps the collapsed settings inert until opened, and says so on its button", () => {
+    renderAt("/jobs/11");
+    const settings = screen.getByRole("button", { name: t("cookies:settings") });
+    const panel = document.getElementById(settings.getAttribute("aria-controls") ?? "");
+    expect(settings).toHaveAttribute("aria-expanded", "false");
+    expect(panel).toHaveAttribute("inert");
+    expect(panel?.contains(screen.getByRole("switch", { name: t("cookies:analytics.title") }))).toBe(true);
+
+    fireEvent.click(settings);
+    expect(settings).toHaveAttribute("aria-expanded", "true");
+    expect(panel).not.toHaveAttribute("inert");
+  });
+
+  it("starts with analytics off, and saving untouched settings refuses it", () => {
+    renderAt("/jobs/11");
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:settings") }));
+    const analytics = screen.getByRole("switch", { name: t("cookies:analytics.title") });
+    expect(analytics).toHaveAttribute("aria-checked", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:savePreferences") }));
+    expect(getConsent()).toEqual({ analytics: false });
+  });
+
+  it("saves analytics on when the switch is turned on", () => {
+    renderAt("/jobs/11");
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:settings") }));
+    fireEvent.click(screen.getByRole("switch", { name: t("cookies:analytics.title") }));
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:savePreferences") }));
+    expect(getConsent()).toEqual({ analytics: true });
+  });
 });
