@@ -234,7 +234,7 @@ class CompanyApplicationRead(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
-    match_score: float | None = None
+    # The candidate's CV summary (CandidateProfile.resume_summary).
     ai_review: str | None = None
     candidate: CompanyApplicationCandidateRead
 
@@ -243,16 +243,6 @@ class CompanyApplicationStatusUpdate(BaseModel):
     """Payload for a company updating an application's status."""
 
     status: str
-
-
-class CompanyJobRecommendationRead(BaseModel):
-    """AI-ranked candidate suggestion for a company's job."""
-
-    candidate_id: int
-    full_name: str
-    email: str
-    phone: str | None
-    score: float
 
 
 class CompanyProfileAdminUpdate(BaseModel):

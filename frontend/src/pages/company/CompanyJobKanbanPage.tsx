@@ -7,7 +7,6 @@ import Button from "@/components/ui/Button";
 import PageHeader from "@/components/ui/PageHeader";
 import StatusBadge from "@/components/ui/StatusBadge";
 import JobKanban from "@/pages/company/components/JobKanban";
-import JobRecommendations from "@/pages/company/components/JobRecommendations";
 import { deleteJob, getCompanyJob } from "@/services/companyJobs";
 import { JobStatus } from "@/types/enums";
 import type { JobRead } from "@/types/jobs";
@@ -25,8 +24,6 @@ const STATUS_COLOR: Record<string, string> = {
   CLOSED: "bg-white/8 text-white/40",
 };
 
-type DetailTab = "kanban" | "ai";
-
 export default function CompanyJobKanbanPage() {
   const { t } = useTranslation("company");
   const navigate = useNavigate();
@@ -35,7 +32,6 @@ export default function CompanyJobKanbanPage() {
 
   const [job, setJob] = useState<JobRead | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [tab, setTab] = useState<DetailTab>("kanban");
   const [isDeleting, setIsDeleting] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
 
@@ -134,35 +130,7 @@ export default function CompanyJobKanbanPage() {
             </div>
           </div>
 
-          <div className="mb-4 flex gap-1 border-b border-white/8">
-            {(["kanban", "ai"] as DetailTab[]).map((tab_) => (
-              <button
-                key={tab_}
-                type="button"
-                onClick={() => setTab(tab_)}
-                className={`px-3 py-2 text-sm transition ${
-                  tab === tab_
-                    ? "border-b-2 border-copper font-medium text-copper"
-                    : "text-white/40 hover:text-white/70"
-                }`}
-              >
-                {tab_ === "kanban"
-                  ? t("company:jobs.kanban.title")
-                  : t("company:jobs.kanban.aiTitle")}
-              </button>
-            ))}
-          </div>
-
-          {tab === "kanban" ? (
-            <JobKanban jobId={job.id} />
-          ) : (
-            <div>
-              <p className="mb-3 text-xs text-white/35">
-                {t("company:jobs.kanban.aiSubtitle")}
-              </p>
-              <JobRecommendations jobId={job.id} />
-            </div>
-          )}
+          <JobKanban jobId={job.id} />
         </>
       ) : (
         <div className="space-y-3 py-4">

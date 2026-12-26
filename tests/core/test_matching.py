@@ -1,6 +1,7 @@
-"""Tests for the resume-matching tasks and scoring helpers (core/matching.py)."""
+"""Tests for the CV summary task and the retired embed task (core/matching.py)."""
 
 import io
+import logging
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -8,7 +9,6 @@ from docx import Document
 
 from rs_shared.core.matching import (
     _extension_of,
-    cosine_similarity_score,
     embed_job_task,
     match_candidate_task,
 )
@@ -20,7 +20,7 @@ from rs_shared.models import (
 from tests.conftest import TestSessionLocal
 
 # ---------------------------------------------------------------------------
-# Resume-matching tasks — embed_job_task / match_candidate_task
+# embed_job_task (retired) / match_candidate_task (CV summary)
 # ---------------------------------------------------------------------------
 
 
@@ -74,35 +74,38 @@ async def _make_candidate_with_resume() -> int:
 
 
 @pytest.mark.asyncio
-async def test_embed_job_task_sets_embedding(company_profile, fake_embeddings):
+async def test_embed_job_task_acks_without_embedding(company_profile, caplog):
+    """A leftover embed_job message is logged and acked: no provider, no write."""
     job_id = await _make_published_job(company_profile.id)
-    with patch("rs_shared.core.matching.async_session", TestSessionLocal):
-        await embed_job_task(job_id)
+    with (
+        patch("rs_shared.core.matching.async_session", TestSessionLocal),
+        caplog.at_level(logging.INFO, logger="rs_shared.core.matching"),
+    ):
+        await embed_job_task(job_id)  # returns, so the worker acks it
 
+    assert [r.getMessage() for r in caplog.records] == ["embed_job_retired"]
     async with TestSessionLocal() as s:
         job = await s.get(Job, job_id)
-        assert job.embedding is not None
-        assert len(job.embedding) == 1536
+        assert job.embedding is None
 
 
-@pytest.mark.asyncio
-async def test_embed_job_task_missing_job_is_noop(company_profile, fake_embeddings):
-    with patch("rs_shared.core.matching.async_session", TestSessionLocal):
-        await embed_job_task(999999)  # no exception
-
-
-@pytest.mark.asyncio
-async def test_match_candidate_task_embeds_resume_text(
-    company_profile, fake_embeddings
-):
-    """Extracts and embeds the resume; the cosine-search itself is a live
-    read-time query (see services.admin.candidates/jobs), not this task's job."""
-    candidate_id = await _make_candidate_with_resume()
-    resume_bytes = _make_resume_docx(
-        "Experienced Python developer. FastAPI and PostgreSQL backend engineer."
-    )
+def _storage_returning(content: bytes) -> MagicMock:
     storage = MagicMock()
-    storage.download_file = AsyncMock(return_value=resume_bytes)
+    storage.download_file = AsyncMock(return_value=content)
+    return storage
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_summarizes_resume_without_embedding(
+    company_profile,
+):
+    """Extracts the CV text and stores its summary; nothing is embedded."""
+    candidate_id = await _make_candidate_with_resume()
+    storage = _storage_returning(
+        _make_resume_docx(
+            "Experienced Python developer. FastAPI and PostgreSQL backend engineer."
+        )
+    )
 
     with (
         patch("rs_shared.core.matching.async_session", TestSessionLocal),
@@ -115,20 +118,18 @@ async def test_match_candidate_task_embeds_resume_text(
     async with TestSessionLocal() as s:
         candidate = await s.get(CandidateProfile, candidate_id)
         assert candidate.parsed_text and "Python" in candidate.parsed_text
-        assert candidate.embedding is not None
-        assert len(candidate.embedding) == 1536
+        assert candidate.resume_summary == "סיכום לדוגמה"  # FakeGenerationProvider
+        assert candidate.embedding is None
 
 
 @pytest.mark.asyncio
-async def test_match_candidate_task_recompute_is_idempotent(
-    company_profile, fake_embeddings
-):
-    """Re-running on the same resume recomputes the same text/vector, not a
-    duplicate or divergent one — important since SQS redelivers at least once."""
+async def test_match_candidate_task_recompute_is_idempotent(company_profile):
+    """Re-running on the same resume stores the same text, not a duplicate or
+    divergent one — important since SQS redelivers at least once."""
     candidate_id = await _make_candidate_with_resume()
-    resume_bytes = _make_resume_docx("Python fastapi postgresql backend developer.")
-    storage = MagicMock()
-    storage.download_file = AsyncMock(return_value=resume_bytes)
+    storage = _storage_returning(
+        _make_resume_docx("Python fastapi postgresql backend developer.")
+    )
 
     with (
         patch("rs_shared.core.matching.async_session", TestSessionLocal),
@@ -139,18 +140,18 @@ async def test_match_candidate_task_recompute_is_idempotent(
         await match_candidate_task(candidate_id)
         async with TestSessionLocal() as s:
             first = await s.get(CandidateProfile, candidate_id)
-            first_text, first_vec = first.parsed_text, list(first.embedding)
+            first_text, first_summary = first.parsed_text, first.resume_summary
 
         await match_candidate_task(candidate_id)  # re-run
 
     async with TestSessionLocal() as s:
         second = await s.get(CandidateProfile, candidate_id)
         assert second.parsed_text == first_text
-        assert list(second.embedding) == first_vec
+        assert second.resume_summary == first_summary
 
 
 @pytest.mark.asyncio
-async def test_match_candidate_task_no_resume_is_noop(test_db, fake_embeddings):
+async def test_match_candidate_task_no_resume_is_noop(test_db):
     async with TestSessionLocal() as s:
         c = CandidateProfile(full_name="No Resume", email="nores@example.com")
         s.add(c)
@@ -164,7 +165,165 @@ async def test_match_candidate_task_no_resume_is_noop(test_db, fake_embeddings):
     async with TestSessionLocal() as s:
         candidate = await s.get(CandidateProfile, candidate_id)
         assert candidate.parsed_text is None
-        assert candidate.embedding is None
+        assert candidate.resume_summary is None
+
+
+async def _make_candidate(**fields) -> int:
+    async with TestSessionLocal() as s:
+        c = CandidateProfile(full_name="Stale", email="stale@example.com", **fields)
+        s.add(c)
+        await s.commit()
+        await s.refresh(c)
+        return c.id
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_without_resume_clears_a_stale_summary(test_db):
+    """A summary left from a removed CV (e.g. before removal cleared it) goes."""
+    candidate_id = await _make_candidate(
+        parsed_text="old text", resume_summary="סיכום ישן"
+    )
+
+    with patch("rs_shared.core.matching.async_session", TestSessionLocal):
+        await match_candidate_task(candidate_id)
+
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.parsed_text is None
+        assert candidate.resume_summary is None
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_without_text_clears_a_stale_summary(test_db):
+    """A CV that yields no text (legacy .doc) leaves no earlier CV's summary."""
+    candidate_id = await _make_candidate(
+        resume_path="uploads/resumes/legacy.doc",
+        resume_filename="legacy.doc",
+        parsed_text="old text",
+        resume_summary="סיכום ישן",
+    )
+    storage = _storage_returning(b"\xd0\xcf\x11\xe0 legacy binary doc")
+
+    with (
+        patch("rs_shared.core.matching.async_session", TestSessionLocal),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider", return_value=storage
+        ),
+    ):
+        await match_candidate_task(candidate_id)
+
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.parsed_text is None
+        assert candidate.resume_summary is None
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_failed_summary_propagates_and_writes_nothing(
+    company_profile,
+):
+    """A failed summary call raises (so SQS retries) and rolls the text back;
+    the upload already cleared the old summary, so none is shown meanwhile."""
+    candidate_id = await _make_candidate_with_resume()
+    storage = _storage_returning(_make_resume_docx("Python developer."))
+    generation = MagicMock()
+    generation.summarize_resume = AsyncMock(side_effect=RuntimeError("cohere down"))
+
+    with (
+        patch("rs_shared.core.matching.async_session", TestSessionLocal),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider", return_value=storage
+        ),
+        patch(
+            "rs_shared.core.services.generation.get_generation_provider",
+            return_value=generation,
+        ),
+        pytest.raises(RuntimeError, match="cohere down"),
+    ):
+        await match_candidate_task(candidate_id)
+
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.parsed_text is None
+        assert candidate.resume_summary is None
+
+
+async def _summarize_after(concurrent) -> MagicMock:
+    """A generation provider whose summary call first commits ``concurrent``
+    from another session: the race with a slow Cohere call."""
+
+    async def summarize(text: str) -> str:
+        await concurrent()
+        return "סיכום של קורות החיים הישנים"
+
+    generation = MagicMock()
+    generation.summarize_resume = AsyncMock(side_effect=summarize)
+    return generation
+
+
+async def _run_racing(candidate_id: int, concurrent) -> None:
+    storage = _storage_returning(_make_resume_docx("Python developer."))
+    with (
+        patch("rs_shared.core.matching.async_session", TestSessionLocal),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider", return_value=storage
+        ),
+        patch(
+            "rs_shared.core.services.generation.get_generation_provider",
+            return_value=await _summarize_after(concurrent),
+        ),
+    ):
+        await match_candidate_task(candidate_id)
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_does_not_restore_a_removed_cvs_summary(
+    company_profile,
+):
+    """The CV is removed while the summary is generated: the task must not
+    write the old CV's text and summary back."""
+    from rs_shared.services.candidate.profile import remove_resume
+
+    candidate_id = await _make_candidate_with_resume()
+
+    async def remove_concurrently() -> None:
+        async with TestSessionLocal() as other:
+            profile = await other.get(CandidateProfile, candidate_id)
+            await remove_resume(profile, AsyncMock(), other)
+            await other.commit()
+
+    await _run_racing(candidate_id, remove_concurrently)
+
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.resume_path is None
+        assert candidate.parsed_text is None
+        assert candidate.resume_summary is None
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_does_not_restore_a_scrubbed_profiles_summary(
+    company_profile,
+):
+    """The profile is deleted (PII scrub) while the summary is generated: the
+    tombstone must stay without the CV's text and summary."""
+    from rs_shared.services.utils.candidate_profiles import scrub_candidate_pii
+
+    candidate_id = await _make_candidate_with_resume()
+
+    async def scrub_concurrently() -> None:
+        async with TestSessionLocal() as other:
+            profile = await other.get(CandidateProfile, candidate_id)
+            scrub_candidate_pii(profile)
+            await other.commit()
+
+    await _run_racing(candidate_id, scrub_concurrently)
+
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.deleted_at is not None
+        assert candidate.parsed_text is None
+        assert candidate.resume_summary is None
 
 
 @pytest.mark.parametrize(
@@ -179,17 +338,3 @@ async def test_match_candidate_task_no_resume_is_noop(test_db, fake_embeddings):
 )
 def test_extension_of(name, expected):
     assert _extension_of(name) == expected
-
-
-@pytest.mark.parametrize(
-    ("distance", "expected"),
-    [
-        (1.0 - 0.28, 0.0),  # at the observed floor -> no match
-        (1.0 - 0.62, 1.0),  # at the observed ceiling -> excellent match
-        (1.0 - 0.45, (0.45 - 0.28) / (0.62 - 0.28)),  # linear in between
-        (2.0, 0.0),  # opposite vectors clamp to 0
-        (0.0, 1.0),  # identical vectors clamp to 1
-    ],
-)
-def test_cosine_similarity_score_normalises_and_clamps(distance, expected):
-    assert cosine_similarity_score(distance) == pytest.approx(expected)

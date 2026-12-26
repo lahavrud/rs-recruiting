@@ -21,7 +21,6 @@ from rs_shared.services.company._jobs_applications import (
     list_job_applications,
     update_application_status,
 )
-from rs_shared.services.company._jobs_recommendations import get_job_recommendations
 from rs_shared.services.exceptions import (
     CompanyNotFoundError,
     JobCannotBeDeletedError,
@@ -43,7 +42,6 @@ __all__ = [
     "create_job",
     "delete_job",
     "get_job",
-    "get_job_recommendations",
     "list_company_jobs",
     "list_job_applications",
     "update_application_status",

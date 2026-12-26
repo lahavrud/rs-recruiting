@@ -40,9 +40,8 @@ async def get_candidates(
     cursor: str | None = None,
     limit: int = Query(default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
     q: str | None = Query(default=None, max_length=255),
-    sort: Literal["name", "created_at", "score"] = Query(default="created_at"),
+    sort: Literal["name", "created_at"] = Query(default="created_at"),
     order: Literal["asc", "desc"] = Query(default="desc"),
-    job_id: int | None = Query(default=None),
     has_account: bool | None = Query(default=None),
     include_deleted: bool = Query(default=False),
     current_admin: User = Depends(get_current_admin),
@@ -52,7 +51,6 @@ async def get_candidates(
 
     `q` filters by name/email (case-insensitive substring) or phone (digits
     only, +972 equal to a leading 0, at least 4 digits).
-    `sort=score` ranks candidates by cosine similarity to `job_id`'s embedding.
     `has_account` filters by account presence (`user_id NOT NULL`).
     `include_deleted` (default false) controls whether tombstoned rows appear.
     """
@@ -64,7 +62,6 @@ async def get_candidates(
             q=q,
             sort=sort,
             order=order,
-            job_id=job_id,
             has_account=has_account,
             include_deleted=include_deleted,
         )

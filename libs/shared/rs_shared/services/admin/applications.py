@@ -14,7 +14,6 @@ from rs_shared.core.infrastructure.pagination import (
     build_cursor_page,
     clamp_limit,
 )
-from rs_shared.core.matching import cosine_similarity_score
 from rs_shared.enums import ApplicationStatus
 from rs_shared.models import Application, CandidateProfile, Job
 from rs_shared.schemas import ApplicationWithDetails, AuditLogRead
@@ -29,9 +28,7 @@ from rs_shared.services.exceptions import ApplicationNotFoundError
 from rs_shared.services.utils.application_audit import audit_application_deletes
 from rs_shared.services.utils.audit import list_audit_events
 
-ApplicationSortColumn = Literal["name", "created_at", "status", "score"]
-
-_SCORE_SORT_LIMIT = 200
+ApplicationSortColumn = Literal["name", "created_at", "status"]
 
 # Status display ordering — derived from the pipeline order on the enum
 # (ApplicationStatus.sort_weight) so it can never drift from the value set.
@@ -57,52 +54,6 @@ def _sort_value(application: Application, column: ApplicationSortColumn) -> Sort
     if column == "status":
         return _STATUS_PRIORITY.get(application.status, len(_STATUS_PRIORITY))
     return application.created_at
-
-
-async def _list_applications_by_score(
-    session: AsyncSession,
-    *,
-    status: ApplicationStatus | None = None,
-    job_id: int | None = None,
-    candidate_id: int | None = None,
-    include_deleted: bool = False,
-) -> CursorPage[ApplicationWithDetails]:
-    """Return applications ranked by AI match score, best first.
-
-    Only includes rows where both the candidate and job have embeddings.
-    Returns a single non-paginated page (next_cursor=None).
-    """
-    distance_expr = CandidateProfile.embedding.cosine_distance(Job.embedding)
-    stmt = (
-        select(Application, distance_expr.label("dist"))
-        .join(CandidateProfile, Application.candidate_id == CandidateProfile.id)  # pyright: ignore[reportArgumentType]
-        .join(Job, Application.job_id == Job.id)  # pyright: ignore[reportArgumentType]
-        .options(
-            selectinload(Application.job).selectinload(Job.company),  # pyright: ignore[reportArgumentType]
-            selectinload(Application.candidate),  # pyright: ignore[reportArgumentType]
-        )
-        .where(
-            CandidateProfile.embedding.is_not(None),  # pyright: ignore[reportArgumentType]
-            Job.embedding.is_not(None),  # pyright: ignore[reportArgumentType]
-        )
-    )
-    if status is not None:
-        stmt = stmt.where(Application.status == status)  # pyright: ignore[reportArgumentType]
-    if job_id is not None:
-        stmt = stmt.where(Application.job_id == job_id)  # pyright: ignore[reportArgumentType]
-    if candidate_id is not None:
-        stmt = stmt.where(Application.candidate_id == candidate_id)  # pyright: ignore[reportArgumentType]
-    if not include_deleted:
-        stmt = stmt.where(candidate_not_deleted())
-    stmt = stmt.order_by(distance_expr.asc()).limit(_SCORE_SORT_LIMIT)
-
-    rows = (await session.execute(stmt)).all()
-    items: list[ApplicationWithDetails] = []
-    for app, dist in rows:
-        schema = ApplicationWithDetails.model_validate(app)
-        schema.ai_score = cosine_similarity_score(dist)
-        items.append(schema)
-    return CursorPage(items=items, next_cursor=None)
 
 
 async def list_applications(
@@ -136,14 +87,6 @@ async def list_applications(
     candidate has been tombstoned. The applications themselves survive the
     deletion by design — this filters the view, never the data.
     """
-    if sort == "score":
-        return await _list_applications_by_score(
-            session,
-            status=status,
-            job_id=job_id,
-            candidate_id=candidate_id,
-            include_deleted=include_deleted,
-        )
     if sort2 == sort:
         sort2 = None
     page_size = clamp_limit(limit)
