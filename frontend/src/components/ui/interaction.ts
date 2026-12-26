@@ -47,7 +47,12 @@ const variantCls: Record<ButtonVariant, string> = {
     "border border-danger/40 text-danger hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-50",
   success:
     "bg-success/15 font-medium text-success hover:bg-success/25 disabled:cursor-not-allowed disabled:opacity-50",
-  quiet: "text-fg-muted hover:bg-wash-hover hover:text-fg active:bg-wash-selected disabled:cursor-default",
+  // At a limit (a zoom at its last level): dimmed, and no wash or colour change on hover or press.
+  // Opt-in through `data-limit`, set beside `aria-disabled` (not `disabled`: a focused button that turns
+  // `disabled` drops focus to <body>). `aria-disabled` alone is no trigger: a pending Button and a
+  // confirmed ActionButton carry it too, and keep their full look.
+  quiet:
+    "text-fg-muted hover:bg-wash-hover hover:text-fg active:bg-wash-selected disabled:cursor-default data-limit:opacity-40 data-limit:hover:bg-transparent data-limit:hover:text-fg-muted data-limit:active:bg-transparent",
   outline: "border border-fg/20 text-fg hover:bg-wash-hover active:bg-wash-selected disabled:cursor-default",
   link: "text-fg underline decoration-fg/30 underline-offset-4 hover:bg-wash-hover active:bg-wash-selected disabled:cursor-default",
   confirmed: "bg-action/75 font-medium text-on-action disabled:cursor-default",
