@@ -9,6 +9,7 @@ import CheckboxField from "@/components/ui/CheckboxField";
 import Eyebrow from "@/components/ui/Eyebrow";
 import FilterPill from "@/components/ui/FilterPill";
 import { ApplicationStatus } from "@/types/enums";
+import { queryDir } from "@/utils/phoneSearch";
 const ALL_FILTER = "ALL";
 type FilterValue = string;
 
@@ -91,7 +92,9 @@ export default function ApplicationsFilterPanel({
           )}
           {query.trim() && (
             <ActiveFilterChip
-              label={`${t("common:search")}: "${query.trim()}"`}
+              label={`${t("common:search")}:`}
+              value={`"${query.trim()}"`}
+              valueDir={queryDir(query)}
               onRemove={() => setQuery("")}
             />
           )}
