@@ -1,6 +1,6 @@
 """Schemas for an admin's own details (the admin settings page)."""
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from rs_shared.models.admin_profile import FULL_NAME_MAX_LENGTH, PHONE_MAX_LENGTH
 from rs_shared.schemas.candidates import _validate_phone_value
@@ -20,8 +20,11 @@ class AdminProfileUpdate(BaseModel):
     """A partial update: only the fields sent change; null or blank clears one.
 
     The name is trimmed. The phone is an Israeli mobile (05X-XXXXXXX), the
-    same rule as a candidate's.
+    same rule as a candidate's. Any other key is a 422: the email and the
+    account are not editable here, and a client sending them should hear so.
     """
+
+    model_config = ConfigDict(extra="forbid")
 
     full_name: str | None = Field(None, max_length=FULL_NAME_MAX_LENGTH)
     phone: str | None = Field(None, max_length=PHONE_MAX_LENGTH)

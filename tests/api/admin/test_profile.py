@@ -46,9 +46,11 @@ async def test_an_invalid_phone_is_422(admin_client: AsyncClient):
     assert response.status_code == 422
 
 
-async def test_the_email_cannot_be_changed_here(
+async def test_the_email_and_account_cannot_be_changed_here(
     admin_client: AsyncClient, admin_user: User
 ):
-    response = await admin_client.patch(URL, json={"email": "other@test.com"})
-    assert response.status_code == 200
-    assert response.json()["email"] == admin_user.email
+    for extra in ({"email": "other@test.com"}, {"user_id": 999, "full_name": "דנה"}):
+        response = await admin_client.patch(URL, json=extra)
+        assert response.status_code == 422
+    profile = (await admin_client.get(URL)).json()
+    assert profile == {"email": admin_user.email, "full_name": None, "phone": None}
