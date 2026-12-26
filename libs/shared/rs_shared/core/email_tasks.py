@@ -71,10 +71,11 @@ async def send_outbox_email_task(outbox_id: int) -> bool:
                 f"Email provider reported a failed send for outbox {outbox_id}"
             )
     except Exception as exc:
-        # The provider collapses every error into False/an exception, so we
-        # can't yet tell "invalid address" (permanent) from "SES throttled"
-        # (transient) — everything is retried until MAX_SEND_ATTEMPTS. Typed
-        # provider errors are the follow-up that makes this distinction.
+        # The provider collapses every error into a failed send or an
+        # exception, so we can't yet tell "invalid address" (permanent) from
+        # "provider throttled" (transient) — everything is retried until
+        # MAX_SEND_ATTEMPTS. Typed provider errors are the follow-up that
+        # makes this distinction.
         async with async_session() as session:
             async with transactional(session):
                 row = await session.get(EmailOutbox, outbox_id)
