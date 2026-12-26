@@ -225,3 +225,44 @@ async def test_activate_candidate_links_existing_anonymous_lead(
     assert profiles[0].id == lead.id
     assert profiles[0].user_id == user.id
     assert profiles[0].full_name == "Anonymous Lead"
+
+
+@pytest.mark.asyncio
+async def test_activate_candidate_links_a_lead_typed_in_another_case(
+    session: AsyncSession,
+):
+    """Older leads kept the address as typed (``Dana@Example.com``) while
+    accounts are lowercased: activation must still link the lead, or its
+    applications never reach the account."""
+    user = await _make_pending_candidate(session, email="dana.case@test.com")
+    lead = CandidateProfile(
+        full_name="Dana Case", email="Dana.Case@test.com", phone="050-000-0000"
+    )
+    session.add(lead)
+    await session.flush()
+    raw_token = "candidate-case-token"
+    session.add(
+        ActivationToken(
+            token_hash=hash_token(raw_token),
+            user_id=user.id,
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=2),
+            consent_policy_version=CURRENT_PRIVACY_POLICY_VERSION,
+        )
+    )
+    await session.commit()
+
+    await activate_user(raw_token, session, ip_address=None, user_agent=None)
+    await session.commit()
+
+    profiles = (
+        (
+            await session.execute(
+                select(CandidateProfile).where(
+                    CandidateProfile.user_id == user.id  # type: ignore[arg-type]
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert [p.id for p in profiles] == [lead.id]

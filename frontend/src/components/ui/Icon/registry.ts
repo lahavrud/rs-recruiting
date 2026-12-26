@@ -28,6 +28,7 @@ import {
   LoaderCircle,
   LogOut,
   Mail,
+  MailX,
   MapPin,
   Maximize2,
   Menu,
@@ -95,6 +96,7 @@ export const REGISTRY = {
   // Contact
   phone: { glyph: Phone },
   mail: { glyph: Mail },
+  "mail-undeliverable": { glyph: MailX },
   whatsapp: { glyph: WhatsApp },
   linkedin: { glyph: LinkedIn },
   cv: { glyph: FileText },

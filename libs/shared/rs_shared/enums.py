@@ -208,6 +208,8 @@ class EmailStatus(str, Enum):
         PENDING → SENDING → SENT
                           → FAILED    (permanent — will not be retried)
                   SENDING → PENDING   (transient failure; SQS redelivers)
+        PENDING / SENDING → SUPPRESSED (every recipient is on the suppression
+                                        list; never sent, terminal)
 
     SENDING is the crash-window marker: a row left in SENDING may or may not
     have reached the provider, so the worker refuses to resend it rather than
@@ -218,3 +220,15 @@ class EmailStatus(str, Enum):
     SENDING = "SENDING"
     SENT = "SENT"
     FAILED = "FAILED"
+    SUPPRESSED = "SUPPRESSED"
+
+
+class EmailSuppressionReason(str, Enum):
+    """Why an address is on the app's suppression list (``email_suppression``).
+
+    BOUNCE: SES reported a permanent (hard) bounce. COMPLAINT: the recipient
+    marked an email as spam. Transient bounces never suppress.
+    """
+
+    BOUNCE = "BOUNCE"
+    COMPLAINT = "COMPLAINT"

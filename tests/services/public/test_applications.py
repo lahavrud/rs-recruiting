@@ -734,6 +734,62 @@ async def test_logged_in_candidate_apply_uses_session_email(
     assert result.email == "session@example.com"
 
 
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_logged_in_apply_uses_the_account_profile_over_a_case_variant(
+    mock_enqueue_email,
+    session: AsyncSession,
+    company_with_user,
+):
+    """The pair main left behind: a guest profile kept the typed case
+    (``Dana@Example.com``, with an application), and activation then made a
+    second, lowercase profile linked to the account. A logged-in apply must
+    land on the account's profile, not the guest one."""
+    mock_enqueue_email.return_value = "test-job-id"
+    job = await _make_published_job(session, company_with_user)
+    other_job = await _make_published_job(session, company_with_user)
+    guest = CandidateProfile(
+        full_name="Dana Guest", email="Dana.Pair@Example.com", phone="050-000-3333"
+    )
+    session.add(guest)
+    await session.flush()
+    session.add(
+        Application(
+            job_id=other_job.id,
+            candidate_id=guest.id,
+            status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+        )
+    )
+    user = User(
+        email="dana.pair@example.com",
+        hashed_password=get_password_hash("Secret1!"),  # pragma: allowlist secret
+        role=UserRole.CANDIDATE,
+        is_active=True,
+    )
+    session.add(user)
+    await session.flush()
+    linked = CandidateProfile(
+        user_id=user.id,
+        full_name="Dana Account",
+        email="dana.pair@example.com",
+        phone="050-000-4444",
+    )
+    session.add(linked)
+    await session.commit()
+
+    result = await create_candidate_profile(
+        candidate_data=_default_candidate(email="dana.pair@example.com"),
+        job_id=job.id,
+        session=session,
+        candidate_user=user,
+    )
+
+    assert result.id == linked.id
+    await session.refresh(guest)
+    assert guest.user_id is None
+    assert guest.full_name == "Dana Guest"
+
+
 # ── get_candidate_profile ────────────────────────────────────────────────────
 
 
