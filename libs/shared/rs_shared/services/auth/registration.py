@@ -29,6 +29,7 @@ from rs_shared.schemas import (
     UserWithCompanyRead,
 )
 from rs_shared.services.exceptions import EmailAlreadyExistsError
+from rs_shared.services.utils.admin_links import pending_companies_login_url
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.legal import (
     CURRENT_PRIVACY_POLICY_VERSION,
@@ -240,7 +241,7 @@ async def _notify_admins_new_registration(
 ) -> None:
     from rs_shared.core.infrastructure.config import settings
 
-    admin_url = f"{settings.frontend_base_url}/login?redirect=/admin/companies"
+    admin_url = pending_companies_login_url(settings.frontend_base_url)
     html = build_new_registration_html(
         company_name=profile.name or "",
         company_id=profile.company_id or "—",
