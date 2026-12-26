@@ -60,4 +60,16 @@ describe("api response interceptor (MFA)", () => {
       expect(refresh).not.toHaveBeenCalled();
     },
   );
+
+  it.each(["current_password_incorrect", "invalid_mfa_code"])(
+    "does not refresh and resend a password change answered 401 %s",
+    async (detail) => {
+      stubLocation("/admin/settings");
+      const refresh = vi.spyOn(axios, "post");
+      failWith(401, detail);
+
+      await expect(api.post("/auth/me/password", {})).rejects.toBeInstanceOf(AxiosError);
+      expect(refresh).not.toHaveBeenCalled();
+    },
+  );
 });
