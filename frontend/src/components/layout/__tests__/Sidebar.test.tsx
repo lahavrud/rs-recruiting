@@ -89,7 +89,7 @@ describe("person search", () => {
   it("opens from the sidebar on every admin page, the job page's rail included", async () => {
     renderWith(UserRole.ADMIN, "/admin/jobs/12");
     fireEvent.click(screen.getByRole("button", { name: "חיפוש מועמד" }));
-    expect(await screen.findByRole("dialog", { name: "חיפוש מועמדים" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "חיפוש מועמד" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox")).toHaveFocus();
   });
 
