@@ -412,45 +412,65 @@ export default function JobKanban({ jobId }: { jobId: number }) {
     window.addEventListener("pointerup", onUp);
   }
 
+  // A plain section heading, in the job title's style, with the count once
+  // it is known; an empty board says so itself, so no "· 0".
+  const heading = (
+    <h2 className="mb-3 text-base font-semibold text-white/90">
+      {t("company:jobs.kanban.title")}
+      {applications && applications.length > 0 && (
+        <span className="font-normal text-white/45"> · {applications.length}</span>
+      )}
+    </h2>
+  );
+
   if (error) {
     return (
-      <p className="py-10 text-center text-sm text-danger">
-        {t("company:jobs.kanban.loadError")}
-      </p>
+      <>
+        {heading}
+        <p className="py-10 text-center text-sm text-danger">
+          {t("company:jobs.kanban.loadError")}
+        </p>
+      </>
     );
   }
 
   if (applications === null) {
     return (
-      <div className="overflow-x-auto">
-        <div className="grid grid-cols-3 gap-4 min-w-[50rem]">
-          {COLUMNS.map((col) => (
-            <div
-              key={col.status}
-              className="flex flex-col rounded-xl border border-white/6"
-            >
+      <>
+        {heading}
+        <div className="overflow-x-auto">
+          <div className="grid grid-cols-3 gap-4 min-w-[50rem]">
+            {COLUMNS.map((col) => (
               <div
-                className={`rounded-t-xl border-b border-white/6 px-4 py-3 ${col.headerBg}`}
+                key={col.status}
+                className="flex flex-col rounded-xl border border-white/6"
               >
-                <div className="h-3 w-16 animate-pulse rounded bg-white/10" />
+                <div
+                  className={`rounded-t-xl border-b border-white/6 px-4 py-3 ${col.headerBg}`}
+                >
+                  <div className="h-3 w-16 animate-pulse rounded bg-white/10" />
+                </div>
+                <div className={`space-y-2 rounded-b-xl p-3 min-h-40 ${col.colBg}`}>
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="h-24 animate-pulse rounded-xl bg-white/4" />
+                  ))}
+                </div>
               </div>
-              <div className={`space-y-2 rounded-b-xl p-3 min-h-40 ${col.colBg}`}>
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-24 animate-pulse rounded-xl bg-white/4" />
-                ))}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   if (applications.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-white/8 py-16 text-center text-sm text-white/25">
-        {t("company:jobs.kanban.empty")}
-      </div>
+      <>
+        {heading}
+        <div className="rounded-xl border border-dashed border-white/8 py-16 text-center text-sm text-white/25">
+          {t("company:jobs.kanban.empty")}
+        </div>
+      </>
     );
   }
 
@@ -469,9 +489,7 @@ export default function JobKanban({ jobId }: { jobId: number }) {
 
   return (
     <>
-      <p className="mb-3 text-xs text-white/30">
-        {t("company:jobs.kanban.totalCandidates", { count: applications.length })}
-      </p>
+      {heading}
 
       <div className="overflow-x-auto" ref={scrollerRef}>
         <div

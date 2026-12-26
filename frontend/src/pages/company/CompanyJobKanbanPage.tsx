@@ -130,12 +130,6 @@ export default function CompanyJobKanbanPage() {
             </div>
           </div>
 
-          {/* The candidates heading keeps the look of the old one-of-two tab row. */}
-          <div className="mb-4 border-b border-white/8">
-            <h2 className="-mb-px inline-block border-b-2 border-copper px-3 py-2 text-sm font-medium text-copper">
-              {t("company:jobs.kanban.title")}
-            </h2>
-          </div>
           <JobKanban jobId={job.id} />
         </>
       ) : (

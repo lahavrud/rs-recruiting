@@ -128,8 +128,7 @@
       "appliedOn": "הוגשה ב־",
       "noPhone": "אין טלפון",
       "selectJob": "בחרו משרה מהרשימה כדי לצפות במועמדים",
-      "dropHere": "גררו לכאן",
-      "totalCandidates": "{{count}} מועמדים"
+      "dropHere": "גררו לכאן"
     }
   },
   "kanban": {
