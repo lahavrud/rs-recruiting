@@ -134,6 +134,10 @@ async def test_candidate_matches_search_phone_digits(
         # Digits inside a word are a name/email search, not a phone one.
         ("x1112233", []),
         ("zzz_no_match", []),
+        # LIKE wildcards are literal: "%%" and "__" match nobody, not everybody.
+        ("%%", []),
+        ("__", []),
+        ("\\", []),
     ],
 )
 async def test_candidate_matches_search_name_and_email_unchanged(

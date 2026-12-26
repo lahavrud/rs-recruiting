@@ -61,6 +61,23 @@ def _phone_digit_terms(q: str) -> list[str]:
     return list(dict.fromkeys((raw, local)))
 
 
+LIKE_ESCAPE = "\\"
+
+
+def contains_pattern(q: str) -> str:
+    """A LIKE pattern for ``q`` as a plain substring: ``%`` and ``_`` are literal.
+
+    Use with ``escape=LIKE_ESCAPE``. Without it "%%" or "__" (two characters,
+    past the minimum) would match every row.
+    """
+    escaped = (
+        q.replace(LIKE_ESCAPE, LIKE_ESCAPE * 2)
+        .replace("%", LIKE_ESCAPE + "%")
+        .replace("_", LIKE_ESCAPE + "_")
+    )
+    return f"%{escaped}%"
+
+
 def candidate_matches_search(q: str) -> ColumnElement[bool]:
     """Match a candidate whose name, email or phone fits the admin's search.
 
@@ -70,10 +87,10 @@ def candidate_matches_search(q: str) -> ColumnElement[bool]:
     match no phone). Done in SQL per row: at hundreds of candidates no index
     is needed.
     """
-    term = f"%{q}%"
+    term = contains_pattern(q)
     conditions: list[ColumnElement[bool]] = [
-        CandidateProfile.full_name.ilike(term),  # pyright: ignore[reportArgumentType]
-        CandidateProfile.email.ilike(term),  # pyright: ignore[reportArgumentType]
+        CandidateProfile.full_name.ilike(term, escape=LIKE_ESCAPE),  # pyright: ignore[reportArgumentType]
+        CandidateProfile.email.ilike(term, escape=LIKE_ESCAPE),  # pyright: ignore[reportArgumentType]
     ]
     digits_terms = _phone_digit_terms(q)
     if digits_terms:
