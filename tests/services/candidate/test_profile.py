@@ -274,6 +274,22 @@ async def test_remove_resume_clears_path_and_deletes_file():
 
 
 @pytest.mark.asyncio
+async def test_remove_resume_keeps_a_file_an_application_still_uses():
+    """Removing the profile's CV leaves the application snapshots untouched,
+    files included: a first application shares the profile's file."""
+    profile = _make_profile(resume_path="resumes/shared.pdf")
+    storage = AsyncMock()
+    session = _make_session()
+    session.scalar = AsyncMock(return_value=1)
+
+    await remove_resume(profile, storage, session)
+    await _run_post_commit_hooks()
+
+    assert profile.resume_path is None
+    storage.delete_file.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_replace_resume_drops_the_old_cvs_text_and_summary():
     """The summary describes the CV on file: none shows until the new one is
     summarized, even if that never happens (no text, or a failed call)."""
