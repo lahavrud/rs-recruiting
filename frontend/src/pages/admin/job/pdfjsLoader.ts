@@ -24,9 +24,18 @@ export const DOCUMENT_OPTIONS = {
   // Glyphs are drawn as paths, not through the browser's FontFace: Chromium rejects some embedded
   // TrueType subsets (hinting programs) and then falls back to a system font with the wrong metrics,
   // which garbled the text ("F inancia lAdv isor"). Also keeps font loading independent of font-src.
+  // The same garbling also comes from the canvas inheriting the page's RTL direction; PdfSheet draws
+  // inside dir="ltr" for that, which fonts not embedded in the PDF need even with this option.
   disableFontFace: true,
   // No new Function(): script-src has no 'unsafe-eval'.
   isEvalSupported: false,
+  // Arial, Times New Roman or Courier New not embedded in the PDF is drawn with the admin's own font
+  // (canvas font "Arial", …), not pdf.js's bundled stand-ins (Liberation 1.07, Foxit), which have no
+  // Hebrew: with those, a Hebrew CV in a non-embedded Arial lost every Hebrew word without a trace.
+  // The browser also falls back per glyph, so no script is left blank. The bundled files still serve
+  // Symbol and ZapfDingbats. pdf.js asserts that this pairs with FontFace and then catches the failure;
+  // the canvas names the font itself, so nothing depends on that load.
+  useSystemFonts: true,
 };
 
 export function getDocument(params: { data: ArrayBuffer }) {

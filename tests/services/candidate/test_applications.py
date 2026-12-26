@@ -5,7 +5,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.security import get_password_hash
-from rs_shared.enums import ApplicationStatus, JobStatus, UserRole
+from rs_shared.enums import (
+    ApplicationStatus,
+    JobStatus,
+    UserRole,
+)
 from rs_shared.models import Application, CandidateProfile, CompanyProfile, Job, User
 from rs_shared.services.candidate.applications import (
     get_application_resume_key,
@@ -13,7 +17,7 @@ from rs_shared.services.candidate.applications import (
     list_my_applications,
 )
 from rs_shared.services.exceptions import ApplicationNotFoundError, InvalidCursorError
-from tests.conftest import TestSessionLocal
+from tests.conftest import CANDIDATE_STATE_BY_STATUS, TestSessionLocal
 
 
 async def _company_and_job(
@@ -328,3 +332,26 @@ async def test_admin_stages_leak_no_status_to_candidate(test_db, stage):
             .all()
         )
         assert [r.detail for r in rows] == [f"{stage.value}->WITHDRAWN"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "status", [s for s in ApplicationStatus if s != ApplicationStatus.WITHDRAWN]
+)
+async def test_list_and_detail_carry_coarse_state_only(test_db, status):
+    async with TestSessionLocal() as session:
+        j = await _company_and_job(session)
+        cand = await _candidate(session, f"state-{status.value}@test.com")
+        a = await _app(session, candidate_id=cand.id, job_id=j.id, status=status)
+        await session.commit()
+
+        page = await list_my_applications(session, candidate_id=cand.id)
+        detail = await get_my_application(
+            session, candidate_id=cand.id, application_id=a.id
+        )
+
+    assert page.items[0].state.value == CANDIDATE_STATE_BY_STATUS[status]
+    assert detail.state.value == CANDIDATE_STATE_BY_STATUS[status]
+    for payload in (page.items[0].model_dump_json(), detail.model_dump_json()):
+        assert status.value not in payload
+        assert "status" not in payload.lower()

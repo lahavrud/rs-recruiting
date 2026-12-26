@@ -19,6 +19,12 @@ describe("PdfSheet", () => {
     expect(destroy).toHaveBeenCalled();
   });
 
+  it("draws the pages left-to-right inside the RTL app", () => {
+    // pdf.js draws non-embedded fonts with fillText; on an RTL canvas every glyph shifts one width left.
+    const { getByRole } = render(<PdfSheet blob={new Blob(["%PDF"])} title="cv" onFail={() => undefined} />);
+    expect(getByRole("document").firstElementChild?.getAttribute("dir")).toBe("ltr");
+  });
+
   it("destroys the task when unmounted after it was created", async () => {
     destroy.mockClear();
     const { unmount } = render(<PdfSheet blob={new Blob(["%PDF"])} title="cv" onFail={() => undefined} />);

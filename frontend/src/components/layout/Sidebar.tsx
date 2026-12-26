@@ -188,11 +188,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { t } = useTranslation("nav");
   const { user } = useAuth();
 
-  // The one badge the admin sidebar shows: candidates waiting for a first look in
-  // open jobs. Same store and definition as the home greeting, so the two agree
-  // and a move on the job page updates it.
+  // The one badge the admin sidebar shows: new candidates (under LONG_WAIT_DAYS)
+  // waiting for a first look in open jobs. Same store and definition as the home
+  // greeting, so the two agree and a move on the job page updates it. Long-waiting
+  // ones are backlog: the home lists them apart, so the badge leaves them out.
   const { data: jobCounts } = useJobCounts(user?.role === UserRole.ADMIN);
-  const newApplications = jobCounts ? totalNew(jobCounts).candidates : null;
+  const newApplications = jobCounts ? totalNew(jobCounts, new Date()).candidates : null;
   const { pathname } = useLocation();
   // The job page gives its width to the stage column, so the nav shrinks to icons.
   const isCollapsed = matchPath("/admin/jobs/:id", pathname) != null;

@@ -36,7 +36,10 @@ export default function AdminHomePage() {
   const [isCreating, setIsCreating] = useState(false);
 
   const { data, loading, error, reload } = useJobCounts();
-  const parts = data ? splitJobs(data) : null;
+  // One clock per render, for everything that splits new candidates from long-waiting
+  // ones (the status line, the order and the rows), so they can never disagree.
+  const now = new Date();
+  const parts = data ? splitJobs(data, now) : null;
 
   // Warm the job page chunk, so opening a job shows the page, not a fallback.
   useEffect(() => {
@@ -79,13 +82,13 @@ export default function AdminHomePage() {
       />
     );
   } else {
-    body = <JobLedger tab={tab} {...parts} />;
+    body = <JobLedger tab={tab} now={now} {...parts} />;
   }
 
   return (
     <div className="mx-auto max-w-[1180px] pb-16 pt-2 sm:pt-6">
       <HomeHeading
-        totals={data ? totalNew(data) : null}
+        totals={data ? totalNew(data, now) : null}
         pendingIds={data ? data.filter(isPendingApproval).map((j) => j.job_id) : []}
         failed={error != null}
       />
