@@ -33,15 +33,19 @@ def candidate_not_deleted() -> ColumnElement[bool]:
 
 
 def company_approved_not_activated() -> ColumnElement[bool]:
-    """Match a user who holds an unused activation token.
+    """Match a user who holds a live activation link: unused and unexpired.
 
     Registration mints no token; only the admin's approval does, and
-    activation marks it used. So an unused token on an inactive company means
-    "approved, waiting for the owner to activate".
+    activation marks it used. So a live token on an inactive company means
+    "approved, waiting for the owner to activate". An expired one does not:
+    only the admin can send a working link again (re-approving replaces it),
+    so that company is back with the admin, and stays there when the nightly
+    purge later deletes the dead token (``purge_expired_activation_tokens``).
     """
     return exists().where(
         ActivationToken.user_id == User.id,  # pyright: ignore[reportArgumentType]
         ActivationToken.used == False,  # noqa: E712
+        ActivationToken.expires_at > func.now(),  # pyright: ignore[reportArgumentType]
     )
 
 

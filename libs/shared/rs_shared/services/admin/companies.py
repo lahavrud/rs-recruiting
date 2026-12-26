@@ -48,9 +48,20 @@ __all__ = [
 
 _logger = logging.getLogger(__name__)
 
-# The pending list's first sort key: 0 awaiting approval, 1 approved and not yet
-# activated (it has an unused activation token, outer-joined in the query).
-_INVITED = case((ActivationToken.id.is_(None), 0), else_=1)  # pyright: ignore[reportOptionalMemberAccess]
+# Each company's latest unused activation link, at most one row per user, so the
+# pending list's outer join can never repeat a company.
+_LINK = (
+    select(
+        ActivationToken.user_id,
+        func.max(ActivationToken.expires_at).label("expires_at"),
+    )
+    .where(ActivationToken.used == False)  # noqa: E712
+    .group_by(ActivationToken.user_id)  # pyright: ignore[reportArgumentType]
+    .subquery()
+)
+# The pending list's first sort key: 0 awaiting the admin (never approved, or
+# its link expired), 1 approved with a live link (company_approved_not_activated).
+_INVITED = case((_LINK.c.expires_at > func.now(), 1), else_=0)
 _PENDING_SORT_KEY = "invited,created_at"
 
 
@@ -75,16 +86,20 @@ async def list_pending_companies(
     """One page of pending companies (inactive COMPANY users).
 
     Those awaiting approval come first, then the approved ones whose owner
-    hasn't activated (``invitation_sent``); newest first within each.
+    hasn't activated (``invitation_sent``); newest first within each. An
+    approved company whose link expired awaits the admin again and is marked
+    ``link_expired``.
     """
     page_size = clamp_limit(limit)
     query = apply_cursor(
-        select(User, CompanyProfile, ActivationToken)
-        .join(CompanyProfile, User.id == CompanyProfile.user_id)
-        .outerjoin(
-            ActivationToken,
-            (ActivationToken.user_id == User.id) & (ActivationToken.used == False),  # noqa: E712
+        select(
+            User,
+            CompanyProfile,
+            _INVITED.label("invited"),
+            _LINK.c.expires_at.label("link_expires_at"),
         )
+        .join(CompanyProfile, User.id == CompanyProfile.user_id)
+        .outerjoin(_LINK, _LINK.c.user_id == User.id)
         .where(User.role == UserRole.COMPANY, User.is_active == False),  # noqa: E712
         sort_col=_INVITED,  # pyright: ignore[reportArgumentType]
         direction="asc",
@@ -101,9 +116,10 @@ async def list_pending_companies(
         serializer=lambda row: PendingCompanyRead(
             user=UserRead.model_validate(row[0]),
             company_profile=CompanyProfileRead.model_validate(row[1]),
-            invitation_sent=row[2] is not None,
+            invitation_sent=bool(row.invited),
+            link_expired=row.link_expires_at is not None and not row.invited,
         ),
-        cursor_key=lambda row: (int(row[2] is not None), row[0].created_at, row[0].id),
+        cursor_key=lambda row: (int(row.invited), row[0].created_at, row[0].id),
         limit=page_size,
         sort_key=_PENDING_SORT_KEY,
     )

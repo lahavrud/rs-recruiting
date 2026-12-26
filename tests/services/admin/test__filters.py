@@ -165,7 +165,7 @@ def test_phone_digit_terms(q: str, terms: list[str]):
 
 @pytest.mark.asyncio
 async def test_company_awaiting_approval(session: AsyncSession):
-    """Only an inactive COMPANY user with no unused activation token matches."""
+    """Only an inactive COMPANY user with no live (unused, unexpired) link matches."""
 
     def user(email: str, role: UserRole = UserRole.COMPANY, active: bool = False):
         u = User(email=email, hashed_password="x", role=role, is_active=active)
@@ -174,11 +174,15 @@ async def test_company_awaiting_approval(session: AsyncSession):
 
     user("waiting@test.com")
     approved = user("approved@test.com")
+    expired = user("expired@test.com")
     activated = user("activated@test.com", active=True)
     user("candidate@test.com", role=UserRole.CANDIDATE)
     await session.flush()
     later = datetime.now(timezone.utc) + timedelta(hours=48)
     session.add(ActivationToken(token_hash="a", user_id=approved.id, expires_at=later))  # pyright: ignore[reportArgumentType]
+    # An expired link waits on the admin again: only a re-approval sends a new one.
+    gone = datetime.now(timezone.utc) - timedelta(hours=1)
+    session.add(ActivationToken(token_hash="c", user_id=expired.id, expires_at=gone))  # pyright: ignore[reportArgumentType]
     session.add(
         ActivationToken(
             token_hash="b", user_id=activated.id, expires_at=later, used=True
@@ -189,7 +193,7 @@ async def test_company_awaiting_approval(session: AsyncSession):
     waiting = (
         await session.execute(select(User.email).where(company_awaiting_approval()))
     ).scalars()
-    assert list(waiting) == ["waiting@test.com"]
+    assert sorted(waiting) == ["expired@test.com", "waiting@test.com"]
     invited = (
         await session.execute(
             select(User.email).where(company_approved_not_activated())

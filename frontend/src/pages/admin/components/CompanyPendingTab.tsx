@@ -80,9 +80,28 @@ export default function CompanyPendingTab({ query }: { query: string }) {
     return row.invitation_sent || approvedIds.has(row.user.id);
   }
 
+  // Approved once, but the link expired unused: it waits on the admin again, and
+  // approving sends a new link.
+  function isLinkExpired(row: PendingCompanyRead) {
+    return row.link_expired && !approvedIds.has(row.user.id);
+  }
+
+  function approveLabel(row: PendingCompanyRead) {
+    if (approvingId === row.user.id) return t("admin:companies.approvingButton");
+    return isInvitationSent(row) || isLinkExpired(row)
+      ? t("admin:companies.resendApprovalAction")
+      : t("admin:companies.approveAction");
+  }
+
+  function linkExpiredNote(row: PendingCompanyRead) {
+    return isLinkExpired(row) ? (
+      <span className="shrink-0 text-meta text-fg-muted">{t("admin:companies.linkExpiredNote")}</span>
+    ) : null;
+  }
+
   async function handleApprove(row: PendingCompanyRead) {
     if (approvingRef.current !== null) return;
-    const alreadySent = isInvitationSent(row);
+    const alreadySent = isInvitationSent(row) || isLinkExpired(row);
     approvingRef.current = row.user.id;
     setApprovingId(row.user.id);
     try {
@@ -181,7 +200,9 @@ export default function CompanyPendingTab({ query }: { query: string }) {
                       label={t("admin:companies.invitationSentBadge")}
                       colorCls="bg-warning/10 text-warning"
                     />
-                  ) : undefined
+                  ) : (
+                    (linkExpiredNote(row) ?? undefined)
+                  )
                 }
                 actions={renderRowActions(row)}
               >
@@ -193,11 +214,7 @@ export default function CompanyPendingTab({ query }: { query: string }) {
                     disabled={approvingId !== null}
                     className="flex-1"
                   >
-                    {approvingId === row.user.id
-                      ? t("admin:companies.approvingButton")
-                      : isInvitationSent(row)
-                        ? t("admin:companies.resendApprovalAction")
-                        : t("admin:companies.approveAction")}
+                    {approveLabel(row)}
                   </Button>
                   <Button
                     variant="danger"
@@ -231,6 +248,7 @@ export default function CompanyPendingTab({ query }: { query: string }) {
                         colorCls="bg-warning/10 text-warning"
                       />
                     )}
+                    {linkExpiredNote(row)}
                   </div>
                   <p className="truncate text-xs text-white/45">{row.user.email}</p>
                   <p className="mt-1 text-xs text-white/35">
@@ -251,11 +269,7 @@ export default function CompanyPendingTab({ query }: { query: string }) {
                     onClick={() => handleApprove(row)}
                     disabled={approvingId !== null}
                   >
-                    {approvingId === row.user.id
-                      ? t("admin:companies.approvingButton")
-                      : isInvitationSent(row)
-                        ? t("admin:companies.resendApprovalAction")
-                        : t("admin:companies.approveAction")}
+                    {approveLabel(row)}
                   </Button>
                   {renderRowActions(row)}
                 </div>

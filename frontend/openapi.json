@@ -4138,7 +4138,14 @@
           },
           "invitation_sent": {
             "default": false,
+            "description": "Approved, with a live activation link: waits on the company.",
             "title": "Invitation Sent",
+            "type": "boolean"
+          },
+          "link_expired": {
+            "default": false,
+            "description": "Approved, but the activation link expired unused: waits on the admin again, who re-approves to send a new link.",
+            "title": "Link Expired",
             "type": "boolean"
           },
           "user": {

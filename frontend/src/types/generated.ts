@@ -3259,9 +3259,16 @@ export interface components {
             company_profile: components["schemas"]["CompanyProfileRead"];
             /**
              * Invitation Sent
+             * @description Approved, with a live activation link: waits on the company.
              * @default false
              */
             invitation_sent: boolean;
+            /**
+             * Link Expired
+             * @description Approved, but the activation link expired unused: waits on the admin again, who re-approves to send a new link.
+             * @default false
+             */
+            link_expired: boolean;
             user: components["schemas"]["UserRead"];
         };
         /** RecentItem */

@@ -29,7 +29,7 @@ vi.mock("@/hooks/useAdminOverview", () => ({
 }));
 vi.mock("@/hooks/useToast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 
-function row(id: number, name: string, invitationSent: boolean): PendingCompanyRead {
+function row(id: number, name: string, invitationSent: boolean, linkExpired = false): PendingCompanyRead {
   return {
     user: { id, email: `c${id}@example.com`, role: "COMPANY", is_active: false, created_at: "2026-12-20T10:00:00Z" },
     company_profile: {
@@ -44,6 +44,7 @@ function row(id: number, name: string, invitationSent: boolean): PendingCompanyR
       created_at: "2026-12-20T10:00:00Z",
     },
     invitation_sent: invitationSent,
+    link_expired: linkExpired,
   } as unknown as PendingCompanyRead;
 }
 
@@ -96,6 +97,25 @@ describe("AdminCompaniesPage pending tab", () => {
     await act(async () => approve.click());
     expect(svc.approveCompany).toHaveBeenCalledWith(1);
     expect(await within(pendingTab()).findByText("2")).toBeInTheDocument();
+  });
+
+  it("marks an approved company whose link expired, and offers a new link", async () => {
+    svc.getPendingCompanyCount.mockResolvedValue(1);
+    svc.getPendingCompanies.mockResolvedValue({ items: [row(5, "מגן העמק", false, true)], next_cursor: null });
+    svc.approveCompany.mockResolvedValue({});
+    render(
+      <MemoryRouter initialEntries={["/admin/companies"]}>
+        <AdminCompaniesPage />
+      </MemoryRouter>,
+    );
+    expect((await screen.findAllByText("הקישור פג תוקף")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("אישור נשלח")).toBeNull();
+    const [resend] = await screen.findAllByRole("button", { name: "שלח מייל אישור חדש" });
+    await act(async () => resend.click());
+    expect(svc.approveCompany).toHaveBeenCalledWith(5);
+    // Re-approved: a live link again, so the expired note gives way to the sent mark.
+    expect(screen.queryByText("הקישור פג תוקף")).toBeNull();
+    expect((await screen.findAllByText("אישור נשלח")).length).toBeGreaterThan(0);
   });
 
   it("follows any reload of the shared count", async () => {
