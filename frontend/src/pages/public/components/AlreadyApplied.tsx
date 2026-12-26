@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import EmptyState from "@/components/ui/EmptyState";
@@ -48,12 +48,12 @@ export default function AlreadyApplied({
     email ? t("publicJobs:alreadyApplied.mail.body", { email }) : "",
   );
   const supportLink = (
-    <a href={mailto} dir="ltr" className="text-white/80 underline underline-offset-4 transition hover:text-copper">
+    <a href={mailto} dir="ltr" className="whitespace-nowrap text-white/80 underline underline-offset-4 transition hover:text-copper">
       {SUPPORT_EMAIL}
     </a>
   );
 
-  let description: string;
+  let description: ReactNode;
   let primary: ReactNode;
   let secondary: ReactNode = null;
   if (canEditHere) {
@@ -77,7 +77,14 @@ export default function AlreadyApplied({
       </p>
     );
   } else {
-    description = t("publicJobs:alreadyApplied.lockedDescription", { email: SUPPORT_EMAIL });
+    // The address on one line, left to right: wrapped at its hyphen, RTL text broke it into two reversed halves.
+    description = (
+      <Trans
+        i18nKey="publicJobs:alreadyApplied.lockedDescription"
+        values={{ email: SUPPORT_EMAIL }}
+        components={{ email: <bdi dir="ltr" className="whitespace-nowrap" /> }}
+      />
+    );
     primary = (
       <a href={mailto} className={buttonClass({ variant: "primary", size: "md" })}>
         {t("publicJobs:alreadyApplied.mailCv")}

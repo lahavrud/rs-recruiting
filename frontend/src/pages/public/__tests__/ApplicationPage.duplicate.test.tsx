@@ -98,6 +98,10 @@ describe("a second application refused by the server (409)", () => {
     await applyAndSubmit();
 
     expect(await screen.findByText(/ההגשה כבר בטיפול/)).toBeInTheDocument();
+    // The address stays whole and left to right inside the Hebrew sentence.
+    const address = screen.getByText("support@rs-recruiting.com", { selector: "bdi" });
+    expect(address).toHaveAttribute("dir", "ltr");
+    expect(address).toHaveClass("whitespace-nowrap");
     expect(screen.getByRole("link", { name: t("publicJobs:alreadyApplied.mailCv") }).getAttribute("href")).toMatch(
       /^mailto:support@rs-recruiting\.com\?/,
     );
