@@ -1,6 +1,8 @@
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
-from rs_shared.core.utils import mask_email
+from rs_shared.core.utils import as_utc, mask_email
 
 
 @pytest.mark.parametrize(
@@ -24,3 +26,14 @@ def test_mask_email_list():
 
 def test_mask_email_empty_list():
     assert mask_email([]) == ""
+
+
+def test_as_utc_reads_naive_as_utc():
+    naive = datetime(2026, 12, 26, 8, 0)
+    assert as_utc(naive) == datetime(2026, 12, 26, 8, 0, tzinfo=timezone.utc)
+
+
+def test_as_utc_keeps_an_aware_value():
+    israel = timezone(timedelta(hours=2))
+    aware = datetime(2026, 12, 26, 10, 0, tzinfo=israel)
+    assert as_utc(aware) is aware

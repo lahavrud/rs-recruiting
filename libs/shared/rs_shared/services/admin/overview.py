@@ -14,6 +14,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_shared.core.utils import as_utc
 from rs_shared.enums import ApplicationStatus, JobStatus, UserRole
 from rs_shared.models import (
     Application,
@@ -73,9 +74,7 @@ async def get_overview(session: AsyncSession) -> dict:
 def _age_days(ts: datetime | None) -> int | None:
     if ts is None:
         return None
-    if ts.tzinfo is None:
-        ts = ts.replace(tzinfo=timezone.utc)
-    return (datetime.now(timezone.utc) - ts).days
+    return (datetime.now(timezone.utc) - as_utc(ts)).days
 
 
 async def _count_application_statuses(session: AsyncSession) -> dict[str, int]:
