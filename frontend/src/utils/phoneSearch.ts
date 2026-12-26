@@ -14,8 +14,9 @@ const IL_PREFIX = /^(00)?972/;
 // A full international number has at least this many digits.
 const INTL_MIN_DIGITS = 10;
 // Invisible direction marks that WhatsApp Web and contacts apps wrap around a
-// copied number: LRM/RLM, the embeddings and overrides, and the isolates.
-const BIDI_MARKS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+// copied number: LRM/RLM, the embeddings and overrides, and the isolates, plus
+// the BOM (U+FEFF), stripped on both sides since only JS's trim() removes it.
+const BIDI_MARKS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 
 /** The query as the rule reads it: no direction marks, trimmed. */
 function normalize(query: string): string {

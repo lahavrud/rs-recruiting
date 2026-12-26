@@ -1,5 +1,5 @@
 {
-  "_comment": "The admin search's phone rule, one table for both sides: tests/services/admin/test__filters.py (_phone_digit_terms) and frontend/src/utils/__tests__/phoneSearch.test.ts. terms: the digit strings searched in phones, empty when the query isn't phone-shaped or is too short. phone_shaped: digits and separators only, after trimming and dropping direction marks.",
+  "_comment": "The admin search's phone rule, one table for both sides: tests/services/admin/test__filters.py (_phone_digit_terms) and frontend/src/utils/__tests__/phoneSearch.test.ts. terms: the digit strings searched in phones, empty when the query isn't phone-shaped or is too short. phone_shaped: digits and separators only, after dropping direction marks and then trimming; only the vitest suite checks it (the backend has no separate shape check to compare).",
   "cases": [
     {
       "q": "+972 50-111-2233",
@@ -142,6 +142,36 @@
       "phone_shaped": true,
       "terms": [],
       "note": "RLM, still too short"
+    },
+    {
+      "q": "\u202a050-123-4567 \u202c",
+      "phone_shaped": true,
+      "terms": [
+        "0501234567"
+      ],
+      "note": "a space inside the marks: marks go first, then the trim"
+    },
+    {
+      "q": "54972 \u200f",
+      "phone_shaped": true,
+      "terms": [
+        "54972"
+      ],
+      "note": "a trailing space before an RLM"
+    },
+    {
+      "q": "\ufeff050-1234567",
+      "phone_shaped": true,
+      "terms": [
+        "0501234567"
+      ],
+      "note": "a BOM: JS's trim() removes it, Python's strip() doesn't, so both drop it as a mark"
+    },
+    {
+      "q": "\ufeff050",
+      "phone_shaped": true,
+      "terms": [],
+      "note": "a BOM before a too-short number"
     },
     {
       "q": "",

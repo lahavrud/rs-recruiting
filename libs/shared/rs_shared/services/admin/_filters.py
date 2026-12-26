@@ -18,9 +18,11 @@ _IL_PREFIX = "^(00)?972"
 # has 12); a shorter bare 972... is more likely the middle of a local number.
 _INTL_MIN_DIGITS = 10
 # Invisible direction marks that WhatsApp Web and contacts apps wrap around a
-# copied number: LRM/RLM, the embeddings and overrides, and the isolates.
-# They aren't whitespace, so strip() keeps them and the query isn't digits.
-_BIDI_MARKS = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+# copied number: LRM/RLM, the embeddings and overrides, and the isolates, plus
+# the BOM (U+FEFF), which JS's trim() removes but Python's strip() keeps.
+# They aren't whitespace to Python, so strip() keeps them and the query isn't
+# digits.
+_BIDI_MARKS = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
 
 
 def candidate_not_deleted() -> ColumnElement[bool]:
@@ -45,14 +47,14 @@ def _phone_digit_terms(q: str) -> list[str]:
     which would match most numbers. Direction marks from a pasted number are
     ignored.
     """
-    q = _BIDI_MARKS.sub("", q)
+    # Marks first, then the trim, as the frontend does: a mark outside a
+    # space would otherwise keep the space.
+    q = _BIDI_MARKS.sub("", q).strip()
     if not _PHONE_SHAPED.fullmatch(q):
         return []
     raw = _NON_DIGIT.sub("", q)
     international = (
-        q.lstrip().startswith("+")
-        or raw.startswith("00")
-        or len(raw) >= _INTL_MIN_DIGITS
+        q.startswith("+") or raw.startswith("00") or len(raw) >= _INTL_MIN_DIGITS
     )
     local = re.sub(_IL_PREFIX, "0", raw) if international else raw
     if len(local) < PHONE_SEARCH_MIN_DIGITS:
