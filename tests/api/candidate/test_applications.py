@@ -19,7 +19,7 @@ from rs_shared.models import (
     Job,
     User,
 )
-from tests.conftest import TestSessionLocal
+from tests.conftest import CANDIDATE_STATE_BY_STATUS, TestSessionLocal
 
 
 async def _override_session():
@@ -207,8 +207,42 @@ async def test_list_row_shape_excludes_status_and_admin_notes(test_db):
     async with await _client() as client:
         resp = await client.get("/api/candidate/me/applications")
     row = resp.json()["items"][0]
-    assert set(row.keys()) == {"id", "submitted_at", "editable", "job"}
+    assert set(row.keys()) == {"id", "submitted_at", "state", "editable", "job"}
+    assert row["state"] == "received"
     assert set(row["job"].keys()) == {"id", "title", "closed"}
+
+
+# WITHDRAWN is the one status the candidate API never returns (404 / hidden).
+_VISIBLE = [s for s in CANDIDATE_STATE_BY_STATUS if s != ApplicationStatus.WITHDRAWN]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", _VISIBLE)
+async def test_list_and_detail_send_coarse_state_never_internal_status(test_db, status):
+    async with TestSessionLocal() as session:
+        _, job = await _seed_company_and_job(
+            session, company_name=f"cs-{status.value.lower()}"
+        )
+        await session.commit()
+        user, profile = await _seed_candidate(session, f"cs-{status.value}@test.com")
+        a = await _make_app(
+            session, candidate_id=profile.id, job_id=job.id, status=status
+        )
+    _override_user(user.id, user.email)
+
+    async with await _client() as client:
+        list_resp = await client.get("/api/candidate/me/applications")
+        detail_resp = await client.get(f"/api/candidate/me/applications/{a.id}")
+    assert list_resp.status_code == 200
+    assert detail_resp.status_code == 200
+    row = list_resp.json()["items"][0]
+    detail = detail_resp.json()
+    assert row["state"] == CANDIDATE_STATE_BY_STATUS[status]
+    assert detail["state"] == CANDIDATE_STATE_BY_STATUS[status]
+    for raw in (list_resp.text, detail_resp.text):
+        assert status.value not in raw
+        assert "status" not in raw.lower()
+        assert "admin_notes" not in raw
 
 
 @pytest.mark.asyncio
