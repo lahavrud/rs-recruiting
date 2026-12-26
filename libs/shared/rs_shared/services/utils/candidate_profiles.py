@@ -8,13 +8,16 @@ validation, upload, dup detection, email side effects) stays in the public/
 candidate services.
 """
 
+import logging
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.models import CandidateProfile
+from rs_shared.models import Application, CandidateProfile
 from rs_shared.schemas import CandidateProfileCreate
+
+logger = logging.getLogger(__name__)
 
 
 def scrub_candidate_pii(profile: CandidateProfile) -> None:
@@ -43,18 +46,84 @@ def scrub_candidate_pii(profile: CandidateProfile) -> None:
 async def find_candidate_by_email(
     email: str,
     session: AsyncSession,
+    *,
+    user_id: int | None = None,
 ) -> CandidateProfile | None:
-    """The apply flow's dedup key: a guest applying without an account is
-    matched to their existing `CandidateProfile` by email rather than by
-    `user_id`, since an unauthenticated submitter has no user row to match
-    against yet.
+    """The profile for an address, ignoring case.
+
+    The apply flow's dedup key (a guest has no user row to match by
+    ``user_id``), the activation's link from a new account to the profile its
+    earlier applications made, and the deletion request's lookup. Addresses
+    are stored lowercased now, but older profiles kept the case they were
+    typed in, while accounts were always lowercased: an exact match left
+    those applications out of the account.
+
+    Two older profiles can differ only by case: a guest profile in the typed
+    case, and the lowercase one an earlier activation made for the account.
+    They are not merged here. The one linked to ``user_id`` (the requesting
+    account) wins; else one linked to any account, then one with
+    applications, then the oldest. The choice is logged so the pairs can be
+    found and merged by hand.
     """
-    result = await session.execute(
-        select(CandidateProfile).where(  # pyright: ignore[reportArgumentType]
-            CandidateProfile.email == email
-        )
+    profiles = await find_case_variants(email, session)
+    if len(profiles) <= 1:
+        return profiles[0] if profiles else None
+    chosen = await _pick_case_variant(profiles, session, user_id=user_id)
+    logger.warning(
+        "candidate_email_case_variants",
+        extra={
+            "profile_ids": [p.id for p in profiles],
+            "chosen_profile_id": chosen.id,
+        },
     )
-    return result.scalar_one_or_none()
+    return chosen
+
+
+async def find_case_variants(
+    email: str, session: AsyncSession
+) -> list[CandidateProfile]:
+    """Every profile whose address equals ``email`` ignoring case, oldest
+    first. Usually one; older data can hold a guest profile in the typed case
+    beside the account's lowercase one."""
+    return list(
+        (
+            await session.execute(
+                select(CandidateProfile)
+                .where(func.lower(CandidateProfile.email) == email.lower().strip())  # pyright: ignore[reportArgumentType]
+                .order_by(CandidateProfile.id)  # pyright: ignore[reportArgumentType]
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+
+async def _pick_case_variant(
+    profiles: list[CandidateProfile],
+    session: AsyncSession,
+    *,
+    user_id: int | None,
+) -> CandidateProfile:
+    """``profiles`` is ordered by id. See ``find_candidate_by_email``."""
+    if user_id is not None:
+        own = next((p for p in profiles if p.user_id == user_id), None)
+        if own is not None:
+            return own
+    linked = next((p for p in profiles if p.user_id is not None), None)
+    if linked is not None:
+        return linked
+    with_applications = set(
+        (
+            await session.execute(
+                select(Application.candidate_id)
+                .where(Application.candidate_id.in_([p.id for p in profiles]))  # pyright: ignore[reportAttributeAccessIssue]
+                .distinct()
+            )
+        )
+        .scalars()
+        .all()
+    )
+    return next((p for p in profiles if p.id in with_applications), profiles[0])
 
 
 async def update_candidate_profile(

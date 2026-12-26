@@ -77,6 +77,25 @@ async def test_create_invite_duplicate_pending_raises(session: AsyncSession):
 
 
 @pytest.mark.asyncio
+async def test_create_invite_pending_in_another_case_raises(session: AsyncSession):
+    """One inbox, one pending invite, whatever case it was typed in."""
+    admin_id = await _make_admin(session)
+    await create_invite(
+        admin_user_id=admin_id,
+        data=_invite_data("Case.Dup@Example.com"),
+        session=session,
+    )
+    await session.commit()
+
+    with pytest.raises(InvitePendingForEmailError):
+        await create_invite(
+            admin_user_id=admin_id,
+            data=_invite_data("case.dup@example.com"),
+            session=session,
+        )
+
+
+@pytest.mark.asyncio
 async def test_create_invite_existing_user_raises(session: AsyncSession):
     admin_id = await _make_admin(session)
     user = User(

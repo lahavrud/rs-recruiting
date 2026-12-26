@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.config import settings
@@ -79,13 +79,16 @@ async def create_invite(
     if existing_user.scalar_one_or_none() is not None:
         raise EmailAlreadyExistsError(normalized_email)
 
+    # Ignoring case: the stored address is as typed, so "Dana@X.com" and
+    # "dana@x.com" were two pending invites for one inbox. first(), since
+    # such pairs can already exist.
     pending_invite = await session.execute(
         select(InviteToken).where(
-            InviteToken.email == data.email,
+            func.lower(InviteToken.email) == normalized_email,  # pyright: ignore[reportArgumentType]
             InviteToken.status == InviteTokenStatus.PENDING,  # type: ignore[arg-type]  # SQLAlchemy column comparison; stubs incomplete
         )
     )
-    if pending_invite.scalar_one_or_none() is not None:
+    if pending_invite.scalars().first() is not None:
         raise InvitePendingForEmailError(data.email)
 
     raw_token, token_hash, expires_at = await generate_invite_token()
