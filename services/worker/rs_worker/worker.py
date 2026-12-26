@@ -49,6 +49,9 @@ _LONG_POLL_SECONDS = 20
 _MAX_MESSAGES = 10
 # An SES event is one small insert; a minute is ample before SQS redelivers it.
 _SES_EVENTS_VISIBILITY_TIMEOUT = 60
+# Back-off after a failed receive on the SES events queue: 5 s, doubling to 60 s.
+_SES_RECEIVE_BACKOFF_FIRST = 5.0
+_SES_RECEIVE_BACKOFF_MAX = 60.0
 
 # Tasks that hit the email provider, and so must be paced by
 # settings.email_send_delay_seconds. Missing SEND_OUTBOX_EMAIL would leave the
@@ -125,14 +128,28 @@ async def _poll_ses_events(sqs, queue_url: str, stop_event: asyncio.Event) -> No
 
     Delete on success only, like the task loop: a failed or unreadable event is
     redelivered and lands in the events DLQ, never silently dropped.
+
+    This loop never raises. It shares a TaskGroup with the task loop, so an
+    error escaping here would cancel a task mid-send (its outbox row left in
+    SENDING, which is never resent) or, if it persists (AccessDenied, a deleted
+    queue), crash-loop the whole worker over an auxiliary queue. A failed
+    receive is logged and retried after a bounded back-off instead.
     """
+    backoff = _SES_RECEIVE_BACKOFF_FIRST
     while not stop_event.is_set():
-        resp = await sqs.receive_message(
-            QueueUrl=queue_url,
-            MaxNumberOfMessages=_MAX_MESSAGES,
-            WaitTimeSeconds=_LONG_POLL_SECONDS,
-            VisibilityTimeout=_SES_EVENTS_VISIBILITY_TIMEOUT,
-        )
+        try:
+            resp = await sqs.receive_message(
+                QueueUrl=queue_url,
+                MaxNumberOfMessages=_MAX_MESSAGES,
+                WaitTimeSeconds=_LONG_POLL_SECONDS,
+                VisibilityTimeout=_SES_EVENTS_VISIBILITY_TIMEOUT,
+            )
+        except Exception:
+            logger.exception("ses_events_receive_failed", extra={"retry_in": backoff})
+            await _sleep_unless_stopped(stop_event, backoff)
+            backoff = min(backoff * 2, _SES_RECEIVE_BACKOFF_MAX)
+            continue
+        backoff = _SES_RECEIVE_BACKOFF_FIRST
         for msg in resp.get("Messages", []):
             receipt = msg["ReceiptHandle"]
             try:
@@ -142,6 +159,14 @@ async def _poll_ses_events(sqs, queue_url: str, stop_event: asyncio.Event) -> No
                 logger.exception(
                     "ses_event_failed", extra={"receipt_prefix": receipt[:20]}
                 )
+
+
+async def _sleep_unless_stopped(stop_event: asyncio.Event, seconds: float) -> None:
+    """Wait ``seconds``, or less if shutdown starts meanwhile."""
+    try:
+        await asyncio.wait_for(stop_event.wait(), timeout=seconds)
+    except TimeoutError:
+        pass
 
 
 async def run(stop_event: asyncio.Event) -> None:
@@ -157,8 +182,10 @@ async def run(stop_event: asyncio.Event) -> None:
         region_name=settings.aws_region,
         endpoint_url=settings.sqs_endpoint_url,
     ) as sqs:
-        # A TaskGroup, so a crash in either loop cancels the other and the
-        # process exits for ECS to restart, as a task-loop crash always did.
+        # A TaskGroup, so a task-loop crash cancels the SES loop and the
+        # process exits for ECS to restart, as it always did. The SES loop
+        # catches its own errors (see _poll_ses_events), so it never cancels
+        # the task loop.
         async with asyncio.TaskGroup() as loops:
             loops.create_task(_poll_tasks(sqs, stop_event))
             if settings.ses_events_queue_url:

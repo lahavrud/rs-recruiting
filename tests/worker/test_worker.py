@@ -121,3 +121,90 @@ async def test_run_polls_the_events_queue_only_when_configured(monkeypatch, even
 
     polled = {r["QueueUrl"] for r in sqs.received}
     assert polled == ({"tasks-url", "events-url"} if events_url else {"tasks-url"})
+
+
+class _FailingEventsSqs:
+    """The task queue hands out one task; the SES queue's receive raises.
+
+    The task is still running when the SES receive fails (it waits for that),
+    which is the case a shared TaskGroup used to cancel mid-send.
+    """
+
+    def __init__(self, stop_event: asyncio.Event, *, events_failures: int):
+        self.stop_event = stop_event
+        self.events_failures = events_failures
+        self.events_failed = asyncio.Event()
+        self.events_receives = 0
+        self.task_sent = False
+        self.deleted: list[tuple[str, str]] = []
+
+    async def receive_message(self, **kwargs):
+        await asyncio.sleep(0.01)
+        if kwargs["QueueUrl"] == "events-url":
+            self.events_receives += 1
+            if self.events_receives <= self.events_failures:
+                self.events_failed.set()
+                raise RuntimeError("AccessDenied")
+            return {"Messages": []}
+        if not self.task_sent:
+            self.task_sent = True
+            body = json.dumps({"task": TaskName.SWEEP_EMAIL_OUTBOX})
+            return {"Messages": [{"Body": body, "ReceiptHandle": "task-receipt"}]}
+        return {"Messages": []}
+
+    async def delete_message(self, QueueUrl, ReceiptHandle):  # noqa: N803 (boto3 names)
+        self.deleted.append((QueueUrl, ReceiptHandle))
+
+
+async def test_a_failing_events_receive_does_not_cancel_the_task_loop(monkeypatch):
+    stop = asyncio.Event()
+    sqs = _FailingEventsSqs(stop, events_failures=1)
+    finished: list[str] = []
+
+    async def slow_task(**_kwargs):
+        # In flight when the SES receive fails; must run to the end.
+        await sqs.events_failed.wait()
+        await asyncio.sleep(0.05)
+        finished.append("done")
+
+    async def stop_once_both_recovered():
+        while not (sqs.deleted and sqs.events_receives > 1):
+            await asyncio.sleep(0.01)
+        stop.set()
+
+    monkeypatch.setitem(TASK_REGISTRY, TaskName.SWEEP_EMAIL_OUTBOX, slow_task)
+    monkeypatch.setattr(worker, "_SES_RECEIVE_BACKOFF_FIRST", 0.01)
+    monkeypatch.setattr(worker.settings, "sqs_queue_url", "tasks-url")
+    monkeypatch.setattr(worker.settings, "ses_events_queue_url", "events-url")
+    monkeypatch.setattr(worker.aioboto3, "Session", lambda: _FakeSession(sqs))
+
+    watcher = asyncio.create_task(stop_once_both_recovered())
+    await asyncio.wait_for(worker.run(stop), timeout=5)
+    await watcher
+
+    assert finished == ["done"]
+    assert sqs.deleted == [("tasks-url", "task-receipt")]
+    assert sqs.events_receives > 1  # the SES loop carried on after the failure
+
+
+async def test_a_persistent_events_failure_backs_off_to_a_cap(monkeypatch):
+    stop = asyncio.Event()
+    sqs = _FailingEventsSqs(stop, events_failures=6)
+    waits: list[float] = []
+
+    async def record_wait(_stop, seconds):
+        waits.append(seconds)
+        if len(waits) == 6:
+            stop.set()
+
+    monkeypatch.setattr(worker, "_sleep_unless_stopped", record_wait)
+
+    await asyncio.wait_for(worker._poll_ses_events(sqs, "events-url", stop), timeout=5)
+
+    assert waits == [5.0, 10.0, 20.0, 40.0, 60.0, 60.0]
+
+
+async def test_the_back_off_ends_early_on_shutdown():
+    stop = asyncio.Event()
+    stop.set()
+    await asyncio.wait_for(worker._sleep_unless_stopped(stop, 60), timeout=1)
