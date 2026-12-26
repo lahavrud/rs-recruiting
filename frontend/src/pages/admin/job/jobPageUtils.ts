@@ -19,6 +19,14 @@ export interface StageActions {
   companyDrop?: StatusAction;
   /** RS declines the application (always behind a confirmation). */
   canDecline: boolean;
+  /**
+   * A declined application back into the pipeline, at the start of the stage
+   * the decline came from: RS's own decline to new (the CV gets a fresh look),
+   * the company's to the company stage. Sends nothing: the decline email has
+   * gone out already. Withdrawn stays closed (the backend refuses it, and the
+   * candidate may have applied again), and so do hired and "job closed".
+   */
+  reopen?: StatusAction;
 }
 
 const COMPANY_DROP: StatusAction = { to: ApplicationStatus.REJECTED_BY_COMPANY, key: "companyDrop" };
@@ -37,6 +45,10 @@ export function actionsFor(status: ApplicationStatus): StageActions {
       return { primary: { to: ApplicationStatus.OFFER, key: "offer" }, companyDrop: COMPANY_DROP, canDecline: false };
     case ApplicationStatus.OFFER:
       return { primary: { to: ApplicationStatus.HIRED, key: "hire" }, companyDrop: COMPANY_DROP, canDecline: false };
+    case ApplicationStatus.REJECTED_BY_ADMIN:
+      return { reopen: { to: ApplicationStatus.PENDING_ADMIN_REVIEW, key: "reopen" }, canDecline: false };
+    case ApplicationStatus.REJECTED_BY_COMPANY:
+      return { reopen: { to: ApplicationStatus.APPROVED_BY_ADMIN, key: "reopen" }, canDecline: false };
     default:
       return { canDecline: false };
   }
@@ -52,20 +64,27 @@ export function isRetryable(errorKey: string): boolean {
   return errorKey === "generic" || errorKey === "tooMany";
 }
 
-/** i18n key (under `jobPage.errors`) for a failed status update. Never the raw `detail`. */
+/**
+ * i18n key (under `jobPage.errors`) for a failed status update. Never the raw `detail`.
+ * "changed": a guarded move (`expected_status`) found the application moved on meanwhile.
+ */
 export function errorKeyFor(err: unknown): string {
   const status = axios.isAxiosError(err) ? err.response?.status : undefined;
   if (status === 404) return "notFound";
+  if (status === 409 && detailOf(err) === "application_status_conflict") return "changed";
   if (status === 409 || status === 422) return "notAllowed";
   if (status === 429) return "tooMany";
   return "generic";
 }
 
+function detailOf(err: unknown): unknown {
+  const data: unknown = axios.isAxiosError(err) ? err.response?.data : undefined;
+  return typeof data === "object" && data !== null ? (data as { detail?: unknown }).detail : undefined;
+}
+
 /** The contact send was refused because the company has no account, so there was nowhere to send. */
 export function isNoAccountError(err: unknown): boolean {
-  if (!axios.isAxiosError(err) || err.response?.status !== 409) return false;
-  const data: unknown = err.response.data;
-  return typeof data === "object" && data !== null && (data as { detail?: unknown }).detail === "company_has_no_account";
+  return axios.isAxiosError(err) && err.response?.status === 409 && detailOf(err) === "company_has_no_account";
 }
 
 /**

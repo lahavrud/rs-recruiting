@@ -22,4 +22,11 @@ describe("StatusChangeBadges", () => {
     expect(screen.queryByText("←")).not.toBeInTheDocument();
     expect(screen.queryByText(/cascade/)).not.toBeInTheDocument();
   });
+
+  it("says when the move sent the candidate no email (an undo)", () => {
+    render(<StatusChangeBadges detail="PENDING_ADMIN_REVIEW->REJECTED_BY_ADMIN (no email)" />);
+
+    expect(screen.getByText(label("REJECTED_BY_ADMIN"))).toBeInTheDocument();
+    expect(screen.getByText(i18n.t("admin:applications.activity.noEmail"))).toBeInTheDocument();
+  });
 });
