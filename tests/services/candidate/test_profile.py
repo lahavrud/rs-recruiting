@@ -41,6 +41,8 @@ def _make_session() -> AsyncMock:
     session.add = MagicMock()
     session.flush = AsyncMock(return_value=None)
     session.refresh = AsyncMock(return_value=None)
+    # No other row uses the old CV file (`resume_file_in_use` counts rows).
+    session.scalar = AsyncMock(return_value=0)
     return session
 
 
@@ -164,6 +166,25 @@ async def test_replace_resume_uploads_and_deletes_old_file():
 
 
 @pytest.mark.asyncio
+async def test_replace_resume_keeps_a_file_an_application_still_uses():
+    """A first application shares its file with the profile: replacing the
+    profile's CV must leave the application's copy on disk."""
+    profile = _make_profile(resume_path="resumes/shared.pdf")
+    storage = AsyncMock()
+    storage.upload_file = AsyncMock(return_value="resumes/new.pdf")
+    session = _make_session()
+    session.scalar = AsyncMock(return_value=1)
+
+    await replace_resume(
+        profile, _PDF_BYTES, "new.pdf", "application/pdf", storage, session
+    )
+    await _run_post_commit_hooks()
+
+    assert profile.resume_path == "resumes/new.pdf"
+    storage.delete_file.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_replace_resume_first_upload_does_not_attempt_delete():
     profile = _make_profile(resume_path=None)
     storage = AsyncMock()
@@ -250,6 +271,22 @@ async def test_remove_resume_clears_path_and_deletes_file():
     storage.delete_file.assert_not_called()  # deferred until after commit
     await _run_post_commit_hooks()
     storage.delete_file.assert_awaited_once_with("resumes/keep.pdf")
+
+
+@pytest.mark.asyncio
+async def test_remove_resume_keeps_a_file_an_application_still_uses():
+    """Removing the profile's CV leaves the application snapshots untouched,
+    files included: a first application shares the profile's file."""
+    profile = _make_profile(resume_path="resumes/shared.pdf")
+    storage = AsyncMock()
+    session = _make_session()
+    session.scalar = AsyncMock(return_value=1)
+
+    await remove_resume(profile, storage, session)
+    await _run_post_commit_hooks()
+
+    assert profile.resume_path is None
+    storage.delete_file.assert_not_called()
 
 
 @pytest.mark.asyncio

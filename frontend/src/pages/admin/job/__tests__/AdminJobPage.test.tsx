@@ -222,6 +222,7 @@ describe("AdminJobPage", () => {
     expect(mockUpdateStatus).toHaveBeenLastCalledWith(1, {
       status: ApplicationStatus.PENDING_ADMIN_REVIEW,
       expected_status: ApplicationStatus.PENDING_CONTACT,
+      notify_candidate: false,
     });
     expect(await screen.findByRole("article", { name: "דנה אחת" })).toBeInTheDocument();
   });

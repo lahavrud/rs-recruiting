@@ -504,6 +504,11 @@
               }
             ]
           },
+          "notify_candidate": {
+            "default": true,
+            "title": "Notify Candidate",
+            "type": "boolean"
+          },
           "status": {
             "$ref": "#/components/schemas/ApplicationStatus"
           }
@@ -544,6 +549,12 @@
           },
           "candidate": {
             "$ref": "#/components/schemas/CandidateProfileRead"
+          },
+          "candidate_email_suppressed": {
+            "default": false,
+            "description": "The candidate's email address bounced hard or complained (SES), so the app no longer emails it.",
+            "title": "Candidate Email Suppressed",
+            "type": "boolean"
           },
           "candidate_id": {
             "title": "Candidate Id",

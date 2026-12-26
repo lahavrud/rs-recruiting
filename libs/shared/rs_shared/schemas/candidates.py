@@ -74,6 +74,14 @@ class CandidateProfileCreate(BaseModel):
     resume_path: str | None = None
     linkedin_url: str | None = Field(None, max_length=500)
 
+    @field_validator("email", mode="before")
+    @classmethod
+    def normalize_email(cls, v: object) -> object:
+        """Lowercase and trim, as registration does (``email.lower().strip()``),
+        so the profile an application creates is found again by the account
+        opened with the same address."""
+        return v.lower().strip() if isinstance(v, str) else v
+
     @field_validator("resume_path")
     @classmethod
     def validate_resume_path(cls, v: str | None) -> str | None:
@@ -334,6 +342,11 @@ class ApplicationStatusUpdate(BaseModel):
     # Optimistic precondition: apply only if the application is still in this
     # status, else 409. Lets an undo refuse to overwrite a later change.
     expected_status: ApplicationStatus | None = None
+    # False for a move that only takes an earlier one back (the job page's
+    # undo): the candidate already had whatever that status sends, so a
+    # reopened-then-undone decline does not email them a second time. Only
+    # honoured with ``expected_status``; admin-only, and audited as "(no email)".
+    notify_candidate: bool = True
 
 
 class ApplicationUpdate(BaseModel):
@@ -397,6 +410,13 @@ class ApplicationWithDetails(BaseModel):
     updated_at: datetime
     job: JobRead
     candidate: CandidateProfileRead
+    candidate_email_suppressed: bool = Field(
+        default=False,
+        description=(
+            "The candidate's email address bounced hard or complained (SES), "
+            "so the app no longer emails it."
+        ),
+    )
 
 
 # --------------------------------------------------------------------------

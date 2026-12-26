@@ -12,6 +12,7 @@ import { useJobCounts } from "@/hooks/useJobCounts";
 import { useModalFocus } from "@/hooks/useModalFocus";
 import { usePendingCompanies } from "@/hooks/usePendingCompanies";
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
+import { isOldRecordState, isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
 import { UserRole } from "@/types/enums";
 import { preloadOnIdle } from "@/utils/lazyWithRetry";
 
@@ -207,9 +208,15 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     "/admin": jobCounts ? totalNew(jobCounts, new Date()).candidates : null,
     "/admin/companies": pendingCompanies,
   };
-  const { pathname } = useLocation();
-  // The job page gives its width to the stage column, so the nav shrinks to icons.
-  const isCollapsed = matchPath("/admin/jobs/:id", pathname) != null;
+  const { pathname, state } = useLocation();
+  // The job page gives its width to the stage column, so the nav shrinks to icons. So does the old
+  // record's address while it finds the job page it leads to, so nothing jumps when it lands; once
+  // it knows it leads nowhere (not found, failed), the nav opens again.
+  const isCollapsed =
+    matchPath("/admin/jobs/:id", pathname) != null ||
+    (matchPath("/admin/applications/:id", pathname) != null &&
+      !isOldRecordState(state) &&
+      !isUnresolvedRecordState(state));
 
   const companyNav: NavItemDef[] = [
     { labelKey: "nav:dashboard", to: "/dashboard" },
