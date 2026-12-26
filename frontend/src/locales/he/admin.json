@@ -5,7 +5,8 @@
   },
   "filters": {
     "selectedCount": "{{count}} נבחרו",
-    "clearSelection": "נקה בחירה"
+    "clearSelection": "נקה בחירה",
+    "phoneSearchTooShort": "לחיפוש לפי טלפון יש להקליד לפחות {{min}} ספרות."
   },
   "companies": {
     "title": "חברות",
@@ -247,7 +248,7 @@
     "empty": "לא נמצאו מועמדויות.",
     "noResults": "לא נמצאו מועמדויות התואמות את הסינון שלכם.",
     "loadError": "טעינת המועמדויות נכשלה.",
-    "searchPlaceholder": "חיפוש לפי שם מועמד, אימייל, שם משרה…",
+    "searchPlaceholder": "חיפוש לפי שם מועמד, אימייל, טלפון, שם משרה…",
     "sort": {
       "label": "מיון",
       "nameAsc": "מועמד (א-ת)",
@@ -341,7 +342,7 @@
     "filters": "סינון",
     "openFilters": "פתח סינון",
     "loadError": "טעינת המועמדים נכשלה.",
-    "searchPlaceholder": "חיפוש לפי שם או אימייל…",
+    "searchPlaceholder": "חיפוש לפי שם, אימייל או טלפון…",
     "emailAction": "שלח דוא״ל",
     "emailSubject": "RS Recruiting — בנוגע למועמדות שלך, {{name}}",
     "noFile": "לא הועלה",

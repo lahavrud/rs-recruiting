@@ -150,7 +150,9 @@ export function CompanyDetailBody({
             <dt className="text-white/35">
               {t("admin:companies.fields.contactMobile")}
             </dt>
-            <dd className="text-white/70">{profile.contact_mobile_phone}</dd>
+            <dd className="text-white/70">
+              <span dir="ltr">{profile.contact_mobile_phone}</span>
+            </dd>
           </>
         )}
         {profile.contact_landline_phone && (
@@ -158,7 +160,9 @@ export function CompanyDetailBody({
             <dt className="text-white/35">
               {t("admin:companies.fields.contactLandline")}
             </dt>
-            <dd className="text-white/70">{profile.contact_landline_phone}</dd>
+            <dd className="text-white/70">
+              <span dir="ltr">{profile.contact_landline_phone}</span>
+            </dd>
           </>
         )}
         {profile.user_id == null && (

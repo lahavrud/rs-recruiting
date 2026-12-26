@@ -21,6 +21,7 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToast } from "@/hooks/useToast";
 import { deleteCandidate, getCandidates } from "@/services/adminCandidates";
 import type { CandidateAdminRead } from "@/types/candidates";
+import { isPhoneQueryTooShort, PHONE_SEARCH_MIN_DIGITS } from "@/utils/phoneSearch";
 
 import CandidateRecordPane from "./components/CandidateRecordPane";
 import CandidatesFilterPanel from "./components/CandidatesFilterPanel";
@@ -201,6 +202,11 @@ export default function AdminCandidatesPage() {
         {t("admin:candidates.showDeletedToggle")}
       </Button>
     ),
+    // "050" can't match a phone yet: say so, rather than "no such candidate"
+    // with a detour to the deleted ones.
+    emptyHint: isPhoneQueryTooShort(debouncedQuery)
+      ? t("admin:filters.phoneSearchTooShort", { min: PHONE_SEARCH_MIN_DIGITS })
+      : undefined,
   };
 
   function withListState(loading: ReactNode, children: ReactNode) {

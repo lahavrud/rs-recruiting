@@ -61,7 +61,8 @@ jobs:
           if match '^(libs/|services/|tests/|alembic/|scripts/.*\.py|pyproject\.toml|uv\.lock)'; then
             backend=true
           fi
-          if match '^frontend/'; then
+          # The admin search's phone cases are shared with the backend tests.
+          if match '^(frontend/|tests/fixtures/phone_search_cases\.json$)'; then
             frontend=true
           fi
           if match '^(services/[^/]+/Dockerfile|docker/(base|alloy)\.Dockerfile|alloy/[^/]+\.alloy|frontend/Dockerfile|(libs|services)/[^/]+/pyproject\.toml|pyproject\.toml|uv\.lock|frontend/package(-lock)?\.json|docker-compose.*\.yml)'; then
