@@ -7,10 +7,12 @@ Create Date: 2026-12-26 12:00:00.000000
 Expand-only: one new table, nothing existing changes. No backfill: a missing
 row reads as empty fields, and the first save writes it.
 
-The FK takes a SHARE ROW EXCLUSIVE lock on "user" for the CREATE. "user" is
-hot (every token refresh takes FOR SHARE on its row), and a lock request that
-waits queues every later one behind it, so ``lock_timeout`` makes a busy moment
-fail the migration in 5 s instead of stalling logins; rerun it.
+The FK takes a SHARE ROW EXCLUSIVE lock on "user" for the CREATE. Row locks
+(a refresh's FOR SHARE, the session lock's FOR NO KEY UPDATE) do not conflict
+with it; a write to "user" (registration, activation, a password change) does.
+A lock request that waits queues every later one behind it, so the CREATE
+waiting on one such write would hold up the writes after it. ``lock_timeout``
+makes that fail the migration in 5 s instead; rerun it.
 
 Renders offline (``alembic upgrade --sql``): no bind result is used.
 
