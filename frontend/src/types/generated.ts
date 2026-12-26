@@ -130,6 +130,31 @@ export interface paths {
         patch: operations["update_application_note_endpoint_api_admin_applications__application_id__notes__note_id__patch"];
         trace?: never;
     };
+    "/api/admin/applications/{application_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Application Resume Endpoint
+         * @description Replace the application's CV (and the profile's when it is the same file).
+         *
+         *     Same checks as a candidate's own upload: PDF or DOCX by content type (422
+         *     ``unsupported_file_type``), up to 10 MB (413 ``file_too_large``), and the
+         *     bytes must match the extension (400 ``invalid_resume``). 409 when the
+         *     application is withdrawn or the candidate was deleted.
+         */
+        put: operations["replace_application_resume_endpoint_api_admin_applications__application_id__resume_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/applications/{application_id}/status": {
         parameters: {
             query?: never;
@@ -1943,6 +1968,8 @@ export interface components {
             job_id: number;
             /** Pushed By Admin Id */
             pushed_by_admin_id: number | null;
+            /** Resume Path */
+            resume_path?: string | null;
             /** Salary Expectations */
             salary_expectations: string | null;
             /** Service Concept */
@@ -2090,6 +2117,11 @@ export interface components {
             privacy_accepted: boolean;
             /** Terms Accepted */
             terms_accepted: boolean;
+        };
+        /** Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put */
+        Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put: {
+            /** Resume */
+            resume: string;
         };
         /** Body_upload_resume_api_candidate_me_resume_post */
         Body_upload_resume_api_candidate_me_resume_post: {
@@ -3667,6 +3699,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationNoteRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_application_resume_endpoint_api_admin_applications__application_id__resume_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationWithDetails"];
                 };
             };
             /** @description Validation Error */

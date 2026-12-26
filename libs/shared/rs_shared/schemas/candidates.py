@@ -395,6 +395,9 @@ class ApplicationWithDetails(BaseModel):
     strength: str | None
     growth_area: str | None
     pushed_by_admin_id: int | None
+    # The CV sent with this application (its own snapshot); None on legacy
+    # rows, where the profile's ``candidate.resume_path`` is the only one.
+    resume_path: str | None = None
     created_at: datetime
     updated_at: datetime
     job: JobRead

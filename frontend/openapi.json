@@ -598,6 +598,17 @@
             ],
             "title": "Pushed By Admin Id"
           },
+          "resume_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Path"
+          },
           "salary_expectations": {
             "anyOf": [
               {
@@ -1148,6 +1159,20 @@
           "logo"
         ],
         "title": "Body_register_auth_register_post",
+        "type": "object"
+      },
+      "Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put": {
+        "properties": {
+          "resume": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Resume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume"
+        ],
+        "title": "Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put",
         "type": "object"
       },
       "Body_upload_resume_api_candidate_me_resume_post": {
@@ -5081,6 +5106,64 @@
           }
         ],
         "summary": "Update Application Note Endpoint",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/applications/{application_id}/resume": {
+      "put": {
+        "description": "Replace the application's CV (and the profile's when it is the same file).\n\nSame checks as a candidate's own upload: PDF or DOCX by content type (422\n``unsupported_file_type``), up to 10 MB (413 ``file_too_large``), and the\nbytes must match the extension (400 ``invalid_resume``). 409 when the\napplication is withdrawn or the candidate was deleted.",
+        "operationId": "replace_application_resume_endpoint_api_admin_applications__application_id__resume_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationWithDetails"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replace Application Resume Endpoint",
         "tags": [
           "admin"
         ]

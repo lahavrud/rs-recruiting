@@ -40,6 +40,15 @@ def scrub_candidate_pii(profile: CandidateProfile) -> None:
     profile.consent_user_agent = None
 
 
+def clear_derived_resume_data(profile: CandidateProfile) -> None:
+    """Drop what was derived from the CV on file (its text, its summary and
+    any embedding) when that CV is replaced, so a summary never outlives its
+    CV. ``match_candidate_task`` derives them again from the new file."""
+    profile.parsed_text = None
+    profile.resume_summary = None
+    profile.embedding = None
+
+
 async def find_candidate_by_email(
     email: str,
     session: AsyncSession,
