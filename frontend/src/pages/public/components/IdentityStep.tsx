@@ -78,6 +78,7 @@ export default function IdentityStep({
           id="phone"
           name="phone"
           type="tel"
+          required
           value={form.phone}
           onChange={onChange}
           onBlur={onBlur}

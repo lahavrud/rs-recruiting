@@ -22,6 +22,8 @@ export default function Eyebrow({
   isDim,
   as: Tag = "p",
   htmlFor,
+  id,
+  tabIndex,
   className,
   style,
 }: {
@@ -30,8 +32,11 @@ export default function Eyebrow({
   color?: Color;
   isDim?: boolean;
   /** "h1": the eyebrow is the page title (PageHeader `isPageTitle`); same look. */
-  as?: "p" | "label" | "h1";
+  as?: "p" | "label" | "h1" | "h2";
   htmlFor?: string;
+  id?: string;
+  /** `-1` for a heading that receives focus on a view change (the apply steps). */
+  tabIndex?: number;
   className?: string;
   style?: CSSProperties;
 }) {
@@ -42,7 +47,10 @@ export default function Eyebrow({
     return <label htmlFor={htmlFor} className={cls} style={style}>{children}</label>;
   }
   if (Tag === "h1") {
-    return <h1 className={cls} style={style}>{children}</h1>;
+    return <h1 id={id} tabIndex={tabIndex} className={cls} style={style}>{children}</h1>;
   }
-  return <p className={cls} style={style}>{children}</p>;
+  if (Tag === "h2") {
+    return <h2 id={id} tabIndex={tabIndex} className={cls} style={style}>{children}</h2>;
+  }
+  return <p id={id} className={cls} style={style}>{children}</p>;
 }
