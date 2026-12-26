@@ -7,7 +7,7 @@ import { ResumeViewer } from "@/components/ui/ResumeViewer";
 import { isIOS } from "@/utils/resume";
 
 import { loadResume } from "../resumeCache";
-import PdfSheet from "./PdfSheet";
+import CvPane from "./CvPane";
 
 const SHEET = "bg-canvas text-ink shadow-paper";
 /** Chromium's PDF viewer frames the page with a dark margin; cropping it keeps the sheet paper-coloured. */
@@ -145,7 +145,7 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
       <div className="absolute top-0 hidden start-full ms-2 xwide:block">{expand("")}</div>
       <div className={`${SHEET} relative h-[78vh] min-h-[560px] w-full overflow-hidden`}>
         {state.kind === "ready" && engine === "pdfjs" ? (
-          <PdfSheet blob={state.blob} title={t("admin:jobPage.cv.iframeTitle", { name })} onFail={() => setEngine("iframe")} onReady={() => setInked(true)} />
+          <CvPane blob={state.blob} title={t("admin:jobPage.cv.iframeTitle", { name })} onFail={() => setEngine("iframe")} onReady={() => setInked(true)} />
         ) : state.kind === "ready" ? (
           <iframe
             src={`${state.url}#toolbar=0&navpanes=0&view=FitH`}
