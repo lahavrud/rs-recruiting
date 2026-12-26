@@ -48,6 +48,7 @@ import {
   StickyNote,
   Trash,
   Undo2,
+  Upload,
   Users,
   X,
   type LucideIcon,
@@ -117,6 +118,7 @@ export const REGISTRY = {
   star: { glyph: Star },
   drag: { glyph: GripVertical },
   download: { glyph: Download },
+  upload: { glyph: Upload },
   show: { glyph: Eye },
   hide: { glyph: EyeOff },
   // Status

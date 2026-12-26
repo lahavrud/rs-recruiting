@@ -134,6 +134,16 @@ export async function updateApplicationStatus(
   return res.data;
 }
 
+/** Replaces the application's CV (and the profile's, when it was the same file). Answers with the application. */
+export async function replaceApplicationResume(appId: number, file: File): Promise<ApplicationWithDetails> {
+  const data = new FormData();
+  data.append("resume", file, file.name);
+  const res = await api.put<ApplicationWithDetails>(`/api/admin/applications/${appId}/resume`, data, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data;
+}
+
 export async function deleteApplication(appId: number): Promise<void> {
   await api.delete(`/api/admin/applications/${appId}`);
 }

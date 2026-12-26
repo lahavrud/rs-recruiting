@@ -16,7 +16,7 @@ import type { JobApplicationCounts } from "@/types/jobs";
 import { formatTimeAgo } from "@/utils/formatDate";
 
 import { REST_MS, TRAVEL_MS } from "./jobChoreography";
-import { applicationsOfStage, nextAfter } from "./jobPageUtils";
+import { applicationsOfStage, nextAfter, resumeOf } from "./jobPageUtils";
 import { prefetchResume } from "./resumeCache";
 
 import type { NextOfferTarget } from "./components/NextOffer";
@@ -142,7 +142,7 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
     dismissUndo(app.id);
     const next = nextAfter(before, app.id);
     pending.current = { fromId: app.id, next };
-    prefetchResume(next?.candidate.resume_path);
+    prefetchResume(next ? resumeOf(next) : null);
 
     const toStage = stageOf(res.status);
     const box = isWide && !reduced && toStage !== live.current.stage ? live.current.measureRow(app.id) : null;

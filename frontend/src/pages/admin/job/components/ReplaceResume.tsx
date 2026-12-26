@@ -1,0 +1,76 @@
+import { useRef } from "react";
+
+import { useTranslation } from "react-i18next";
+
+import Button from "@/components/ui/Button";
+import Icon from "@/components/ui/Icon";
+import { useToast } from "@/hooks/useToast";
+import type { ApplicationWithDetails } from "@/types/candidates";
+
+import { useAnnounce } from "../announce";
+import { useReplaceResume } from "../useReplaceResume";
+
+/** What a candidate may upload themselves (the API checks the type and the bytes again). */
+const ACCEPT = ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/**
+ * A quiet action under the CV: the admin picks a file the candidate sent
+ * (by mail or WhatsApp, when the one they applied with was broken) and it
+ * replaces the CV on this application. The sheet above reloads with it. A
+ * refused file is said in one line under the action.
+ */
+export default function ReplaceResume({
+  app,
+  hasResume,
+  onReplaced,
+}: {
+  app: ApplicationWithDetails;
+  hasResume: boolean;
+  onReplaced: (app: ApplicationWithDetails) => void;
+}) {
+  const { t } = useTranslation("admin");
+  const toast = useToast();
+  const announce = useAnnounce();
+  const input = useRef<HTMLInputElement>(null);
+  const { replace, pending, errorKey } = useReplaceResume(app.id, onReplaced);
+
+  async function onPick(file: File | undefined) {
+    if (input.current) input.current.value = "";
+    if (!file) return;
+    if (await replace(file)) {
+      const done = t("admin:jobPage.cvReplace.done");
+      toast.success(done);
+      announce(done);
+    }
+  }
+
+  return (
+    <div className="mt-2 -mx-3">
+      <input
+        ref={input}
+        type="file"
+        accept={ACCEPT}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(e) => void onPick(e.target.files?.[0])}
+      />
+      <Button
+        type="button"
+        variant="quiet"
+        size="control-sm"
+        pending={pending}
+        className="gap-2"
+        onClick={() => input.current?.click()}
+      >
+        <Icon name="upload" />
+        {hasResume ? t("admin:jobPage.cvReplace.replace") : t("admin:jobPage.cvReplace.upload")}
+      </Button>
+      {errorKey && (
+        <p role="alert" className="px-3 pt-1 text-small text-fg">
+          {t(`admin:jobPage.cvReplace.errors.${errorKey}`)}
+        </p>
+      )}
+    </div>
+  );
+}

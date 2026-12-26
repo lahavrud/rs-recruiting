@@ -295,6 +295,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
                     offer={offer}
                     focusNonce={flow.focus?.id === openApp.id ? flow.focus.nonce : 0}
                     onBack={backToStages}
+                    onReplaced={(next) => updateItem((a) => a.id === next.id, (prev) => ({ ...prev, ...next }))}
                     onMove={move(openApp)}
                     onSettled={() => settle(openApp)}
                   />

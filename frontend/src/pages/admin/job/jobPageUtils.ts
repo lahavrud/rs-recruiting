@@ -122,6 +122,11 @@ export function whatsappNumber(phone: string | null | undefined): string | null 
   return digits.startsWith("0") ? `972${digits.slice(1)}` : digits;
 }
 
+/** The CV this application was sent with; legacy rows have none, so the profile's latest stands in. */
+export function resumeOf(app: Pick<ApplicationWithDetails, "resume_path" | "candidate">): string | null {
+  return app.resume_path ?? app.candidate.resume_path ?? null;
+}
+
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? fullName;
 }
