@@ -4,6 +4,7 @@ import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { ApplicationStateSection } from "@/components/shared/CandidateApplicationState";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Eyebrow from "@/components/ui/Eyebrow";
@@ -222,6 +223,8 @@ export default function CandidateApplicationDetailPage() {
           </div>
         )}
       </div>
+
+      <ApplicationStateSection state={data.state} />
 
       <section className="mt-6 rounded-xl border border-white/8 bg-card p-6">
         <Eyebrow>{t("candidate:applications.detail.jobSection")}</Eyebrow>
