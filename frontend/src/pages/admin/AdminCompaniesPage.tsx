@@ -12,6 +12,7 @@ import SearchInput from "@/components/ui/SearchInput";
 import { useAdminOverview } from "@/hooks/useAdminOverview";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { reloadPendingCompanies, usePendingCompanies } from "@/hooks/usePendingCompanies";
 import { useToast } from "@/hooks/useToast";
 import { deleteCompany, deleteOrphanCompany } from "@/services/adminCompanies";
 import type { CompanyProfileRead } from "@/types/auth";
@@ -65,9 +66,12 @@ export default function AdminCompaniesPage() {
     }
   }, []);
 
-  // Tab counts from the overview endpoint (exact counts, no capping).
+  // Tab counts from the overview endpoint (exact counts, no capping). The pending tab
+  // counts only companies awaiting approval, from the nav badge's store, so the two
+  // agree and an approval updates both; approved ones not yet activated are listed
+  // after them, marked, and not counted.
   const { data: overview } = useAdminOverview();
-  const pendingCount = overview?.inbox.pending_companies ?? null;
+  const { data: pendingCount } = usePendingCompanies();
   const activeCount = overview?.stats.active_companies ?? null;
   const invitesCount = overview?.inbox.pending_invites ?? null;
 
@@ -91,6 +95,8 @@ export default function AdminCompaniesPage() {
         await deleteOrphanCompany(deletePending.id);
       }
       toast.success(t("admin:companies.deletedToast"));
+      // A deleted company may have been one waiting for approval.
+      reloadPendingCompanies();
       setDeletePending(null);
       setListReloadKey((k) => k + 1);
       navigate("/admin/companies");
