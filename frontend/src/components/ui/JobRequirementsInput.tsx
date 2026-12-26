@@ -20,6 +20,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "react-i18next";
 
+import FieldError from "@/components/ui/FieldError";
 import { ghostInputCls } from "@/styles/forms";
 import {
   JOB_REQ_MAX_COUNT,
@@ -282,7 +283,7 @@ export default function JobRequirementsInput({ value, onChange, error }: Props) 
   };
 
   return (
-    <div>
+    <div data-field="requirements">
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -361,7 +362,7 @@ export default function JobRequirementsInput({ value, onChange, error }: Props) 
           })}
         </span>
       </div>
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
+      <FieldError id="requirements-error" error={error} className="mt-1 text-xs text-danger" />
     </div>
   );
 }

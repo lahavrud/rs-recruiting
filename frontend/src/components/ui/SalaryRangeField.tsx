@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import FieldError from "@/components/ui/FieldError";
 import RangeSlider from "@/components/ui/RangeSlider";
 
 const RADIX = 10;
@@ -173,8 +174,10 @@ export default function SalaryRangeField({
   const inputBoxCls =
     "flex items-center gap-1 rounded-md border border-copper/30 bg-card px-2.5 py-2 text-sm shadow-sm shadow-black/40 focus-within:border-copper/60";
 
+  // `data-field` for focusFirstError: either bound's error focuses the field.
   return (
-    <div className="mt-1">
+    <div className="mt-1" data-field="salary_min">
+    <div className="contents" data-field="salary_max">
       {/* Mobile (< sm): two labeled inputs side by side */}
       <div className="mb-3 grid grid-cols-2 gap-2 sm:hidden">
         <div>
@@ -270,7 +273,8 @@ export default function SalaryRangeField({
         <span>₪{SALARY_FORM_MAX.toLocaleString("he-IL")}</span>
       </div>
       <p className="text-start text-(length:--fs-label) text-white/30">{t("common:salaryPerMonth")}</p>
-      {error && <p className="text-xs text-danger">{error}</p>}
+      <FieldError id="salary-error" error={error} className="text-xs text-danger" />
+    </div>
     </div>
   );
 }

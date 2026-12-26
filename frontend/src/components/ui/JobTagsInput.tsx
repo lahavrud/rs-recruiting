@@ -20,6 +20,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "react-i18next";
 
+import FieldError from "@/components/ui/FieldError";
 import { JOB_TAG_MAX_COUNT, JOB_TAG_MAX_LEN } from "@/types/jobs";
 const TAG_EDIT_MIN_CHARS = 4;
 
@@ -273,7 +274,7 @@ export default function JobTagsInput({ value, onChange, error }: Props) {
   };
 
   return (
-    <div>
+    <div data-field="tags">
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -301,7 +302,7 @@ export default function JobTagsInput({ value, onChange, error }: Props) {
       <p className="mt-1.5 text-(length:--fs-label) text-white/30">
         {t("common:tagHint", { max: JOB_TAG_MAX_COUNT })}
       </p>
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
+      <FieldError id="tags-error" error={error} className="mt-1 text-xs text-danger" />
     </div>
   );
 }

@@ -6,6 +6,8 @@ import AutoGrowTextarea from "@/components/ui/AutoGrowTextarea";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Dialog from "@/components/ui/Dialog";
+import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
+import FieldError from "@/components/ui/FieldError";
 import { useConfirmableClose } from "@/hooks/useConfirmableClose";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
 import { updateJob } from "@/services/adminJobs";
@@ -180,6 +182,8 @@ export default function JobDialog({
             <div className="flex items-start gap-2">
               <AutoGrowTextarea
                 id="title"
+                aria-label={t("admin:jobs.fields.title")}
+                {...fieldErrorProps("title", errors.title)}
                 value={form.title ?? ""}
                 onChange={(v) => set("title", v.replace(/\n/g, ""))}
                 minRows={1}
@@ -191,7 +195,7 @@ export default function JobDialog({
                 onToggleRequest={() => set("is_featured", !(form.is_featured ?? false))}
               />
             </div>
-            {errors.title && <p className="mt-1 text-xs text-danger">{errors.title}</p>}
+            <FieldError id={fieldErrorId("title")} error={errors.title} className="mt-1 text-xs text-danger" />
             {(form.is_featured ?? false) !== job.is_featured && (
               <p className="mt-1 text-xs text-white/50">
                 {(form.is_featured ?? false)

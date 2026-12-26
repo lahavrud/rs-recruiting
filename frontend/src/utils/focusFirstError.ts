@@ -13,11 +13,12 @@ function findTarget(key: string): HTMLElement | null {
     document.getElementById(key);
   if (!root) return null;
   if (root.matches(CONTROL)) return root;
-  return (
-    root.querySelector<HTMLElement>("[data-error-focus]") ??
-    root.querySelector<HTMLElement>(FOCUSABLE) ??
-    root
-  );
+  const marked = root.querySelector<HTMLElement>("[data-error-focus]");
+  if (marked) return marked;
+  // A field can render a control per layout (the salary inputs exist twice,
+  // one set hidden per breakpoint); focusing a display:none one does nothing.
+  const controls = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  return controls.find((el) => el.getClientRects().length > 0) ?? controls[0] ?? root;
 }
 
 /**

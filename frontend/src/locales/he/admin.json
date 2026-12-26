@@ -172,6 +172,7 @@
     "errors": {
       "createFailed": "יצירת החברה נכשלה. יש לנסות שוב.",
       "saveFailed": "שמירת הפרופיל נכשלה. יש לנסות שוב.",
+      "emailExists": "כתובת הדוא״ל הזו כבר רשומה לחשבון אחר.",
       "jobsLoadFailed": "טעינת המשרות של החברה נכשלה."
     }
   },
@@ -225,6 +226,7 @@
       "location": "מיקום",
       "status": "סטטוס",
       "salaryRange": "טווח שכר",
+      "title": "שם המשרה",
       "featuredToggleAria": "סמן או הסר משרה מומלצת"
     },
     "placeholders": {

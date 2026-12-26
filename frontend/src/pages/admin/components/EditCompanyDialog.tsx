@@ -17,6 +17,7 @@ import {
 } from "@/utils/validators";
 
 import CompanyProfileFields from "./CompanyProfileFields";
+import { companyServerFieldErrors } from "./companyServerErrors";
 
 interface EditProps {
   profile: CompanyProfileRead | null;
@@ -85,7 +86,13 @@ export default function EditCompanyDialog({ profile, onClose, onSaved }: EditPro
         contact_landline_phone: form.contact_landline_phone || null,
       });
       onSaved(updated);
-    } catch {
+    } catch (err) {
+      const fieldErrors = companyServerFieldErrors(t, err);
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors(fieldErrors);
+        focusFirstError(fieldErrors, COMPANY_PROFILE_FIELD_ORDER);
+        return;
+      }
       toast.error(t("admin:companies.errors.saveFailed"));
     } finally {
       setIsSaving(false);
