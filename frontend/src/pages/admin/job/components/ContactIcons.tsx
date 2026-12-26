@@ -29,6 +29,9 @@ const ICONS = {
   phone: <path d="M5 4h3.5l1.8 4.6-2.3 1.4a11 11 0 0 0 6 6l1.4-2.3 4.6 1.8V19a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2" />,
 } satisfies Record<string, ReactNode>;
 
+/** Which edge of its control a tip is pinned to; centred when unset. */
+type TipAlign = "start" | "end";
+
 /** One contact way as an icon link with a tooltip; `name` completes its accessible name. */
 export function ContactItem({
   kind,
@@ -41,7 +44,7 @@ export function ContactItem({
   href: string;
   label: string;
   name: string;
-  tipAlign?: "start" | "end";
+  tipAlign?: TipAlign;
 }) {
   const external = href.startsWith("http");
   return (
@@ -63,7 +66,7 @@ export function ContactItem({
  * The tooltip of an icon control, under it on hover and keyboard focus. The
  * control carries the name (`aria-label`) and the classes `group relative`.
  */
-export function Tip({ label, align }: { label: string; align?: "start" | "end" }) {
+export function Tip({ label, align }: { label: string; align?: TipAlign }) {
   return (
     <span
       aria-hidden="true"

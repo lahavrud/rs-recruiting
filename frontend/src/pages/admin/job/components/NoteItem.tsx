@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type Ref } from "react";
+import { useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react";
 
 import { useTranslation } from "react-i18next";
 
@@ -31,7 +31,7 @@ function IconAction({
   label: string;
   onClick: () => void;
   ref?: Ref<HTMLButtonElement>;
-  tipAlign?: "end";
+  tipAlign?: ComponentProps<typeof Tip>["align"];
 }) {
   return (
     <button ref={ref} type="button" aria-label={label} onClick={onClick} className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative`}>
