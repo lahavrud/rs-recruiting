@@ -8,7 +8,8 @@ import { CandidateApplicationState } from "@/types/enums";
 // ended application doesn't read as a rejection notice.
 const STATE_COLOR: Record<CandidateApplicationState, string> = {
   [CandidateApplicationState.RECEIVED]: "bg-white/8 text-white/75",
-  [CandidateApplicationState.IN_PROCESS]: "bg-copper/10 text-copper",
+  // copper-light, not copper: copper text on its own tint is ~4.2:1, under AA.
+  [CandidateApplicationState.IN_PROCESS]: "bg-copper/10 text-copper-light",
   [CandidateApplicationState.CLOSED]: "bg-white/5 text-white/50",
   [CandidateApplicationState.HIRED]: "bg-gold/10 text-gold",
 };
@@ -30,7 +31,8 @@ export function ApplicationStateSection({ state }: { state: CandidateApplication
   return (
     <section className="mt-6 rounded-xl border border-white/8 bg-card p-6">
       <Eyebrow>{t("candidate:applications.state.eyebrow")}</Eyebrow>
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+      {/* Narrow: badge on its own line above the note, for every state alike. */}
+      <div className="mt-3 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
         <ApplicationStateBadge state={state} />
         <p className="text-sm text-white/65">
           {t(`candidate:applications.state.${state}.note`)}

@@ -15,13 +15,13 @@ import i18n from "@/i18n";
 import { CandidateApplicationState } from "@/types/enums";
 
 const EXPECTED: Record<CandidateApplicationState, { label: string; note: string }> = {
-  received: { label: "התקבלה", note: "ההגשה הגיעה אלינו ותיבדק בהקדם." },
-  in_process: { label: "בתהליך", note: "המועמדות בבדיקה. נעדכן כשיהיה חדש." },
+  received: { label: "הוגשה", note: "ההגשה הגיעה אלינו ותיבדק בהקדם." },
+  in_process: { label: "בתהליך", note: "המועמדות בבדיקה. נעדכן כשיהיה משהו חדש." },
   closed: {
     label: "הסתיימה",
-    note: "התהליך במשרה הזו הסתיים. אפשר להגיש למשרות נוספות.",
+    note: "תודה על ההגשה. התהליך במשרה הזו הסתיים, ואפשר להגיש למשרות נוספות.",
   },
-  hired: { label: "נבחרת לתפקיד", note: "מזל טוב, ובהצלחה בתפקיד החדש!" },
+  hired: { label: "נבחרת לתפקיד", note: "מזל טוב, ובהצלחה בתפקיד החדש." },
 };
 
 const STATES = Object.values(CandidateApplicationState);
