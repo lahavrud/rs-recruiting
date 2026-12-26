@@ -166,11 +166,15 @@
   --input-focus-border: rgb(184 115 51 / 0.5);
   --input-focus-ring: rgb(184 115 51 / 0.2);
 
-  /* Dialog text and its close button (the site look; the admin maps them to fg and fg-muted). */
+  /* Dialog frame, text and close button (the site look; the admin maps them to its line, fg and fg-muted). */
+  --dialog-border: color-mix(in oklab, #fff 8%, transparent);
+  --dialog-text: color-mix(in oklab, #fff 85%, transparent);
   --dialog-title: #fff;
   --dialog-description: color-mix(in oklab, #fff 60%, transparent);
   --dialog-close: color-mix(in oklab, #fff 30%, transparent);
   --dialog-close-hover: color-mix(in oklab, #fff 70%, transparent);
+  --dialog-close-wash: color-mix(in oklab, #fff 8%, transparent);
+  --dialog-close-ring: color-mix(in oklab, #fff 30%, transparent);
   /* The `dismiss` button (a shared dialog's cancel): the legacy ghost on the site, the quiet role in the admin. */
   --dismiss-border: color-mix(in oklab, #fff 20%, transparent);
   --dismiss-border-hover: color-mix(in oklab, #fff 40%, transparent);

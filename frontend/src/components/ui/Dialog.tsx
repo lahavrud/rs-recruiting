@@ -78,7 +78,7 @@ export default function Dialog({
           }
           className={[
             "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-1.5rem)] -translate-x-1/2 -translate-y-1/2 sm:w-[calc(100vw-2rem)]",
-            "rounded-container border border-white/8 bg-surface-raised p-4 text-white/85 shadow-(--shadow-container) sm:p-6",
+            "rounded-container border border-(--dialog-border) bg-surface-raised p-4 text-(--dialog-text) shadow-(--shadow-container) sm:p-6",
             "max-h-[calc(100vh-1.5rem)] overflow-y-auto sm:max-h-[calc(100vh-2rem)]",
             sizeCls[size],
           ].join(" ")}
@@ -106,7 +106,7 @@ export default function Dialog({
             )}
             <RadixDialog.Close
               aria-label={t("common:close")}
-              className="shrink-0 rounded-sm p-1 text-(--dialog-close) transition hover:bg-white/8 hover:text-(--dialog-close-hover) focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30"
+              className="shrink-0 rounded-sm p-1 text-(--dialog-close) transition hover:bg-(--dialog-close-wash) hover:text-(--dialog-close-hover) focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-(--dialog-close-ring)"
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="size-4" aria-hidden="true">
                 <path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z" />
