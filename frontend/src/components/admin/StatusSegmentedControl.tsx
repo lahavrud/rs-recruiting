@@ -37,7 +37,7 @@ export default function StatusSegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className="mt-1 flex flex-wrap gap-[3px] rounded-lg border border-white/10 bg-well p-[3px]"
+      className="mt-1 flex flex-wrap gap-[3px] rounded-lg border border-line bg-surface-sunken p-[3px]"
     >
       {statuses.map((s) => {
         const isActive = value === s;
@@ -49,8 +49,8 @@ export default function StatusSegmentedControl<T extends string>({
             role="radio"
             aria-checked={isActive}
             onClick={() => onChange(s)}
-            className={`relative flex flex-auto items-center justify-center rounded-md px-2 py-[5px] text-xs font-medium whitespace-nowrap ${pressGive} ${
-              isActive ? c.activeCls : "text-white/38 hover:text-white/60"
+            className={`relative flex flex-auto items-center justify-center rounded-md px-2 py-[5px] text-small font-medium whitespace-nowrap ${pressGive} ${
+              isActive ? c.activeCls : "text-fg-muted hover:text-fg"
             }`}
           >
             <span
