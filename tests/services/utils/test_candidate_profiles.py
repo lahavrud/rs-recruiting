@@ -5,8 +5,8 @@ import logging
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.enums import ApplicationStatus
-from rs_shared.models import Application, CandidateProfile, Job
+from rs_shared.enums import ApplicationStatus, UserRole
+from rs_shared.models import Application, CandidateProfile, Job, User
 from rs_shared.schemas import CandidateProfileCreate
 from rs_shared.services.utils.candidate_profiles import (
     find_candidate_by_email,
@@ -179,3 +179,61 @@ def test_application_form_email_is_stored_lowercased():
         full_name="Dana Levi", email=" Dana.Levi@Example.COM ", phone="0501234567"
     )
     assert data.email == "dana.levi@example.com"
+
+
+async def _case_pair(
+    session: AsyncSession, job: Job
+) -> tuple[CandidateProfile, CandidateProfile]:
+    """Main's leftover pair: an older guest profile in the typed case, with an
+    application, and a lowercase profile that activation linked to the account."""
+    guest = CandidateProfile(full_name="Dana", email="Dana.Two@Example.com")
+    session.add(guest)
+    await session.flush()
+    session.add(
+        Application(
+            job_id=job.id,
+            candidate_id=guest.id,
+            status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+        )
+    )
+    user = User(
+        email="dana.two@example.com",
+        hashed_password="x",  # pragma: allowlist secret
+        role=UserRole.CANDIDATE,
+        is_active=True,
+    )
+    session.add(user)
+    await session.flush()
+    linked = CandidateProfile(
+        full_name="Dana", email="dana.two@example.com", user_id=user.id
+    )
+    session.add(linked)
+    await session.flush()
+    return guest, linked
+
+
+@pytest.mark.asyncio
+async def test_find_candidate_by_email_prefers_the_requesting_users_profile(
+    session: AsyncSession, published_job: Job
+):
+    guest, linked = await _case_pair(session, published_job)
+
+    found = await find_candidate_by_email(
+        "dana.two@example.com", session, user_id=linked.user_id
+    )
+
+    assert found is not None
+    assert found.id == linked.id
+
+
+@pytest.mark.asyncio
+async def test_find_candidate_by_email_prefers_a_linked_profile_with_no_user_known(
+    session: AsyncSession, published_job: Job
+):
+    """Without a user: linked first, even over the one with applications."""
+    guest, linked = await _case_pair(session, published_job)
+
+    found = await find_candidate_by_email("Dana.Two@example.com", session)
+
+    assert found is not None
+    assert found.id == linked.id

@@ -186,6 +186,26 @@ async def test_request_deletion_finds_a_profile_typed_in_another_case(session):
 
 
 @pytest.mark.asyncio
+async def test_request_deletion_targets_the_account_profile_of_a_case_pair(session):
+    """A guest profile kept the typed case and has the applications; the
+    account's own profile is lowercase. The request is for the account."""
+    guest = await _make_profile(session, email="Pair.Del@test.com")
+    user = await _make_user(session, email="pair.del@test.com")
+    linked = await _make_profile(session, user=user, email="pair.del@test.com")
+    await session.flush()
+
+    with patch(
+        "rs_shared.services.candidate.account_deletion.queue_email",
+        new_callable=AsyncMock,
+    ):
+        await request_account_deletion("pair.del@test.com", session)
+
+    token = (await session.execute(select(AccountDeletionToken))).scalars().one()
+    assert token.candidate_profile_id == linked.id
+    assert token.candidate_profile_id != guest.id
+
+
+@pytest.mark.asyncio
 async def test_request_deletion_silent_for_unknown_email(session):
     with patch(
         "rs_shared.services.candidate.account_deletion.queue_email",

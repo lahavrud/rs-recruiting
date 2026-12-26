@@ -117,7 +117,7 @@ async def _link_or_create_candidate_profile(
     """
     # Ignoring case: older profiles kept the address as typed, and the
     # account's is lowercased.
-    profile = await find_candidate_by_email(user.email, session)
+    profile = await find_candidate_by_email(user.email, session, user_id=user.id)
 
     policy_version = activation.consent_policy_version or CURRENT_PRIVACY_POLICY_VERSION
     # Prefer the name snapshotted on the activation token (set at

@@ -46,6 +46,8 @@ def scrub_candidate_pii(profile: CandidateProfile) -> None:
 async def find_candidate_by_email(
     email: str,
     session: AsyncSession,
+    *,
+    user_id: int | None = None,
 ) -> CandidateProfile | None:
     """The profile for an address, ignoring case.
 
@@ -56,9 +58,12 @@ async def find_candidate_by_email(
     typed in, while accounts were always lowercased: an exact match left
     those applications out of the account.
 
-    Two older profiles can differ only by case. They are not merged here;
-    the one with applications wins, then the oldest, and the choice is
-    logged so they can be found and merged by hand.
+    Two older profiles can differ only by case: a guest profile in the typed
+    case, and the lowercase one an earlier activation made for the account.
+    They are not merged here. The one linked to ``user_id`` (the requesting
+    account) wins; else one linked to any account, then one with
+    applications, then the oldest. The choice is logged so the pairs can be
+    found and merged by hand.
     """
     profiles = list(
         (
@@ -73,24 +78,43 @@ async def find_candidate_by_email(
     )
     if len(profiles) <= 1:
         return profiles[0] if profiles else None
-    ids = [p.id for p in profiles]
+    chosen = await _pick_case_variant(profiles, session, user_id=user_id)
+    logger.warning(
+        "candidate_email_case_variants",
+        extra={
+            "profile_ids": [p.id for p in profiles],
+            "chosen_profile_id": chosen.id,
+        },
+    )
+    return chosen
+
+
+async def _pick_case_variant(
+    profiles: list[CandidateProfile],
+    session: AsyncSession,
+    *,
+    user_id: int | None,
+) -> CandidateProfile:
+    """``profiles`` is ordered by id. See ``find_candidate_by_email``."""
+    if user_id is not None:
+        own = next((p for p in profiles if p.user_id == user_id), None)
+        if own is not None:
+            return own
+    linked = next((p for p in profiles if p.user_id is not None), None)
+    if linked is not None:
+        return linked
     with_applications = set(
         (
             await session.execute(
                 select(Application.candidate_id)
-                .where(Application.candidate_id.in_(ids))  # pyright: ignore[reportAttributeAccessIssue]
+                .where(Application.candidate_id.in_([p.id for p in profiles]))  # pyright: ignore[reportAttributeAccessIssue]
                 .distinct()
             )
         )
         .scalars()
         .all()
     )
-    chosen = next((p for p in profiles if p.id in with_applications), profiles[0])
-    logger.warning(
-        "candidate_email_case_variants",
-        extra={"profile_ids": ids, "chosen_profile_id": chosen.id},
-    )
-    return chosen
+    return next((p for p in profiles if p.id in with_applications), profiles[0])
 
 
 async def update_candidate_profile(
