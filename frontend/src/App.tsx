@@ -23,6 +23,7 @@ import LoginPage from "@/pages/LoginPage";
 import JobBoardPage from "@/pages/public/JobBoardPage";
 import JobDetailPage from "@/pages/public/JobDetailPage";
 import LandingPage from "@/pages/public/LandingPage";
+import { analyticsAllowed } from "@/utils/consent";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Lazy — secondary public pages + every behind-auth screen. Chunked out so
@@ -88,12 +89,14 @@ function ScrollToTop() {
 /** Push a page_view event to GTM's dataLayer on every SPA route change.
  *  GTM only fires once on initial load by default — without this, every
  *  client-side navigation would be invisible to GA4 / Tag Manager.
- *  No-ops when dataLayer isn't present (dev build with no VITE_GTM_ID). */
+ *  No-ops when dataLayer isn't present (dev build with no VITE_GTM_ID) or
+ *  without analytics consent. */
 function GtmPageView() {
   const { pathname } = useLocation();
   useEffect(() => {
     const dl = (window as unknown as { dataLayer?: unknown[] }).dataLayer;
-    if (Array.isArray(dl)) {
+    // Queued page views would reach Google once GTM loads: none from before consent.
+    if (Array.isArray(dl) && analyticsAllowed()) {
       dl.push({ event: "page_view", page_path: pathname });
     }
   }, [pathname]);
