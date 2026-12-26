@@ -3,7 +3,8 @@
 `record_audit_event` is the single write helper used at sensitive admin
 operations and system tasks. Callers invoke it inside their existing
 `transactional()` block so the audit row commits atomically with the change
-it records. `list_audit_events` powers the admin query endpoint.
+it records. `list_audit_events` reads them back (the admin application
+activity panel).
 """
 
 from __future__ import annotations

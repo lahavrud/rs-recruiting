@@ -23,9 +23,6 @@ from rs_api.api.admin import (
     applications as admin_applications,
 )
 from rs_api.api.admin import (
-    audit as admin_audit,
-)
-from rs_api.api.admin import (
     candidates as admin_candidates,
 )
 from rs_api.api.admin import (
@@ -250,7 +247,6 @@ app.include_router(admin_jobs.router)
 app.include_router(admin_overview.router)
 app.include_router(admin_applications.router)
 app.include_router(admin_application_notes.router)
-app.include_router(admin_audit.router)
 app.include_router(admin_candidates.router)
 app.include_router(companies.router)
 app.include_router(company_jobs.router)
