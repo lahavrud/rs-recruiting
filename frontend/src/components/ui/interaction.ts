@@ -53,10 +53,10 @@ const sizeCls: Record<ButtonSize, string> = {
   sm: "px-3 py-1.5 text-sm",
   md: "px-4 py-2 text-sm",
   lg: "px-6 py-2.5 text-sm",
-  control: "h-control px-5 text-[15px]",
-  "control-sm": "h-control-sm px-3 text-[15px]",
-  /** Control-sm height with the 14px text of a navigation link. */
-  nav: "h-control-sm px-3 text-[14px]",
+  control: "h-control px-5 text-(length:--text-body)",
+  "control-sm": "h-control-sm px-3 text-(length:--text-body)",
+  /** Control-sm height with the small text of a navigation link. Sizes set the font size only (the site is 15/14px, the admin rem). */
+  nav: "h-control-sm px-3 text-(length:--text-small)",
   icon: "size-control-sm",
 };
 

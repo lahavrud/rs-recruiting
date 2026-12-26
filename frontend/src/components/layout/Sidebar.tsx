@@ -143,7 +143,7 @@ function AdminNavRow({
       onClick={onClose}
       title={label}
       aria-label={hasBadge ? `${label}, ${badge}` : label}
-      className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-[15px] ${pressGive} focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
+      className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-(length:--text-body) ${pressGive} focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
         isCollapsed ? "md:justify-center md:px-0" : ""
       } ${
         isActive
@@ -173,7 +173,7 @@ function AdminNavRow({
       <span className={`relative flex-1 ${isCollapsed ? "md:hidden" : ""}`}>{label}</span>
       {hasBadge && (
         <span
-          className={`relative text-[13px] tabular-nums text-stage-new-text ${isCollapsed ? "md:hidden" : ""}`}
+          className={`relative text-(length:--text-meta) tabular-nums text-stage-new-text ${isCollapsed ? "md:hidden" : ""}`}
         >
           {badge}
         </span>
