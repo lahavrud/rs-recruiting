@@ -532,7 +532,8 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <dl className="mt-10">
+          {/* Not a <dl>: each question is a button, and a <dl> may hold only dt/dd groups. */}
+          <div className="mt-10">
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n, idx) => {
               const isOpen = openFaq === n;
               return (
@@ -547,9 +548,9 @@ export default function AboutPage() {
                     onClick={() => setOpenFaq(isOpen ? null : n)}
                     className="group flex w-full items-start justify-between gap-4 py-5 text-start"
                   >
-                    <dt className="text-sm font-medium leading-relaxed text-white/70 transition-colors duration-200 group-hover:text-white/90">
+                    <span className="text-sm font-medium leading-relaxed text-white/70 transition-colors duration-200 group-hover:text-white/90">
                       {t(`about:faq.q${n}`)}
-                    </dt>
+                    </span>
                     <span
                       className="mt-0.5 shrink-0 text-copper transition-all duration-300 group-hover:text-copper-light"
                       style={{ transform: isOpen ? "rotate(45deg)" : "rotate(0deg)" }}
@@ -559,7 +560,7 @@ export default function AboutPage() {
                       </svg>
                     </span>
                   </button>
-                  <dd
+                  <div
                     className="overflow-hidden text-sm leading-relaxed text-white/50"
                     style={{
                       maxHeight: isOpen ? "24rem" : "0",
@@ -571,12 +572,12 @@ export default function AboutPage() {
                     }}
                   >
                     {t(`about:faq.a${n}`)}
-                  </dd>
+                  </div>
                 </div>
               );
             })}
             <div className="border-t border-white/8" />
-          </dl>
+          </div>
         </div>
       </div>
 
