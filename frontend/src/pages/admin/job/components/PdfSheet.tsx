@@ -1,9 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { NO_EDGES, paneEdges, sameEdges } from "../cvScrollUtils";
 import { anchorScroll, renderScale } from "../cvZoomUtils";
+import { useScrollCue } from "../useScrollCue";
+import PaneFades from "./PaneFades";
 
 import type { PDFDocumentProxy } from "../pdfjsLoader";
 
+/**
+ * The current page is the one crossing a thin band at the pane's vertical middle (a band, not a line,
+ * so a page that only touches it still counts).
+ */
+const CURRENT_PAGE_MARGIN = "-49.5% 0px -49.5% 0px";
 /** Pages this far (px) below the visible area are drawn ahead of the scroll. */
 const PRERENDER_MARGIN_PX = 600;
 const FADE_MS = 150;
@@ -45,6 +53,11 @@ function scrollOf(root: HTMLElement) {
  * level has made stale is cancelled. Past the pane's width the sheet scrolls sideways, starting at the
  * right edge where a Hebrew CV begins; a change of level keeps the point at the pane's centre in place.
  * `preview` scales the drawn pages with CSS during a pinch, until the fingers lift and set `zoom`.
+ *
+ * So the reader can tell there is more: the pages sit apart on a darker ground with an edge (page 2's
+ * top shows when page 1 ends), the edges with more CV beyond them fade (PaneFades), the scrollbar is
+ * always shown, `onPage` reports the page at the pane's middle, and the first CV of a session that
+ * overflows peeks once (useScrollCue).
  */
 export default function PdfSheet({
   blob,
@@ -53,6 +66,7 @@ export default function PdfSheet({
   preview = 1,
   onFail,
   onReady,
+  onPage,
 }: {
   blob: Blob;
   title: string;
@@ -60,6 +74,8 @@ export default function PdfSheet({
   preview?: number;
   onFail: () => void;
   onReady?: () => void;
+  /** The page at the pane's middle, and how many there are (called when either changes). */
+  onPage?: (page: number, pages: number) => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const pages = useRef<HTMLDivElement>(null);
@@ -68,18 +84,43 @@ export default function PdfSheet({
   const shownZoom = useRef(zoom);
   const redraw = useRef<() => void>(() => undefined);
   const scrolled = useRef({ start: 0, top: 0 });
+  const [edges, setEdges] = useState(NO_EDGES);
   const failRef = useRef(onFail);
   const onReadyRef = useRef(onReady);
+  const onPageRef = useRef(onPage);
   useEffect(() => {
     failRef.current = onFail;
     onReadyRef.current = onReady;
-  }, [onFail, onReady]);
+    onPageRef.current = onPage;
+  }, [onFail, onReady, onPage]);
+
+  /** Which edges have more CV beyond them: read after every scroll, zoom, resize and the first page. */
+  const measure = useCallback(() => {
+    const root = scroller.current;
+    if (!root) return;
+    const next = paneEdges({
+      scrollTop: root.scrollTop,
+      scrollHeight: root.scrollHeight,
+      clientHeight: root.clientHeight,
+      start: scrollOf(root).start,
+      scrollWidth: root.scrollWidth,
+      clientWidth: root.clientWidth,
+      clientLeft: root.clientLeft,
+    });
+    setEdges((prev) => (sameEdges(prev, next) ? prev : next));
+  }, []);
+  useEffect(() => {
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure]);
+  useScrollCue({ ready, scroller, pages, scrolled });
 
   useEffect(() => {
     let cancelled = false;
     let doc: PDFDocumentProxy | null = null;
     let task: { destroy: () => Promise<void> } | null = null;
     let observer: IntersectionObserver | null = null;
+    let pageObserver: IntersectionObserver | null = null;
     const slots: Slot[] = [];
 
     /** Draws the page at the current zoom, unless it is already drawn (or being drawn) at that scale. */
@@ -159,13 +200,23 @@ export default function PdfSheet({
           canvas.style.cssText = CANVAS_CSS;
           el.append(canvas);
           host.append(el);
-          slots.push({ el, canvas, n, scale: null, wanted: null, task: null, visible: n === 1 });
+          slots.push({
+            el,
+            canvas,
+            n,
+            scale: null,
+            wanted: null,
+            task: null,
+            visible: n === 1,
+          });
         }
         // Page 1 first; the sheet shows paper until it is on its canvas.
         await draw(slots[0]);
         if (cancelled) return;
         setReady(true);
         onReadyRef.current?.();
+        onPageRef.current?.(1, slots.length);
+        measure();
 
         // Later pages are drawn as they near the pane; on a change of zoom, the pages near it are drawn
         // again and the others when they come near.
@@ -181,7 +232,22 @@ export default function PdfSheet({
           { root, rootMargin: `${PRERENDER_MARGIN_PX}px 0px` },
         );
         slots.forEach((s) => observer?.observe(s.el));
-        redraw.current = () => slots.filter((s) => s.visible).forEach((s) => void draw(s).catch(() => undefined));
+
+        pageObserver = new IntersectionObserver(
+          (entries) => {
+            const at = entries
+              .filter((e) => e.isIntersecting)
+              .map((e) => slots.find((s) => s.el === e.target)?.n);
+            const page = at[at.length - 1];
+            if (page) onPageRef.current?.(page, slots.length);
+          },
+          { root, rootMargin: CURRENT_PAGE_MARGIN },
+        );
+        if (slots.length > 1) slots.forEach((s) => pageObserver?.observe(s.el));
+        redraw.current = () =>
+          slots
+            .filter((s) => s.visible)
+            .forEach((s) => void draw(s).catch(() => undefined));
       } catch {
         if (!cancelled) failRef.current();
       }
@@ -193,10 +259,11 @@ export default function PdfSheet({
       redraw.current = () => undefined;
       slots.forEach((s) => s.task?.cancel());
       observer?.disconnect();
+      pageObserver?.disconnect();
       host?.replaceChildren();
       void task?.destroy();
     };
-  }, [blob]);
+  }, [blob, measure]);
 
   // A new level: the pages are already laid out at it (the width below); keep the centre point in
   // place now, before paint, and draw them sharp once the level settles.
@@ -206,14 +273,18 @@ export default function PdfSheet({
     shownZoom.current = zoom;
     const root = scroller.current;
     if (root && factor !== 1) {
-      const next = anchorScroll({ ...scrolled.current, width: root.clientWidth, height: root.clientHeight }, factor);
+      const next = anchorScroll(
+        { ...scrolled.current, width: root.clientWidth, height: root.clientHeight },
+        factor,
+      );
       root.scrollTop = next.top;
       root.scrollLeft = scrollOf(root).rtl ? -next.start : next.start;
       scrolled.current = scrollOf(root);
     }
+    measure();
     const timer = setTimeout(() => redraw.current(), REDRAW_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [zoom]);
+  }, [zoom, measure]);
 
   // A pinch in progress: scale the drawn pages about the pane's centre, as the level it ends on will.
   useLayoutEffect(() => {
@@ -231,23 +302,29 @@ export default function PdfSheet({
   }, [preview]);
 
   return (
-    <div
-      ref={scroller}
-      // Focusable, so the keyboard can scroll it and Ctrl+= / Ctrl+− zoom it after a click on the CV.
-      tabIndex={0}
-      onScroll={(e) => {
-        scrolled.current = scrollOf(e.currentTarget);
-      }}
-      // Native pinch would only enlarge the bitmap: the pane handles pinch itself (useZoomGestures).
-      className="absolute inset-0 touch-pan-x touch-pan-y overflow-auto focus-visible:-outline-offset-2"
-      role="document"
-      aria-label={title}
-    >
+    <>
       <div
-        ref={pages}
-        style={{ width: `${zoom * 100}%`, transitionDuration: `${FADE_MS}ms` }}
-        className={`transition-opacity ${ready ? "opacity-100" : "opacity-0"}`}
-      />
-    </div>
+        ref={scroller}
+        // Focusable, so the keyboard can scroll it and Ctrl+= / Ctrl+− zoom it after a click on the CV.
+        tabIndex={0}
+        onScroll={(e) => {
+          scrolled.current = scrollOf(e.currentTarget);
+          measure();
+        }}
+        // Native pinch would only enlarge the bitmap: the pane handles pinch itself (useZoomGestures).
+        // `scrollbar-quiet`: thin and always shown, so the pane reads as scrollable before any scroll.
+        className="scrollbar-quiet absolute inset-0 touch-pan-x touch-pan-y overflow-auto focus-visible:-outline-offset-2"
+        role="document"
+        aria-label={title}
+      >
+        <div
+          ref={pages}
+          style={{ width: `${zoom * 100}%`, transitionDuration: `${FADE_MS}ms` }}
+          // Pages apart on a darker ground, each with an edge: the next page's top shows where one ends.
+          className={`space-y-3 bg-canvas-dark *:bg-canvas *:ring-1 *:ring-ink/15 transition-opacity ${ready ? "opacity-100" : "opacity-0"}`}
+        />
+      </div>
+      <PaneFades edges={edges} />
+    </>
   );
 }

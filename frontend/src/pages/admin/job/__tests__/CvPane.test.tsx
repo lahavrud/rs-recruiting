@@ -16,8 +16,8 @@ interface Render {
   finish: () => void;
 }
 
-/** A one-page PDF whose renders the test finishes by hand (or at once, with `instant`). */
-function fakePdf({ instant = true } = {}) {
+/** A PDF (one page by default) whose renders the test finishes by hand (or at once, with `instant`). */
+function fakePdf({ instant = true, pages = 1 } = {}) {
   const renders: Render[] = [];
   const page = {
     getViewport: ({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale }),
@@ -34,16 +34,45 @@ function fakePdf({ instant = true } = {}) {
       return { promise, cancel };
     },
   };
-  mockGetDocument.mockReturnValue({ promise: Promise.resolve({ numPages: 1, getPage: () => Promise.resolve(page) }), destroy: vi.fn() });
+  mockGetDocument.mockReturnValue({ promise: Promise.resolve({ numPages: pages, getPage: () => Promise.resolve(page) }), destroy: vi.fn() });
   return renders;
 }
 
 const scales = (renders: Render[]) => renders.map((r) => r.scale);
 const level = () => screen.getByRole("status");
 
+/** Every IntersectionObserver the pane makes, so a test can report what is in view. */
+let observers: { callback: IntersectionObserverCallback; margin: string; targets: Element[] }[] = [];
+class RecordingObserver {
+  private entry: (typeof observers)[number];
+  constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+    this.entry = { callback, margin: options?.rootMargin ?? "", targets: [] };
+    observers.push(this.entry);
+  }
+  observe(el: Element) {
+    this.entry.targets.push(el);
+  }
+  disconnect() {}
+  unobserve() {}
+}
+/** The observer that tracks the page at the pane's middle. */
+const pageObserver = () => observers.find((o) => o.margin.startsWith("-49.5%"));
+function atMiddle(page: number) {
+  const o = pageObserver()!;
+  const entries = o.targets.map((target, i) => ({ target, isIntersecting: i === page - 1 }) as IntersectionObserverEntry);
+  act(() => o.callback(entries, {} as IntersectionObserver));
+}
+
+/** Sizes jsdom does not lay out, set on the pane's scroller. */
+function setPane(el: HTMLElement, sizes: Partial<Record<"scrollTop" | "scrollLeft" | "scrollHeight" | "clientHeight" | "scrollWidth", number>>) {
+  for (const [k, value] of Object.entries(sizes)) Object.defineProperty(el, k, { value, configurable: true, writable: true });
+  fireEvent.scroll(el);
+}
+
 beforeEach(() => {
   localStorage.clear();
-  vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} unobserve() {} });
+  observers = [];
+  vi.stubGlobal("IntersectionObserver", RecordingObserver);
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(PANE_PX);
 });
 afterEach(() => {
@@ -177,3 +206,61 @@ describe("CvPane zoom", () => {
     await waitFor(() => expect(scales(renders)).toContain(1.25));
   });
 });
+
+describe("CvPane: showing there is more to read", () => {
+  it("shows the page at the pane's middle for a CV of more than one page, and follows the scroll", async () => {
+    fakePdf({ pages: 2 });
+    renderPane();
+    expect(await screen.findByTestId("cv-page")).toHaveTextContent("עמוד 1 מתוך 2");
+    expect(pageObserver()?.targets).toHaveLength(2);
+    atMiddle(2);
+    expect(screen.getByTestId("cv-page")).toHaveTextContent("עמוד 2 מתוך 2");
+    atMiddle(1);
+    expect(screen.getByTestId("cv-page")).toHaveTextContent("עמוד 1 מתוך 2");
+  });
+
+  it("shows no page count for a one-page CV", async () => {
+    const renders = fakePdf();
+    renderPane();
+    await waitFor(() => expect(renders).toHaveLength(1));
+    await act(async () => undefined);
+    expect(screen.queryByTestId("cv-page")).toBeNull();
+    expect(pageObserver()?.targets ?? []).toHaveLength(0);
+  });
+
+  it("fades the bottom edge while there is more below, and not at the end", async () => {
+    const renders = fakePdf({ pages: 2 });
+    renderPane();
+    await waitFor(() => expect(renders).toHaveLength(1));
+    const doc = screen.getByRole("document");
+    const bottom = screen.getByTestId("cv-fade-bottom");
+    setPane(doc, { scrollHeight: 2000, clientHeight: 600, scrollTop: 0, scrollWidth: PANE_PX, scrollLeft: 0 });
+    expect(bottom).toHaveAttribute("data-visible", "true");
+    expect(bottom).toHaveClass("pointer-events-none");
+    setPane(doc, { scrollTop: 900 });
+    expect(bottom).toHaveAttribute("data-visible", "true");
+    setPane(doc, { scrollTop: 1400 });
+    expect(bottom).toHaveAttribute("data-visible", "false");
+    setPane(doc, { scrollTop: 1000 });
+    expect(bottom).toHaveAttribute("data-visible", "true");
+  });
+
+  it("fades no side at fit width, and the sides with more beyond them when zoomed", async () => {
+    const renders = fakePdf();
+    renderPane();
+    await waitFor(() => expect(renders).toHaveLength(1));
+    const doc = screen.getByRole("document");
+    setPane(doc, { scrollHeight: 800, clientHeight: 800, scrollTop: 0, scrollWidth: PANE_PX, scrollLeft: 0 });
+    expect(screen.getByTestId("cv-fade-bottom")).toHaveAttribute("data-visible", "false");
+    expect(screen.getByTestId("cv-fade-start")).toHaveAttribute("data-visible", "false");
+    expect(screen.getByTestId("cv-fade-end")).toHaveAttribute("data-visible", "false");
+
+    setPane(doc, { scrollWidth: PANE_PX * 2 }); // zoomed to 200%, at the start edge
+    expect(screen.getByTestId("cv-fade-start")).toHaveAttribute("data-visible", "false");
+    expect(screen.getByTestId("cv-fade-end")).toHaveAttribute("data-visible", "true");
+    setPane(doc, { scrollLeft: PANE_PX }); // scrolled to the far side
+    expect(screen.getByTestId("cv-fade-start")).toHaveAttribute("data-visible", "true");
+    expect(screen.getByTestId("cv-fade-end")).toHaveAttribute("data-visible", "false");
+  });
+});
+

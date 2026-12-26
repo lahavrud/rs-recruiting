@@ -306,6 +306,31 @@ body {
   display: none;
 }
 
+/* A thin scrollbar that is always shown, so a pane reads as scrollable before it is scrolled
+   (styled WebKit/Blink bars stay visible where the OS would hide overlay bars). Painted in the
+   text colour, so it works on the paper sheet and on the dark surfaces alike. */
+.scrollbar-quiet::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scrollbar-quiet::-webkit-scrollbar-track,
+.scrollbar-quiet::-webkit-scrollbar-corner {
+  background: color-mix(in oklab, currentColor 6%, transparent);
+}
+.scrollbar-quiet::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: color-mix(in oklab, currentColor 30%, transparent);
+}
+.scrollbar-quiet::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, currentColor 45%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .scrollbar-quiet {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, currentColor 30%, transparent) transparent;
+  }
+}
+
 /* SHIMMER: diagonal streak — copper lead, white flash at peak, gold trail */
 .feature-card-shimmer {
   overflow: hidden;

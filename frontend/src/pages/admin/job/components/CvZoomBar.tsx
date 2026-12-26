@@ -16,15 +16,25 @@ const AT_LIMIT = "disabled:opacity-35 disabled:hover:bg-transparent";
 
 function Glyph({ d }: { d: string }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-[1.6]" strokeLinecap="round">
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-5 fill-none stroke-current stroke-[1.6]"
+      strokeLinecap="round"
+    >
       <path d={d} />
     </svg>
   );
 }
 
-/** Zoom for the CV: out, the level, in, and back to fit width. A quiet strip on top of the sheet, never over the text. */
+/**
+ * Zoom for the CV: out, the level, in, and back to fit width; and, for a CV of more than one page, the
+ * page at the pane's middle ("עמוד 1 מתוך 2"). A quiet strip on top of the sheet, never over the text.
+ */
 export default function CvZoomBar({
   zoom,
+  page,
+  pages,
   canZoomIn,
   canZoomOut,
   onZoomIn,
@@ -32,6 +42,8 @@ export default function CvZoomBar({
   onFit,
 }: {
   zoom: number;
+  page: number;
+  pages: number;
   canZoomIn: boolean;
   canZoomOut: boolean;
   onZoomIn: () => void;
@@ -40,7 +52,11 @@ export default function CvZoomBar({
 }) {
   const { t } = useTranslation("admin");
   return (
-    <div role="toolbar" aria-label={t("admin:jobPage.cv.zoom.bar")} className={`${INK_SCOPE} flex shrink-0 items-center gap-1 border-b border-current/10 px-2`}>
+    <div
+      role="toolbar"
+      aria-label={t("admin:jobPage.cv.zoom.bar")}
+      className={`${INK_SCOPE} flex shrink-0 items-center gap-1 border-b border-current/10 px-2`}
+    >
       <Button
         type="button"
         variant="quiet"
@@ -53,7 +69,11 @@ export default function CvZoomBar({
       >
         <Glyph d="M6 12h12" />
       </Button>
-      <output aria-live="polite" dir="ltr" className="min-w-14 text-center text-[14px] tabular-nums text-fg-muted">
+      <output
+        aria-live="polite"
+        dir="ltr"
+        className="min-w-14 text-center text-[14px] tabular-nums text-fg-muted"
+      >
         {formatZoom(zoom)}
       </output>
       <Button
@@ -68,9 +88,26 @@ export default function CvZoomBar({
       >
         <Glyph d="M6 12h12M12 6v12" />
       </Button>
-      <Button type="button" variant="quiet" size="control-sm" onClick={onFit} disabled={!canZoomOut} className={`ms-auto ${AT_LIMIT}`}>
-        {t("admin:jobPage.cv.zoom.fit")}
-      </Button>
+      <div className="ms-auto flex items-center gap-2">
+        {pages > 1 && (
+          <span
+            data-testid="cv-page"
+            className="text-[14px] tabular-nums text-fg-muted"
+          >
+            {t("admin:jobPage.cv.page", { page, pages })}
+          </span>
+        )}
+        <Button
+          type="button"
+          variant="quiet"
+          size="control-sm"
+          onClick={onFit}
+          disabled={!canZoomOut}
+          className={AT_LIMIT}
+        >
+          {t("admin:jobPage.cv.zoom.fit")}
+        </Button>
+      </div>
     </div>
   );
 }
