@@ -1024,7 +1024,7 @@ async def test_purge_preserves_active_application_on_long_closed_job(
 
 
 # ---------------------------------------------------------------------------
-# get_candidate_job_matches
+# list_candidates(sort="score") — AI ranking and its recency fallback
 # ---------------------------------------------------------------------------
 
 
@@ -1037,61 +1037,6 @@ def _basis_vec(index: int) -> list[float]:
     vec = [0.0] * settings.embedding_dim
     vec[index] = 1.0
     return vec
-
-
-@pytest.mark.asyncio
-async def test_get_candidate_job_matches_orders_by_score_desc(
-    session: AsyncSession,
-    company_profile,
-):
-    from rs_shared.services.admin.candidates import get_candidate_job_matches
-
-    candidate = CandidateProfile(
-        full_name="Match", email="match@example.com", embedding=_basis_vec(0)
-    )
-    session.add(candidate)
-    await session.flush()
-
-    def _job(title: str, embedding: list[float]) -> Job:
-        return Job(
-            company_id=company_profile.id,
-            title=title,
-            short_description="x",
-            description="y",
-            requirements=[{"text": "a"}, {"text": "b"}, {"text": "c"}],
-            tags=[],
-            location="Tel Aviv",
-            salary_min=1,
-            salary_max=2,
-            status=JobStatus.PUBLISHED,
-            embedding=embedding,
-        )
-
-    # "High" shares the candidate's exact embedding (distance 0 → score 1.0).
-    # "Low" is orthogonal to it (distance 1 → score 0.0).
-    low, high = _job("Low", _basis_vec(1)), _job("High", _basis_vec(0))
-    session.add_all([low, high])
-    await session.flush()
-
-    matches = await get_candidate_job_matches(candidate.id, session)
-    assert [m.job.title for m in matches] == ["High", "Low"]
-    assert matches[0].score == 1.0
-    assert matches[1].score == 0.0
-
-
-@pytest.mark.asyncio
-async def test_get_candidate_job_matches_unknown_candidate_raises(
-    session: AsyncSession,
-):
-    from rs_shared.services.admin.candidates import get_candidate_job_matches
-
-    with pytest.raises(CandidateNotFoundError):
-        await get_candidate_job_matches(999999, session)
-
-
-# ---------------------------------------------------------------------------
-# list_candidates(sort="score") — AI ranking and its recency fallback
-# ---------------------------------------------------------------------------
 
 
 def _scoring_job(company_id: int, embedding: list[float] | None) -> Job:

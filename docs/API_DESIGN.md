@@ -242,7 +242,6 @@ Send the agency-contact email to the company associated with a pending job.
 | Method | Path | Purpose |
 |---|---|---|
 | `GET` | `/api/admin/candidates` | List all candidate profiles |
-| `GET` | `/api/admin/audit-log` | Cursor-paginated audit trail (filters: `target_type`, `actor_user_id`, `from`, `to`) |
 | `GET` | `/api/admin/applications` | List all applications |
 | `GET` | `/api/admin/applications/{application_id}` | Application detail |
 | `PUT` | `/api/admin/applications/{application_id}/status` | Update application status (triggers candidate email) |
