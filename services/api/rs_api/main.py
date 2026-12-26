@@ -41,9 +41,6 @@ from rs_api.api.admin import (
     jobs as admin_jobs,
 )
 from rs_api.api.admin import (
-    matches as admin_matches,
-)
-from rs_api.api.admin import (
     overview as admin_overview,
 )
 from rs_api.api.auth import (
@@ -251,7 +248,6 @@ app.include_router(admin_invites.router)
 app.include_router(admin_job_application_counts.router)
 app.include_router(admin_jobs.router)
 app.include_router(admin_overview.router)
-app.include_router(admin_matches.router)
 app.include_router(admin_applications.router)
 app.include_router(admin_application_notes.router)
 app.include_router(admin_audit.router)

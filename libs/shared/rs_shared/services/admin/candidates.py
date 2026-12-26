@@ -24,9 +24,6 @@ from rs_shared.services.admin._candidate_reads import (
     list_candidates_by_score,
     to_admin_read,
 )
-from rs_shared.services.admin._candidate_reads import (
-    get_candidate_job_matches as get_candidate_job_matches,
-)
 from rs_shared.services.admin._candidates_purge import (
     CANDIDATE_RETENTION_DAYS as CANDIDATE_RETENTION_DAYS,
 )
