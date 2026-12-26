@@ -71,7 +71,8 @@ async def test_send_stores_the_provider_message_id(session, outbox_db, fake_prov
 async def test_send_without_a_provider_id_still_marks_sent(
     session, outbox_db, fake_provider
 ):
-    """SMTP (dev) has no message id: the row is SENT with the id left empty."""
+    """SMTP gives no message id (prod sends through Resend over SMTP): the row
+    is SENT with the id left empty."""
     fake_provider.send_email.return_value = SendResult(sent=True)
     outbox_id = await _queue_row(session)
 
@@ -162,13 +163,15 @@ async def test_transient_failure_returns_row_to_pending_and_raises(session, outb
     assert "SES throttled" in row.last_error
 
 
-async def test_provider_returning_false_is_treated_as_a_failure(session, outbox_db):
+async def test_provider_reporting_a_failed_send_is_treated_as_a_failure(
+    session, outbox_db
+):
     outbox_id = await _queue_row(session)
     provider = AsyncMock()
     provider.send_email.return_value = SendResult(sent=False)
 
     with patch("rs_shared.core.email_tasks.get_email_provider", return_value=provider):
-        with pytest.raises(RuntimeError, match="returned False"):
+        with pytest.raises(RuntimeError, match="reported a failed send"):
             await send_outbox_email_task(outbox_id)
 
     row = await _get(session, outbox_id)

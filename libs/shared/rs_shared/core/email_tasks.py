@@ -67,7 +67,9 @@ async def send_outbox_email_task(outbox_id: int) -> bool:
             from_email=from_email,
         )
         if not result.sent:
-            raise RuntimeError(f"Email provider returned False for outbox {outbox_id}")
+            raise RuntimeError(
+                f"Email provider reported a failed send for outbox {outbox_id}"
+            )
     except Exception as exc:
         # The provider collapses every error into False/an exception, so we
         # can't yet tell "invalid address" (permanent) from "SES throttled"

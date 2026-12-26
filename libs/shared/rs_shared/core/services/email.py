@@ -27,7 +27,11 @@ class SendResult:
     ``message_id`` is the id the provider gave the accepted message (SES
     ``MessageId``). The worker stores it on the outbox row so a delivery
     question ("did they get it?") can be traced in the provider's logs.
-    None when the transport has no such id (SMTP, used in dev).
+
+    None when the transport gives no id, which today includes prod: it sends
+    through Resend over SMTP, and Resend's docs don't say its SMTP reply
+    carries the email id, so none is parsed out of it. Prod rows keep an
+    empty id until a Resend HTTP-API provider (which returns one) exists.
     """
 
     sent: bool
