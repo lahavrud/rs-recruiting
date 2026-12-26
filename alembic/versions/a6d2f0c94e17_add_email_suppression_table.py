@@ -1,7 +1,7 @@
 """add email_suppression table (addresses SES bounced hard or complained about)
 
 Revision ID: a6d2f0c94e17
-Revises: c3f7a92e5d18
+Revises: a14dfbfa70c9
 Create Date: 2026-12-26 12:00:00.000000
 
 Expand-only: a new table, no backfill, nothing existing is touched. The release
@@ -25,7 +25,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a6d2f0c94e17"
-down_revision: Union[str, None] = "c3f7a92e5d18"
+down_revision: Union[str, None] = "a14dfbfa70c9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

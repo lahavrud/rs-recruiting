@@ -94,6 +94,21 @@ def _newest_migration_defining(*attrs: str) -> ModuleType:
     raise AssertionError(f"no migration defines all of {attrs}")
 
 
+def test_the_migration_chain_has_exactly_one_head():
+    """Two PRs that each add a migration on the same parent pass on their own
+    and fork the chain once both are merged. The deploy's migrate gate upgrades
+    to "head", which refuses to run with two heads, so every deploy would fail
+    there. Point the newer migration's down_revision at the other one.
+    """
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    root = Path(__file__).resolve().parents[1]
+    script = ScriptDirectory.from_config(Config(str(root / "alembic.ini")))
+    heads = script.get_heads()
+    assert len(heads) == 1, f"alembic has {len(heads)} heads: {sorted(heads)}"
+
+
 def _sql_equal(left: str, right: str) -> bool:
     """Compare SQL ignoring only indentation and blank lines."""
 
@@ -1245,10 +1260,10 @@ def test_email_suppression_renders_offline():
         assert result.returncode == 0, result.stderr
         return result.stdout
 
-    up = render("upgrade", f"{_NOTES_REVISION}:{_SUPPRESSION_REVISION}")
+    up = render("upgrade", f"{_PUBLISHED_AT_REVISION}:{_SUPPRESSION_REVISION}")
     assert "CREATE TABLE IF NOT EXISTS email_suppression" in up
     assert "CONSTRAINT email_suppression_email_key UNIQUE (email)" in up
     assert "ALTER TABLE" not in up and "DROP" not in up
 
-    down = render("downgrade", f"{_SUPPRESSION_REVISION}:{_NOTES_REVISION}")
+    down = render("downgrade", f"{_SUPPRESSION_REVISION}:{_PUBLISHED_AT_REVISION}")
     assert "DO $$" in down and "RAISE WARNING" in down
