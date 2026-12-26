@@ -47,7 +47,7 @@ function PendingLabel() {
 function StaleLabel({ job }: { job: JobApplicationCounts }) {
   const { t } = useTranslation("admin");
   return (
-    <span className="inline-flex items-center gap-1.5 text-meta text-fg-muted max-wide:basis-full">
+    <span className="inline-flex items-center gap-1.5 text-small text-fg-muted max-wide:basis-full">
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-fg-muted" />
       {job.last_application_at
         ? t("admin:home.stale.since", { date: formatDateLong(job.last_application_at) })
@@ -91,8 +91,10 @@ function NameLine({
   };
   return (
     <ul className={`relative z-10 flex flex-wrap gap-x-6 ${className}`}>
+      {/* Below wide the label is a line of its own: inline, the larger type left it alone on a
+          line at random (a long name and date don't fit beside it at 400, nor kept with it at 360). */}
       <li
-        className={`inline-flex min-h-9 items-center text-meta ${
+        className={`inline-flex min-h-9 items-center text-meta max-wide:min-h-7 max-wide:basis-full ${
           recent ? "font-medium text-stage-new-text" : "text-fg-muted"
         }`}
       >
