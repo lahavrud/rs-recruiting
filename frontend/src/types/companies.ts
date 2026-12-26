@@ -21,6 +21,7 @@ export type CompanyStats = Schemas["CompanyStats"];
 export type CompanyApplicationCandidateRead =
   Schemas["CompanyApplicationCandidateRead"];
 export type CompanyApplicationRead = Schemas["CompanyApplicationRead"];
+export type PendingCompanyCount = Schemas["PendingCompanyCount"];
 export type PendingCompanyRead = Schemas["PendingCompanyRead"];
 export type ApprovedCompanyRead = Schemas["ApprovedCompanyRead"];
 export type ActiveCompanyRead = Schemas["ActiveCompanyRead"];

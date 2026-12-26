@@ -153,7 +153,7 @@ async def get_pending_companies(
     current_admin: User = Depends(get_current_admin),
     session: AsyncSession = Depends(get_session),
 ) -> CursorPage[PendingCompanyRead]:
-    """List pending company registrations, newest first, cursor-paginated."""
+    """Pending registrations: awaiting approval first, then approved, unactivated."""
     try:
         return await list_pending_companies(session, cursor=cursor, limit=limit)
     except InvalidCursorError as exc:
