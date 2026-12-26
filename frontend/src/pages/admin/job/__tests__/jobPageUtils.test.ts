@@ -69,7 +69,7 @@ describe("helpers", () => {
     const err = (status: number, detail: string) =>
       Object.assign(new Error("x"), { isAxiosError: true, response: { status, data: { detail } } });
     expect(isNoAccountError(err(409, "company_has_no_account"))).toBe(true);
-    expect(isNoAccountError(err(409, "job_not_published"))).toBe(false);
+    expect(isNoAccountError(err(409, "application_status_conflict"))).toBe(false);
     expect(isNoAccountError(err(400, "company_has_no_account"))).toBe(false);
     expect(isNoAccountError(new Error("x"))).toBe(false);
   });

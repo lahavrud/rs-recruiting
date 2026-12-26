@@ -24,16 +24,16 @@ from rs_shared.services.admin._candidate_reads import (
     list_candidates_by_score,
     to_admin_read,
 )
-from rs_shared.services.admin._candidate_reads import (
-    get_candidate_job_matches as get_candidate_job_matches,
-)
 from rs_shared.services.admin._candidates_purge import (
     CANDIDATE_RETENTION_DAYS as CANDIDATE_RETENTION_DAYS,
 )
 from rs_shared.services.admin._candidates_purge import (
     purge_expired_candidates as purge_expired_candidates,
 )
-from rs_shared.services.admin._filters import candidate_not_deleted
+from rs_shared.services.admin._filters import (
+    candidate_matches_search,
+    candidate_not_deleted,
+)
 from rs_shared.services.exceptions import (
     CandidateAlreadyDeletedError,
     CandidateNotFoundError,
@@ -92,14 +92,7 @@ async def list_candidates(
             CandidateProfile.user_id.is_(None)  # pyright: ignore[reportArgumentType]
         )
     if q and q.strip():
-        term = f"%{q.strip()}%"
-        base = base.where(
-            or_(
-                CandidateProfile.full_name.ilike(term),  # pyright: ignore[reportArgumentType]
-                CandidateProfile.email.ilike(term),  # pyright: ignore[reportArgumentType]
-                CandidateProfile.phone.ilike(term),  # pyright: ignore[reportArgumentType]
-            )
-        )
+        base = base.where(candidate_matches_search(q.strip()))
     sort_col = (
         CandidateProfile.full_name if sort == "name" else CandidateProfile.created_at
     )

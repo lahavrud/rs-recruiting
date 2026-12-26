@@ -4,19 +4,18 @@ Split out of ``candidates.py`` to keep it under the 300-line cap. Exercised
 end-to-end via tests/services/admin/test_candidates.py.
 """
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from rs_shared.core.infrastructure.config import settings
-from rs_shared.core.infrastructure.database_helpers import get_by_id_or_raise
 from rs_shared.core.infrastructure.pagination import CursorPage
 from rs_shared.core.matching import cosine_similarity_score
-from rs_shared.enums import JobStatus
 from rs_shared.models import CandidateProfile, Job
-from rs_shared.schemas import CandidateAdminRead, CandidateJobMatchRead, JobRead
-from rs_shared.services.admin._filters import candidate_not_deleted
-from rs_shared.services.exceptions import CandidateNotFoundError
+from rs_shared.schemas import CandidateAdminRead
+from rs_shared.services.admin._filters import (
+    candidate_matches_search,
+    candidate_not_deleted,
+)
 
 SCORE_SORT_LIMIT = 200
 SELECTIN_USER = selectinload(CandidateProfile.user)  # type: ignore[arg-type]
@@ -86,14 +85,7 @@ async def list_candidates_by_score(
             CandidateProfile.user_id.is_(None)  # pyright: ignore[reportArgumentType]
         )
     if q and q.strip():
-        term = f"%{q.strip()}%"
-        stmt = stmt.where(
-            or_(
-                CandidateProfile.full_name.ilike(term),  # pyright: ignore[reportArgumentType]
-                CandidateProfile.email.ilike(term),  # pyright: ignore[reportArgumentType]
-                CandidateProfile.phone.ilike(term),  # pyright: ignore[reportArgumentType]
-            )
-        )
+        stmt = stmt.where(candidate_matches_search(q.strip()))
     stmt = stmt.order_by(distance_expr.asc()).limit(SCORE_SORT_LIMIT)
 
     rows = (await session.execute(stmt)).all()
@@ -102,43 +94,3 @@ async def list_candidates_by_score(
         for candidate, dist in rows
     ]
     return CursorPage(items=items, next_cursor=None)
-
-
-async def get_candidate_job_matches(
-    candidate_id: int, session: AsyncSession
-) -> list[CandidateJobMatchRead]:
-    """Live-ranked jobs for a candidate, best score first.
-
-    Computed on demand (cosine distance) against every PUBLISHED, embedded
-    job — mirrors ``services.admin.matches.get_job_candidate_matches``, the
-    reverse direction.
-
-    Raises ``CandidateNotFoundError`` if the candidate doesn't exist. Returns
-    an empty list if the candidate has no embedding yet (e.g. no resume).
-    """
-    candidate = await get_by_id_or_raise(
-        session,
-        CandidateProfile,
-        candidate_id,
-        lambda pk: CandidateNotFoundError(f"Candidate {pk} not found"),
-    )
-    if candidate.embedding is None:
-        return []
-
-    distance = Job.embedding.cosine_distance(candidate.embedding)
-    rows = (
-        await session.execute(
-            select(Job, distance.label("distance"))
-            .options(selectinload(Job.company))
-            .where(Job.status == JobStatus.PUBLISHED, Job.embedding.is_not(None))
-            .order_by(distance)
-            .limit(settings.embedding_top_matches)
-        )
-    ).all()
-    return [
-        CandidateJobMatchRead(
-            job=JobRead.model_validate(job),
-            score=cosine_similarity_score(dist),
-        )
-        for job, dist in rows
-    ]

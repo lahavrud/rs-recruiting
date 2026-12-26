@@ -324,14 +324,6 @@ class ApplicationCreate(BaseModel):
     candidate_id: int
 
 
-class MatchSuggestionActionRequest(BaseModel):
-    """Request body for push/dismiss actions on an AI match suggestion."""
-
-    candidate_id: int
-    job_id: int
-    score: float
-
-
 class ApplicationStatusUpdate(BaseModel):
     """Schema for admin status updates on an application.
 
@@ -458,48 +450,6 @@ class CandidateApplicationMyAnswers(BaseModel):
     salary_expectations: str | None
     strength: str | None
     growth_area: str | None
-
-
-class CandidateJobMatchRead(BaseModel):
-    """One ranked job match for the admin candidate view.
-
-    Computed live (cosine distance) against every PUBLISHED, embedded job —
-    see ``JobCandidateMatchRead`` for the reverse direction. ``score`` is
-    cosine similarity in [0, 1] (higher = better match).
-    """
-
-    model_config = ConfigDict(from_attributes=True)
-
-    job: JobRead
-    score: float
-
-
-class JobCandidateMatchRead(BaseModel):
-    """One ranked candidate match for the admin job view.
-
-    Computed live (cosine distance) against every embedded candidate — see
-    ``CandidateJobMatchRead`` for the reverse direction. ``score`` is cosine
-    similarity in [0, 1].
-    """
-
-    model_config = ConfigDict(from_attributes=True)
-
-    candidate: CandidateProfileRead
-    score: float
-
-
-class GlobalMatchRead(BaseModel):
-    """One entry in the admin global match feed — a (candidate, job) pair.
-
-    Ranked by cosine similarity; excludes pairs where an application already
-    exists. Used by the admin dashboard match feed.
-    """
-
-    model_config = ConfigDict(from_attributes=True)
-
-    candidate: CandidateProfileRead
-    job: "JobRead"
-    score: float
 
 
 class CandidateApplicationResumeMeta(BaseModel):
