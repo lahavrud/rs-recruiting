@@ -1,5 +1,7 @@
 """Integration tests for admin application management endpoints."""
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
 from httpx import AsyncClient
 
@@ -503,6 +505,43 @@ async def test_admin_can_revert_terminal_status(
     )
     assert response.status_code == 200
     assert response.json()["status"] == "APPROVED_BY_ADMIN"
+
+
+@pytest.mark.asyncio
+async def test_reopen_and_undo_queue_no_email(
+    admin_client: AsyncClient,
+    application: Application,
+):
+    """The job page's reopen and its undo: the decline queues the one rejection
+    email; reopening and taking the reopen back (notify_candidate false) queue
+    nothing more."""
+    url = f"/api/admin/applications/{application.id}/status"
+    with patch(
+        "rs_api.api.admin.applications.queue_email", new_callable=AsyncMock
+    ) as queued:
+        declined = await admin_client.put(url, json={"status": "REJECTED_BY_ADMIN"})
+        assert declined.status_code == 200
+        assert queued.await_count == 1
+
+        reopened = await admin_client.put(
+            url,
+            json={
+                "status": "PENDING_ADMIN_REVIEW",
+                "expected_status": "REJECTED_BY_ADMIN",
+            },
+        )
+        assert reopened.status_code == 200
+        undone = await admin_client.put(
+            url,
+            json={
+                "status": "REJECTED_BY_ADMIN",
+                "expected_status": "PENDING_ADMIN_REVIEW",
+                "notify_candidate": False,
+            },
+        )
+        assert undone.status_code == 200
+        assert undone.json()["status"] == "REJECTED_BY_ADMIN"
+        assert queued.await_count == 1
 
 
 # ==================== PUT /api/admin/applications/{id}/notes ====================
