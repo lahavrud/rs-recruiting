@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 import AdminRoute from "@/components/guards/AdminRoute";
 import CandidateRoute from "@/components/guards/CandidateRoute";
@@ -86,6 +86,37 @@ describe("route guards — unauthenticated redirects to /login", () => {
     );
     expect(screen.getByTestId("login-page")).toBeDefined();
     expect(screen.queryByTestId("child")).toBeNull();
+  });
+});
+
+function LoginFrom() {
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  return <div data-testid="login-from">{from}</div>;
+}
+
+describe("route guards — /login gets the whole URL to return to", () => {
+  it.each([
+    ["AdminRoute", AdminRoute],
+    ["ProtectedRoute", ProtectedRoute],
+  ])("%s keeps the query string", (_name, Guard) => {
+    render(
+      <MemoryRouter initialEntries={["/guarded?view=pending"]}>
+        <AuthContext.Provider value={makeCtx(null)}>
+          <Routes>
+            <Route
+              path="/guarded"
+              element={
+                <Guard>
+                  <div data-testid="child" />
+                </Guard>
+              }
+            />
+            <Route path="/login" element={<LoginFrom />} />
+          </Routes>
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("login-from").textContent).toBe("/guarded?view=pending");
   });
 });
 

@@ -3,7 +3,7 @@
 Two entry points:
 
 * ``register_candidate`` — handles the public POST /auth/candidate/register
-  form. Creates `User(role=CANDIDATE, is_active=False)` and mints a 2-hour
+  form. Creates `User(role=CANDIDATE, is_active=False)` and mints a 24-hour
   activation token + email. If the email already has an unactivated
   candidate user, it behaves exactly like a resend: the existing password
   is **kept** (never replaced by an unauthenticated request) and a fresh
@@ -44,8 +44,13 @@ from rs_shared.templates.email import build_candidate_activation_html
 
 logger = logging.getLogger(__name__)
 
-# Sprint 11 spec: candidates get a shorter window than companies (48h).
-_CANDIDATE_ACTIVATION_TTL_HOURS = 2
+# 24h, still shorter than the company window (48h). It was 2h until December
+# 2026, when about half the apply-form sign-ups never activated and the pending
+# ones all held an unused link that had already expired. Keep it well under the
+# nightly purge's 7-day window (maintenance.purge_unactivated_candidate_users):
+# only a valid token exempts a user from the purge, so a link minted at
+# registration must be dead by then.
+_CANDIDATE_ACTIVATION_TTL_HOURS = 24
 
 # Per-email resend throttle. slowapi handles per-IP (5/hour) — this DB
 # counter prevents an attacker on multiple IPs from inbox-flooding a victim.
@@ -149,7 +154,8 @@ async def _queue_activation_email(
     plain = (
         "שלום,\n\n"
         "תודה על ההרשמה ל-RS Recruiting.\n\n"
-        f"להפעלת החשבון שלכם, לחצו על הקישור הבא בתוך שעתיים:\n{activation_url}\n\n"
+        "להפעלת החשבון שלכם, לחצו על הקישור הבא בתוך "
+        f"{_CANDIDATE_ACTIVATION_TTL_HOURS} שעות:\n{activation_url}\n\n"
         "אם לא התכוונתם להירשם, אפשר להתעלם מהמייל הזה.\n\n"
         "בברכה,\nצוות RS Recruiting"
     )

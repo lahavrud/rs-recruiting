@@ -16,8 +16,23 @@ const ICONS = {
   phone: "phone",
 } as const satisfies Record<string, IconName>;
 
+/** Which edge of its control a tip is pinned to; centred when unset. */
+type TipAlign = "start" | "end";
+
 /** One contact way as an icon link with a tooltip; `name` completes its accessible name. */
-export function ContactItem({ kind, href, label, name }: { kind: keyof typeof ICONS; href: string; label: string; name: string }) {
+export function ContactItem({
+  kind,
+  href,
+  label,
+  name,
+  tipAlign,
+}: {
+  kind: keyof typeof ICONS;
+  href: string;
+  label: string;
+  name: string;
+  tipAlign?: TipAlign;
+}) {
   const external = href.startsWith("http");
   return (
     <a
@@ -27,7 +42,7 @@ export function ContactItem({ kind, href, label, name }: { kind: keyof typeof IC
       className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative`}
     >
       <Icon name={ICONS[kind]} />
-      <Tip label={label} />
+      <Tip label={label} align={tipAlign} />
     </a>
   );
 }
@@ -36,12 +51,13 @@ export function ContactItem({ kind, href, label, name }: { kind: keyof typeof IC
  * The tooltip of an icon control, under it on hover and keyboard focus. The
  * control carries the name (`aria-label`) and the classes `group relative`.
  */
-export function Tip({ label, align }: { label: string; align?: "start" }) {
+export function Tip({ label, align }: { label: string; align?: TipAlign }) {
   return (
     <span
       aria-hidden="true"
-      // `start`: for a control at the content edge, so the tip opens inward instead of past the screen.
-      className={`${align === "start" ? "start-0 " : ""}pointer-events-none absolute top-full z-20 mt-1 whitespace-nowrap rounded-sm bg-surface-row px-2 py-1 text-meta text-fg opacity-0 shadow-admin-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100`}
+      // `start`/`end`: for a control at that content edge, so the tip opens inward. A hidden tip
+      // still takes layout room: one past the end edge made the page scroll sideways.
+      className={`${align === "start" ? "start-0 " : align === "end" ? "end-0 " : ""}pointer-events-none absolute top-full z-20 mt-1 whitespace-nowrap rounded-sm bg-surface-row px-2 py-1 text-meta text-fg opacity-0 shadow-admin-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100`}
     >
       {label}
     </span>
@@ -58,12 +74,14 @@ export default function ContactIcons({ app }: { app: ApplicationWithDetails }): 
   const c = app.candidate;
   const wa = whatsappNumber(c.phone);
   const tel = telHref(c.phone);
+  // Wide: the icons end at the page's end edge, so the last one's tip opens inward.
+  const last = tel ? "phone" : wa ? "whatsapp" : "email";
   return (
     <div role="group" aria-label={t("admin:jobPage.contact.label", { name: c.full_name })} className="flex items-center gap-0.5">
       {c.linkedin_url && <ContactItem kind="linkedin" href={c.linkedin_url} label={t("admin:jobPage.contact.linkedin")} name={c.full_name} />}
-      <ContactItem kind="email" href={`mailto:${c.email}`} label={t("admin:jobPage.contact.email")} name={c.full_name} />
-      {wa && <ContactItem kind="whatsapp" href={`https://wa.me/${wa}`} label={t("admin:jobPage.contact.whatsapp")} name={c.full_name} />}
-      {tel && <ContactItem kind="phone" href={tel} label={t("admin:jobPage.contact.phone")} name={c.full_name} />}
+      <ContactItem kind="email" href={`mailto:${c.email}`} label={t("admin:jobPage.contact.email")} name={c.full_name} tipAlign={last === "email" ? "end" : undefined} />
+      {wa && <ContactItem kind="whatsapp" href={`https://wa.me/${wa}`} label={t("admin:jobPage.contact.whatsapp")} name={c.full_name} tipAlign={last === "whatsapp" ? "end" : undefined} />}
+      {tel && <ContactItem kind="phone" href={tel} label={t("admin:jobPage.contact.phone")} name={c.full_name} tipAlign="end" />}
     </div>
   );
 }

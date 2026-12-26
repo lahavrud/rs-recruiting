@@ -62,9 +62,11 @@ async def get_applications(
 ) -> CursorPage[ApplicationWithDetails]:
     """List applications with optional filters, sorted by `sort`/`order`.
 
-    `q` case-insensitively substring-matches candidate name/email/phone and
-    job title. `sort2`/`order2` add a second sort column as a tiebreaker — e.g.
-    `sort=status&sort2=created_at` groups by status, then by date.
+    `q` case-insensitively substring-matches candidate name/email and job
+    title, and matches the candidate's phone on digits only (+972 equal to a
+    leading 0, at least 4 digits). `sort2`/`order2` add a second sort column as
+    a tiebreaker — e.g. `sort=status&sort2=created_at` groups by status, then
+    by date.
     `include_deleted` (default false) controls whether applications from
     tombstoned candidates appear — the applications themselves are retained
     either way.

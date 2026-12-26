@@ -135,9 +135,9 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
   return (
     <div className="relative">
       {/* Beside the sheet when the desk has a margin for it, above it otherwise; never over the CV. */}
-      {/* The desk (a size container) is 888px wide inside its padding on a 1360px screen: from there the sheet has a margin. */}
-      <div className="mb-1 flex justify-end @min-[888px]/desk:hidden">{expand("")}</div>
-      <div className="absolute top-0 hidden start-full ms-2 @min-[888px]/desk:block">{expand("")}</div>
+      {/* The desk (a size container, no padding of its own) is 904px wide on a 1360px screen: from there the sheet has a margin. */}
+      <div className="mb-1 flex justify-end @min-[904px]/desk:hidden">{expand("")}</div>
+      <div className="absolute top-0 hidden start-full ms-2 @min-[904px]/desk:block">{expand("")}</div>
       <div data-theme="paper" className={`${SHEET} relative h-[78vh] min-h-[560px] w-full overflow-hidden`}>
         {state.kind === "ready" && engine === "pdfjs" ? (
           <PdfSheet blob={state.blob} title={t("admin:jobPage.cv.iframeTitle", { name })} onFail={() => setEngine("iframe")} onReady={() => setInked(true)} />

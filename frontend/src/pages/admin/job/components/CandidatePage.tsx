@@ -73,7 +73,7 @@ export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, 
         <div className="max-wide:order-last max-wide:col-span-2 max-wide:mt-2">
           <ContactIcons app={app} />
         </div>
-        {c.resume_summary && <p className="col-span-full max-w-[62ch] text-lead leading-relaxed text-fg">{c.resume_summary}</p>}
+        {c.resume_summary && <p className="col-span-full max-w-[62ch] text-lead leading-relaxed text-fg wrap-anywhere">{c.resume_summary}</p>}
         <div className="col-span-full flex flex-wrap items-baseline gap-x-5 gap-y-1 text-body text-fg-muted">
           <span>{t("admin:jobPage.applied", { when: formatTimeAgo(app.created_at) })}</span>
           <OtherApplications candidateId={app.candidate_id} applicationId={app.id} />

@@ -4,7 +4,7 @@ Split out of ``candidates.py`` to keep it under the 300-line cap. Exercised
 end-to-end via tests/services/admin/test_candidates.py.
 """
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -15,7 +15,10 @@ from rs_shared.core.matching import cosine_similarity_score
 from rs_shared.enums import JobStatus
 from rs_shared.models import CandidateProfile, Job
 from rs_shared.schemas import CandidateAdminRead, CandidateJobMatchRead, JobRead
-from rs_shared.services.admin._filters import candidate_not_deleted
+from rs_shared.services.admin._filters import (
+    candidate_matches_search,
+    candidate_not_deleted,
+)
 from rs_shared.services.exceptions import CandidateNotFoundError
 
 SCORE_SORT_LIMIT = 200
@@ -86,14 +89,7 @@ async def list_candidates_by_score(
             CandidateProfile.user_id.is_(None)  # pyright: ignore[reportArgumentType]
         )
     if q and q.strip():
-        term = f"%{q.strip()}%"
-        stmt = stmt.where(
-            or_(
-                CandidateProfile.full_name.ilike(term),  # pyright: ignore[reportArgumentType]
-                CandidateProfile.email.ilike(term),  # pyright: ignore[reportArgumentType]
-                CandidateProfile.phone.ilike(term),  # pyright: ignore[reportArgumentType]
-            )
-        )
+        stmt = stmt.where(candidate_matches_search(q.strip()))
     stmt = stmt.order_by(distance_expr.asc()).limit(SCORE_SORT_LIMIT)
 
     rows = (await session.execute(stmt)).all()

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
-import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
+import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_DESK_INNER_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
 import { JOB_STAGES, stageOf, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
 import { UP_STATE } from "@/components/layout/routeDirection";
 import Button from "@/components/ui/Button";
@@ -365,7 +365,7 @@ function CandidateSwap({ reduced, onSwapped, children }: { reduced: boolean | nu
 function DeskPane({ children, ref }: { children: React.ReactNode; ref: React.Ref<HTMLDivElement> }) {
   return (
     <div ref={ref} className={`${JOB_DESK_CLS} overflow-y-auto`}>
-      {children}
+      <div className={JOB_DESK_INNER_CLS}>{children}</div>
     </div>
   );
 }

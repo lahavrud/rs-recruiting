@@ -1,4 +1,4 @@
-import { useRef, useState, type Ref } from "react";
+import { useRef, useState, type ComponentProps, type Ref } from "react";
 
 import { useTranslation } from "react-i18next";
 
@@ -11,11 +11,23 @@ import { Tip } from "./ContactIcons";
 import NoteComposer from "./NoteComposer";
 import NoteFailure from "./NoteFailure";
 
-function IconAction({ kind, label, onClick, ref }: { kind: "edit" | "delete"; label: string; onClick: () => void; ref?: Ref<HTMLButtonElement> }) {
+function IconAction({
+  kind,
+  label,
+  onClick,
+  ref,
+  tipAlign,
+}: {
+  kind: "edit" | "delete";
+  label: string;
+  onClick: () => void;
+  ref?: Ref<HTMLButtonElement>;
+  tipAlign?: ComponentProps<typeof Tip>["align"];
+}) {
   return (
     <button ref={ref} type="button" aria-label={label} onClick={onClick} className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative`}>
       <Icon name={kind} className="size-[18px]" />
-      <Tip label={label} />
+      <Tip label={label} align={tipAlign} />
     </button>
   );
 }
@@ -82,7 +94,8 @@ export default function NoteItem({ note, mine, changeable, failure, onEdit, onAs
         {changeable && !editing && (
           <span className="-me-2 ms-auto flex">
             <IconAction ref={editButton} kind="edit" label={t("admin:jobPage.notes.edit")} onClick={() => setEditing(true)} />
-            <IconAction kind="delete" label={t("admin:jobPage.notes.delete")} onClick={onAskDelete} />
+            {/* At the card's end edge: its tip opens inward. */}
+            <IconAction kind="delete" label={t("admin:jobPage.notes.delete")} onClick={onAskDelete} tipAlign="end" />
           </span>
         )}
       </div>
