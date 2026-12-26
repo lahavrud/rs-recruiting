@@ -22,7 +22,7 @@ export default function AnswersLine({ app }: { app: ApplicationWithDetails }) {
       <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-5 gap-y-1 py-2.5 text-[15.5px] text-admin-muted [&::-webkit-details-marker]:hidden">
         {rows.slice(0, 2).map(([key, value]) =>
           value ? (
-            <span key={key}>
+            <span key={key} className="wrap-anywhere">
               {t(`admin:jobPage.answers.${key}`)}: <b className="font-medium text-admin-text">{isolateRanges(value)}</b>
             </span>
           ) : null,
@@ -36,7 +36,7 @@ export default function AnswersLine({ app }: { app: ApplicationWithDetails }) {
         {rows.map(([key, value]) => (
           <div key={key} className="py-2">
             <dt className="text-[14px] text-admin-muted">{t(`admin:jobPage.answers.${key}`)}</dt>
-            <dd className="mt-0.5 text-[15.5px] leading-relaxed text-admin-text">
+            <dd className="mt-0.5 text-[15.5px] leading-relaxed text-admin-text wrap-anywhere">
               {value ? isolateRanges(value) : <span className="text-admin-muted">{t("admin:jobPage.answers.empty")}</span>}
             </dd>
           </div>

@@ -20,13 +20,25 @@ const ICONS = {
   delete: <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />,
 } satisfies Record<string, ReactNode>;
 
-function IconAction({ kind, label, onClick, ref }: { kind: keyof typeof ICONS; label: string; onClick: () => void; ref?: Ref<HTMLButtonElement> }) {
+function IconAction({
+  kind,
+  label,
+  onClick,
+  ref,
+  tipAlign,
+}: {
+  kind: keyof typeof ICONS;
+  label: string;
+  onClick: () => void;
+  ref?: Ref<HTMLButtonElement>;
+  tipAlign?: "end";
+}) {
   return (
     <button ref={ref} type="button" aria-label={label} onClick={onClick} className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative`}>
       <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[18px] fill-none stroke-current stroke-[1.6]" strokeLinecap="round" strokeLinejoin="round">
         {ICONS[kind]}
       </svg>
-      <Tip label={label} />
+      <Tip label={label} align={tipAlign} />
     </button>
   );
 }
@@ -88,7 +100,8 @@ export default function NoteItem({ note, mine, changeable, failure, onEdit, onAs
         {changeable && !editing && (
           <span className="-me-2 ms-auto flex">
             <IconAction ref={editButton} kind="edit" label={t("admin:jobPage.notes.edit")} onClick={() => setEditing(true)} />
-            <IconAction kind="delete" label={t("admin:jobPage.notes.delete")} onClick={onAskDelete} />
+            {/* At the card's end edge: its tip opens inward. */}
+            <IconAction kind="delete" label={t("admin:jobPage.notes.delete")} onClick={onAskDelete} tipAlign="end" />
           </span>
         )}
       </div>
