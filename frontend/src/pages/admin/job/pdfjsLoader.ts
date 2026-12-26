@@ -24,6 +24,8 @@ export const DOCUMENT_OPTIONS = {
   // Glyphs are drawn as paths, not through the browser's FontFace: Chromium rejects some embedded
   // TrueType subsets (hinting programs) and then falls back to a system font with the wrong metrics,
   // which garbled the text ("F inancia lAdv isor"). Also keeps font loading independent of font-src.
+  // The same garbling also comes from the canvas inheriting the page's RTL direction; PdfSheet draws
+  // inside dir="ltr" for that, which fonts not embedded in the PDF need even with this option.
   disableFontFace: true,
   // No new Function(): script-src has no 'unsafe-eval'.
   isEvalSupported: false,
