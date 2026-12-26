@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   MAX_CANVAS_AREA,
+  MAX_CANVAS_PIXELS,
   MAX_CANVAS_SIDE,
   ZOOM_FIT,
   ZOOM_LEVELS,
@@ -61,14 +62,24 @@ describe("renderScale", () => {
     expect(renderScale({ ...a4, paneWidth: 800, zoom: 2.5, dpr: 2 })).toBeCloseTo((800 / 595) * 2.5 * 2);
   });
 
-  it("is never lowered while the canvas fits the browser's limits", () => {
-    const scale = renderScale({ ...a4, paneWidth: 900, zoom: 3, dpr: 2 });
-    expect(scale).toBeCloseTo((900 / 595) * 3 * 2);
-    expect(842 * scale).toBeLessThan(MAX_CANVAS_SIDE);
+  it("is never lowered while the canvas fits the limits: the widest pane (768px) at 300% and dpr 2 is exact", () => {
+    const scale = renderScale({ ...a4, paneWidth: 768, zoom: 3, dpr: 2 });
+    expect(scale).toBeCloseTo((768 / 595) * 3 * 2);
+    expect(595 * scale * 842 * scale).toBeLessThan(MAX_CANVAS_PIXELS);
+  });
+
+  it("keeps a page canvas inside the 2^25 px memory budget (dpr 3 at 300%: ~0.7x as sharp)", () => {
+    const wanted = (768 / 595) * 3 * 3;
+    const scale = renderScale({ ...a4, paneWidth: 768, zoom: 3, dpr: 3 });
+    expect(Math.floor(595 * scale) * Math.floor(842 * scale)).toBeLessThanOrEqual(MAX_CANVAS_PIXELS);
+    expect(595 * scale * 842 * scale).toBeCloseTo(MAX_CANVAS_PIXELS, -3);
+    expect(scale / wanted).toBeGreaterThan(0.6);
+    expect(scale / wanted).toBeLessThan(0.8);
   });
 
   it("caps the longer side at the browser's limit", () => {
-    const scale = renderScale({ ...a4, paneWidth: 2000, zoom: 3, dpr: 3 });
+    // Without the memory budget, so the side limit is the one that binds.
+    const scale = renderScale({ ...a4, paneWidth: 2000, zoom: 3, dpr: 3, maxPixels: Number.POSITIVE_INFINITY });
     expect(Math.floor(842 * scale)).toBeLessThanOrEqual(MAX_CANVAS_SIDE);
     expect(842 * scale).toBeCloseTo(MAX_CANVAS_SIDE);
   });

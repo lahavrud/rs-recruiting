@@ -12,24 +12,31 @@ const PANE_PX = 600;
 
 interface Render {
   scale: number;
+  canvas: HTMLCanvasElement;
   cancel: ReturnType<typeof vi.fn>;
   finish: () => void;
 }
 
-/** A PDF (one page by default) whose renders the test finishes by hand (or at once, with `instant`). */
-function fakePdf({ instant = true, pages = 1 } = {}) {
+/**
+ * A PDF (one page by default) whose renders the test finishes by hand (or at once, with `instant`).
+ * `cooperativeCancel`: cancel() does not stop the render, which can still finish (pdf.js stops only at
+ * its next chunk).
+ */
+function fakePdf({ instant = true, pages = 1, cooperativeCancel = false } = {}) {
   const renders: Render[] = [];
   const page = {
     getViewport: ({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale }),
-    render: ({ viewport }: { viewport: { width: number } }) => {
+    render: ({ canvas, viewport }: { canvas: HTMLCanvasElement; viewport: { width: number } }) => {
       let finish!: () => void;
       let fail!: (e: Error) => void;
       const promise = new Promise<void>((resolve, reject) => {
         finish = resolve;
         fail = reject;
       });
-      const cancel = vi.fn(() => fail(new Error("RenderingCancelledException")));
-      renders.push({ scale: viewport.width / 600, cancel, finish });
+      const cancel = vi.fn(() => {
+        if (!cooperativeCancel) fail(new Error("RenderingCancelledException"));
+      });
+      renders.push({ scale: viewport.width / 600, canvas, cancel, finish });
       if (instant) finish();
       return { promise, cancel };
     },
@@ -282,5 +289,42 @@ describe("CvPane: focus, render lifecycle and pinch", () => {
     expect(document.activeElement).toBe(fit);
     expect(fireEvent.keyDown(document.activeElement!, { key: "=", ctrlKey: true })).toBe(false);
     expect(level()).toHaveTextContent("125%");
+  });
+
+  it("never swaps in a stale render that finishes after a newer one, and frees its bitmap", async () => {
+    const renders = fakePdf({ instant: false, cooperativeCancel: true });
+    renderPane();
+    await waitFor(() => expect(renders).toHaveLength(1));
+    await act(async () => renders[0].finish());
+    fireEvent.click(screen.getByRole("button", { name: "הגדלה" }));
+    await waitFor(() => expect(scales(renders)).toEqual([1, 1.25]));
+    fireEvent.click(screen.getByRole("button", { name: "הגדלה" }));
+    await waitFor(() => expect(scales(renders)).toEqual([1, 1.25, 1.5]));
+
+    await act(async () => renders[2].finish()); // the newer level first
+    await waitFor(() => expect(document.querySelector("canvas")).toHaveProperty("width", 900));
+    await act(async () => renders[1].finish()); // then the stale one, despite its cancel()
+    expect(document.querySelectorAll("canvas")).toHaveLength(1);
+    expect(document.querySelector("canvas")).toHaveProperty("width", 900);
+    expect(renders[1].canvas.width).toBe(0);
+  });
+
+  it("cancels a zoom render and frees the canvases when unmounted mid-render, without reporting a failure", async () => {
+    const renders = fakePdf({ instant: false });
+    const onFail = vi.fn();
+    const { unmount } = render(<CvPane blob={new Blob(["%PDF"])} title="cv" onFail={onFail} />);
+    await waitFor(() => expect(renders).toHaveLength(1));
+    await act(async () => renders[0].finish());
+    fireEvent.click(screen.getByRole("button", { name: "הגדלה" }));
+    await waitFor(() => expect(scales(renders)).toEqual([1, 1.25]));
+    const shown = renders[0].canvas;
+    expect(shown.width).toBe(600);
+
+    unmount(); // the admin moved to the next candidate
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+    expect(renders[1].cancel).toHaveBeenCalled();
+    expect(onFail).not.toHaveBeenCalled();
+    expect(renders[1].canvas.width).toBe(0);
+    expect(shown.width).toBe(0);
   });
 });

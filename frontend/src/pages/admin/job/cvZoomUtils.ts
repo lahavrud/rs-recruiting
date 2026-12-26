@@ -22,6 +22,12 @@ const PERCENT = 100;
  */
 export const MAX_CANVAS_SIDE = 16_384;
 export const MAX_CANVAS_AREA = 268_435_456;
+/**
+ * A memory budget well inside those limits: 2^25 px (~134 MB) a page canvas, as pdf.js's own viewer
+ * caps it (`maxCanvasPixels`). It binds only at the far end (devicePixelRatio 3 at 300%: ~0.7x as
+ * sharp); dpr 2 at 300% stays exact.
+ */
+export const MAX_CANVAS_PIXELS = 33_554_432; // 2^25
 
 export function clampZoom(zoom: number): number {
   if (!Number.isFinite(zoom)) return ZOOM_FIT;
@@ -47,7 +53,7 @@ export function formatZoom(zoom: number): string {
 /**
  * The pdf.js scale to draw a page at: as wide as the pane times the zoom, in device pixels, so the text
  * is sharp at every level (the bitmap is never stretched by CSS). Lowered only as far as needed to keep
- * the canvas inside the browser's limits; below them it is exact.
+ * the canvas inside the browser's limits and the memory budget; below them it is exact.
  */
 export function renderScale({
   pageWidth,
@@ -57,6 +63,7 @@ export function renderScale({
   dpr,
   maxSide = MAX_CANVAS_SIDE,
   maxArea = MAX_CANVAS_AREA,
+  maxPixels = MAX_CANVAS_PIXELS,
 }: {
   /** The page at scale 1 (PDF points). */
   pageWidth: number;
@@ -67,11 +74,12 @@ export function renderScale({
   dpr: number;
   maxSide?: number;
   maxArea?: number;
+  maxPixels?: number;
 }): number {
   if (pageWidth <= 0 || pageHeight <= 0) return 0;
   const wanted = (paneWidth / pageWidth) * zoom * dpr;
   const bySide = maxSide / Math.max(pageWidth, pageHeight);
-  const byArea = Math.sqrt(maxArea / (pageWidth * pageHeight));
+  const byArea = Math.sqrt(Math.min(maxArea, maxPixels) / (pageWidth * pageHeight));
   return Math.min(wanted, bySide, byArea);
 }
 

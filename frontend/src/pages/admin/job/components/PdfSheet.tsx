@@ -31,6 +31,12 @@ interface Slot {
   visible: boolean;
 }
 
+/** Frees a canvas's bitmap now rather than at GC: a zoomed page can hold 100+ MB. */
+function release(canvas: HTMLCanvasElement) {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
 /** How far the pane is scrolled from its inline start (the right edge in Hebrew) and from the top. */
 function scrollOf(root: HTMLElement) {
   const rtl = getComputedStyle(root).direction === "rtl";
@@ -156,21 +162,28 @@ export default function PdfSheet({
       try {
         await task.promise;
       } catch (err) {
-        if (slot.task !== task || cancelled) return; // superseded by a newer level: not a failure
+        if (slot.task !== task || cancelled) {
+          // Superseded by a newer level, or unmounted: not a failure. Free its bitmap now, not at GC.
+          release(canvas);
+          return;
+        }
         slot.task = null;
         slot.wanted = null;
+        release(canvas);
         throw err;
       }
-      if (slot.task !== task || cancelled) return;
+      // pdf.js's cancel is cooperative: a superseded render can still finish. Never swap it in.
+      if (slot.task !== task || cancelled) {
+        release(canvas);
+        return;
+      }
       slot.task = null;
       slot.wanted = null;
       slot.scale = scale;
       const old = slot.canvas;
       slot.el.replaceChildren(canvas);
       slot.canvas = canvas;
-      // Frees the old bitmap now rather than at GC (a zoomed page can hold 100+ MB).
-      old.width = 0;
-      old.height = 0;
+      release(old);
     }
 
     async function run() {
@@ -260,7 +273,10 @@ export default function PdfSheet({
     return () => {
       cancelled = true;
       redraw.current = () => undefined;
-      slots.forEach((s) => s.task?.cancel());
+      slots.forEach((s) => {
+        s.task?.cancel();
+        release(s.canvas);
+      });
       observer?.disconnect();
       pageObserver?.disconnect();
       host?.replaceChildren();
