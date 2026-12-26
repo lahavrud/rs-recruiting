@@ -5871,7 +5871,7 @@
     },
     "/api/admin/companies/pending": {
       "get": {
-        "description": "List pending company registrations, newest first, cursor-paginated.",
+        "description": "Pending registrations: awaiting approval first, then approved, unactivated.",
         "operationId": "get_pending_companies_api_admin_companies_pending_get",
         "parameters": [
           {

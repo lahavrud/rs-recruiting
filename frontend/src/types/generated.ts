@@ -355,7 +355,7 @@ export interface paths {
         };
         /**
          * Get Pending Companies
-         * @description List pending company registrations, newest first, cursor-paginated.
+         * @description Pending registrations: awaiting approval first, then approved, unactivated.
          */
         get: operations["get_pending_companies_api_admin_companies_pending_get"];
         put?: never;

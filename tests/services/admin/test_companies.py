@@ -179,6 +179,51 @@ async def test_count_companies_awaiting_approval_ignores_other_roles(
     assert await count_companies_awaiting_approval(session) == 0
 
 
+@pytest.mark.asyncio
+@patch("rs_shared.services.auth.registration.queue_email")
+async def test_list_pending_companies_awaiting_approval_first(
+    mock_email, session: AsyncSession
+):
+    """Companies awaiting approval come before the approved ones not yet
+    activated, newest first within each, across page boundaries."""
+    mock_email.return_value = "job-id"
+    users = [
+        await _register(_company_create(f"o{i}@example.com", f"Order {i}"), session)
+        for i in range(5)
+    ]
+    # Registered oldest (0) to newest (4); 1 and 3 were approved.
+    base = datetime.now(timezone.utc) - timedelta(days=10)
+    for i, u in enumerate(users):
+        u.created_at = base + timedelta(days=i)
+    for i in (1, 3):
+        session.add(
+            ActivationToken(
+                token_hash=f"approved-{i}",
+                user_id=users[i].id,  # pyright: ignore[reportArgumentType]
+                expires_at=datetime.now(timezone.utc) + timedelta(hours=48),
+            )
+        )
+    await session.commit()
+
+    seen: list[tuple[str, bool]] = []
+    cursor: str | None = None
+    while True:
+        page = await list_pending_companies(session, cursor=cursor, limit=2)
+        seen.extend((c.user.email, c.invitation_sent) for c in page.items)
+        if page.next_cursor is None:
+            break
+        cursor = page.next_cursor
+
+    assert seen == [
+        ("o4@example.com", False),
+        ("o2@example.com", False),
+        ("o0@example.com", False),
+        ("o3@example.com", True),
+        ("o1@example.com", True),
+    ]
+    assert await count_companies_awaiting_approval(session) == 3
+
+
 # ── reject_company ────────────────────────────────────────────────────────────
 
 

@@ -2,9 +2,10 @@
 
 import re
 
-from sqlalchemy import ColumnElement, func, or_
+from sqlalchemy import ColumnElement, and_, exists, func, or_
 
-from rs_shared.models import CandidateProfile
+from rs_shared.enums import UserRole
+from rs_shared.models import ActivationToken, CandidateProfile, User
 
 # A phone search needs this many digits; fewer would match most numbers.
 PHONE_SEARCH_MIN_DIGITS = 4
@@ -29,6 +30,35 @@ def candidate_not_deleted() -> ColumnElement[bool]:
     definition of "deleted" (and its pyright suppression) lives in one place.
     """
     return CandidateProfile.deleted_at.is_(None)  # pyright: ignore[reportArgumentType]
+
+
+def company_approved_not_activated() -> ColumnElement[bool]:
+    """Match a user who holds an unused activation token.
+
+    Registration mints no token; only the admin's approval does, and
+    activation marks it used. So an unused token on an inactive company means
+    "approved, waiting for the owner to activate".
+    """
+    return exists().where(
+        ActivationToken.user_id == User.id,  # pyright: ignore[reportArgumentType]
+        ActivationToken.used == False,  # noqa: E712
+    )
+
+
+def company_awaiting_approval() -> ColumnElement[bool]:
+    """Match a registered company the admin has not approved yet.
+
+    The one definition behind the nav badge, the home status line and the
+    companies page's pending-tab count (the count endpoint and the overview's
+    inbox). The pending list also shows approved companies whose owner hasn't
+    activated, after these: they wait on the company, not on the admin. Join
+    ``User`` (and ``CompanyProfile``, for a profile) in the caller.
+    """
+    return and_(
+        User.role == UserRole.COMPANY,  # pyright: ignore[reportArgumentType]
+        User.is_active == False,  # noqa: E712
+        ~company_approved_not_activated(),
+    )
 
 
 def _phone_digit_terms(q: str) -> list[str]:
