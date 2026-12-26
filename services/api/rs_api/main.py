@@ -29,6 +29,9 @@ from rs_api.api.admin import (
     companies as admin_companies,
 )
 from rs_api.api.admin import (
+    company_counts as admin_company_counts,
+)
+from rs_api.api.admin import (
     invites as admin_invites,
 )
 from rs_api.api.admin import (
@@ -239,6 +242,7 @@ app.include_router(password_reset.router)
 app.include_router(password_change.router)
 app.include_router(invites.router)
 app.include_router(admin_companies.router)
+app.include_router(admin_company_counts.router)
 app.include_router(admin_invites.router)
 # Must precede admin_jobs: its /jobs/{job_id} would capture
 # /jobs/application-counts and answer 422.
