@@ -185,7 +185,8 @@ async def confirm_deletion(
     6. Write an ``account_deleted`` audit event.
 
     Steps 2-6 run for the token's profile and for every live profile whose
-    address differs from it only by case, each audited on its own.
+    address differs from it only by case, each audited on its own, in id
+    order so that two confirms always touch the rows in the same order.
 
     Raises ``InvalidAccountDeletionTokenError`` if the token is unusable.
     """
@@ -214,7 +215,7 @@ async def confirm_deletion(
         for p in await find_case_variants(profile.email, session)
         if p.id != profile.id and p.deleted_at is None
     ]
-    for target in [profile, *variants]:
+    for target in sorted([profile, *variants], key=lambda p: p.id or 0):
         await _tombstone(target, session, storage=storage, ip_address=ip_address)
 
 

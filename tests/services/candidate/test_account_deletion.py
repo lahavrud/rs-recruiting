@@ -646,3 +646,32 @@ async def test_confirm_deletion_deletes_every_cv_file_of_the_candidate(
         )
     ).scalars()
     assert set(held) == {None}
+
+
+@pytest.mark.asyncio
+async def test_confirm_deletion_tombstones_variants_in_id_order(
+    session, company_with_user
+):
+    """Every confirm touches the rows in the same order, so two confirms with
+    tokens for different variants can't deadlock."""
+    older = await _make_profile(session, email="Order.Gone@test.com")
+    user = await _make_user(session, email="order.gone@test.com")
+    newer = await _make_profile(session, user=user, email="order.gone@test.com")
+    expected = [older.id, newer.id]
+    raw, rec = _make_deletion_token_row(newer)
+    session.add(rec)
+    await session.flush()
+
+    from rs_shared.services.candidate import account_deletion
+
+    seen: list[int] = []
+    real = account_deletion._tombstone
+
+    async def spy(profile, *args, **kwargs):
+        seen.append(profile.id)
+        await real(profile, *args, **kwargs)
+
+    with patch.object(account_deletion, "_tombstone", spy):
+        await confirm_deletion(raw, session, storage=_mock_storage())
+
+    assert seen == expected
