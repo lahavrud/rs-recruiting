@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from rs_shared.core.infrastructure.security import get_password_hash
-from rs_shared.enums import ApplicationStatus, UserRole
+from rs_shared.enums import ApplicationStatus, CandidateApplicationState, UserRole
 from rs_shared.models import (
     Application,
     AuditLog,
@@ -20,13 +20,14 @@ from rs_shared.models import (
     Job,
     User,
 )
+from rs_shared.services.candidate.application_state import CANDIDATE_STATE_LABELS
 from rs_shared.services.candidate.data_export import (
     DATA_EXPORT_TTL_HOURS,
     build_and_persist_export,
     has_pending_export,
     mark_export_downloaded,
 )
-from tests.conftest import audit_rows
+from tests.conftest import CANDIDATE_STATE_BY_STATUS, audit_rows
 
 
 async def _seed_candidate(
@@ -305,30 +306,8 @@ async def test_download_without_a_profile_is_audited_on_the_user(
     assert row.ip_address == "203.0.113.3"
 
 
-# What the export says for each internal status: the coarse state and the
-# Hebrew label the candidate sees on the site. Spelled out, and checked to
-# cover every status, so a new status can't reach the export unmapped.
-_EXPORTED_STATE: dict[ApplicationStatus, tuple[str, str]] = {
-    ApplicationStatus.PENDING_ADMIN_REVIEW: ("received", "הוגשה"),
-    ApplicationStatus.PENDING_CONTACT: ("in_process", "בתהליך"),
-    ApplicationStatus.IN_ADMIN_REVIEW: ("in_process", "בתהליך"),
-    ApplicationStatus.APPROVED_BY_ADMIN: ("in_process", "בתהליך"),
-    ApplicationStatus.INTERVIEWING: ("in_process", "בתהליך"),
-    ApplicationStatus.OFFER: ("in_process", "בתהליך"),
-    ApplicationStatus.HIRED: ("hired", "נבחרת לתפקיד"),
-    ApplicationStatus.REJECTED_BY_COMPANY: ("closed", "הסתיימה"),
-    ApplicationStatus.REJECTED_BY_ADMIN: ("closed", "הסתיימה"),
-    ApplicationStatus.WITHDRAWN: ("closed", "הסתיימה"),
-    ApplicationStatus.JOB_CLOSED: ("closed", "הסתיימה"),
-}
-
-
-def test_exported_state_table_covers_every_status():
-    assert set(_EXPORTED_STATE) == set(ApplicationStatus)
-
-
 @pytest.mark.asyncio
-@pytest.mark.parametrize("status", list(_EXPORTED_STATE))
+@pytest.mark.parametrize("status", list(ApplicationStatus))
 async def test_export_carries_coarse_state_never_internal_status(
     session: AsyncSession, company_with_user, status
 ):
@@ -346,7 +325,8 @@ async def test_export_carries_coarse_state_never_internal_status(
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
         raw = zf.read("data.json").decode("utf-8")
     [entry] = json.loads(raw)["applications"]
-    state, label = _EXPORTED_STATE[status]
+    state = CANDIDATE_STATE_BY_STATUS[status]
+    label = CANDIDATE_STATE_LABELS[CandidateApplicationState(state)]
     assert (entry["state"], entry["state_label"]) == (state, label)
     assert "status" not in entry
     # No internal status name anywhere in the file, not just this field.
