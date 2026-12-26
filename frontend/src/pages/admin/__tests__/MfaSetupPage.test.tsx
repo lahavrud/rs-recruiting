@@ -38,6 +38,20 @@ async function confirmWith(value: string) {
   fireEvent.click(screen.getByRole("button", { name: /הפעלת אימות/ }));
 }
 
+/**
+ * The codes step, fully armed. The page holds Back and warns on tab close from
+ * an effect that runs after the codes render; on a slow runner React runs it in
+ * a later task, so the codes can be on screen before the listeners exist (CI
+ * flaked this way). The heading's focus is set in the same effect flush, so
+ * once it has focus the listeners are attached.
+ */
+async function codesArmed() {
+  await screen.findByTestId("recovery-codes");
+  await waitFor(() =>
+    expect(screen.getByRole("heading", { name: /שמרו את קודי השחזור/ })).toHaveFocus(),
+  );
+}
+
 function renderPage(withRoutes = false) {
   const refreshUserFromToken = vi.fn();
   const logout = vi.fn();
@@ -117,7 +131,7 @@ describe("MfaSetupPage", () => {
   it("warns before the tab closes until the codes are saved", async () => {
     renderPage();
     await confirmWith("123456");
-    await screen.findByTestId("recovery-codes");
+    await codesArmed();
 
     const unsaved = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unsaved);
@@ -144,7 +158,7 @@ describe("MfaSetupPage", () => {
   it("holds Back on the page until the codes are saved", async () => {
     renderPage();
     await confirmWith("123456");
-    await screen.findByTestId("recovery-codes");
+    await codesArmed();
 
     act(() => {
       window.dispatchEvent(new PopStateEvent("popstate"));
