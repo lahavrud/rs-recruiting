@@ -35,6 +35,18 @@ Expand-only: nullable, no default, and the code that ships with it only reads
 it with a fallback to ``created_at``. An ECS rollback to the previous image
 leaves an unused column that the trigger keeps current.
 
+Lock: ``ADD COLUMN`` takes ACCESS EXCLUSIVE on ``job`` until COMMIT (which is
+what keeps the backfill and the trigger free of a gap). If a long transaction
+holds ``job``, the ALTER would queue and block every job read behind it, so
+``upgrade()`` sets a 5-second ``lock_timeout``: the migrate gate fails fast
+instead, and can be rerun.
+
+Downgrade is lossy: it drops the column, and a later re-upgrade re-estimates
+every value from the audit log (a reopen that was not audited goes back to its
+approval time). Run it only after rolling the image back: the new mapper
+selects ``published_at`` on every ``Job`` load, so dropping the column under
+the new image breaks every job read.
+
 Upgrade renders offline (``alembic upgrade --sql``): it uses no bind results.
 """
 
@@ -111,6 +123,8 @@ WHERE job.status = 'PUBLISHED'
 
 def upgrade() -> None:
     """Upgrade schema."""
+    # LOCAL: only this migration's transaction (see the docstring).
+    op.execute("SET LOCAL lock_timeout = '5s'")
     op.add_column(
         "job",
         sa.Column("published_at", sa.DateTime(timezone=True), nullable=True),

@@ -1130,5 +1130,10 @@ def test_published_at_migration_renders_offline():
         check=False,
     )
     assert result.returncode == 0, result.stderr
+    # The lock timeout comes first, so the ALTER can't queue behind a long
+    # transaction and block job reads.
+    assert result.stdout.index("SET LOCAL lock_timeout") < result.stdout.index(
+        "ALTER TABLE job ADD COLUMN"
+    )
     assert "ADD COLUMN published_at TIMESTAMP WITH TIME ZONE" in result.stdout
     assert "CREATE TRIGGER job_published_at_stamp" in result.stdout
