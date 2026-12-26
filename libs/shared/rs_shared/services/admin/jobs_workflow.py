@@ -94,7 +94,8 @@ async def approve_job(
             f"Job {job_id} is not pending approval (current status: {job.status})"
         )
 
-    # Approve the job
+    # Approve the job. published_at is stamped by the job_published_at_stamp
+    # trigger (and its mirror in models/jobs.py), not here.
     job.status = JobStatus.PUBLISHED
     job.updated_at = datetime.now(timezone.utc)
     await session.flush()

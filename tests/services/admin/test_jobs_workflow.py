@@ -125,6 +125,10 @@ async def test_approve_job_success(
     assert result.id == pending_job.id
     assert result.status == JobStatus.PUBLISHED
     assert pending_job.status == JobStatus.PUBLISHED
+    # Approval is when the job went live: the stale flag counts from here, not
+    # from when the company posted it.
+    assert pending_job.published_at is not None
+    assert pending_job.published_at > pending_job.created_at
 
     # Verify email was sent (defer_after_commit fires after transactional commits)
     mock_enqueue_email.assert_called_once()
@@ -184,6 +188,7 @@ async def test_reject_job_success(
     assert pending_job.status == JobStatus.CLOSED
     # Rejection closes the job, so it anchors the retention window too.
     assert pending_job.closed_at is not None
+    assert pending_job.published_at is None  # never went live
 
     # Verify email was sent (defer_after_commit fires after transactional commits)
     mock_enqueue_email.assert_called_once()
