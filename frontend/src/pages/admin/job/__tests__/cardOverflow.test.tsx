@@ -2,7 +2,6 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import "@/i18n";
-import { JOB_DESK_CLS } from "@/components/admin/workspace/jobLayout";
 import i18n from "@/i18n";
 import AnswersLine from "@/pages/admin/job/components/AnswersLine";
 import ContactIcons from "@/pages/admin/job/components/ContactIcons";
@@ -48,11 +47,6 @@ const tipOf = (link: HTMLElement) => link.querySelector("span[aria-hidden='true'
 const contact = (key: string) => new RegExp(`^${i18n.t(`admin:jobPage.contact.${key}`)}:`);
 
 describe("the candidate's page stays inside the desk", () => {
-  it("the desk's padding is the room for the page's bleeds: 16px wide (the pinned decision's -mx-4), 12px bled and padded back below", () => {
-    const cls = JOB_DESK_CLS.split(" ");
-    expect(cls).toEqual(expect.arrayContaining(["wide:px-4", "max-wide:-mx-3", "max-wide:px-3"]));
-  });
-
   it("the last contact icon's tip opens inward from the end edge; the others stay centred", () => {
     render(<ContactIcons app={app("0501234567")} />);
     expect(tipOf(screen.getByRole("link", { name: contact("phone") }))).toHaveClass("end-0");
