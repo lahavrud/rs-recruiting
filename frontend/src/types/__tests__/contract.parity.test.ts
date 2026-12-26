@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ApplicationStatus,
+  CandidateApplicationState,
   InviteTokenStatus,
   JobStatus,
   UserRole,
@@ -58,6 +59,7 @@ describe("enum parity with OpenAPI spec", () => {
   // the concern of the backend enum tests, not this contract gate.
   const cases: Array<[string, Record<string, string>]> = [
     ["ApplicationStatus", ApplicationStatus],
+    ["CandidateApplicationState", CandidateApplicationState],
     ["JobStatus", JobStatus],
     ["UserRole", UserRole],
     ["InviteTokenStatus", InviteTokenStatus],
