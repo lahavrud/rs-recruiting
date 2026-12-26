@@ -42,3 +42,15 @@ describe.each([
     expect(button.compareDocumentPosition(message) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe("export description", () => {
+  // Lahav, 2026-12-26: the export holds what the candidate gave and their
+  // applications, not every record about them, so the copy must not say "all".
+  it("says what the export holds, without promising all data", () => {
+    render(<DataExportSection />);
+    expect(
+      screen.getByText(/^ניתן לבקש העתק של הפרטים שמסרתם ושל ההגשות שלכם\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/כל הנתונים/)).not.toBeInTheDocument();
+  });
+});
