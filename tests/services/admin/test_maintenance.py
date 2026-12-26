@@ -24,6 +24,7 @@ from rs_shared.models import (
     UserMfa,
 )
 from rs_shared.services.admin.maintenance import (
+    _UNACTIVATED_USER_RETENTION_DAYS,
     purge_expired_account_deletion_tokens,
     purge_expired_activation_tokens,
     purge_expired_data_export_zips,
@@ -32,6 +33,9 @@ from rs_shared.services.admin.maintenance import (
     purge_stale_mfa_rows,
     purge_unactivated_candidate_users,
     redact_expired_email_outbox,
+)
+from rs_shared.services.auth.candidate_registration import (
+    _CANDIDATE_ACTIVATION_TTL_HOURS,
 )
 from tests.conftest import TestSessionLocal
 
@@ -213,6 +217,48 @@ async def test_purge_unactivated_deletes_user_with_only_used_or_expired_token(se
 
     assert count == 1
     assert await session.get(User, user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_purge_unactivated_registration_link_is_dead_by_the_window(session):
+    """The link minted at registration expires long before the purge window,
+    so a candidate who never clicked is still purged on day 8. With a TTL at
+    or past the window, that link would exempt them until it expired."""
+    ttl = timedelta(hours=_CANDIDATE_ACTIVATION_TTL_HOURS)
+    window = timedelta(days=_UNACTIVATED_USER_RETENTION_DAYS)
+    assert ttl < window
+
+    registered = _NOW - window - timedelta(minutes=1)
+    user = await _make_candidate_user(
+        session, email="never_clicked@test.com", created_at=registered
+    )
+    await _make_activation_token(session, user, expires_at=registered + ttl)
+    user_id = user.id
+
+    count = await purge_unactivated_candidate_users(session)
+
+    assert count == 1
+    assert await session.get(User, user_id) is None
+
+
+@pytest.mark.asyncio
+async def test_purge_unactivated_spares_a_fresh_resend_link(session):
+    """A resend just before the purge mints a full-TTL link, and a valid link
+    keeps the user until it expires."""
+    user = await _make_candidate_user(
+        session, email="resent@test.com", created_at=_NOW - timedelta(days=8)
+    )
+    resent = _NOW - timedelta(hours=1)
+    await _make_activation_token(
+        session,
+        user,
+        expires_at=resent + timedelta(hours=_CANDIDATE_ACTIVATION_TTL_HOURS),
+    )
+
+    count = await purge_unactivated_candidate_users(session)
+
+    assert count == 0
+    assert await session.get(User, user.id) is not None
 
 
 @pytest.mark.asyncio
