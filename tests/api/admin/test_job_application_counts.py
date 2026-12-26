@@ -97,11 +97,14 @@ async def test_admin_gets_counts_shape(
 async def test_published_job_with_no_application_for_60_days_is_stale(
     admin_client: AsyncClient, published_job: Job, session
 ):
-    """No application, created long ago: flagged so the home suggests closing it."""
+    """No application, published long ago: flagged so the home suggests closing it.
+
+    The clock is published_at (the job went live), not created_at."""
+    long_ago = datetime.now(timezone.utc) - timedelta(days=61)
     await session.execute(
         update(Job)
         .where(Job.id == published_job.id)  # pyright: ignore[reportArgumentType]
-        .values(created_at=datetime.now(timezone.utc) - timedelta(days=61))
+        .values(created_at=long_ago, published_at=long_ago)
     )
     await session.commit()
 
