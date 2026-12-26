@@ -20,3 +20,9 @@ export const LATE_AFTER_DAYS = 3;
 /** Most names listed on a job row before "and N more". */
 export const MAX_NAMES = 4;
 
+
+/**
+ * The companies page's tab of companies waiting for approval: the same address
+ * the registration email links to (`rs_shared/services/utils/admin_links.py`).
+ */
+export const PENDING_COMPANIES_PATH = "/admin/companies?view=pending";

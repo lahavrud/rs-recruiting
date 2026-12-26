@@ -149,8 +149,11 @@ async def upsert_candidate_and_application(
             raise EmailAlreadyExistsError(candidate_data.email)
 
     now = datetime.now(timezone.utc)
+    # A logged-in candidate's own profile wins over a case variant of it.
     existing = await find_candidate_by_email(
-        email=candidate_data.email, session=session
+        email=candidate_data.email,
+        session=session,
+        user_id=payload.candidate_user.id if payload.candidate_user else None,
     )
     if existing and existing.id is not None:
         await check_no_blocking_application(session, job_id, existing.id)
