@@ -324,7 +324,7 @@ export default function AdminApplicationsPage() {
           <FunnelIcon />
           <span className="hidden sm:inline">{t("admin:applications.filters")}</span>
           {activeFilterCount > 0 && (
-            <span className="inline-flex size-5 items-center justify-center rounded-full bg-copper text-[10px] font-semibold text-white">
+            <span className="inline-flex size-5 items-center justify-center rounded-full bg-copper text-xs font-semibold text-white">
               {activeFilterCount}
             </span>
           )}

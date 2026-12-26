@@ -5,6 +5,9 @@ export type ToastHold = "hover" | "focus";
 
 export type ToastVariant = "success" | "error" | "info";
 
+/** How long a toast with an Undo stays up (ms): long enough to read it and reach the button. */
+export const UNDO_MS = 6000;
+
 /** A button on the toast ("Undo"). Pressing it runs `onClick` and dismisses the toast. */
 export interface ToastAction {
   label: string;

@@ -53,7 +53,7 @@ export default function Field({
       <span>{label}</span>
       {required && <span className="text-copper/80">*</span>}
       {optional && (
-        <span className="text-[10px] text-white/30">({t("common:optional")})</span>
+        <span className="text-(length:--fs-tag) text-(--field-hint)">({t("common:optional")})</span>
       )}
     </>
   );
@@ -63,25 +63,25 @@ export default function Field({
       <div data-field={dataField} className={`${colSpanCls} ${className ?? ""}`.trim() || undefined}>
         <label
           htmlFor={id}
-          className="flex items-center gap-1.5 text-xs text-white/55 sm:text-sm"
+          className="flex items-center gap-1.5 text-xs text-(--field-label) sm:text-sm"
         >
           {labelRow}
         </label>
         <div className="mt-1.5">{children}</div>
-        {error && <p className="mt-1 text-xs text-danger">{error}</p>}
-        {hint && <p className="mt-1 text-[11px] text-white/30">{hint}</p>}
+        {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+        {hint && <p className="mt-1 text-(length:--fs-label) text-(--field-hint)">{hint}</p>}
       </div>
     );
   }
 
   return (
     <label data-field={dataField} className={`block ${colSpanCls} ${className ?? ""}`.trim()}>
-      <span className="flex items-center gap-1.5 text-xs text-white/55">
+      <span className="flex items-center gap-1.5 text-xs text-(--field-label)">
         {labelRow}
       </span>
       <span className="mt-1 block">{children}</span>
-      {error && <span className="mt-1 block text-xs text-danger">{error}</span>}
-      {hint && <span className="mt-1 block text-[11px] text-white/30">{hint}</span>}
+      {error && <span className="mt-1 block text-xs text-destructive">{error}</span>}
+      {hint && <span className="mt-1 block text-(length:--fs-label) text-(--field-hint)">{hint}</span>}
     </label>
   );
 }

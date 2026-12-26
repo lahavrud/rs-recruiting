@@ -143,7 +143,7 @@ export default function AdminCompaniesPage() {
             >
               <span>{t(`admin:companies.tabs.${key}`)}</span>
               <span
-                className={`inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-1.5 text-[10px] font-semibold ${
+                className={`inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
                   active ? "bg-white/20 text-white" : "bg-white/8 text-white/55"
                 }`}
               >

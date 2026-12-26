@@ -4,12 +4,12 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/components/admin/workspace/adminMotion";
 import { daysSince, isPendingApproval, splitWaiting } from "@/components/admin/workspace/jobCounts";
 import StagePipeline from "@/components/admin/workspace/StagePipeline";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
 import CompanyName from "@/components/ui/CompanyName";
 import { interactiveOverlay, pressGive } from "@/components/ui/interaction";
+import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/design/motion";
 import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
 import { ApplicationStatus } from "@/types/enums";
 import type { JobApplicationCounts, NewCandidate } from "@/types/jobs";
@@ -32,7 +32,7 @@ const titleLink =
 function PendingLabel() {
   const { t } = useTranslation("admin");
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-stage-new-text max-wide:basis-full">
+    <span className="inline-flex items-center gap-1.5 text-meta font-medium text-stage-new-text max-wide:basis-full">
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-stage-new" />
       {t("admin:jobs.statusLabels.PENDING_APPROVAL")}
     </span>
@@ -47,8 +47,8 @@ function PendingLabel() {
 function StaleLabel({ job }: { job: JobApplicationCounts }) {
   const { t } = useTranslation("admin");
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] text-admin-muted max-wide:basis-full">
-      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-admin-muted" />
+    <span className="inline-flex items-center gap-1.5 text-small text-fg-muted max-wide:basis-full">
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-fg-muted" />
       {job.last_application_at
         ? t("admin:home.stale.since", { date: formatDateLong(job.last_application_at) })
         : t("admin:home.stale.never")}
@@ -56,7 +56,7 @@ function StaleLabel({ job }: { job: JobApplicationCounts }) {
   );
 }
 
-const nameLink = `inline-flex min-h-9 items-baseline gap-2 py-1.5 text-[15px] underline-offset-4 ${pressGive} focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35`;
+const nameLink = `inline-flex min-h-9 items-baseline gap-2 py-1.5 text-body underline-offset-4 ${pressGive} focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35`;
 
 /**
  * One line of pending candidates. "recent" ones (under LONG_WAIT_DAYS) are the
@@ -91,9 +91,11 @@ function NameLine({
   };
   return (
     <ul className={`relative z-10 flex flex-wrap gap-x-6 ${className}`}>
+      {/* Below wide the label is a line of its own: inline, the larger type left it alone on a
+          line at random (a long name and date don't fit beside it at 400, nor kept with it at 360). */}
       <li
-        className={`inline-flex min-h-9 items-center text-[13px] ${
-          recent ? "font-medium text-stage-new-text" : "text-admin-muted"
+        className={`inline-flex min-h-9 items-center text-meta max-wide:min-h-7 max-wide:basis-full ${
+          recent ? "font-medium text-stage-new-text" : "text-fg-muted"
         }`}
       >
         {t(recent ? "admin:home.newLabel" : "admin:home.longLabel")}
@@ -108,12 +110,12 @@ function NameLine({
                 applicationId: c.application_id,
               })}
               className={`${nameLink} ${
-                recent ? "text-admin-text hover:underline" : "text-admin-muted hover:text-admin-text"
+                recent ? "text-fg hover:underline" : "text-fg-muted hover:text-fg"
               }`}
             >
               {c.full_name}
               <small
-                className={`text-[13px] ${late ? "font-medium text-stage-contact-text" : "text-admin-muted"}`}
+                className={`text-meta ${late ? "font-medium text-stage-contact-text" : "text-fg-muted"}`}
               >
                 {wait(c)}
               </small>
@@ -122,7 +124,7 @@ function NameLine({
         );
       })}
       {more > 0 && (
-        <li className="inline-flex min-h-9 items-center text-[13px] text-admin-muted">
+        <li className="inline-flex min-h-9 items-center text-meta text-fg-muted">
           {t("admin:home.more", { count: more })}
         </li>
       )}
@@ -206,16 +208,16 @@ export default function JobLedgerRow({
         {...glide}
         {...riseProps}
         {...warm}
-        className={`group relative mb-3 grid gap-y-5 bg-admin-row ${interactiveOverlay} px-[18px] py-6 wide:items-center wide:px-7 wide:py-6.5 ${LEDGER_COLS}`}
+        className={`group relative mb-3 grid gap-y-5 bg-surface-row ${interactiveOverlay} px-[18px] py-6 wide:items-center wide:px-7 wide:py-6.5 ${LEDGER_COLS}`}
       >
         <div className="min-w-0">
           <Link to={to} className={`block ${titleLink}`}>
-            <span className="block text-[clamp(1.2rem,2vw,1.5rem)] leading-tight font-bold text-admin-text">
+            <span className="block text-[clamp(1.2rem,2vw,1.5rem)] leading-tight font-bold text-fg">
               {job.title}
             </span>
           </Link>
           <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-            <CompanyName name={job.company_name} className="text-[15px]" />
+            <CompanyName name={job.company_name} className="text-body" />
             {job.stale && <StaleLabel job={job} />}
           </p>
           <WaitingNames job={job} now={now} />
@@ -236,8 +238,8 @@ export default function JobLedgerRow({
         to={to}
         className={`flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-0.5 ${titleLink}`}
       >
-        <span className="text-base font-medium text-admin-text">{job.title}</span>
-        <CompanyName name={job.company_name} className="text-[14px]" />
+        <span className="text-base font-medium text-fg">{job.title}</span>
+        <CompanyName name={job.company_name} className="text-small" />
         {isPendingApproval(job) && <PendingLabel />}
         {job.stale && <StaleLabel job={job} />}
       </Link>

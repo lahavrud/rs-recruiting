@@ -6,8 +6,13 @@ export const INPUT_CLS = `${FIELD_CLS} focus:border-copper/50 focus:ring-1 focus
 
 export const TEXTAREA_CLS = `${INPUT_CLS} resize-y`;
 
-/** The admin's textarea: a quiet neutral focus border, no copper glow (frontend.md, "Look and feel"). */
-export const ADMIN_TEXTAREA_CLS = `${FIELD_CLS} focus:border-fg/40 resize-y`;
+/**
+ * The admin's textarea, on the semantic tokens (the admin theme maps them to its warm values):
+ * a quiet neutral focus border, no copper glow (frontend.md, "Look and feel"), reading-size text.
+ */
+export const ADMIN_TEXTAREA_CLS =
+  "block w-full resize-y rounded-control border border-line bg-surface-sunken px-3 py-2.5 text-body text-fg sm:py-3 " +
+  "placeholder:text-placeholder focus:border-fg/40 focus:outline-none";
 
 export const SELECT_CLS = INPUT_CLS;
 

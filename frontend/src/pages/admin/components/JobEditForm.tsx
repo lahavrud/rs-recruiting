@@ -28,7 +28,7 @@ interface JobEditFormProps {
 }
 
 const subLabelCls =
-  "mb-1 block text-[10px] font-medium uppercase tracking-wider text-white/35";
+  "mb-1 block text-xs font-medium uppercase tracking-wider text-fg-muted";
 
 export default function JobEditForm({
   job,
@@ -103,7 +103,7 @@ export default function JobEditForm({
               clipRule="evenodd"
             />
           </svg>
-          <span className="shrink-0 text-xs text-white/30">
+          <span className="shrink-0 text-xs text-fg-muted">
             {t("admin:jobs.fields.location")}
           </span>
           <input
@@ -127,7 +127,7 @@ export default function JobEditForm({
         />
 
         {currentStatus === JobStatus.CLOSED && job.status !== JobStatus.CLOSED && (
-          <div className="rounded-sm bg-warning/8 px-2.5 py-2 text-[11px] leading-relaxed">
+          <div className="rounded-sm bg-warning/8 px-2.5 py-2 text-xs leading-relaxed">
             <p className="font-medium text-warning/85">
               {t("admin:jobs.notifyClosingWarning")}
             </p>
@@ -146,7 +146,7 @@ export default function JobEditForm({
         )}
 
         {job.status === JobStatus.PUBLISHED && (
-          <p className="rounded-sm bg-info/5 px-2 py-1 text-[11px] leading-relaxed text-info/55">
+          <p className="rounded-sm bg-info/5 px-2 py-1 text-xs leading-relaxed text-info/55">
             {t("admin:jobs.notifyPublishedHint")}
           </p>
         )}
@@ -190,7 +190,7 @@ export default function JobEditForm({
             placeholder={t("admin:jobs.placeholders.shortDescription")}
             className={ghostInputCls}
           />
-          <p className="mt-1 text-[11px] text-white/35">
+          <p className="mt-1 text-xs text-fg-muted">
             <bdi>
               {(form.short_description ?? "").length} / {JOB_SHORT_DESC_MAX}
             </bdi>{" "}

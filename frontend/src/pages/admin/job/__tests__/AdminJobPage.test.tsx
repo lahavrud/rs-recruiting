@@ -176,6 +176,22 @@ describe("AdminJobPage", () => {
     expect(screen.queryByText("דנה אחת")).not.toBeInTheDocument();
   });
 
+  it("the candidate's page cannot scroll the desk sideways: it sits in a sideways clip that is no scroll container, so the decision stays sticky", async () => {
+    renderPage("/admin/jobs/7?candidate=1");
+    const page = await screen.findByRole("article", { name: "דנה אחת" });
+    const desk = page.closest(".overflow-y-auto");
+    const clip = page.closest(".overflow-x-clip");
+    expect(desk).not.toBeNull();
+    expect(clip).not.toBeNull();
+    expect(desk?.contains(clip)).toBe(true);
+    // Nothing between the page and the desk scrolls on its own: sticky would pin to it instead of the desk.
+    for (let el = page.parentElement; el && el !== desk; el = el.parentElement) {
+      expect(el.className).not.toMatch(/overflow-(x-|y-)?(auto|scroll|hidden)\b/);
+    }
+    // The summary breaks a long URL instead of widening the page (the 1280px offender).
+    expect(within(page).getByText("סיכום דנה אחת")).toHaveClass("wrap-anywhere");
+  });
+
   it("defaults to the first stage with candidates and opens the first one", async () => {
     renderPage();
     expect(await screen.findByRole("article", { name: "דנה אחת" })).toBeInTheDocument();

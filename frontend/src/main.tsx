@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 
+import { DirectionProvider } from "@radix-ui/react-direction";
 import * as Sentry from "@sentry/react";
 
 import App from "@/App";
@@ -40,6 +41,10 @@ document.documentElement.dir = "rtl";
 
 createRoot(document.getElementById("root")!).render(
   <Sentry.ErrorBoundary fallback={<ErrorFallback />}>
-    <App />
+    {/* Radix reads the direction from context, not from <html>: without this its
+        menus and roving focus run left-to-right. */}
+    <DirectionProvider dir="rtl">
+      <App />
+    </DirectionProvider>
   </Sentry.ErrorBoundary>,
 );

@@ -59,7 +59,7 @@ export default function CandidatesFilterPanel({
             onChange={setIncludeDeleted}
             label={t("admin:candidates.showDeletedToggle")}
           />
-          <p className="mt-1.5 text-[11px] text-white/35">
+          <p className="mt-1.5 text-xs text-fg-muted">
             {t("admin:candidates.showDeletedHint")}
           </p>
         </div>

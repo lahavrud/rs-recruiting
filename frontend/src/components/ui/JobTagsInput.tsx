@@ -298,7 +298,7 @@ export default function JobTagsInput({ value, onChange, error }: Props) {
           </div>
         </SortableContext>
       </DndContext>
-      <p className="mt-1.5 text-[11px] text-white/30">
+      <p className="mt-1.5 text-(length:--fs-label) text-white/30">
         {t("common:tagHint", { max: JOB_TAG_MAX_COUNT })}
       </p>
       {error && <p className="mt-1 text-xs text-danger">{error}</p>}

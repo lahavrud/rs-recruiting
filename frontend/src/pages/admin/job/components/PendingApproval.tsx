@@ -3,14 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { CHECK_DRAW, FADE, HOLD_MS, SETTLE } from "@/components/admin/workspace/adminMotion";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import CheckDraw from "@/components/ui/Icon/CheckDraw";
+import { FADE, SETTLE } from "@/design/motion";
 import { approveJob, rejectJob } from "@/services/adminJobs";
 import { JobStatus } from "@/types/enums";
 import type { JobRead } from "@/types/jobs";
 
 import { useAnnounce } from "../announce";
+import { HOLD_MS } from "../jobChoreography";
 import { approvalErrorKeyFor, isRetryable } from "../jobPageUtils";
 import ActionButton, { type ActionButtonHandle } from "./ActionButton";
 
@@ -75,27 +77,20 @@ export default function PendingApproval({ job, onDecided }: { job: JobRead; onDe
   return (
     <section
       aria-labelledby="pending-approval-title"
-      className="rounded-container bg-admin-row px-4 py-3.5 wide:px-5"
+      className="rounded-container bg-surface-row px-4 py-3.5 wide:px-5"
     >
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-64">
-          <h2 id="pending-approval-title" className="text-[16px] font-semibold text-admin-text">
+          <h2 id="pending-approval-title" className="text-lead font-semibold text-fg">
             {t("admin:jobPage.approval.title")}
           </h2>
-          <p className="mt-0.5 text-[15px] text-admin-muted">{t("admin:jobPage.approval.body")}</p>
+          <p className="mt-0.5 text-body text-fg-muted">{t("admin:jobPage.approval.body")}</p>
         </div>
         <div className="flex min-h-[46px] items-center gap-2">
           {rejected ? (
-            <p className="inline-flex items-center gap-2 px-3 text-[15px] font-medium text-admin-text">
+            <p className="inline-flex items-center gap-2 px-3 text-body font-medium text-fg">
               {t("admin:jobPage.approval.rejectDone")}
-              <svg viewBox="0 0 18 18" aria-hidden="true" className="size-[17px] fill-none stroke-current stroke-[2.2]" strokeLinecap="round" strokeLinejoin="round">
-                <motion.path
-                  d="M3.5 9.5l3.5 3.5 7.5-8"
-                  initial={{ pathLength: reduced ? 1 : 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={reduced ? { duration: 0 } : CHECK_DRAW}
-                />
-              </svg>
+              <CheckDraw />
             </p>
           ) : (
             <>
@@ -135,7 +130,7 @@ export default function PendingApproval({ job, onDecided }: { job: JobRead; onDe
             transition={reduced ? FADE : SETTLE}
             className="overflow-hidden"
           >
-            <p role="alert" className="flex flex-wrap items-center justify-end gap-x-3 pt-2 text-[15px] text-admin-text">
+            <p role="alert" className="flex flex-wrap items-center justify-end gap-x-3 pt-2 text-body text-fg">
               <span>{t(`admin:jobPage.approval.errors.${failure.code}`)}</span>
               {isRetryable(failure.code) && (
                 <Button type="button" variant="link" size="control-sm" onClick={failure.retry}>
@@ -153,7 +148,7 @@ export default function PendingApproval({ job, onDecided }: { job: JobRead; onDe
         message={t("admin:jobPage.approval.rejectMessage")}
         confirmLabel={t("admin:jobPage.approval.rejectConfirm")}
         cancelLabel={t("admin:jobPage.approval.cancel")}
-        variant="danger"
+        variant="destructive"
         isPending={rejectPending}
         onConfirm={confirmReject}
       />

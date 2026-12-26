@@ -37,7 +37,7 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
         const label = t(stageLabelKey(stage.key));
         const short = t(stageLabelKey(stage.key, "short"));
         const caption = (
-          <small className={`mt-1.5 text-[13px] ${stage.hue.text} wide:hidden`}>
+          <small className={`mt-1.5 text-meta ${stage.hue.text} wide:hidden`}>
             {short}
           </small>
         );
@@ -49,13 +49,13 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
             >
               <i
                 aria-hidden="true"
-                className="m-[14.5px] size-[7px] rounded-full border border-white/16 bg-admin-page"
+                className="m-[14.5px] size-[7px] rounded-full border border-white/16 bg-surface"
               />
               {caption}
             </span>
           );
         }
-        const size = tall ? "size-9 text-[15px]" : "m-1 size-7 text-[13px]";
+        const size = tall ? "size-9 text-body" : "m-1 size-7 text-meta";
         const tone = `${stage.hue.ring} ${stage.hue.tint} ${stage.hue.text}`;
         return (
           <Link

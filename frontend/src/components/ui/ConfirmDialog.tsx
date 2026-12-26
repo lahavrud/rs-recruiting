@@ -10,7 +10,11 @@ interface ConfirmDialogProps {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  variant?: "primary" | "danger";
+  variant?:
+    | "primary"
+    | "destructive"
+    /** @deprecated The site look of `destructive` (kept so the site renders as before); use `destructive`. */
+    | "danger";
   onConfirm: () => void | Promise<void>;
   isPending?: boolean;
 }
@@ -46,7 +50,7 @@ export default function ConfirmDialog({
         <>
           <Button
             type="button"
-            variant="ghost"
+            variant="dismiss"
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >

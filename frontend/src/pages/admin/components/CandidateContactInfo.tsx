@@ -21,7 +21,7 @@ export default function CandidateContactInfo({
   const { t } = useTranslation("admin");
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[15px]">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-body">
       {c.is_deleted ? (
         <span className="text-white/40">{t("admin:candidates.deletedSubtitle")}</span>
       ) : (
