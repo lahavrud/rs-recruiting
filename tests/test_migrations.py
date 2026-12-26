@@ -947,3 +947,118 @@ def test_application_notes_render_offline():
 
     down = render("downgrade", f"{_NOTES_REVISION}:{_STAGES_REVISION}")
     assert "DO $$" in down and "RAISE WARNING" in down
+
+
+# ── a6d2f0c94e17: email_suppression table ─────────────────────────────────────
+#
+# The list is the only record of which addresses SES told us to stop emailing,
+# so downgrade must never drop a table that holds a row.
+
+_SUPPRESSION_REVISION = "a6d2f0c94e17"
+_SUPPRESSION_SCRATCH = "scratch_suppression_mig"
+
+
+def _run_suppression_migration(sync_conn, fn_name: str) -> None:
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    migration = _load_migration(_SUPPRESSION_REVISION)
+    ctx = MigrationContext.configure(sync_conn)
+    with Operations.context(ctx):
+        getattr(migration, fn_name)()
+
+
+async def _suppression_table_rows(session: AsyncSession) -> int | None:
+    """Row count of the scratch table, or None when it does not exist."""
+    exists = (
+        await session.execute(
+            text("SELECT to_regclass('email_suppression') IS NOT NULL")
+        )
+    ).scalar_one()
+    if not exists:
+        return None
+    return (
+        await session.execute(text("SELECT count(*) FROM email_suppression"))
+    ).scalar_one()
+
+
+@pytest.mark.asyncio
+async def test_suppression_upgrade_matches_model_and_downgrade_keeps_rows(
+    session: AsyncSession,
+):
+    from sqlalchemy import inspect
+
+    from rs_shared.models.email_suppression import EmailSuppression as Model
+
+    await session.execute(text(f"CREATE SCHEMA {_SUPPRESSION_SCRATCH}"))
+    try:
+        await session.execute(text(f"SET LOCAL search_path TO {_SUPPRESSION_SCRATCH}"))
+        conn = await session.connection()
+
+        await conn.run_sync(_run_suppression_migration, "upgrade")
+        await conn.run_sync(_run_suppression_migration, "upgrade")  # idempotent
+
+        def compare(sync_conn):
+            insp = inspect(sync_conn)
+            cols = {
+                c["name"]: c
+                for c in insp.get_columns("email_suppression", _SUPPRESSION_SCRATCH)
+            }
+            model_cols = {c.name: c for c in Model.__table__.columns}
+            assert set(cols) == set(model_cols)
+            for name, col in model_cols.items():
+                assert cols[name]["nullable"] == col.nullable, name
+            uniques = insp.get_unique_constraints(
+                "email_suppression", _SUPPRESSION_SCRATCH
+            )
+            assert [(u["name"], u["column_names"]) for u in uniques] == [
+                ("email_suppression_email_key", ["email"])
+            ]
+
+        await conn.run_sync(compare)
+
+        # Empty: downgrade drops it, and re-running is a no-op.
+        await conn.run_sync(_run_suppression_migration, "downgrade")
+        assert await _suppression_table_rows(session) is None
+        await conn.run_sync(_run_suppression_migration, "downgrade")
+
+        # Holding an address: downgrade warns and keeps every row.
+        await conn.run_sync(_run_suppression_migration, "upgrade")
+        await session.execute(
+            text(
+                "INSERT INTO email_suppression (email, reason, created_at) "
+                "VALUES ('gone@example.com', 'BOUNCE', now())"
+            )
+        )
+        await conn.run_sync(_run_suppression_migration, "downgrade")
+        assert await _suppression_table_rows(session) == 1
+    finally:
+        await session.rollback()
+        await session.execute(
+            text(f"DROP SCHEMA IF EXISTS {_SUPPRESSION_SCRATCH} CASCADE")
+        )
+        await session.commit()
+
+
+def test_email_suppression_renders_offline():
+    """``upgrade --sql`` prints the table; the downgrade is the guarded block."""
+    root = Path(__file__).resolve().parents[1]
+
+    def render(*args: str) -> str:
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", *args, "--sql"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    up = render("upgrade", f"{_NOTES_REVISION}:{_SUPPRESSION_REVISION}")
+    assert "CREATE TABLE IF NOT EXISTS email_suppression" in up
+    assert "CONSTRAINT email_suppression_email_key UNIQUE (email)" in up
+    assert "ALTER TABLE" not in up and "DROP" not in up
+
+    down = render("downgrade", f"{_SUPPRESSION_REVISION}:{_NOTES_REVISION}")
+    assert "DO $$" in down and "RAISE WARNING" in down

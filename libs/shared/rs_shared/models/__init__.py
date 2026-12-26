@@ -28,6 +28,7 @@ from rs_shared.models.auth_tokens import (
     UsedRefreshToken,
 )
 from rs_shared.models.email_outbox import EmailOutbox
+from rs_shared.models.email_suppression import EmailSuppression
 from rs_shared.models.identity import CandidateProfile, CompanyProfile, User
 from rs_shared.models.jobs import Job
 from rs_shared.models.login_throttle import LoginThrottle
@@ -62,4 +63,5 @@ __all__ = [
     "AuditLog",
     "EmailQuota",
     "EmailOutbox",
+    "EmailSuppression",
 ]
