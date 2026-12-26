@@ -11,6 +11,7 @@
  */
 
 import api from "@/services/api";
+import type { CandidateApplicationState } from "@/types/enums";
 
 export interface CandidateMeRead {
   id: number;
@@ -111,8 +112,8 @@ export async function confirmAccountDeletion(token: string): Promise<void> {
  * Application list + detail (Sprint 11 / #609)
  *
  * The candidate-facing API deliberately never surfaces raw application
- * status or admin notes — the only state signal is the `editable` flag,
- * reserved for a follow-up PR that adds edit/withdraw buttons.
+ * status or admin notes. It sends a coarse `state` (mapped on the backend)
+ * and the derived `editable` / `withdrawable` flags.
  * ----------------------------------------------------------------------- */
 
 export interface CandidateApplicationJobSummary {
@@ -131,6 +132,7 @@ export interface CandidateApplicationJobDetail {
 export interface CandidateApplicationListItem {
   id: number;
   submitted_at: string;
+  state: CandidateApplicationState;
   editable: boolean;
   job: CandidateApplicationJobSummary;
 }
@@ -150,6 +152,7 @@ export interface CandidateApplicationResumeMeta {
 export interface CandidateApplicationDetail {
   id: number;
   submitted_at: string;
+  state: CandidateApplicationState;
   editable: boolean;
   withdrawable: boolean;
   job: CandidateApplicationJobDetail;

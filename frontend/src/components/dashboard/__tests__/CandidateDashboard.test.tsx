@@ -34,6 +34,7 @@ const ME = {
 const APP = {
   id: 7,
   submitted_at: new Date().toISOString(),
+  state: "received" as const,
   editable: true,
   job: { id: 11, title: "מנהל פעילות ניקיון", closed: false },
 };

@@ -15,7 +15,7 @@ from pydantic import (
     field_validator,
 )
 
-from rs_shared.enums import ApplicationStatus
+from rs_shared.enums import ApplicationStatus, CandidateApplicationState
 from rs_shared.schemas.jobs import JobRead
 
 
@@ -445,6 +445,8 @@ class CandidateApplicationListItem(BaseModel):
 
     id: int
     submitted_at: datetime
+    # Coarse state only; the internal ``ApplicationStatus`` is never sent.
+    state: CandidateApplicationState
     editable: bool
     job: CandidateApplicationJobSummary
 
@@ -516,6 +518,8 @@ class CandidateApplicationDetail(BaseModel):
 
     id: int
     submitted_at: datetime
+    # Coarse state only; the internal ``ApplicationStatus`` is never sent.
+    state: CandidateApplicationState
     editable: bool
     # Derived from status like ``editable``; a separate flag because withdrawal
     # stays open for longer than editing, without exposing the status itself.
