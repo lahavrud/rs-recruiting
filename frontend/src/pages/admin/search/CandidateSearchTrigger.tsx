@@ -1,10 +1,10 @@
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
 import Icon from "@/components/ui/Icon";
 import { interactive } from "@/design/interactive";
-import { lazyWithRetry } from "@/utils/lazyWithRetry";
+import { lazyWithRetry, preloadOnIdle } from "@/utils/lazyWithRetry";
 
 const CandidateSearchDialog = lazyWithRetry(() => import("./CandidateSearchDialog"));
 
@@ -25,6 +25,10 @@ export default function CandidateSearchTrigger({
   const { t } = useTranslation("nav");
   const [isOpen, setOpen] = useState(false);
   const label = t("nav:searchCandidates");
+  // The dialog's chunk loads when the browser is idle, or at the latest on hover or focus,
+  // so the first open shows the dialog at once (as the sidebar does for the admin pages).
+  useEffect(() => preloadOnIdle([CandidateSearchDialog]), []);
+  const warm = { onPointerEnter: CandidateSearchDialog.preload, onFocus: CandidateSearchDialog.preload };
   const open = () => {
     onOpen?.();
     setOpen(true);
@@ -36,6 +40,7 @@ export default function CandidateSearchTrigger({
         <button
           type="button"
           onClick={open}
+          {...warm}
           aria-label={label}
           aria-haspopup="dialog"
           className={`${interactive.item} flex h-10 w-full items-center gap-3 rounded-sm px-3 text-body text-fg-muted ${
@@ -49,6 +54,7 @@ export default function CandidateSearchTrigger({
         <button
           type="button"
           onClick={open}
+          {...warm}
           aria-label={label}
           aria-haspopup="dialog"
           className={`${interactive.icon} flex size-10 items-center justify-center rounded-sm`}
