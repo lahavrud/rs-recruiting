@@ -12,6 +12,7 @@ import { telHref, whatsappNumber } from "../jobPageUtils";
 const ICONS = {
   linkedin: "linkedin",
   email: "mail",
+  emailSuppressed: "mail-undeliverable",
   whatsapp: "whatsapp",
   phone: "phone",
 } as const satisfies Record<string, IconName>;
@@ -41,7 +42,7 @@ export function ContactItem({
       aria-label={`${label}: ${name}`}
       className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative`}
     >
-      <Icon name={ICONS[kind]} />
+      <Icon name={ICONS[kind]} className={kind === "emailSuppressed" ? "text-destructive" : undefined} />
       <Tip label={label} align={tipAlign} />
     </a>
   );
@@ -76,12 +77,31 @@ export default function ContactIcons({ app }: { app: ApplicationWithDetails }): 
   const tel = telHref(c.phone);
   // Wide: the icons end at the page's end edge, so the last one's tip opens inward.
   const last = tel ? "phone" : wa ? "whatsapp" : "email";
-  return (
+  const suppressed = app.candidate_email_suppressed;
+  const group = (
     <div role="group" aria-label={t("admin:jobPage.contact.label", { name: c.full_name })} className="flex items-center gap-0.5">
       {c.linkedin_url && <ContactItem kind="linkedin" href={c.linkedin_url} label={t("admin:jobPage.contact.linkedin")} name={c.full_name} />}
-      <ContactItem kind="email" href={`mailto:${c.email}`} label={t("admin:jobPage.contact.email")} name={c.full_name} tipAlign={last === "email" ? "end" : undefined} />
+      {/* SES bounced it hard or the candidate complained: the app no longer emails it (#1286). */}
+      <ContactItem
+        kind={suppressed ? "emailSuppressed" : "email"}
+        href={`mailto:${c.email}`}
+        label={t(suppressed ? "admin:jobPage.contact.emailSuppressed" : "admin:jobPage.contact.email")}
+        name={c.full_name}
+        tipAlign={last === "email" ? "end" : undefined}
+      />
       {wa && <ContactItem kind="whatsapp" href={`https://wa.me/${wa}`} label={t("admin:jobPage.contact.whatsapp")} name={c.full_name} tipAlign={last === "whatsapp" ? "end" : undefined} />}
       {tel && <ContactItem kind="phone" href={tel} label={t("admin:jobPage.contact.phone")} name={c.full_name} tipAlign="end" />}
+    </div>
+  );
+  if (!suppressed) return group;
+  // A phone or a touch screen never shows the tip, so the state is written out there. The
+  // link already carries it in its name, so screen readers skip this copy.
+  return (
+    <div>
+      {group}
+      <p aria-hidden="true" className="mt-1 hidden text-meta text-destructive max-wide:block pointer-coarse:block">
+        {t("admin:jobPage.contact.emailSuppressed")}
+      </p>
     </div>
   );
 }
