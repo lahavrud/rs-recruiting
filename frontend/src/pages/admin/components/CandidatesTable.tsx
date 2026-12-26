@@ -120,7 +120,7 @@ export default function CandidatesTable({
                   </p>
                 </td>
                 <td className="px-4 py-3 text-white/60">
-                  {c.phone ?? <span className="text-white/20">—</span>}
+                  {c.phone ? <span dir="ltr">{c.phone}</span> : <span className="text-white/20">—</span>}
                 </td>
                 <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                   {c.resume_path ? (

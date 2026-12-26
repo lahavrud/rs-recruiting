@@ -24,6 +24,12 @@ interface ListStateSwitchProps {
   emptyDescription?: string;
   /** Optional CTA rendered in both the empty and no-results branches. */
   emptyAction?: ReactNode;
+  /**
+   * Shown instead of the empty and no-results branches, with no CTA, when the
+   * list is empty for a reason that isn't "nothing matches": e.g. a phone
+   * search with too few digits to run.
+   */
+  emptyHint?: string;
   children: ReactNode;
 }
 
@@ -41,10 +47,12 @@ export default function ListStateSwitch({
   noResultsMessage,
   emptyDescription,
   emptyAction,
+  emptyHint,
   children,
 }: ListStateSwitchProps) {
   if (isLoading) return <>{loading}</>;
   if (error) return <ErrorState message={errorMessage} onRetry={onRetry} />;
+  if (isEmpty && emptyHint) return <NoResults message={emptyHint} />;
   if (isEmpty) {
     return hasQuery ? (
       <NoResults message={noResultsMessage}>{emptyAction}</NoResults>

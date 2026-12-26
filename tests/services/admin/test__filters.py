@@ -1,6 +1,8 @@
 """Unit tests for the shared admin list-query predicates."""
 
+import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 from sqlalchemy import select
@@ -98,6 +100,9 @@ async def _search(session: AsyncSession, q: str) -> list[str]:
         ("05", []),
         ("+972 5", []),
         ("00972-50", []),
+        # Pasted from WhatsApp Web or a contacts app, wrapped in direction marks.
+        ("\u200e+972 50-111-2233\u200e", ["dana@test.com"]),
+        ("\u202a054-999-8877\u202c", ["yossi2024@test.com"]),
     ],
 )
 async def test_candidate_matches_search_phone_digits(
@@ -137,20 +142,14 @@ async def test_candidate_matches_search_name_and_email_unchanged(
     assert await _search(session, q) == expected
 
 
-@pytest.mark.parametrize(
-    ("q", "terms"),
-    [
-        ("+972 50-111-2233", ["972501112233", "0501112233"]),
-        ("00972-50-1112233", ["00972501112233", "0501112233"]),
-        ("972501112233", ["972501112233", "0501112233"]),
-        # A bare 972 short of a full number is not rewritten.
-        ("972-1234", ["9721234"]),
-        ("97250", ["97250"]),
-        ("+972 50", []),
-        # Non-ASCII digits are not a phone (Postgres's \D strips them).
-        ("٠٥٠١١١٢٢٣٣", []),
-        ("dan2024", []),
-    ],
-)
-def test_phone_digit_terms(q: str, terms: list[str]):
-    assert _phone_digit_terms(q) == terms
+# One case table with the frontend's hint (frontend/src/utils/phoneSearch.ts),
+# so the two rules can't drift apart.
+_PHONE_CASES = json.loads(
+    (Path(__file__).parents[2] / "fixtures" / "phone_search_cases.json").read_text()
+)["cases"]
+
+
+@pytest.mark.parametrize("case", _PHONE_CASES, ids=lambda c: ascii(c["q"]))
+def test_phone_digit_terms(case: dict):
+    # Callers pass q.strip().
+    assert _phone_digit_terms(case["q"].strip()) == case["terms"]

@@ -28,6 +28,7 @@ import {
 import { getJobs } from "@/services/adminJobs";
 import { type ApplicationWithDetails } from "@/types/candidates";
 import { ApplicationStatus } from "@/types/enums";
+import { isPhoneQueryTooShort, PHONE_SEARCH_MIN_DIGITS } from "@/utils/phoneSearch";
 
 import ApplicationNotesDialog from "./components/ApplicationNotesDialog";
 import ApplicationRecordPane from "./components/ApplicationRecordPane";
@@ -121,6 +122,10 @@ export default function AdminApplicationsPage() {
 
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebounce(query, 200);
+  // A phone search too short to run: say so instead of "no applications".
+  const phoneHint = isPhoneQueryTooShort(debouncedQuery)
+    ? t("admin:filters.phoneSearchTooShort", { min: PHONE_SEARCH_MIN_DIGITS })
+    : undefined;
   // Declared before `fetcher` — the useCallback below closes over it.
   const [includeDeleted, setIncludeDeleted] = useState(false);
 
@@ -378,6 +383,7 @@ export default function AdminApplicationsPage() {
           emptyEyebrow={t("admin:applications.title")}
           emptyHeadline={t("admin:applications.empty")}
               noResultsMessage={t("admin:applications.noResults")}
+              emptyHint={phoneHint}
         >
           <>
             {/* Mobile */}
@@ -459,6 +465,7 @@ export default function AdminApplicationsPage() {
               emptyEyebrow={t("admin:applications.title")}
               emptyHeadline={t("admin:applications.empty")}
               noResultsMessage={t("admin:applications.noResults")}
+              emptyHint={phoneHint}
             >
               <ApplicationsRailList
                 applications={filteredApplications}
