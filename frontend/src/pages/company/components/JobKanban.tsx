@@ -8,7 +8,6 @@ import {
   COLUMNS,
   DROPPABLE_STATUSES,
 } from "@/pages/company/components/jobKanbanColumns";
-import { PCT_MULTIPLIER, scoreBarColor } from "@/pages/company/components/scoreUtils";
 import { getJobApplications, updateApplicationStatus } from "@/services/companyJobs";
 import type { CompanyApplicationRead } from "@/types/companies";
 import { formatDate } from "@/utils/formatDate";
@@ -87,9 +86,6 @@ function avatarCls(id: number) {
 
 function Card({ app, floating }: { app: CompanyApplicationRead; floating?: boolean }) {
   const { t } = useTranslation("company");
-  const pct =
-    app.match_score != null ? Math.round(app.match_score * PCT_MULTIPLIER) : null;
-  const barColor = pct == null ? "" : scoreBarColor(pct);
 
   return (
     <div
@@ -113,20 +109,6 @@ function Card({ app, floating }: { app: CompanyApplicationRead; floating?: boole
           <p className="truncate text-[11px] text-white/40">{app.candidate.email}</p>
         </div>
       </div>
-
-      {pct != null && (
-        <div className="flex items-center gap-2">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/8">
-            <div
-              className={`h-full rounded-full ${barColor}`}
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-          <span className="shrink-0 text-[10px] tabular-nums text-white/40">
-            {pct}%
-          </span>
-        </div>
-      )}
 
       {app.ai_review && (
         <p className="line-clamp-2 text-[11px] leading-relaxed text-white/45 italic">

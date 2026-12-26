@@ -1108,26 +1108,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/jobs/{job_id}/recommendations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Job Candidate Recommendations
-         * @description AI-ranked candidate suggestions for a specific job owned by this company.
-         */
-        get: operations["get_job_candidate_recommendations_api_jobs__job_id__recommendations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/public/jobs": {
         parameters: {
             query?: never;
@@ -2437,8 +2417,6 @@ export interface components {
             id: number;
             /** Job Id */
             job_id: number;
-            /** Match Score */
-            match_score?: number | null;
             /** Status */
             status: string;
             /**
@@ -2473,22 +2451,6 @@ export interface components {
             /** Jobs */
             jobs: components["schemas"]["JobRead"][];
             user: components["schemas"]["UserRead"];
-        };
-        /**
-         * CompanyJobRecommendationRead
-         * @description AI-ranked candidate suggestion for a company's job.
-         */
-        CompanyJobRecommendationRead: {
-            /** Candidate Id */
-            candidate_id: number;
-            /** Email */
-            email: string;
-            /** Full Name */
-            full_name: string;
-            /** Phone */
-            phone: string | null;
-            /** Score */
-            score: number;
         };
         /**
          * CompanyProfileAdminCreate
@@ -5461,37 +5423,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationSubmitted"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_job_candidate_recommendations_api_jobs__job_id__recommendations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CompanyJobRecommendationRead"][];
                 };
             };
             /** @description Validation Error */

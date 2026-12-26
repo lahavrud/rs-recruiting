@@ -2040,17 +2040,6 @@
             "title": "Job Id",
             "type": "integer"
           },
-          "match_score": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Match Score"
-          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -2116,47 +2105,6 @@
           "jobs"
         ],
         "title": "CompanyDataExport",
-        "type": "object"
-      },
-      "CompanyJobRecommendationRead": {
-        "description": "AI-ranked candidate suggestion for a company's job.",
-        "properties": {
-          "candidate_id": {
-            "title": "Candidate Id",
-            "type": "integer"
-          },
-          "email": {
-            "title": "Email",
-            "type": "string"
-          },
-          "full_name": {
-            "title": "Full Name",
-            "type": "string"
-          },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
-          },
-          "score": {
-            "title": "Score",
-            "type": "number"
-          }
-        },
-        "required": [
-          "candidate_id",
-          "full_name",
-          "email",
-          "phone",
-          "score"
-        ],
-        "title": "CompanyJobRecommendationRead",
         "type": "object"
       },
       "CompanyProfileAdminCreate": {
@@ -8081,58 +8029,6 @@
           }
         ],
         "summary": "Apply To Job By Path",
-        "tags": [
-          "jobs"
-        ]
-      }
-    },
-    "/api/jobs/{job_id}/recommendations": {
-      "get": {
-        "description": "AI-ranked candidate suggestions for a specific job owned by this company.",
-        "operationId": "get_job_candidate_recommendations_api_jobs__job_id__recommendations_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "job_id",
-            "required": true,
-            "schema": {
-              "title": "Job Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/CompanyJobRecommendationRead"
-                  },
-                  "title": "Response Get Job Candidate Recommendations Api Jobs  Job Id  Recommendations Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Get Job Candidate Recommendations",
         "tags": [
           "jobs"
         ]
