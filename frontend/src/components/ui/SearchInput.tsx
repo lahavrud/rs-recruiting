@@ -5,6 +5,18 @@ import { useTranslation } from "react-i18next";
 import { useDebounce } from "@/hooks/useDebounce";
 import { INPUT_CLS } from "@/styles/forms";
 
+// Physical sides on purpose, so the layer guard's logical-sides rule is off for
+// these three: the input's own direction follows what is typed (see the dir
+// note in the component), while the app is RTL-only (index.html). Logical
+// classes would follow the input and move the text and the clear button's room
+// whenever a query turns LTR.
+// eslint-disable-next-line no-restricted-syntax
+const PIN_RIGHT = "text-right";
+// eslint-disable-next-line no-restricted-syntax
+const CLEAR_ROOM = "pl-9";
+// eslint-disable-next-line no-restricted-syntax
+const CLEAR_SPOT = "left-2";
+
 interface SearchInputProps {
   /** Initial value, used only for uncontrolled internal state. */
   initialValue?: string;
@@ -92,10 +104,11 @@ export default function SearchInput({
   // dir="auto": the typed text sets the direction, so "+972 50 123 4567" reads
   // left to right instead of "4567 123 50 972+". Only with text: an empty
   // dir="auto" input resolves to LTR (Chromium and Firefox), which would put
-  // the Hebrew placeholder on the left. dir also sets the alignment, so text-right pins the text where typing
-  // began (a first digit would otherwise throw it across the field), and the
-  // clear button's room is on the physical left: the app is RTL-only
-  // (index.html), so neither may follow the input's own start/end.
+  // the Hebrew placeholder on the left. dir also sets the alignment, so
+  // PIN_RIGHT pins the text where typing began (a first digit would otherwise
+  // throw it across the field), and the clear button's room is on the physical
+  // left: the app is RTL-only (index.html), so neither may follow the input's
+  // own start/end.
   const input = (
     <input
       ref={inputRef}
@@ -112,7 +125,7 @@ export default function SearchInput({
       }}
       placeholder={placeholder ?? t("common:searchPlaceholder")}
       aria-label={ariaLabel ?? t("common:search")}
-      className={`${INPUT_CLS} text-right ${noNativeClear} ${isShowingClear ? "pl-9" : ""} ${className}`}
+      className={`${INPUT_CLS} ${PIN_RIGHT} ${noNativeClear} ${isShowingClear ? CLEAR_ROOM : ""} ${className}`}
     />
   );
 
@@ -127,7 +140,7 @@ export default function SearchInput({
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleClear}
           aria-label={t("common:clear")}
-          className="absolute inset-y-0 left-2 my-auto inline-flex size-6 items-center justify-center rounded-full text-white/45 transition hover:bg-white/8 hover:text-white/85"
+          className={`absolute inset-y-0 ${CLEAR_SPOT} my-auto inline-flex size-6 items-center justify-center rounded-full text-white/45 transition hover:bg-white/8 hover:text-white/85`}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
