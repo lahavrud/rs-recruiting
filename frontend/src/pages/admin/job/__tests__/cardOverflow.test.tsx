@@ -5,7 +5,9 @@ import "@/i18n";
 import i18n from "@/i18n";
 import AnswersLine from "@/pages/admin/job/components/AnswersLine";
 import ContactIcons from "@/pages/admin/job/components/ContactIcons";
+import JobPreview from "@/pages/admin/job/components/JobPreview";
 import type { ApplicationWithDetails } from "@/types/candidates";
+import type { JobRead } from "@/types/jobs";
 
 /**
  * The candidate's page must not scroll sideways (Lahav, 2026-12-26). jsdom has no
@@ -68,5 +70,26 @@ describe("the candidate's page stays inside the desk", () => {
     const answers = container.querySelectorAll("dd");
     expect(answers).toHaveLength(ANSWERS);
     answers.forEach((dd) => expect(dd).toHaveClass("wrap-anywhere"));
+  });
+
+  it("a job awaiting approval breaks a long URL or token in its company-written text", () => {
+    const job = {
+      id: 9,
+      title: "רכזת גיוס",
+      location: "פארק_ההייטק_קריית_עתידים_בניין_4_קומה_7",
+      company_id: 1,
+      status: "PENDING_APPROVAL",
+      short_description: `פרטים: https://careers.example.co.il/${LONG}`,
+      description: `טופס מועמדות: https://forms.example.com/${LONG}`,
+      requirements: [{ text: LONG }, { text: "עברית ואנגלית" }],
+      tags: [],
+      salary_min: null,
+      salary_max: null,
+    } as unknown as JobRead;
+    render(<JobPreview job={job} />);
+    expect(screen.getByText(job.short_description)).toHaveClass("wrap-anywhere");
+    expect(screen.getByText(job.description)).toHaveClass("wrap-anywhere");
+    expect(screen.getByText(job.location)).toHaveClass("wrap-anywhere");
+    for (const req of job.requirements) expect(screen.getByText(req.text)).toHaveClass("wrap-anywhere");
   });
 });
