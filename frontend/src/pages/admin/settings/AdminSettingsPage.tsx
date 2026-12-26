@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { useTranslation } from "react-i18next";
 
 import SessionsSection from "@/components/ui/SessionsSection";
@@ -20,6 +22,8 @@ export default function AdminSettingsPage() {
   const { t } = useTranslation("admin");
   usePageTitle(t("admin:settings.title"));
   const { active, select } = useSectionSpy(SECTION_IDS);
+  // A password change ends every other session: the list below reads itself again.
+  const [sessionsKey, setSessionsKey] = useState(0);
 
   return (
     <div className="mx-auto max-w-[1180px] pb-16 pt-2 sm:pt-6">
@@ -37,8 +41,8 @@ export default function AdminSettingsPage() {
         <SettingsIndex active={active} onSelect={select} />
         <div className="space-y-6">
           <ProfileCard id="profile" />
-          <PasswordCard id="password" />
-          <SessionsSection id="sessions" headingLevel={2} />
+          <PasswordCard id="password" onChanged={() => setSessionsKey((k) => k + 1)} />
+          <SessionsSection id="sessions" headingLevel={2} reloadKey={sessionsKey} />
           <MfaRecoveryCard id="recovery" />
         </div>
       </div>

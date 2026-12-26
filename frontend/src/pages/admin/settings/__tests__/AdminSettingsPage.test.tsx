@@ -131,6 +131,14 @@ describe("AdminSettingsPage", () => {
       await waitFor(() => expect(toast.success).toHaveBeenCalledWith("הסיסמה הוחלפה. המכשירים האחרים נותקו."));
     });
 
+    it("reads the sessions again after a change, since it ended the other devices", async () => {
+      mocks.changeMyPassword.mockResolvedValue(undefined);
+      renderPage();
+      await waitFor(() => expect(mocks.listSessions).toHaveBeenCalledTimes(1));
+      fill();
+      await waitFor(() => expect(mocks.listSessions).toHaveBeenCalledTimes(2));
+    });
+
     it("asks for the code before sending", async () => {
       renderPage();
       const password = fill("");

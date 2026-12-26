@@ -40,7 +40,8 @@ function errorsFor(err: unknown, t: TFunction<["admin", "publicJobs"]>): Errors 
  * Change the password. It asks for the current password and a current authenticator code: a
  * session left open somewhere must not be enough to take the account (the server requires both).
  */
-export default function PasswordCard({ id }: { id: string }) {
+/** `onChanged` runs after a change the server accepted, which ended every other session. */
+export default function PasswordCard({ id, onChanged }: { id: string; onChanged?: () => void }) {
   const { t } = useTranslation(["admin", "publicJobs"] as const);
   const toast = useToast();
   const change = usePasswordChange();
@@ -68,6 +69,7 @@ export default function PasswordCard({ id }: { id: string }) {
       await change({ current_password: fields.current, new_password: fields.next, mfa_code: fields.code });
       setFields(EMPTY);
       toast.success(t("admin:settings.password.changed"));
+      onChanged?.();
     } catch (err) {
       setErrors(errorsFor(err, t));
       // A code is good once: a refused one is cleared so the next try types a fresh one.

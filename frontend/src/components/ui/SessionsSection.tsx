@@ -58,9 +58,11 @@ interface SessionsSectionProps {
   /** The anchor a settings index links to. */
   id?: string;
   headingLevel?: 2 | 3;
+  /** Bump to read the list again: the page changed the sessions itself (a password change ends the others). */
+  reloadKey?: number;
 }
 
-export default function SessionsSection({ id, headingLevel }: SessionsSectionProps = {}) {
+export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: SessionsSectionProps = {}) {
   const { t } = useTranslation("ui");
   const { logout } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
@@ -71,7 +73,7 @@ export default function SessionsSection({ id, headingLevel }: SessionsSectionPro
   const busyRef = useRef(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const { data: sessions, loading, error } = useFetch(listSessions, [refreshTick]);
+  const { data: sessions, loading, error } = useFetch(listSessions, [refreshTick, reloadKey]);
 
   async function handleConfirm() {
     if (!pending || busyRef.current) return;
