@@ -16,16 +16,14 @@ more (another application may share the snapshot).
 
 import logging
 
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from rs_shared.core.infrastructure.database_helpers import get_by_id_or_raise
-from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
 from rs_shared.core.infrastructure.transactions import defer_after_commit
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.enums import ApplicationStatus
-from rs_shared.models import Application, CandidateProfile
+from rs_shared.models import Application
 from rs_shared.schemas import ApplicationWithDetails
 from rs_shared.services.admin.applications import get_application
 from rs_shared.services.exceptions import (
@@ -34,7 +32,10 @@ from rs_shared.services.exceptions import (
 )
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.candidate_profiles import clear_derived_resume_data
-from rs_shared.services.utils.resume_upload import validate_and_upload_resume
+from rs_shared.services.utils.resume_upload import (
+    discard_resume_file,
+    validate_and_upload_resume,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -102,24 +103,14 @@ async def replace_application_resume(
 
         candidate_id = profile.id
         defer_after_commit(lambda: enqueue_match_candidate_task(candidate_id))
-    if old_key and old_key != new_key and not await _still_referenced(old_key, session):
-        stale_key = old_key
-        defer_after_commit(
-            lambda: delete_file_best_effort(
-                storage, stale_key, logger, context="admin replaced application CV"
-            )
+    if old_key and old_key != new_key:
+        await discard_resume_file(
+            old_key,
+            storage,
+            session,
+            logger=logger,
+            context="admin replaced application CV",
         )
 
     session.expire(app)
     return await get_application(application_id, session)
-
-
-async def _still_referenced(key: str, session: AsyncSession) -> bool:
-    """Whether any application or profile still points at this file."""
-    apps = await session.scalar(
-        select(func.count()).where(Application.resume_path == key)  # pyright: ignore[reportArgumentType]
-    )
-    profiles = await session.scalar(
-        select(func.count()).where(CandidateProfile.resume_path == key)  # pyright: ignore[reportArgumentType]
-    )
-    return bool(apps) or bool(profiles)

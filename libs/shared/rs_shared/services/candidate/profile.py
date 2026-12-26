@@ -15,12 +15,12 @@ import re
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
 from rs_shared.core.infrastructure.transactions import defer_after_commit
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.models import CandidateProfile
 from rs_shared.schemas import CandidateMeUpdate
 from rs_shared.services.utils.audit import fields_detail, record_audit_event
+from rs_shared.services.utils.resume_upload import discard_resume_file
 
 logger = logging.getLogger(__name__)
 
@@ -193,8 +193,11 @@ async def replace_resume(
     if old_key and old_key != new_key:
         # Best-effort and after commit: a stale file is preferable to blocking
         # the update on a storage outage, and to a rolled-back row that still
-        # points at a file already deleted.
-        defer_after_commit(lambda: delete_file_best_effort(storage, old_key, logger))
+        # points at a file already deleted. Kept while an application's
+        # snapshot still points at it (a first application shares the file).
+        await discard_resume_file(
+            old_key, storage, session, logger=logger, context="replace_resume"
+        )
 
     await record_audit_event(
         session,
@@ -240,11 +243,10 @@ async def remove_resume(
     profile.embedding = None
     if old_key:
         # After commit, so a rollback never leaves the row pointing at a
-        # deleted file.
-        defer_after_commit(
-            lambda: delete_file_best_effort(
-                storage, old_key, logger, context="remove_resume"
-            )
+        # deleted file; and kept while an application's snapshot still uses
+        # it, so the snapshots really are untouched.
+        await discard_resume_file(
+            old_key, storage, session, logger=logger, context="remove_resume"
         )
         await record_audit_event(
             session,
