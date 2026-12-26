@@ -35,6 +35,11 @@ vi.mock("@/hooks/useJobCounts", () => {
   };
 });
 
+// No company waits for approval here, so the companies badge stays hidden.
+vi.mock("@/hooks/usePendingCompanies", () => ({
+  usePendingCompanies: () => ({ data: 0, loading: false, error: null, reload: () => undefined }),
+}));
+
 function renderWith(role: string, path: string, ui = <Sidebar isOpen={false} onClose={vi.fn()} />) {
   const ctx = {
     user: { id: 1, email: "a@b.c", role, mfaEnabled: true },
@@ -63,6 +68,8 @@ describe("Sidebar", () => {
       "/admin/profile",
     ]);
     expect(screen.getByRole("link", { name: "משרות, 5" })).toHaveAttribute("aria-current", "page");
+    // A count of 0 shows no badge.
+    expect(screen.getByRole("link", { name: "חברות" })).toBeInTheDocument();
     expect(screen.queryByText("מעסיקים")).not.toBeInTheDocument();
     expect(screen.queryByText("גיוס")).not.toBeInTheDocument();
     expect(screen.queryByText("מועמדויות")).not.toBeInTheDocument();

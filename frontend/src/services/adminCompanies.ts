@@ -8,6 +8,7 @@ import type {
 import type {
   ActiveCompanyRead,
   ApprovedCompanyRead,
+  PendingCompanyCount,
   PendingCompanyRead,
 } from "@/types/companies";
 
@@ -35,6 +36,12 @@ export async function getPendingCompanies(
     { params: query, signal },
   );
   return res.data;
+}
+
+/** Companies waiting for approval (approved ones not yet activated are not counted). */
+export async function getPendingCompanyCount(): Promise<number> {
+  const res = await api.get<PendingCompanyCount>("/api/admin/companies/pending/count");
+  return res.data.count;
 }
 
 export async function approveCompany(userId: number): Promise<ApprovedCompanyRead> {

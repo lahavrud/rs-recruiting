@@ -3,7 +3,7 @@
 import logging
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.pagination import (
@@ -29,6 +29,7 @@ from rs_shared.schemas import (
     PendingCompanyRead,
     UserRead,
 )
+from rs_shared.services.admin._filters import company_awaiting_approval
 from rs_shared.services.admin._helpers import validate_company_user_pending
 from rs_shared.services.admin.company_approval import approve_company  # re-exported
 from rs_shared.services.exceptions import CompanyNotFoundError
@@ -38,6 +39,7 @@ from rs_shared.templates.email import build_rejection_html
 
 __all__ = [
     "approve_company",
+    "count_companies_awaiting_approval",
     "delete_active_company",
     "list_active_companies",
     "list_pending_companies",
@@ -45,6 +47,22 @@ __all__ = [
 ]
 
 _logger = logging.getLogger(__name__)
+
+# Each company's latest unused activation link, at most one row per user, so the
+# pending list's outer join can never repeat a company.
+_LINK = (
+    select(
+        ActivationToken.user_id,
+        func.max(ActivationToken.expires_at).label("expires_at"),
+    )
+    .where(ActivationToken.used == False)  # noqa: E712
+    .group_by(ActivationToken.user_id)  # pyright: ignore[reportArgumentType]
+    .subquery()
+)
+# The pending list's first sort key: 0 awaiting the admin (never approved, or
+# its link expired), 1 approved with a live link (company_approved_not_activated).
+_INVITED = case((_LINK.c.expires_at > func.now(), 1), else_=0)
+_PENDING_SORT_KEY = "invited,created_at"
 
 
 async def _delete_company_files(company_profile: CompanyProfile) -> None:
@@ -65,18 +83,30 @@ async def list_pending_companies(
     cursor: str | None = None,
     limit: int | None = None,
 ) -> CursorPage[PendingCompanyRead]:
-    """One page of pending companies (inactive COMPANY users), newest first."""
+    """One page of pending companies (inactive COMPANY users).
+
+    Those awaiting approval come first, then the approved ones whose owner
+    hasn't activated (``invitation_sent``); newest first within each. An
+    approved company whose link expired awaits the admin again and is marked
+    ``link_expired``.
+    """
     page_size = clamp_limit(limit)
     query = apply_cursor(
-        select(User, CompanyProfile, ActivationToken)
-        .join(CompanyProfile, User.id == CompanyProfile.user_id)
-        .outerjoin(
-            ActivationToken,
-            (ActivationToken.user_id == User.id) & (ActivationToken.used == False),  # noqa: E712
+        select(
+            User,
+            CompanyProfile,
+            _INVITED.label("invited"),
+            _LINK.c.expires_at.label("link_expires_at"),
         )
+        .join(CompanyProfile, User.id == CompanyProfile.user_id)
+        .outerjoin(_LINK, _LINK.c.user_id == User.id)
         .where(User.role == UserRole.COMPANY, User.is_active == False),  # noqa: E712
-        sort_col=User.created_at,  # pyright: ignore[reportArgumentType]
+        sort_col=_INVITED,  # pyright: ignore[reportArgumentType]
+        direction="asc",
+        secondary_col=User.created_at,  # pyright: ignore[reportArgumentType]
+        secondary_direction="desc",
         id_col=User.id,  # pyright: ignore[reportArgumentType]
+        sort_key=_PENDING_SORT_KEY,
         cursor=cursor,
         limit=page_size,
     )
@@ -86,11 +116,25 @@ async def list_pending_companies(
         serializer=lambda row: PendingCompanyRead(
             user=UserRead.model_validate(row[0]),
             company_profile=CompanyProfileRead.model_validate(row[1]),
-            invitation_sent=row[2] is not None,
+            invitation_sent=bool(row.invited),
+            link_expired=row.link_expires_at is not None and not row.invited,
         ),
-        cursor_key=lambda row: (row[0].created_at, row[0].id),
+        cursor_key=lambda row: (int(row.invited), row[0].created_at, row[0].id),
         limit=page_size,
+        sort_key=_PENDING_SORT_KEY,
     )
+
+
+async def count_companies_awaiting_approval(session: AsyncSession) -> int:
+    """How many registered companies still wait for the admin's approval
+    (``company_awaiting_approval``), in one statement."""
+    query = (
+        select(func.count())
+        .select_from(User)
+        .join(CompanyProfile, User.id == CompanyProfile.user_id)  # pyright: ignore[reportArgumentType]
+        .where(company_awaiting_approval())
+    )
+    return (await session.execute(query)).scalar_one()
 
 
 async def reject_company(

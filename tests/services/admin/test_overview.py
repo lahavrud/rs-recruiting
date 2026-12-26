@@ -1,11 +1,11 @@
 """Unit tests for the admin overview service."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.models import Application, CandidateProfile, Job, User
+from rs_shared.models import ActivationToken, Application, CandidateProfile, Job, User
 from rs_shared.services.admin.overview import get_overview
 
 
@@ -130,3 +130,26 @@ async def test_get_overview_counts_live_candidates(
     assert result["inbox"]["oldest_new_application_days"] == 0
     assert result["stats"]["total_candidates"] == 1
     assert any(i["type"] == "application" for i in result["pulse"]["recent_items"])
+
+
+@pytest.mark.asyncio
+async def test_get_overview_pending_companies_counts_only_unapproved(
+    session: AsyncSession, company_user: User
+):
+    """The inbox counts the companies the admin must act on: an approved one whose
+    owner hasn't activated (an unused activation token) waits on the company."""
+    inbox = (await get_overview(session))["inbox"]
+    assert inbox["pending_companies"] == 1
+    assert inbox["oldest_pending_company_days"] == 0
+
+    session.add(
+        ActivationToken(
+            token_hash="approved",
+            user_id=company_user.id,  # pyright: ignore[reportArgumentType]
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=48),
+        )
+    )
+    await session.commit()
+    inbox = (await get_overview(session))["inbox"]
+    assert inbox["pending_companies"] == 0
+    assert inbox["oldest_pending_company_days"] is None

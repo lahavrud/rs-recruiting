@@ -354,9 +354,32 @@ export interface paths {
         };
         /**
          * Get Pending Companies
-         * @description List pending company registrations, newest first, cursor-paginated.
+         * @description Pending registrations: awaiting approval first, then approved, unactivated.
          */
         get: operations["get_pending_companies_api_admin_companies_pending_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/companies/pending/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pending Company Count
+         * @description How many registered companies wait for approval (the admin nav badge).
+         *
+         *     Companies already approved and not yet activated are not counted: they
+         *     wait on the company, not on the admin.
+         */
+        get: operations["get_pending_company_count_api_admin_companies_pending_count_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3176,6 +3199,14 @@ export interface components {
             full_name: string;
         };
         /**
+         * PendingCompanyCount
+         * @description Companies that registered and still wait for the admin's approval.
+         */
+        PendingCompanyCount: {
+            /** Count */
+            count: number;
+        };
+        /**
          * PendingCompanyRead
          * @description Schema for pending company registration (user + company profile).
          */
@@ -3183,9 +3214,16 @@ export interface components {
             company_profile: components["schemas"]["CompanyProfileRead"];
             /**
              * Invitation Sent
+             * @description Approved, with a live activation link: waits on the company.
              * @default false
              */
             invitation_sent: boolean;
+            /**
+             * Link Expired
+             * @description Approved, but the activation link expired unused: waits on the admin again, who re-approves to send a new link.
+             * @default false
+             */
+            link_expired: boolean;
             user: components["schemas"]["UserRead"];
         };
         /** RecentItem */
@@ -4049,6 +4087,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pending_company_count_api_admin_companies_pending_count_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingCompanyCount"];
                 };
             };
         };

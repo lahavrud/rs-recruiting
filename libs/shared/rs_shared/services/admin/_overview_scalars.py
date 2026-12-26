@@ -18,7 +18,10 @@ from rs_shared.models import (
     Job,
     User,
 )
-from rs_shared.services.admin._filters import candidate_not_deleted
+from rs_shared.services.admin._filters import (
+    candidate_not_deleted,
+    company_awaiting_approval,
+)
 
 
 async def fetch_scalar_stats(session: AsyncSession) -> dict:
@@ -40,11 +43,12 @@ async def fetch_scalar_stats(session: AsyncSession) -> dict:
         )
         .scalar_subquery()
     )
+    # Companies the admin must act on: the same definition as the nav badge.
     pending_companies = (
         select(func.count())
         .select_from(User)
         .join(CompanyProfile, User.id == CompanyProfile.user_id)  # pyright: ignore[reportArgumentType]
-        .where(User.role == UserRole.COMPANY, User.is_active == False)  # noqa: E712
+        .where(company_awaiting_approval())
         .scalar_subquery()
     )
     pending_jobs = (
@@ -100,7 +104,7 @@ async def fetch_scalar_stats(session: AsyncSession) -> dict:
     oldest_company_at = (
         select(func.min(CompanyProfile.created_at))
         .join(User, User.id == CompanyProfile.user_id)  # pyright: ignore[reportArgumentType]
-        .where(User.role == UserRole.COMPANY, User.is_active == False)  # noqa: E712
+        .where(company_awaiting_approval())
         .scalar_subquery()
     )
     oldest_job_at = (
