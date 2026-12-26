@@ -90,7 +90,7 @@ route), never the public 404.
 | Authenticated (any role) | Header + Sidebar + `bg-page` |
 | Unauthenticated (public) | `PublicHeader` + `bg-page` |
 
-Removed admin routes (`/admin/jobs`, `/admin/review`) redirect to their new home through `pages/admin/legacyRoutes.ts`, one list read by `App.tsx` and its tests; when you remove an admin route, add it there so old bookmarks and emails don't 404.
+Removed admin routes (`/admin/jobs`, `/admin/review`) redirect to their new home through `pages/admin/legacyRoutes.ts`, one list read by `App.tsx` and its tests; when you remove an admin route, add it there so old bookmarks and emails don't 404. The old application record, `/admin/applications/:id`, needs a fetch to learn its job, so `ApplicationRecordRoute` redirects it instead (job skeleton while loading, `AdminNotFoundPage` for an unknown id, history replaced); until PR 5b the old applications pages' own links pass `OLD_RECORD_STATE` and still open the old record.
 
 `/admin/mfa-setup` is bare so no nav can leave the one-time recovery codes behind; it also
 holds Back until they're saved (`BrowserRouter` has no `useBlocker`). `/jobs/*` always

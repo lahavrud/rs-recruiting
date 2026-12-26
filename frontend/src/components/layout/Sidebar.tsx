@@ -10,6 +10,7 @@ import { SPRING } from "@/design/motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
+import { isOldRecordState } from "@/pages/admin/legacyRoutes";
 import { UserRole } from "@/types/enums";
 import { preloadOnIdle } from "@/utils/lazyWithRetry";
 
@@ -194,9 +195,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   // ones are backlog: the home lists them apart, so the badge leaves them out.
   const { data: jobCounts } = useJobCounts(user?.role === UserRole.ADMIN);
   const newApplications = jobCounts ? totalNew(jobCounts, new Date()).candidates : null;
-  const { pathname } = useLocation();
-  // The job page gives its width to the stage column, so the nav shrinks to icons.
-  const isCollapsed = matchPath("/admin/jobs/:id", pathname) != null;
+  const { pathname, state } = useLocation();
+  // The job page gives its width to the stage column, so the nav shrinks to icons. So does the old
+  // record's address while it finds the job page it leads to, so nothing jumps when it lands.
+  const isCollapsed =
+    matchPath("/admin/jobs/:id", pathname) != null ||
+    (matchPath("/admin/applications/:id", pathname) != null && !isOldRecordState(state));
 
   const companyNav: NavItemDef[] = [
     { labelKey: "nav:dashboard", to: "/dashboard" },
