@@ -16,7 +16,6 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from rs_shared.core.infrastructure.security import hash_token
 from rs_shared.enums import UserRole
@@ -26,6 +25,7 @@ from rs_shared.services.exceptions import (
     InvalidActivationTokenError,
 )
 from rs_shared.services.utils.audit import record_audit_event
+from rs_shared.services.utils.candidate_profiles import find_candidate_by_email
 from rs_shared.services.utils.legal import (
     CURRENT_PRIVACY_POLICY_VERSION,
     CURRENT_TERMS_OF_SERVICE_VERSION,
@@ -115,12 +115,9 @@ async def _link_or_create_candidate_profile(
     Always (re)writes consent fields from the activation-request context,
     using the policy version snapshotted on the activation token if present.
     """
-    result = await session.execute(
-        select(CandidateProfile)
-        .options(selectinload(CandidateProfile.user))
-        .where(CandidateProfile.email == user.email)  # type: ignore[arg-type]  # SQLAlchemy column comparison; stubs incomplete
-    )
-    profile = result.scalar_one_or_none()
+    # Ignoring case: older profiles kept the address as typed, and the
+    # account's is lowercased.
+    profile = await find_candidate_by_email(user.email, session)
 
     policy_version = activation.consent_policy_version or CURRENT_PRIVACY_POLICY_VERSION
     # Prefer the name snapshotted on the activation token (set at

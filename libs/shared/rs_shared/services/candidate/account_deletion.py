@@ -31,7 +31,10 @@ from rs_shared.models import AccountDeletionToken, Application, CandidateProfile
 from rs_shared.services.exceptions import InvalidAccountDeletionTokenError
 from rs_shared.services.utils.application_notes import delete_notes_for_candidate
 from rs_shared.services.utils.audit import record_audit_event
-from rs_shared.services.utils.candidate_profiles import scrub_candidate_pii
+from rs_shared.services.utils.candidate_profiles import (
+    find_candidate_by_email,
+    scrub_candidate_pii,
+)
 from rs_shared.templates.email import build_account_deletion_confirmation_html
 
 logger = logging.getLogger(__name__)
@@ -71,12 +74,7 @@ async def request_account_deletion(
     if not cleaned:
         return
 
-    result = await session.execute(
-        select(CandidateProfile).where(
-            CandidateProfile.email == cleaned  # pyright: ignore[reportArgumentType]
-        )
-    )
-    profile = result.scalar_one_or_none()
+    profile = await find_candidate_by_email(cleaned, session)
     if profile is None or profile.id is None or profile.deleted_at is not None:
         return
 
