@@ -243,6 +243,32 @@ async def test_list_candidates_filters_by_q_matches_phone(session: AsyncSession)
 
 
 @pytest.mark.asyncio
+async def test_list_candidates_q_matches_phone_digits_only(session: AsyncSession):
+    """A phone typed with separators or +972 finds the number stored either way."""
+    session.add_all(
+        [
+            CandidateProfile(
+                full_name="Dana Cohen", email="dana@test.com", phone="0501112233"
+            ),
+            CandidateProfile(
+                full_name="Yossi Levi", email="yossi@test.com", phone="+972-50-9998877"
+            ),
+        ]
+    )
+    await session.commit()
+
+    for q, email in [
+        ("050-111 2233", "dana@test.com"),
+        ("+972 50 111 2233", "dana@test.com"),
+        ("050-999-8877", "yossi@test.com"),
+    ]:
+        page = await list_candidates(session, q=q)
+        assert [item.email for item in page.items] == [email], q
+    # Too few digits to be a phone search.
+    assert (await list_candidates(session, q="050")).items == []
+
+
+@pytest.mark.asyncio
 async def test_list_candidates_blank_q_returns_all(session: AsyncSession):
     """A blank/whitespace `q` is treated as no filter."""
     session.add(
@@ -998,7 +1024,7 @@ async def test_purge_preserves_active_application_on_long_closed_job(
 
 
 # ---------------------------------------------------------------------------
-# get_candidate_job_matches
+# list_candidates(sort="score") — AI ranking and its recency fallback
 # ---------------------------------------------------------------------------
 
 
@@ -1011,61 +1037,6 @@ def _basis_vec(index: int) -> list[float]:
     vec = [0.0] * settings.embedding_dim
     vec[index] = 1.0
     return vec
-
-
-@pytest.mark.asyncio
-async def test_get_candidate_job_matches_orders_by_score_desc(
-    session: AsyncSession,
-    company_profile,
-):
-    from rs_shared.services.admin.candidates import get_candidate_job_matches
-
-    candidate = CandidateProfile(
-        full_name="Match", email="match@example.com", embedding=_basis_vec(0)
-    )
-    session.add(candidate)
-    await session.flush()
-
-    def _job(title: str, embedding: list[float]) -> Job:
-        return Job(
-            company_id=company_profile.id,
-            title=title,
-            short_description="x",
-            description="y",
-            requirements=[{"text": "a"}, {"text": "b"}, {"text": "c"}],
-            tags=[],
-            location="Tel Aviv",
-            salary_min=1,
-            salary_max=2,
-            status=JobStatus.PUBLISHED,
-            embedding=embedding,
-        )
-
-    # "High" shares the candidate's exact embedding (distance 0 → score 1.0).
-    # "Low" is orthogonal to it (distance 1 → score 0.0).
-    low, high = _job("Low", _basis_vec(1)), _job("High", _basis_vec(0))
-    session.add_all([low, high])
-    await session.flush()
-
-    matches = await get_candidate_job_matches(candidate.id, session)
-    assert [m.job.title for m in matches] == ["High", "Low"]
-    assert matches[0].score == 1.0
-    assert matches[1].score == 0.0
-
-
-@pytest.mark.asyncio
-async def test_get_candidate_job_matches_unknown_candidate_raises(
-    session: AsyncSession,
-):
-    from rs_shared.services.admin.candidates import get_candidate_job_matches
-
-    with pytest.raises(CandidateNotFoundError):
-        await get_candidate_job_matches(999999, session)
-
-
-# ---------------------------------------------------------------------------
-# list_candidates(sort="score") — AI ranking and its recency fallback
-# ---------------------------------------------------------------------------
 
 
 def _scoring_job(company_id: int, embedding: list[float] | None) -> Job:
@@ -1126,6 +1097,31 @@ async def test_score_sort_ranks_embedded_candidates_by_similarity(
     assert [c.full_name for c in page.items] == ["Best", "Worst"]
     assert [c.ai_score for c in page.items] == [1.0, 0.0]
     assert page.next_cursor is None
+
+
+@pytest.mark.asyncio
+async def test_score_sort_q_matches_phone_digits_only(
+    session: AsyncSession, company_profile
+):
+    """The ranked path uses the same search: a +972 query finds a local number."""
+    await _seed_scored_candidates(session)
+    session.add(
+        CandidateProfile(
+            full_name="Phone Match",
+            email="phone@example.com",
+            phone="054-123-4567",
+            embedding=_basis_vec(1),
+        )
+    )
+    job = _scoring_job(company_profile.id, _basis_vec(0))
+    session.add(job)
+    await session.flush()
+
+    page = await list_candidates(
+        session, sort="score", job_id=job.id, q="+972 54 1234567"
+    )
+
+    assert [c.full_name for c in page.items] == ["Phone Match"]
 
 
 @pytest.mark.asyncio

@@ -43,7 +43,7 @@ These principles guide all architectural decisions:
 **Implementation:**
 - **Admins** (`role: ADMIN`) — seeded directly, no public registration
 - **Companies** (`role: COMPANY`) — self-register at `/register`; admin approves → activation email → `/activate?token=` (48h TTL)
-- **Candidates** (`role: CANDIDATE`) — self-register at `/register-candidate`; activation email (2h TTL) → `/activate?token=` → `CandidateProfile` created; consent IP/UA captured from the activation request
+- **Candidates** (`role: CANDIDATE`) — self-register at `/register-candidate`; activation email (24h TTL) → `/activate?token=` → `CandidateProfile` created; consent IP/UA captured from the activation request
 
 **Auth mechanics:**
 - JWT access token in `localStorage`; HttpOnly refresh-token cookie set by backend
@@ -130,7 +130,7 @@ These principles guide all architectural decisions:
 - Admin contacts company about a job → email company
 - Company approved by admin → email company (activation link)
 - Admin invite sent → email invite with registration URL
-- Candidate registers → activation email (2h TTL)
+- Candidate registers → activation email (24h TTL)
 - Password reset requested → reset-link email
 - GDPR data export ready → download-link email to candidate
 

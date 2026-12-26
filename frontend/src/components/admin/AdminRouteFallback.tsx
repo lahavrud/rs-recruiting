@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
-import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
+import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_DESK_INNER_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
 
 const JOB_PATH = /^\/admin\/jobs\/\d+$/;
 
@@ -25,7 +25,9 @@ export default function AdminRouteFallback() {
           ))}
         </div>
         <div className={JOB_DESK_CLS}>
-          <DeskSkeleton />
+          <div className={JOB_DESK_INNER_CLS}>
+            <DeskSkeleton />
+          </div>
         </div>
       </div>
     );

@@ -21,7 +21,10 @@ from rs_shared.schemas import ApplicationWithDetails, AuditLogRead
 from rs_shared.services.admin._application_status import (
     update_application_status as update_application_status,
 )
-from rs_shared.services.admin._filters import candidate_not_deleted
+from rs_shared.services.admin._filters import (
+    candidate_matches_search,
+    candidate_not_deleted,
+)
 from rs_shared.services.exceptions import ApplicationNotFoundError
 from rs_shared.services.utils.application_audit import audit_application_deletes
 from rs_shared.services.utils.audit import list_audit_events
@@ -169,13 +172,11 @@ async def list_applications(
         base = base.where(candidate_not_deleted())
 
     if q and q.strip():
-        term = f"%{q.strip()}%"
+        term = q.strip()
         base = base.join(Job, Application.job_id == Job.id).where(  # pyright: ignore[reportArgumentType]
             or_(
-                CandidateProfile.full_name.ilike(term),  # pyright: ignore[reportArgumentType]
-                CandidateProfile.email.ilike(term),  # pyright: ignore[reportArgumentType]
-                CandidateProfile.phone.ilike(term),  # pyright: ignore[reportArgumentType]
-                Job.title.ilike(term),  # pyright: ignore[reportArgumentType]
+                candidate_matches_search(term),
+                Job.title.ilike(f"%{term}%"),  # pyright: ignore[reportArgumentType]
             )
         )
 

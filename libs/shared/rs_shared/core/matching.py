@@ -71,9 +71,9 @@ async def match_candidate_task(candidate_id: int) -> None:
 
     Steps: download resume → extract text → store ``parsed_text`` → embed →
     store ``embedding``. Idempotent — safe under SQS at-least-once redelivery
-    (recomputes the same text/vector). The actual job matching is a live
-    cosine-distance query at read time (see ``services.admin.candidates`` and
-    ``services.admin.jobs``), not persisted here.
+    (recomputes the same text/vector). Nothing is matched or persisted here:
+    the vector is read live, by cosine distance, when the admin sorts candidates
+    by AI score (``list_candidates_by_score`` in ``services.admin``).
 
     Skips cleanly (leaving prior ``parsed_text``/``embedding`` untouched) when
     there is no resume or the file yields no extractable text (e.g. legacy

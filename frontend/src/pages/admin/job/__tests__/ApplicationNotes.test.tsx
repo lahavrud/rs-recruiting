@@ -135,6 +135,14 @@ describe("ApplicationNotes", () => {
     expect(within(legacy).getByText(t("legacy"))).toBeInTheDocument();
   });
 
+  it("the delete sits at the card's end edge, so its tip opens inward (a tip past the edge scrolled the page sideways)", async () => {
+    await renderNotes([note(3, "שלי")]);
+    const tip = (name: string) => screen.getByRole("button", { name }).querySelector("span[aria-hidden='true']");
+    await screen.findByRole("article");
+    expect(tip(t("delete"))).toHaveClass("end-0");
+    expect(tip(t("edit"))).not.toHaveClass("end-0");
+  });
+
   it("marks an edited note", async () => {
     await renderNotes([note(1, "תוקן", { edited_at: new Date().toISOString() })]);
     expect(await screen.findByText(t("edited"))).toBeInTheDocument();

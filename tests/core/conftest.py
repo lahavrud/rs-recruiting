@@ -4,6 +4,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from rs_shared.core.services.email import SendResult
+
 
 @pytest.fixture
 def outbox_db(session_local_factory):
@@ -24,6 +26,6 @@ def outbox_db(session_local_factory):
 def fake_provider():
     """A provider that reports success without touching the network."""
     provider = AsyncMock()
-    provider.send_email.return_value = True
+    provider.send_email.return_value = SendResult(sent=True, message_id="ses-test-id")
     with patch("rs_shared.core.email_tasks.get_email_provider", return_value=provider):
         yield provider
