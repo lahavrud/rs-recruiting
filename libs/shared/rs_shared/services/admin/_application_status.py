@@ -50,7 +50,9 @@ async def update_application_status(
         expected_status: If given, the update applies only while the
             application is still in this status
         notify_candidate: False sends the candidate nothing, for a move
-            that takes an earlier one back (an undo)
+            that takes an earlier one back (an undo). Honoured only together
+            with ``expected_status`` (every undo sends it), so a bare silent
+            decline is not possible; a skipped email is noted in the audit.
 
     Returns:
         Tuple of (updated ApplicationRead, list of email payload dicts).
@@ -90,27 +92,30 @@ async def update_application_status(
     application.updated_at = datetime.now(timezone.utc)
     await session.flush()
 
+    # The screen-out rejection email is for RS-side rejections only
+    # (REJECTED_BY_ADMIN) — an employer's own decline (REJECTED_BY_COMPANY)
+    # is a separate, company-owned notification. The actor is now explicit in
+    # the status, so we no longer infer it from ``pushed_by_admin_id``.
+    rejection_due = (
+        new_status == ApplicationStatus.REJECTED_BY_ADMIN
+        and old_status != ApplicationStatus.REJECTED_BY_ADMIN
+    )
+    notify = notify_candidate or expected_status is None
+    newly_rejected_by_admin = rejection_due and notify
+
     if old_status != new_status:
+        skipped = " (no email)" if rejection_due and not notify else ""
         await record_audit_event(
             session,
             actor_user_id=actor_user_id,
             action="application.status_change",
             target_type="Application",
             target_id=application_id,
-            detail=f"{old_status.value}->{new_status.value}",
+            detail=f"{old_status.value}->{new_status.value}{skipped}",
             ip_address=ip_address,
         )
 
     email_payloads: list[dict[str, str]] = []
-    # The screen-out rejection email is for RS-side rejections only
-    # (REJECTED_BY_ADMIN) — an employer's own decline (REJECTED_BY_COMPANY)
-    # is a separate, company-owned notification. The actor is now explicit in
-    # the status, so we no longer infer it from ``pushed_by_admin_id``.
-    newly_rejected_by_admin = (
-        notify_candidate
-        and new_status == ApplicationStatus.REJECTED_BY_ADMIN
-        and old_status != ApplicationStatus.REJECTED_BY_ADMIN
-    )
     if newly_rejected_by_admin:
         candidate = application.candidate
         job = application.job

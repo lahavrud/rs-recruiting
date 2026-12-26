@@ -338,7 +338,8 @@ class ApplicationStatusUpdate(BaseModel):
     expected_status: ApplicationStatus | None = None
     # False for a move that only takes an earlier one back (the job page's
     # undo): the candidate already had whatever that status sends, so a
-    # reopened-then-undone decline does not email them a second time.
+    # reopened-then-undone decline does not email them a second time. Only
+    # honoured with ``expected_status``, and audited as "(no email)".
     notify_candidate: bool = True
 
 

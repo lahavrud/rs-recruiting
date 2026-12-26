@@ -302,6 +302,7 @@
     "activitySection": "היסטוריית סטטוס",
     "activityEmpty": "לא נמצאה פעילות עבור מועמדות זו.",
     "activity": {
+      "noEmail": "ללא מייל למועמד",
       "actions": {
         "submitted": "הוגשה מועמדות",
         "pushedByAdmin": "הוגשה על ידי מנהל",
