@@ -6,9 +6,16 @@ importing the other (see the ``independence`` import-linter contract).
 """
 
 import hashlib
+from logging import Logger
 
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
+from rs_shared.core.infrastructure.transactions import defer_after_commit
 from rs_shared.core.services.file_validation import is_valid_document_magic_bytes
 from rs_shared.core.services.storage import StorageProvider
+from rs_shared.models import Application, CandidateProfile
 
 _ALLOWED_EXTENSIONS = {".pdf", ".doc", ".docx"}
 _MAX_RESUME_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -46,3 +53,37 @@ async def validate_and_upload_resume(
         content_type=content_type,
     )
     return storage_key, hashlib.sha256(resume_file).hexdigest()
+
+
+async def resume_file_in_use(key: str, session: AsyncSession) -> bool:
+    """Whether any application or profile points at this stored CV."""
+    apps = await session.scalar(
+        select(func.count()).where(Application.resume_path == key)  # pyright: ignore[reportArgumentType]
+    )
+    profiles = await session.scalar(
+        select(func.count()).where(CandidateProfile.resume_path == key)  # pyright: ignore[reportArgumentType]
+    )
+    return bool(apps) or bool(profiles)
+
+
+async def discard_resume_file(
+    key: str,
+    storage: StorageProvider,
+    session: AsyncSession,
+    *,
+    logger: Logger,
+    context: str,
+) -> None:
+    """Delete a replaced CV file after commit, unless a row still uses it.
+
+    One file is often shared: a first application and the profile it created
+    point at the same key, and a signed-in candidate's later applications
+    reuse the profile's. Replacing the CV on one of them must not delete the
+    file under the others. Call it after the row has moved to its new file
+    (the query autoflushes that change). Must run inside ``transactional()``.
+    """
+    if await resume_file_in_use(key, session):
+        return
+    defer_after_commit(
+        lambda: delete_file_best_effort(storage, key, logger, context=context)
+    )

@@ -700,6 +700,50 @@ async def test_patch_empty_body_returns_400(test_db):
 
 
 @pytest.mark.asyncio
+async def test_patch_with_resume_keeps_the_file_the_profile_still_uses(test_db):
+    """A guest's first application shares its file with the profile. After
+    they open an account and replace the CV there, the profile must still
+    have its file: only the application moves to the new one."""
+    async with TestSessionLocal() as session:
+        _, job = await _seed_company_and_job(session)
+        await session.commit()
+        user, profile = await _seed_candidate(session, "shared@test.com")
+        profile.resume_path = "resumes/shared.pdf"
+        a = await _make_app(
+            session,
+            candidate_id=profile.id,
+            job_id=job.id,
+            resume_path="resumes/shared.pdf",
+        )
+    _override_user(user.id, user.email)
+    mock_storage = MagicMock()
+    mock_storage.delete_file = AsyncMock(return_value=True)
+
+    with (
+        patch(
+            "rs_shared.services.candidate.applications.validate_and_upload_resume",
+            return_value=("resumes/new.pdf", "abc123"),
+        ),
+        patch(
+            "rs_api.api.candidate.applications.get_storage_provider",
+            return_value=mock_storage,
+        ),
+    ):
+        async with await _client() as client:
+            resp = await client.patch(
+                f"/api/candidate/me/applications/{a.id}",
+                files={"resume": ("new_cv.pdf", _MIN_PDF, "application/pdf")},
+            )
+
+    assert resp.status_code == 200
+    mock_storage.delete_file.assert_not_awaited()
+    async with TestSessionLocal() as session:
+        kept = await session.get(CandidateProfile, profile.id)
+        assert kept is not None
+        assert kept.resume_path == "resumes/shared.pdf"
+
+
+@pytest.mark.asyncio
 async def test_patch_invalid_resume_mime_returns_400(test_db):
     async with TestSessionLocal() as session:
         _, job = await _seed_company_and_job(session)
