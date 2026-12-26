@@ -12,8 +12,7 @@ from rs_shared.core.infrastructure.pagination import (
     build_cursor_page,
     clamp_limit,
 )
-from rs_shared.core.infrastructure.transactions import defer_after_commit
-from rs_shared.core.tasks import enqueue_embed_job_task, queue_email
+from rs_shared.core.tasks import queue_email
 from rs_shared.enums import JobStatus
 from rs_shared.models import CompanyProfile, Job
 from rs_shared.schemas import JobRead
@@ -100,11 +99,6 @@ async def approve_job(
     job.status = JobStatus.PUBLISHED
     job.updated_at = datetime.now(timezone.utc)
     await session.flush()
-
-    # Now that it's published it becomes matchable — embed it (after commit) so
-    # subsequent candidate matches can rank against it.
-    published_job_id = job.id
-    defer_after_commit(lambda: enqueue_embed_job_task(published_job_id))
 
     await record_audit_event(
         session,

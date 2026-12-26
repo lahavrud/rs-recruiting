@@ -20,8 +20,6 @@ from rs_shared.core.infrastructure.pagination import (
     build_cursor_page,
     clamp_limit,
 )
-from rs_shared.core.infrastructure.transactions import defer_after_commit
-from rs_shared.core.tasks import enqueue_embed_job_task
 from rs_shared.enums import JobStatus
 from rs_shared.models import Application, CompanyProfile, Job
 from rs_shared.schemas import (
@@ -66,13 +64,6 @@ def _sort_value(job: Job, column: JobSortColumn) -> SortValue:
     if column == "status":
         return _STATUS_PRIORITY.get(job.status, len(_STATUS_PRIORITY))
     return job.created_at
-
-
-# Job fields that feed the matching embedding (see cv_extraction.job_embedding_text).
-# A change to any of these on a PUBLISHED job warrants a re-embed.
-_EMBEDDABLE_FIELDS = frozenset(
-    {"title", "short_description", "description", "requirements", "tags", "location"}
-)
 
 
 async def get_admin_job(job_id: int, session: AsyncSession) -> JobAdminDetail:
@@ -210,13 +201,6 @@ async def admin_create_job(
         detail=f"source=admin,status={job.status.value}",
     )
 
-    # Admin-created jobs skip the approval flow, so nothing else will embed
-    # them — without this they stay unmatchable forever (empty applications /
-    # AI-recommendation panels on the job card).
-    if job.status == JobStatus.PUBLISHED:
-        embed_job_id = job.id
-        defer_after_commit(lambda: enqueue_embed_job_task(embed_job_id))
-
     await session.refresh(job, attribute_names=["company"])
     return JobRead.model_validate(job)
 
@@ -285,19 +269,6 @@ async def update_job(
         await close_active_applications(
             job_id, job.title, session, actor_user_id=actor_user_id
         )
-
-    # Embed when a published job's matchable text changed, so candidate matches
-    # rank against the current content — and when a job reaches PUBLISHED by an
-    # admin edit rather than the approval flow, since that transition alone
-    # leaves the text unchanged but makes the job matchable for the first time.
-    became_published = (
-        old_status != JobStatus.PUBLISHED and job.status == JobStatus.PUBLISHED
-    )
-    if job.status == JobStatus.PUBLISHED and (
-        became_published or _EMBEDDABLE_FIELDS & payload.keys()
-    ):
-        embed_job_id = job.id
-        defer_after_commit(lambda: enqueue_embed_job_task(embed_job_id))
 
     await session.refresh(job, attribute_names=["company"])
     return JobRead.model_validate(job)

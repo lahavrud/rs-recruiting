@@ -117,78 +117,28 @@ def mock_enqueue_email():
         p.stop()
 
 
-# Resume-matching enqueue bindings. Module-level imports must be patched at
+# CV summary enqueue bindings. Module-level imports must be patched at
 # their binding site; ``rs_shared.services.candidate.profile`` imports lazily inside
 # the function so patching the source in ``rs_shared.core.tasks`` covers it.
-_MATCH_EMBED_TASK_TARGETS = [
+_MATCH_TASK_TARGETS = [
     "rs_shared.core.tasks.enqueue_match_candidate_task",
-    "rs_shared.core.tasks.enqueue_embed_job_task",
     "rs_shared.services.public.applications.enqueue_match_candidate_task",
-    "rs_shared.services.admin.jobs.enqueue_embed_job_task",
-    "rs_shared.services.admin.jobs_workflow.enqueue_embed_job_task",
 ]
 
 
 @pytest.fixture(autouse=True)
 def mock_enqueue_matching():
-    """Neutralize embed/match enqueues so unrelated flows (apply, resume upload,
-    job approve/edit) don't kick off real background matching during tests.
+    """Neutralize CV summary enqueues so unrelated flows (apply, resume upload)
+    don't kick off a real background summary during tests.
 
-    Tests that exercise the matching tasks themselves call the task functions
-    directly and are unaffected by this.
+    Tests that exercise the task itself call it directly and are unaffected.
     """
-    patches = [
-        patch(target, new_callable=AsyncMock) for target in _MATCH_EMBED_TASK_TARGETS
-    ]
+    patches = [patch(target, new_callable=AsyncMock) for target in _MATCH_TASK_TARGETS]
     for p in patches:
         p.start()
     yield
     for p in patches:
         p.stop()
-
-
-class FakeEmbeddingProvider:
-    """Deterministic, network-free embedding provider for tests.
-
-    Hashes whitespace tokens into a fixed-width unit vector so that texts
-    sharing words land close in cosine space — enough to assert match ranking
-    without any real model. Mirrors how the email/storage fakes stand in for
-    their real providers.
-    """
-
-    def __init__(self, dim: int = 1024):
-        self.dim = dim
-
-    async def embed(
-        self, texts: list[str], *, input_type: str = "search_document"
-    ) -> list[list[float]]:
-        return [self._vec(t) for t in texts]
-
-    def _vec(self, text: str) -> list[float]:
-        import hashlib
-        import math
-
-        vec = [0.0] * self.dim
-        for token in text.lower().split():
-            idx = int(hashlib.md5(token.encode()).hexdigest(), 16) % self.dim
-            vec[idx] += 1.0
-        norm = math.sqrt(sum(x * x for x in vec)) or 1.0
-        return [x / norm for x in vec]
-
-
-@pytest.fixture
-def fake_embeddings():
-    """Patch ``get_embedding_provider`` at its source with a deterministic fake.
-
-    Opt-in (not autouse): only matching-task tests need it. Patching the source
-    module covers the tasks' lazy ``from ... import get_embedding_provider``.
-    """
-    provider = FakeEmbeddingProvider(dim=settings.embedding_dim)
-    with patch(
-        "rs_shared.core.services.embeddings.get_embedding_provider",
-        return_value=provider,
-    ):
-        yield provider
 
 
 @pytest.fixture(autouse=True)

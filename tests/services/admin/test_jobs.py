@@ -7,7 +7,6 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.core.infrastructure.transactions import transactional
 from rs_shared.core.tasks import queue_email
 from rs_shared.enums import ApplicationStatus, JobStatus
 from rs_shared.models import Application, CandidateProfile, CompanyProfile, Job
@@ -74,77 +73,6 @@ async def test_admin_create_job_is_audited_with_its_status(
 async def test_admin_create_job_unknown_company(session: AsyncSession):
     with pytest.raises(CompanyNotFoundError):
         await admin_create_job(_payload(company_id=99999), session)
-
-
-# Only the SQS enqueue is patched: defer_after_commit and transactional() run
-# for real, so these tests also prove the embed is dispatched after the commit
-# and never for a rolled-back write.
-_PATCH_EMBED = "rs_shared.services.admin.jobs.enqueue_embed_job_task"
-
-
-@pytest.mark.asyncio
-async def test_admin_create_job_embeds_published_job(
-    session: AsyncSession, company_with_user: CompanyProfile
-):
-    """Admin-created jobs skip approval, so creation is the only embed trigger."""
-    with patch(_PATCH_EMBED, new_callable=AsyncMock) as mock_embed:
-        async with transactional(session):
-            job = await admin_create_job(_payload(company_with_user.id), session)
-            mock_embed.assert_not_awaited()  # not before the commit
-
-    mock_embed.assert_awaited_once_with(job.id)
-
-
-@pytest.mark.asyncio
-async def test_admin_create_job_rolled_back_is_never_embedded(
-    session: AsyncSession, company_with_user: CompanyProfile
-):
-    """A hook registered inside a transaction that rolls back is discarded."""
-    with patch(_PATCH_EMBED, new_callable=AsyncMock) as mock_embed:
-        with pytest.raises(RuntimeError, match="boom"):
-            async with transactional(session):
-                await admin_create_job(_payload(company_with_user.id), session)
-                raise RuntimeError("boom")
-
-    mock_embed.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-async def test_admin_create_job_skips_embed_when_not_published(
-    session: AsyncSession, company_with_user: CompanyProfile
-):
-    payload = _payload(company_with_user.id)
-    payload.status = JobStatus.PENDING_APPROVAL
-
-    with patch(_PATCH_EMBED, new_callable=AsyncMock) as mock_embed:
-        async with transactional(session):
-            await admin_create_job(payload, session)
-
-    mock_embed.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-async def test_update_job_embeds_on_transition_to_published(
-    session: AsyncSession, company_with_user: CompanyProfile
-):
-    """Publishing via an admin edit makes the job matchable for the first time,
-    even though no embeddable text changed."""
-    payload = _payload(company_with_user.id)
-    payload.status = JobStatus.PENDING_APPROVAL
-    created = await admin_create_job(payload, session)
-    await session.commit()
-
-    with (
-        patch(_PATCH_EMBED, new_callable=AsyncMock) as mock_embed,
-    ):
-        async with transactional(session):
-            await update_job(
-                created.id,
-                JobAdminUpdate(status=JobStatus.PUBLISHED),
-                session,
-            )
-
-    mock_embed.assert_awaited_once_with(created.id)
 
 
 # ── update_job ────────────────────────────────────────────────────────────────
@@ -533,7 +461,6 @@ async def test_published_to_pending_to_closed_cascades(
 
     with (
         patch(_PATCH_EMAIL, new_callable=AsyncMock),
-        patch(_PATCH_EMBED),
     ):
         await update_job(
             job_id, JobAdminUpdate(status=JobStatus.PENDING_APPROVAL), session
@@ -699,7 +626,6 @@ async def test_reopening_clears_closed_at(
 
     with (
         patch(_PATCH_EMAIL, new_callable=AsyncMock),
-        patch(_PATCH_EMBED),
     ):
         await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)
         await session.commit()
