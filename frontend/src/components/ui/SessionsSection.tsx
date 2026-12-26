@@ -54,7 +54,13 @@ function parseDevice(ua: string | null, fallback: string): string {
   return fallback;
 }
 
-export default function SessionsSection() {
+interface SessionsSectionProps {
+  /** The anchor a settings index links to. */
+  id?: string;
+  headingLevel?: 2 | 3;
+}
+
+export default function SessionsSection({ id, headingLevel }: SessionsSectionProps = {}) {
   const { t } = useTranslation("ui");
   const { logout } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
@@ -108,6 +114,8 @@ export default function SessionsSection() {
 
   return (
     <SettingsCard
+      id={id}
+      headingLevel={headingLevel}
       icon={<Icon name="desktop" size="sm" />}
       title={t("ui:sessions.title")}
     >

@@ -15,7 +15,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 // Eager — entry funnels Google + direct visits land on most often. Keeping
 // these in the main bundle is critical for LCP / Core Web Vitals on the
 // pages that receive organic search traffic.
-import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
+import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminSettingsPage } from "@/pages/admin/adminNavRoutes";
 import { AdminJobRoute } from "@/pages/admin/job/preloadJobPage";
 import LegacyRedirect from "@/pages/admin/LegacyRedirect";
 import { LEGACY_ADMIN_ROUTES } from "@/pages/admin/legacyRoutes";
@@ -271,10 +271,12 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/admin/profile"
+                  path="/admin/settings"
                   element={
                     <AdminRoute>
-                      <AdminProfilePage />
+                      <RouteErrorBoundary>
+                        <AdminSettingsPage />
+                      </RouteErrorBoundary>
                     </AdminRoute>
                   }
                 />
