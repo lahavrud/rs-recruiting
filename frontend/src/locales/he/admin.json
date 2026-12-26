@@ -496,7 +496,10 @@
       "whereDigits": "ב־{{count}} משרות",
       "pendingOne": "ומשרה אחת ממתינה לאישור",
       "pendingWords": "ו{{n}} משרות ממתינות לאישור",
-      "pendingDigits": "ו־{{count}} משרות ממתינות לאישור"
+      "pendingDigits": "ו־{{count}} משרות ממתינות לאישור",
+      "companiesOne": "חברה אחת ממתינה לאישור",
+      "companiesWords": "{{n}} חברות ממתינות לאישור",
+      "companiesDigits": "{{count}} חברות ממתינות לאישור"
     },
     "numbers": {
       "f": [

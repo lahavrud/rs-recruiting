@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import { resetJobCountsCache } from "@/hooks/useJobCounts";
+import { resetPendingCompaniesCache } from "@/hooks/usePendingCompanies";
 import AdminHomePage from "@/pages/admin/home/AdminHomePage";
+import { getPendingCompanyCount } from "@/services/adminCompanies";
 import { getJobApplicationCounts } from "@/services/adminJobs";
 import type { JobApplicationCounts } from "@/types/jobs";
 import { formatDateLong } from "@/utils/formatDate";
@@ -12,6 +14,7 @@ import { formatDateLong } from "@/utils/formatDate";
 import { MAX_NAMES } from "../homeUtils";
 
 vi.mock("@/services/adminJobs", () => ({ getJobApplicationCounts: vi.fn() }));
+vi.mock("@/services/adminCompanies", () => ({ getPendingCompanyCount: vi.fn() }));
 vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
@@ -60,7 +63,9 @@ function renderPage() {
 describe("AdminHomePage", () => {
   beforeEach(() => {
     vi.mocked(getJobApplicationCounts).mockReset();
+    vi.mocked(getPendingCompanyCount).mockReset().mockResolvedValue(0);
     resetJobCountsCache();
+    resetPendingCompaniesCache();
   });
 
   it("lists jobs in API order, waiting jobs before quiet ones", async () => {
@@ -270,6 +275,58 @@ describe("AdminHomePage", () => {
     vi.mocked(getJobApplicationCounts).mockResolvedValue([job({ job_id: 3 })]);
     renderPage();
     expect(await screen.findByText("אין מועמדויות חדשות. הכול מטופל.")).toBeInTheDocument();
+  });
+
+  it("names one company waiting for approval on its own line, linked to the companies' pending tab", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([job({ job_id: 3 })]);
+    vi.mocked(getPendingCompanyCount).mockResolvedValue(1);
+    renderPage();
+    const link = await screen.findByRole("link", { name: "חברה אחת ממתינה לאישור" });
+    // The same address the registration email links to.
+    expect(link).toHaveAttribute("href", "/admin/companies?view=pending");
+    expect(link.parentElement).toHaveClass("block");
+    // Not "all handled": a company still waits.
+    expect(link.closest("p")).toHaveTextContent("אין מועמדויות חדשות. חברה אחת ממתינה לאישור.");
+  });
+
+  it("names waiting companies after new candidates and waiting jobs, before long-waiting candidates", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([
+      job({
+        job_id: 32,
+        counts: { PENDING_ADMIN_REVIEW: 2 },
+        new_candidates: [
+          { application_id: 1, candidate_id: 1, full_name: "א", applied_at: isoDaysAgo(1) },
+          { application_id: 2, candidate_id: 2, full_name: "ב", applied_at: isoDaysAgo(40) },
+        ],
+      }),
+      job({ job_id: 12, title: "משרה של חברה", job_status: "PENDING_APPROVAL" }),
+    ]);
+    vi.mocked(getPendingCompanyCount).mockResolvedValue(3);
+    renderPage();
+    const link = await screen.findByRole("link", { name: "שלוש חברות ממתינות לאישור" });
+    expect(link.closest("p")).toHaveTextContent(
+      "מועמדות חדשה אחת מחכה לטיפול במשרה אחת, ומשרה אחת ממתינה לאישור. שלוש חברות ממתינות לאישור. מועמדות אחת ממתינה כבר חודש או יותר.",
+    );
+  });
+
+  it("writes the number of waiting companies in words up to ten, then in digits", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([job({ job_id: 3 })]);
+    vi.mocked(getPendingCompanyCount).mockResolvedValue(2);
+    const { unmount } = renderPage();
+    expect(await screen.findByRole("link", { name: "שתי חברות ממתינות לאישור" })).toBeInTheDocument();
+    unmount();
+    resetPendingCompaniesCache();
+    vi.mocked(getPendingCompanyCount).mockResolvedValue(12);
+    renderPage();
+    expect(await screen.findByRole("link", { name: "12 חברות ממתינות לאישור" })).toBeInTheDocument();
+  });
+
+  it("does not claim all is handled when the companies count failed to load", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([job({ job_id: 3 })]);
+    vi.mocked(getPendingCompanyCount).mockRejectedValue(new Error("boom"));
+    renderPage();
+    expect(await screen.findByText("אין מועמדויות חדשות.")).toBeInTheDocument();
+    expect(screen.queryByText(/הכול מטופל/)).not.toBeInTheDocument();
   });
 
   it("opens the closed tab from the URL, and keeps the tab in the URL", async () => {

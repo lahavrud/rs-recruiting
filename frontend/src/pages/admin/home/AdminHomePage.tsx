@@ -10,6 +10,7 @@ import ErrorState from "@/components/ui/ErrorState";
 import Icon from "@/components/ui/Icon";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { usePendingCompanies } from "@/hooks/usePendingCompanies";
 import { useToast } from "@/hooks/useToast";
 import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
 
@@ -40,6 +41,10 @@ export default function AdminHomePage() {
   // ones (the status line, the order and the rows), so they can never disagree.
   const now = new Date();
   const parts = data ? splitJobs(data, now) : null;
+  // Companies waiting for approval, for the status line. It waits for this answer too, so
+  // the line is written once; a failed load leaves the companies out rather than hold it.
+  const companies = usePendingCompanies();
+  const companiesSettled = companies.data != null || companies.error != null;
 
   // Warm the job page chunk, so opening a job shows the page, not a fallback.
   useEffect(() => {
@@ -88,8 +93,9 @@ export default function AdminHomePage() {
   return (
     <div className="mx-auto max-w-[1180px] pb-16 pt-2 sm:pt-6">
       <HomeHeading
-        totals={data ? totalNew(data, now) : null}
+        totals={data && companiesSettled ? totalNew(data, now) : null}
         pendingIds={data ? data.filter(isPendingApproval).map((j) => j.job_id) : []}
+        pendingCompanies={companies.data}
         failed={error != null}
       />
       <LedgerTabs
