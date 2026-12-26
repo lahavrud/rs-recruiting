@@ -10,6 +10,7 @@ from rs_shared.enums import ApplicationStatus
 from rs_shared.models import Application, CandidateProfile
 from rs_shared.services.utils.resume_upload import (
     _MAX_RESUME_BYTES,
+    candidate_resume_keys,
     resume_file_in_use,
     validate_and_upload_resume,
 )
@@ -79,3 +80,49 @@ async def test_resume_file_in_use_counts_profiles_and_applications(
     assert await resume_file_in_use("resumes/p.pdf", session)
     assert await resume_file_in_use("resumes/a.pdf", session)
     assert not await resume_file_in_use("resumes/gone.pdf", session)
+
+
+@pytest.mark.asyncio
+async def test_candidate_resume_keys_lists_the_profile_and_application_files(
+    session, published_job
+):
+    """Each key once, sorted; another candidate's files are not listed."""
+    profile = CandidateProfile(
+        full_name="Dana", email="keys@test.com", resume_path="resumes/b.pdf"
+    )
+    other = CandidateProfile(
+        full_name="Other", email="other@test.com", resume_path="resumes/o.pdf"
+    )
+    session.add_all([profile, other])
+    await session.flush()
+    for candidate, path in (
+        (profile, "resumes/b.pdf"),
+        (profile, None),
+        (other, "resumes/o.pdf"),
+    ):
+        session.add(
+            Application(
+                job_id=published_job.id,
+                candidate_id=candidate.id,
+                status=ApplicationStatus.JOB_CLOSED,
+                resume_path=path,
+            )
+        )
+    session.add(
+        Application(
+            job_id=published_job.id,
+            candidate_id=profile.id,
+            status=ApplicationStatus.WITHDRAWN,
+            resume_path="resumes/a.pdf",
+        )
+    )
+    await session.flush()
+
+    assert await candidate_resume_keys(profile.id, profile.resume_path, session) == [
+        "resumes/a.pdf",
+        "resumes/b.pdf",
+    ]
+    assert await candidate_resume_keys(profile.id, None, session) == [
+        "resumes/a.pdf",
+        "resumes/b.pdf",
+    ]

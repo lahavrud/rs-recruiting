@@ -397,6 +397,7 @@ async def test_confirm_deletion_deletes_resume_from_storage(session):
 
     storage = _mock_storage()
     await confirm_deletion(raw, session, storage=storage)
+    await _run_post_commit_hooks()
 
     storage.delete_file.assert_awaited_once_with("resumes/my-cv.pdf")
 
@@ -586,3 +587,62 @@ async def test_confirm_deletion_erases_notes_and_scrubs_admin_notes(
     assert (await session.execute(select(ApplicationNote))).first() is None
     kept = await session.get(Application, app_id)
     assert kept is not None and kept.admin_notes is None
+
+
+async def _run_post_commit_hooks() -> None:
+    """Run what the service deferred, as transactional() does after its commit."""
+    from rs_shared.core.infrastructure.transactions import _post_commit_hooks
+
+    for hook in _post_commit_hooks.get() or []:
+        await hook()
+
+
+@pytest.mark.asyncio
+async def test_confirm_deletion_deletes_every_cv_file_of_the_candidate(
+    session, company_with_user
+):
+    """No file of the deleted candidate stays in storage: the profile's CV, an
+    application's own upload (a signed-in apply with a new file), and the
+    files of a case variant. Another profile's file stays, even one that a
+    deleted application also pointed at. Nothing is deleted before commit."""
+
+    async def apply(profile: CandidateProfile, path: str) -> None:
+        # One live application per job and candidate: a job each.
+        job = await _make_job(session, company_with_user)
+        await _make_application(session, profile=profile, job=job, resume_path=path)
+
+    guest = await _make_profile(session, email="Files.Gone@test.com")
+    guest.resume_path = "resumes/guest-profile.pdf"
+    await apply(guest, "resumes/guest-profile.pdf")
+    user = await _make_user(session, email="files.gone@test.com")
+    linked = await _make_profile(session, user=user, email="files.gone@test.com")
+    linked.resume_path = "resumes/latest.pdf"
+    await apply(linked, "resumes/latest.pdf")
+    await apply(linked, "resumes/app-only.pdf")
+    other = await _make_profile(session, email="someone.else@test.com")
+    other.resume_path = "resumes/other.pdf"
+    await apply(linked, "resumes/other.pdf")
+    erased_ids = [guest.id, linked.id]
+    raw, rec = _make_deletion_token_row(linked)
+    session.add(rec)
+    await session.flush()
+
+    storage = _mock_storage()
+    await confirm_deletion(raw, session, storage=storage)
+    storage.delete_file.assert_not_awaited()
+    await _run_post_commit_hooks()
+
+    deleted = sorted(c.args[0] for c in storage.delete_file.await_args_list)
+    assert deleted == [
+        "resumes/app-only.pdf",
+        "resumes/guest-profile.pdf",
+        "resumes/latest.pdf",
+    ]
+    held = (
+        await session.execute(
+            select(Application.resume_path).where(
+                Application.candidate_id.in_(erased_ids)  # type: ignore[union-attr]
+            )
+        )
+    ).scalars()
+    assert set(held) == {None}

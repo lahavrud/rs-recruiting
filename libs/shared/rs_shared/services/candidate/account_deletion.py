@@ -36,6 +36,10 @@ from rs_shared.services.utils.candidate_profiles import (
     find_case_variants,
     scrub_candidate_pii,
 )
+from rs_shared.services.utils.resume_upload import (
+    candidate_resume_keys,
+    discard_resume_files,
+)
 from rs_shared.templates.email import build_account_deletion_confirmation_html
 
 logger = logging.getLogger(__name__)
@@ -173,7 +177,8 @@ async def confirm_deletion(
     Steps (all within one transaction):
     1. Validate and consume the deletion token.
     2. NULL ``Application.resume_path`` for all candidate applications.
-    3. Best-effort: delete the candidate's resume file from storage.
+    3. After commit, best-effort: delete every CV file the candidate held
+       (the profile's and each application's) that no other row uses.
     4. Scrub all PII fields on ``CandidateProfile``; set ``deleted_at``.
     5. Hard-delete the linked ``User`` row (FK CASCADE sweeps sessions/tokens;
        FK SET NULL clears ``CandidateProfile.user_id``).
@@ -221,6 +226,7 @@ async def _tombstone(
     ip_address: str | None,
 ) -> None:
     """Steps 2-6 of ``confirm_deletion`` for one profile."""
+    resume_keys = await candidate_resume_keys(profile.id, profile.resume_path, session)  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
     # NULL application resume snapshots and notes (rows themselves are kept).
     await session.execute(
         update(Application)
@@ -235,16 +241,6 @@ async def _tombstone(
     # Admin notes are free-form personal data: erase them with the candidate.
     await delete_notes_for_candidate(session, profile.id)
 
-    # Best-effort resume storage delete — must not abort the deletion on failure.
-    if profile.resume_path:
-        try:
-            await storage.delete_file(profile.resume_path)
-        except Exception:
-            logger.warning(
-                "account_deletion_resume_storage_error",
-                extra={"profile_id": profile.id},
-            )
-
     actor_user_id = profile.user_id
 
     # Tombstone: scrub all PII, mark the row as deleted.
@@ -258,6 +254,12 @@ async def _tombstone(
         if user is not None:
             await session.delete(user)
             await session.flush()
+
+    # Every CV file is deleted after commit (a rollback must not leave a row
+    # pointing at a deleted file), best-effort, unless another row uses it.
+    await discard_resume_files(
+        resume_keys, storage, session, logger=logger, context="account deletion"
+    )
 
     await record_audit_event(
         session,
