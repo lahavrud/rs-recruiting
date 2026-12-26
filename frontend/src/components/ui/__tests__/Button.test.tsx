@@ -95,3 +95,31 @@ describe("Button pending", () => {
     expect(done).not.toHaveAttribute("data-pending");
   });
 });
+
+describe("the quiet at-limit look", () => {
+  it("is opt-in through data-limit: aria-disabled alone dims nothing", () => {
+    const classes = buttonClass({ variant: "quiet", size: "icon" }).split(" ");
+    expect(classes).toContain("data-limit:opacity-40");
+    expect(classes.filter((c) => c.includes("opacity"))).toEqual(["data-limit:opacity-40"]);
+    expect(classes.some((c) => c.startsWith("aria-disabled:") && !c.startsWith("aria-disabled:active:scale") && !c.startsWith("aria-disabled:cursor"))).toBe(false);
+  });
+
+  it("leaves a quiet ActionButton holding its confirmation at full opacity (the Verdict's company drop)", async () => {
+    render(
+      <div data-theme="admin">
+        <ActionButton variant="quiet" label="הסרה" doneLabel="הוסר" onPress={() => Promise.resolve()} />
+      </div>,
+    );
+    const btn = screen.getByRole("button", { name: "הסרה" });
+    fireEvent.pointerDown(btn);
+    fireEvent.click(btn);
+    const done = await screen.findByRole("button", { name: /הוסר/ });
+    expect(done).toHaveAttribute("aria-disabled", "true");
+    expect(done).not.toHaveAttribute("data-limit");
+    expect(done).not.toBeDisabled();
+    // jsdom applies no Tailwind, so check the rules: each one that dims needs data-limit or `disabled`,
+    // and the done button has neither.
+    const dimming = done.className.split(" ").filter((c) => c.includes("opacity"));
+    expect(dimming.every((c) => c.startsWith("data-limit:") || c.startsWith("disabled:"))).toBe(true);
+  });
+});
