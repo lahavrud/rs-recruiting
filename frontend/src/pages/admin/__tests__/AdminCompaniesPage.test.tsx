@@ -110,7 +110,7 @@ describe("AdminCompaniesPage pending tab", () => {
     );
     expect((await screen.findAllByText("הקישור פג תוקף")).length).toBeGreaterThan(0);
     expect(screen.queryByText("אישור נשלח")).toBeNull();
-    const [resend] = await screen.findAllByRole("button", { name: "שלח מייל אישור חדש" });
+    const [resend] = await screen.findAllByRole("button", { name: "שליחת מייל אישור חדש" });
     await act(async () => resend.click());
     expect(svc.approveCompany).toHaveBeenCalledWith(5);
     // Re-approved: a live link again, so the expired note gives way to the sent mark.
