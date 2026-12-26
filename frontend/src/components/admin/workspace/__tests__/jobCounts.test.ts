@@ -18,6 +18,7 @@ const job = (over: Partial<JobApplicationCounts>): JobApplicationCounts => ({
   job_id: 1,
   title: "j",
   job_status: "PUBLISHED",
+  company_id: 1,
   company_name: "co",
   counts: {},
   new_candidates: [],

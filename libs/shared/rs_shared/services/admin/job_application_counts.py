@@ -77,6 +77,7 @@ async def get_job_application_counts(
             Job.id,
             Job.title,
             Job.status,
+            CompanyProfile.id,
             CompanyProfile.name,
             Job.created_at,
             last_application_at.label("last_application_at"),
@@ -91,12 +92,13 @@ async def get_job_application_counts(
 
     items: list[JobApplicationCounts] = []
     for row in rows:
-        job_id, title, job_status, company_name, created_at, last_at, *rest = row
+        job_id, title, job_status, company_id, company_name, created_at, last_at, *rest = row
         items.append(
             JobApplicationCounts(
                 job_id=job_id,
                 title=title,
                 job_status=job_status,
+                company_id=company_id,
                 company_name=company_name,
                 counts=dict(zip(ACTIVE_APPLICATION_STATUSES, rest[:-1], strict=True)),
                 new_candidates=new_by_job.get(job_id, []),
