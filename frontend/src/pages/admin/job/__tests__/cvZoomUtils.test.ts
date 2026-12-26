@@ -1,0 +1,135 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  MAX_CANVAS_AREA,
+  MAX_CANVAS_SIDE,
+  ZOOM_FIT,
+  ZOOM_LEVELS,
+  ZOOM_MAX,
+  anchorScroll,
+  clampZoom,
+  formatZoom,
+  pinchZoom,
+  readStoredZoom,
+  renderScale,
+  stepZoom,
+  storeZoom,
+} from "../cvZoomUtils";
+
+describe("zoom levels", () => {
+  it("steps by 25% from fit (100%) to 300%", () => {
+    expect(ZOOM_LEVELS).toEqual([1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3]);
+  });
+
+  it("steps up and down, and stops at both ends", () => {
+    expect(stepZoom(1, 1)).toBe(1.25);
+    expect(stepZoom(1.25, -1)).toBe(1);
+    expect(stepZoom(ZOOM_MAX, 1)).toBe(ZOOM_MAX);
+    expect(stepZoom(ZOOM_FIT, -1)).toBe(ZOOM_FIT);
+  });
+
+  it("moves a level between steps (after a pinch) to the nearest step that way", () => {
+    expect(stepZoom(1.35, 1)).toBe(1.5);
+    expect(stepZoom(1.35, -1)).toBe(1.25);
+  });
+
+  it("clamps to fit..300%, and treats garbage as fit", () => {
+    expect(clampZoom(0.5)).toBe(ZOOM_FIT);
+    expect(clampZoom(9)).toBe(ZOOM_MAX);
+    expect(clampZoom(Number.NaN)).toBe(ZOOM_FIT);
+    expect(clampZoom(Number.POSITIVE_INFINITY)).toBe(ZOOM_FIT);
+  });
+
+  it("ends a pinch on a whole 5%, within the range", () => {
+    expect(pinchZoom(1, 1.37)).toBeCloseTo(1.35);
+    expect(pinchZoom(2, 0.2)).toBe(ZOOM_FIT);
+    expect(pinchZoom(2, 5)).toBe(ZOOM_MAX);
+  });
+
+  it("formats the level as a whole percent", () => {
+    expect(formatZoom(1)).toBe("100%");
+    expect(formatZoom(1.25)).toBe("125%");
+    expect(formatZoom(1.35)).toBe("135%");
+  });
+});
+
+describe("renderScale", () => {
+  const a4 = { pageWidth: 595, pageHeight: 842 };
+
+  it("is the fit scale times the zoom times the device pixel ratio", () => {
+    expect(renderScale({ ...a4, paneWidth: 595, zoom: 1, dpr: 1 })).toBe(1);
+    expect(renderScale({ ...a4, paneWidth: 800, zoom: 2.5, dpr: 2 })).toBeCloseTo((800 / 595) * 2.5 * 2);
+  });
+
+  it("is never lowered while the canvas fits the browser's limits", () => {
+    const scale = renderScale({ ...a4, paneWidth: 900, zoom: 3, dpr: 2 });
+    expect(scale).toBeCloseTo((900 / 595) * 3 * 2);
+    expect(842 * scale).toBeLessThan(MAX_CANVAS_SIDE);
+  });
+
+  it("caps the longer side at the browser's limit", () => {
+    const scale = renderScale({ ...a4, paneWidth: 2000, zoom: 3, dpr: 3 });
+    expect(Math.floor(842 * scale)).toBeLessThanOrEqual(MAX_CANVAS_SIDE);
+    expect(842 * scale).toBeCloseTo(MAX_CANVAS_SIDE);
+  });
+
+  it("caps the area when the area limit binds before the side", () => {
+    const limits = { maxSide: MAX_CANVAS_SIDE, maxArea: 4096 * 4096 };
+    const scale = renderScale({ ...a4, paneWidth: 1200, zoom: 3, dpr: 2, ...limits });
+    expect(Math.floor(595 * scale) * Math.floor(842 * scale)).toBeLessThanOrEqual(limits.maxArea);
+    expect(595 * scale * 842 * scale).toBeCloseTo(limits.maxArea, -2);
+  });
+
+  it("keeps a page at the default limits inside both of them", () => {
+    const scale = renderScale({ ...a4, paneWidth: 4000, zoom: 3, dpr: 3 });
+    expect(Math.floor(842 * scale)).toBeLessThanOrEqual(MAX_CANVAS_SIDE);
+    expect(Math.floor(595 * scale) * Math.floor(842 * scale)).toBeLessThanOrEqual(MAX_CANVAS_AREA);
+  });
+
+  it("draws nothing for a page with no size", () => {
+    expect(renderScale({ pageWidth: 0, pageHeight: 0, paneWidth: 800, zoom: 1, dpr: 1 })).toBe(0);
+  });
+});
+
+describe("anchorScroll", () => {
+  it("keeps the point at the pane's centre in place when the content grows", () => {
+    const pane = { width: 800, height: 600 };
+    // At fit, top of the page: the centre point is 400 from the start edge and 300 down.
+    const next = anchorScroll({ start: 0, top: 0, ...pane }, 2);
+    expect(next).toEqual({ start: 400, top: 300 });
+    // and back: the same point returns to the start
+    expect(anchorScroll({ ...next, ...pane }, 0.5)).toEqual({ start: 0, top: 0 });
+  });
+
+  it("never asks for a negative scroll", () => {
+    expect(anchorScroll({ start: 10, top: 10, width: 800, height: 600 }, 0.5)).toEqual({ start: 0, top: 0 });
+  });
+});
+
+describe("the stored level", () => {
+  it("reads back what was stored, clamped", () => {
+    const data = new Map<string, string>();
+    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+    expect(readStoredZoom(storage)).toBe(ZOOM_FIT);
+    storeZoom(1.75, storage);
+    expect(readStoredZoom(storage)).toBe(1.75);
+    data.set([...data.keys()][0], "7");
+    expect(readStoredZoom(storage)).toBe(ZOOM_MAX);
+    data.set([...data.keys()][0], "nonsense");
+    expect(readStoredZoom(storage)).toBe(ZOOM_FIT);
+  });
+
+  it("falls back to fit, and does not throw, when storage throws (private mode, quota)", () => {
+    const throwing = {
+      getItem: vi.fn(() => {
+        throw new DOMException("denied", "SecurityError");
+      }),
+      setItem: vi.fn(() => {
+        throw new DOMException("full", "QuotaExceededError");
+      }),
+    };
+    expect(readStoredZoom(throwing)).toBe(ZOOM_FIT);
+    expect(() => storeZoom(2, throwing)).not.toThrow();
+    expect(throwing.setItem).toHaveBeenCalled();
+  });
+});
