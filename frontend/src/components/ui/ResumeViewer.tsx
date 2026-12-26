@@ -141,7 +141,7 @@ export function ResumeViewer({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="min-w-0">
-          <p className="text-[11px] text-white/40">{t("resume:header")}</p>
+          <p className="text-(length:--fs-label) text-white/40">{t("resume:header")}</p>
           <p className="truncate text-sm text-white/85">{candidateName}</p>
         </div>
         <div className="flex items-center gap-2">

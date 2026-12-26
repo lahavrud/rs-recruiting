@@ -7,6 +7,7 @@ import { isPendingApproval, splitJobs, totalNew } from "@/components/admin/works
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
+import Icon from "@/components/ui/Icon";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToast } from "@/hooks/useToast";
@@ -46,10 +47,8 @@ export default function AdminHomePage() {
   }, []);
 
   const newJobButton = (
-    <Button variant="ghost" size="md" className="h-9 gap-2 py-0" onClick={() => setIsCreating(true)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[15px] fill-none stroke-current stroke-[1.8]" strokeLinecap="round">
-        <path d="M12 5.5v13M5.5 12h13" />
-      </svg>
+    <Button variant="secondary" size="control-sm" className="gap-2" onClick={() => setIsCreating(true)}>
+      <Icon name="add" size="sm" />
       {t("admin:home.newJob")}
     </Button>
   );

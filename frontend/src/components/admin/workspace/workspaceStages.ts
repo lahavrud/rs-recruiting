@@ -29,7 +29,7 @@ const HUES = {
   review: { ring: "border-stage-review", bar: "bg-stage-review", tint: "bg-stage-review-tint", wash: "bg-stage-review-tint/65", text: "text-stage-review-text" },
   sent: { ring: "border-stage-sent", bar: "bg-stage-sent", tint: "bg-stage-sent-tint", wash: "bg-stage-sent-tint/65", text: "text-stage-sent-text" },
   // Closed is outside the pipeline's colour story: muted, no hue of its own.
-  closed: { ring: "border-admin-muted", bar: "bg-admin-muted", tint: "bg-wash-subtle", wash: "bg-wash-subtle", text: "text-admin-muted" },
+  closed: { ring: "border-fg-muted", bar: "bg-fg-muted", tint: "bg-wash-subtle", wash: "bg-wash-subtle", text: "text-fg-muted" },
 } as const satisfies Record<string, StageHue>;
 
 /**

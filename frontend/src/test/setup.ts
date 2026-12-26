@@ -24,7 +24,8 @@ Object.defineProperty(globalThis, "localStorage", {
 // JSDOM doesn't implement Element.scrollIntoView — components that call it
 // (e.g. useScrollSelectedIntoView, focusFirstError) would throw
 // on mount. Provide a noop so tests don't have to mock per-file.
-if (!Element.prototype.scrollIntoView) {
+// (Guarded: node-environment test files, such as the lint guard tests, have no DOM.)
+if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView) {
   Element.prototype.scrollIntoView = function () {};
 }
 

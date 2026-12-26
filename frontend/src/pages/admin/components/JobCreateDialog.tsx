@@ -30,7 +30,7 @@ const emptyRequirements = (): JobRequirementItem[] =>
   Array.from({ length: JOB_REQ_MIN_COUNT }, () => ({ text: "" }));
 
 const subLabelCls =
-  "mb-1 block text-[10px] font-medium uppercase tracking-wider text-white/35";
+  "mb-1 block text-xs font-medium uppercase tracking-wider text-fg-muted";
 
 interface CreateProps {
   open: boolean;
@@ -146,7 +146,7 @@ export default function JobCreateDialog({
   const footer = (
     <div className="flex w-full items-center gap-2">
       <span className="flex-1" aria-hidden="true" />
-      <Button variant="ghost" onClick={onClose} disabled={isSaving}>
+      <Button variant="quiet" onClick={onClose} disabled={isSaving}>
         {t("common:cancel")}
       </Button>
       <Button onClick={() => void save()} disabled={isSaving}>
@@ -179,7 +179,7 @@ export default function JobCreateDialog({
             </div>
             {errors.title && <p className="mt-1 text-xs text-danger">{errors.title}</p>}
             {form.is_featured && (
-              <p className="mt-1 text-[11px] text-white/50">
+              <p className="mt-1 text-xs text-white/50">
                 {t("admin:jobs.featuredSetMessage")}
               </p>
             )}
@@ -210,7 +210,7 @@ export default function JobCreateDialog({
                   {t("admin:jobs.errors.companiesLoadFailed")}
                 </p>
               ) : companies == null ? (
-                <p className="text-xs text-white/35">{t("common:loading")}</p>
+                <p className="text-xs text-fg-muted">{t("common:loading")}</p>
               ) : (
                 <select
                   id="company_id"
@@ -246,7 +246,7 @@ export default function JobCreateDialog({
                   clipRule="evenodd"
                 />
               </svg>
-              <span className="shrink-0 text-xs text-white/30">
+              <span className="shrink-0 text-xs text-fg-muted">
                 {t("admin:jobs.fields.location")}
               </span>
               <input
@@ -310,7 +310,7 @@ export default function JobCreateDialog({
                 placeholder={t("admin:jobs.placeholders.shortDescription")}
                 className={ghostInputCls}
               />
-              <p className="mt-1 text-[11px] text-white/35">
+              <p className="mt-1 text-xs text-fg-muted">
                 <bdi>
                   {(form.short_description ?? "").length} / {JOB_SHORT_DESC_MAX}
                 </bdi>{" "}

@@ -159,12 +159,12 @@ export default function SessionsSection() {
                     {parseDevice(s.user_agent, unknownDevice)}
                   </p>
                   {s.is_current && (
-                    <span className="shrink-0 rounded-full bg-copper/15 px-1.5 py-px text-[10px] font-medium text-copper">
+                    <span className="shrink-0 rounded-full bg-copper/15 px-1.5 py-px text-(length:--fs-tag) font-medium text-copper">
                       {t("ui:sessions.currentDevice")}
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-[11px] text-white/35">
+                <p className="mt-0.5 text-(length:--fs-label) text-white/35">
                   {formatTimeAgo(s.created_at)}
                 </p>
               </div>
@@ -186,7 +186,7 @@ export default function SessionsSection() {
       )}
 
       <div className="mt-auto flex items-center justify-between gap-3">
-        <div className="text-[11px]">
+        <div className="text-(length:--fs-label)">
           {actionError && (
             <p role="alert" className="text-danger">
               {actionError}

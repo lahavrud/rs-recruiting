@@ -78,19 +78,19 @@ export default function ApplicationsRailList({
                   />
                 )}
                 {app.pushed_by_admin_id != null && (
-                  <span className="rounded-full bg-copper/10 px-2 py-0.5 text-[10px] font-semibold text-copper">
+                  <span className="rounded-full bg-copper/10 px-2 py-0.5 text-xs font-semibold text-copper-light">
                     {t("admin:applications.pushedByAdmin")}
                   </span>
                 )}
               </div>
-              <p className="truncate text-xs text-white/40">{app.job.title}</p>
+              <p className="truncate text-xs text-fg-muted">{app.job.title}</p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               <StatusBadge
                 label={statusLabels[app.status]}
                 colorCls={statusColors[app.status]}
               />
-              <span className="text-[11px] text-white/40">
+              <span className="text-xs text-fg-muted">
                 {formatDate(app.created_at)}
               </span>
             </div>

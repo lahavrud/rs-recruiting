@@ -193,7 +193,7 @@ export default function JobDialog({
             </div>
             {errors.title && <p className="mt-1 text-xs text-danger">{errors.title}</p>}
             {(form.is_featured ?? false) !== job.is_featured && (
-              <p className="mt-1 text-[11px] text-white/50">
+              <p className="mt-1 text-xs text-white/50">
                 {(form.is_featured ?? false)
                   ? t("admin:jobs.featuredSetMessage")
                   : t("admin:jobs.featuredUnsetMessage")}

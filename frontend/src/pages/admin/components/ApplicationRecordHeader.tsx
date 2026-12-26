@@ -13,7 +13,7 @@ import {
   updateApplicationNotes,
   updateApplicationStatus,
 } from "@/services/adminApplications";
-import { TEXTAREA_CLS } from "@/styles/forms";
+import { ADMIN_TEXTAREA_CLS } from "@/styles/forms";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { ApplicationStatus } from "@/types/enums";
 import { formatDate } from "@/utils/formatDate";
@@ -106,7 +106,7 @@ export default function ApplicationRecordHeader({
       <div className="flex flex-wrap items-center gap-3">
         <Eyebrow>{t("admin:applications.record.eyebrow")}</Eyebrow>
         {app.pushed_by_admin_id != null && (
-          <span className="rounded-full bg-copper/10 px-2 py-0.5 text-[10px] font-semibold text-copper">
+          <span className="rounded-full bg-copper/10 px-2 py-0.5 text-xs font-semibold text-copper-light">
             {t("admin:applications.pushedByAdmin")}
           </span>
         )}
@@ -135,7 +135,7 @@ export default function ApplicationRecordHeader({
           <p className="text-base font-medium text-white/90">{c.full_name}</p>
           <div
             onClick={(e) => e.stopPropagation()}
-            className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+            className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-small"
           >
             <a
               href={`mailto:${c.email}`}
@@ -143,7 +143,7 @@ export default function ApplicationRecordHeader({
             >
               {c.email}
             </a>
-            {c.phone && <span className="text-white/50">{c.phone}</span>}
+            {c.phone && <span className="text-fg-muted">{c.phone}</span>}
             {c.linkedin_url && (
               <a
                 href={sanitizeLinkedInUrl(c.linkedin_url)}
@@ -177,10 +177,14 @@ export default function ApplicationRecordHeader({
           <span className="h-2 w-px bg-copper/15" />
         </div>
 
-        <EntityLinkCard onClick={() => navigate(jobPath(app.job_id, { status: app.status, applicationId: app.id }))}>
+        <EntityLinkCard
+          onClick={() =>
+            navigate(jobPath(app.job_id, { status: app.status, applicationId: app.id }))
+          }
+        >
           <p className="text-base font-medium text-white/90">{app.job.title}</p>
-          <p className="mt-2 text-xs text-white/50">{app.job.location}</p>
-          <p className="mt-0.5 text-[11px] text-white/35">
+          <p className="mt-2 text-small text-fg-muted">{app.job.location}</p>
+          <p className="mt-0.5 text-xs text-fg-muted">
             {t("admin:applications.record.appliedAt")} {formatDate(app.created_at)}
           </p>
         </EntityLinkCard>
@@ -189,11 +193,11 @@ export default function ApplicationRecordHeader({
       <div className="border-t border-white/8 pt-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[14rem] flex-1">
-            <label className="block text-xs text-white/50">
+            <label className="block text-xs text-fg-muted">
               {t("admin:applications.table.status")}
             </label>
             {isWithdrawn ? (
-              <p className="mt-1.5 text-sm text-white/50">
+              <p className="mt-1.5 text-small text-fg-muted">
                 {t(statusLabelKey(app.status))}
               </p>
             ) : (
@@ -219,43 +223,45 @@ export default function ApplicationRecordHeader({
         </div>
 
         {isRevert && (
-          <div className="mt-3 rounded-sm bg-warning/8 px-2.5 py-2 text-[11px] leading-relaxed">
-            <p className="font-medium text-warning/85">
+          <div className="mt-3 rounded-sm border-s-2 border-warning bg-warning/8 px-2.5 py-2 text-small leading-relaxed">
+            <p className="font-medium text-fg">
               {t("admin:applications.revertConfirm")}
             </p>
           </div>
         )}
         {isNewRejection && app.pushed_by_admin_id == null && (
-          <p className="mt-3 rounded-sm bg-info/5 px-2 py-1 text-[11px] leading-relaxed text-info/55">
+          <p className="mt-3 rounded-sm border-s-2 border-info bg-info/5 px-2 py-1 text-small leading-relaxed text-fg-muted">
             {t("admin:applications.record.notifyRejectionHint")}
           </p>
         )}
       </div>
 
       <div className="border-t border-white/8 pt-4">
-        <label className="block text-xs text-white/50">
-          {t("admin:applications.modal.adminNotes")}
-        </label>
-        <textarea
-          value={notesDraft}
-          onChange={(e) => setNotesDraft(e.target.value)}
-          rows={3}
-          maxLength={5000}
-          className={`mt-1.5 ${TEXTAREA_CLS}`}
-          placeholder={t("admin:applications.modal.notesPlaceholder")}
-        />
-        <div className="mt-2 flex items-center justify-end gap-2">
-          {notesDraft.length > 4800 && (
-            <span className="text-xs text-white/35">{notesDraft.length} / 5000</span>
-          )}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={handleSaveNotes}
-            disabled={isSavingNotes || !notesDirty}
-          >
-            {isSavingNotes ? t("common:saving") : t("common:save")}
-          </Button>
+        <div className="max-w-[62ch]">
+          <label className="block text-xs text-fg-muted">
+            {t("admin:applications.modal.adminNotes")}
+          </label>
+          <textarea
+            value={notesDraft}
+            onChange={(e) => setNotesDraft(e.target.value)}
+            rows={3}
+            maxLength={5000}
+            className={`mt-1.5 ${ADMIN_TEXTAREA_CLS}`}
+            placeholder={t("admin:applications.modal.notesPlaceholder")}
+          />
+          <div className="mt-2 flex items-center justify-end gap-2">
+            {notesDraft.length > 4800 && (
+              <span className="text-xs text-fg-muted">{notesDraft.length} / 5000</span>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={handleSaveNotes}
+              disabled={isSavingNotes || !notesDirty}
+            >
+              {isSavingNotes ? t("common:saving") : t("common:save")}
+            </Button>
+          </div>
         </div>
       </div>
 

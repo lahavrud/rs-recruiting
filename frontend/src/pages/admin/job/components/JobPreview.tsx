@@ -15,26 +15,26 @@ export default function JobPreview({ job, className = "" }: { job: JobRead; clas
   const { t } = useTranslation(["admin", "common"]);
   const salary = formatSalary(t, job.salary_min, job.salary_max, { perMonth: true });
   return (
-    <article aria-label={t("admin:jobPage.preview.label")} className={`max-w-[768px] text-admin-text ${className}`}>
+    <article aria-label={t("admin:jobPage.preview.label")} className={`max-w-[768px] text-fg ${className}`}>
       {/* No title: the job header shows it, right beside or above. */}
       <Eyebrow>{t("admin:jobPage.preview.label")}</Eyebrow>
-      {job.short_description && <p className="mt-3 text-[15px] leading-relaxed text-admin-muted wrap-anywhere">{job.short_description}</p>}
-      <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[15px]">
-        <dt className="text-admin-muted">{t("admin:jobPage.preview.salary")}</dt>
+      {job.short_description && <p className="mt-3 max-w-[62ch] text-body leading-relaxed wrap-anywhere">{job.short_description}</p>}
+      <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-body">
+        <dt className="text-fg-muted">{t("admin:jobPage.preview.salary")}</dt>
         <dd>{salary ?? t("admin:jobPage.preview.noSalary")}</dd>
-        <dt className="text-admin-muted">{t("admin:jobPage.preview.location")}</dt>
+        <dt className="text-fg-muted">{t("admin:jobPage.preview.location")}</dt>
         <dd className="wrap-anywhere">{job.location}</dd>
       </dl>
-      {job.tags.length > 0 && <p className="mt-3 text-[14px] text-admin-muted">{job.tags.join(" · ")}</p>}
+      {job.tags.length > 0 && <p className="mt-3 text-small text-fg-muted">{job.tags.join(" · ")}</p>}
       <span aria-hidden="true" className="brass-hairline my-6 block h-px w-[min(420px,70%)]" />
       <section>
-        <h3 className="text-[15px] font-semibold">{t("admin:jobPage.preview.aboutRole")}</h3>
-        <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed wrap-anywhere">{job.description}</p>
+        <h3 className="text-body font-semibold">{t("admin:jobPage.preview.aboutRole")}</h3>
+        <p className="mt-2 max-w-[62ch] whitespace-pre-wrap text-body leading-relaxed wrap-anywhere">{job.description}</p>
       </section>
       {job.requirements.length > 0 && (
         <section className="mt-6">
-          <h3 className="text-[15px] font-semibold">{t("admin:jobPage.preview.requirements")}</h3>
-          <ul className="mt-2 space-y-1.5 text-[15px] leading-relaxed">
+          <h3 className="text-body font-semibold">{t("admin:jobPage.preview.requirements")}</h3>
+          <ul className="mt-2 space-y-1.5 text-body leading-relaxed">
             {job.requirements.map((req, i) => (
               <li key={i} className="flex items-start gap-2.5">
                 <span aria-hidden="true" className="mt-[0.6em] size-1.5 shrink-0 bg-copper" />

@@ -27,13 +27,13 @@ export default function ActivityTimeline<T extends ActivityTimelineEvent>({
   renderItem,
 }: Props<T>) {
   if (error) {
-    return <p className="mt-3 text-xs text-danger">{errorMessage}</p>;
+    return <p className="mt-3 text-small text-danger">{errorMessage}</p>;
   }
   if (events == null) {
     return <>{loadingSlot ?? null}</>;
   }
   if (events.length === 0) {
-    return <p className="mt-3 text-xs text-white/35">{emptyMessage}</p>;
+    return <p className="mt-3 text-small text-fg-muted">{emptyMessage}</p>;
   }
 
   return (
@@ -48,7 +48,7 @@ export default function ActivityTimeline<T extends ActivityTimelineEvent>({
             aria-hidden
           />
           {renderItem(event)}
-          <p className="mt-1 text-xs text-white/35">{formatDate(event.created_at)}</p>
+          <p className="mt-1 text-xs text-fg-muted">{formatDate(event.created_at)}</p>
         </li>
       ))}
     </ul>

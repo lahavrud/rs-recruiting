@@ -104,7 +104,7 @@ export default function EditCompanyDialog({ profile, onClose, onSaved }: EditPro
         size="lg"
         footer={
           <>
-            <Button variant="ghost" onClick={handleClose} disabled={isSaving}>
+            <Button variant="quiet" onClick={handleClose} disabled={isSaving}>
               {t("common:cancel")}
             </Button>
             <Button onClick={handleSave} disabled={isSaving}>
