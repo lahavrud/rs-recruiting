@@ -169,6 +169,23 @@ ACTIVE_APPLICATION_STATUSES: tuple[ApplicationStatus, ...] = tuple(
 )
 
 
+class CandidateApplicationState(str, Enum):
+    """The coarse application state a candidate is allowed to see.
+
+    The candidate API never sends ``ApplicationStatus``: admin stage names and
+    the actor of a rejection stay internal. Each internal status collapses to
+    one of these four (``candidate_application_state`` in
+    ``services/candidate/application_state.py``). Values are lowercase so none of
+    them equals an ``ApplicationStatus`` value, which keeps "no internal status
+    in the candidate JSON" a plain substring check in tests.
+    """
+
+    RECEIVED = "received"
+    IN_PROCESS = "in_process"
+    CLOSED = "closed"
+    HIRED = "hired"
+
+
 class InviteTokenStatus(str, Enum):
     """Invite token lifecycle status."""
 
