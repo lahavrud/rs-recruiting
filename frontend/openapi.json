@@ -1923,6 +1923,19 @@
             "title": "Current Password",
             "type": "string"
           },
+          "mfa_code": {
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "minLength": 6,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Code"
+          },
           "new_password": {
             "maxLength": 128,
             "minLength": 8,
@@ -8453,7 +8466,7 @@
     },
     "/auth/me/password": {
       "post": {
-        "description": "Change the authenticated user's password.\n\nWrong ``current_password`` \u2192 401. On success, every other refresh\ntoken for this user is revoked; the cookie carrying the current\nsession is preserved so the request that submitted the change\ncontinues working.",
+        "description": "Change the authenticated user's password.\n\nWrong ``current_password`` \u2192 401 ``current_password_incorrect``. A user\nwith MFA on must also send ``mfa_code``: missing or wrong \u2192 401\n``invalid_mfa_code``, locked \u2192 429 ``mfa_locked`` with ``Retry-After``.\nOn success, every other refresh token for this user is revoked; the\ncookie carrying the current session is preserved so the request that\nsubmitted the change continues working.",
         "operationId": "change_password_auth_me_password_post",
         "requestBody": {
           "content": {

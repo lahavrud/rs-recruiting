@@ -1369,10 +1369,12 @@ export interface paths {
          * Change Password
          * @description Change the authenticated user's password.
          *
-         *     Wrong ``current_password`` → 401. On success, every other refresh
-         *     token for this user is revoked; the cookie carrying the current
-         *     session is preserved so the request that submitted the change
-         *     continues working.
+         *     Wrong ``current_password`` → 401 ``current_password_incorrect``. A user
+         *     with MFA on must also send ``mfa_code``: missing or wrong → 401
+         *     ``invalid_mfa_code``, locked → 429 ``mfa_locked`` with ``Retry-After``.
+         *     On success, every other refresh token for this user is revoked; the
+         *     cookie carrying the current session is preserved so the request that
+         *     submitted the change continues working.
          */
         post: operations["change_password_auth_me_password_post"];
         delete?: never;
@@ -2374,6 +2376,8 @@ export interface components {
         ChangePasswordRequest: {
             /** Current Password */
             current_password: string;
+            /** Mfa Code */
+            mfa_code?: string | null;
             /** New Password */
             new_password: string;
         };
