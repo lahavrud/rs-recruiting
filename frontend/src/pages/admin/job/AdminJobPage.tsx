@@ -172,6 +172,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   const showStages = isWide || route.candidate == null;
   const offer = flow.offer && openApp && flow.offer.forId === openApp.id ? flow.offer.target : null;
   const barApp = items.find((a) => a.id === (barId ?? openApp?.id));
+  // Reopening puts a candidate back in the pipeline: only while the job takes candidates.
+  const canReopen = job?.status === JobStatus.PUBLISHED;
   const pageMotion = reduced
     ? { initial: { opacity: PAGE_START_OPACITY }, animate: { opacity: 1, transition: FADE } }
     : {
@@ -295,6 +297,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
                     offer={offer}
                     focusNonce={flow.focus?.id === openApp.id ? flow.focus.nonce : 0}
                     onBack={backToStages}
+                    canReopen={canReopen}
                     onMove={move(openApp)}
                     onSettled={() => settle(openApp)}
                   />
@@ -312,6 +315,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
           app={barApp}
           bar
           inert={barApp.id !== openApp.id}
+          canReopen={canReopen}
           onMove={move(barApp)}
           onSettled={() => settle(barApp)}
         />

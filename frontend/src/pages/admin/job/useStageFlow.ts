@@ -25,6 +25,8 @@ import type { Arriving } from "./components/StageColumn";
 interface Pending {
   fromId: number;
   next: ApplicationWithDetails | null;
+  /** A reopen: the page follows the candidate to this stage instead of moving on. */
+  follow?: JobStageKey;
 }
 
 /** An action that can be taken back for a while ("approved for a call: <name>", "Undo"). */
@@ -62,6 +64,8 @@ interface Args {
  * next candidate (only if the admin is still on this one), the offer when the
  * stage is empty, and undo that refuses to overwrite a later change. PR 4's and
  * PR 5's actions (contact, decline with reason) go through `move` and `offerUndo`.
+ * A reopen (out of "closed") is guarded by `expected_status`, offers its undo,
+ * and keeps the admin on the candidate, now in their new stage.
  */
 export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, allJobs, reloadCounts, show, measureRow }: Args) {
   const { t } = useTranslation("admin");
@@ -109,7 +113,12 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
   async function undo(u: UndoSpec) {
     pending.current = null;
     try {
-      const res = await updateApplicationStatus(u.appId, { status: u.previous, expected_status: u.applied });
+      // An undo only takes a move back: whatever the restored status sends (a decline's email) went out the first time.
+      const res = await updateApplicationStatus(u.appId, {
+        status: u.previous,
+        expected_status: u.applied,
+        notify_candidate: false,
+      });
       updateItem(
         (a) => a.id === u.appId,
         (prev) => ({ ...prev, status: res.status, updated_at: res.updated_at }),
@@ -137,14 +146,16 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
   async function move(app: ApplicationWithDetails, to: ApplicationStatus) {
     const before = applicationsOfStage(live.current.items, stageOf(app.status));
     const previous = app.status;
-    const res = await updateApplicationStatus(app.id, { status: to });
+    const reopening = stageOf(previous) === "closed";
+    // A reopen applies only to the decline the admin is looking at (409 if it changed meanwhile).
+    const res = await updateApplicationStatus(app.id, reopening ? { status: to, expected_status: previous } : { status: to });
     // Moving the same application again retires its undo.
     dismissUndo(app.id);
-    const next = nextAfter(before, app.id);
-    pending.current = { fromId: app.id, next };
+    const toStage = stageOf(res.status);
+    const next = reopening ? null : nextAfter(before, app.id);
+    pending.current = { fromId: app.id, next, follow: reopening ? toStage : undefined };
     prefetchResume(next?.candidate.resume_path);
 
-    const toStage = stageOf(res.status);
     const box = isWide && !reduced && toStage !== live.current.stage ? live.current.measureRow(app.id) : null;
     if (box) {
       setArriving({
@@ -164,26 +175,31 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
       (prev) => ({ ...prev, status: res.status, updated_at: res.updated_at }),
     );
     reloadCounts();
-    if (previous === ApplicationStatus.PENDING_ADMIN_REVIEW && to === ApplicationStatus.PENDING_CONTACT) {
-      offerUndo({
-        appId: app.id,
-        messageKey: "admin:jobPage.undo.approved",
-        name: app.candidate.full_name,
-        previous,
-        applied: res.status,
-      });
+    const undoKey = reopening
+      ? "admin:jobPage.undo.reopened"
+      : previous === ApplicationStatus.PENDING_ADMIN_REVIEW && to === ApplicationStatus.PENDING_CONTACT
+        ? "admin:jobPage.undo.approved"
+        : null;
+    if (undoKey) {
+      offerUndo({ appId: app.id, messageKey: undoKey, name: app.candidate.full_name, previous, applied: res.status });
     }
   }
 
   /**
    * After the confirmation: on to the next candidate in the stage, with nobody
-   * left the offer of the next job with new candidates. Only if the admin is
-   * still on this candidate. Returns true when the page moved to someone else.
+   * left the offer of the next job with new candidates; after a reopen, the
+   * same candidate in their new stage. Only if the admin is still on this
+   * candidate. Returns true when the page moved to someone else.
    */
   function settled(app: ApplicationWithDetails): boolean {
     const p = pending.current;
     pending.current = null;
     if (!p || p.fromId !== app.id || live.current.openId !== app.id) return false;
+    if (p.follow) {
+      setOffer(null);
+      live.current.show(app.id, p.follow);
+      return false;
+    }
     if (p.next) {
       setOffer(null);
       setFocus({ id: p.next.id, nonce: Date.now() });
