@@ -397,6 +397,13 @@ class ApplicationWithDetails(BaseModel):
     updated_at: datetime
     job: JobRead
     candidate: CandidateProfileRead
+    candidate_email_suppressed: bool = Field(
+        default=False,
+        description=(
+            "The candidate's email address bounced hard or complained (SES), "
+            "so the app no longer emails it."
+        ),
+    )
 
 
 # --------------------------------------------------------------------------

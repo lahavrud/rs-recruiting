@@ -1904,6 +1904,12 @@ export interface components {
              */
             admin_notes: string | null;
             candidate: components["schemas"]["CandidateProfileRead"];
+            /**
+             * Candidate Email Suppressed
+             * @description The candidate's email address bounced hard or complained (SES), so the app no longer emails it.
+             * @default false
+             */
+            candidate_email_suppressed: boolean;
             /** Candidate Id */
             candidate_id: number;
             /**
