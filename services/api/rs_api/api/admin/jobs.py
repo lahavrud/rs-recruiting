@@ -21,7 +21,6 @@ from rs_shared.schemas import (
     JobAdminCreate,
     JobAdminDetail,
     JobAdminUpdate,
-    JobCandidateMatchRead,
     JobContactEmailRequest,
     JobRead,
 )
@@ -39,7 +38,6 @@ from rs_shared.services.admin.jobs_workflow import (
     list_pending_jobs,
     reject_job,
 )
-from rs_shared.services.admin.matches import get_job_candidate_matches
 from rs_shared.services.exceptions import (
     CompanyHasNoAccountError,
     CompanyNotFoundError,
@@ -125,22 +123,6 @@ async def get_job_endpoint(
     """Fetch a job by id (any status), with its company's account flag and contact."""
     try:
         return await get_admin_job(job_id, session)
-    except JobNotFoundError as e:
-        raise service_exception_to_http(e) from e
-
-
-@router.get(
-    "/jobs/{job_id}/candidate-matches",
-    response_model=list[JobCandidateMatchRead],
-)
-async def get_job_candidate_matches_endpoint(
-    job_id: int,
-    current_admin: User = Depends(get_current_admin),
-    session: AsyncSession = Depends(get_session),
-) -> list[JobCandidateMatchRead]:
-    """Ranked resume-match results for a job, best score first."""
-    try:
-        return await get_job_candidate_matches(job_id, session)
     except JobNotFoundError as e:
         raise service_exception_to_http(e) from e
 
