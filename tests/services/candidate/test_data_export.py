@@ -210,7 +210,7 @@ async def test_build_and_persist_export_assembles_zip_and_persists_row(
         assert any(n.startswith("resumes/") for n in names)
         payload = json.loads(zf.read("data.json"))
 
-    assert payload["schema_version"] == "1.0"
+    assert payload["schema_version"] == "2.0"
     assert payload["user"]["email"] == "build@test.com"
     assert payload["profile"]["full_name"] == "Export Me"
     assert len(payload["applications"]) == 1
@@ -303,3 +303,52 @@ async def test_download_without_a_profile_is_audited_on_the_user(
         user.id,
     )
     assert row.ip_address == "203.0.113.3"
+
+
+# What the export says for each internal status: the coarse state and the
+# Hebrew label the candidate sees on the site. Spelled out, and checked to
+# cover every status, so a new status can't reach the export unmapped.
+_EXPORTED_STATE: dict[ApplicationStatus, tuple[str, str]] = {
+    ApplicationStatus.PENDING_ADMIN_REVIEW: ("received", "הוגשה"),
+    ApplicationStatus.PENDING_CONTACT: ("in_process", "בתהליך"),
+    ApplicationStatus.IN_ADMIN_REVIEW: ("in_process", "בתהליך"),
+    ApplicationStatus.APPROVED_BY_ADMIN: ("in_process", "בתהליך"),
+    ApplicationStatus.INTERVIEWING: ("in_process", "בתהליך"),
+    ApplicationStatus.OFFER: ("in_process", "בתהליך"),
+    ApplicationStatus.HIRED: ("hired", "נבחרת לתפקיד"),
+    ApplicationStatus.REJECTED_BY_COMPANY: ("closed", "הסתיימה"),
+    ApplicationStatus.REJECTED_BY_ADMIN: ("closed", "הסתיימה"),
+    ApplicationStatus.WITHDRAWN: ("closed", "הסתיימה"),
+    ApplicationStatus.JOB_CLOSED: ("closed", "הסתיימה"),
+}
+
+
+def test_exported_state_table_covers_every_status():
+    assert set(_EXPORTED_STATE) == set(ApplicationStatus)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", list(_EXPORTED_STATE))
+async def test_export_carries_coarse_state_never_internal_status(
+    session: AsyncSession, company_with_user, status
+):
+    user, profile, job = await _seed_candidate(
+        session, company_with_user, f"st-{status.value.lower()}@test.com"
+    )
+    session.add(Application(job_id=job.id, candidate_id=profile.id, status=status))
+    await session.commit()
+    storage = AsyncMock()
+    storage.upload_file = AsyncMock(return_value=f"exports/{user.id}/k.zip")
+
+    await build_and_persist_export(user.id, session, storage)
+
+    zip_bytes = storage.upload_file.call_args.kwargs["file_content"]
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+        raw = zf.read("data.json").decode("utf-8")
+    [entry] = json.loads(raw)["applications"]
+    state, label = _EXPORTED_STATE[status]
+    assert (entry["state"], entry["state_label"]) == (state, label)
+    assert "status" not in entry
+    # No internal status name anywhere in the file, not just this field.
+    for internal in ApplicationStatus:
+        assert internal.value not in raw

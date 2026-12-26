@@ -36,6 +36,7 @@ from rs_shared.models import (
     DataExportRequest,
     User,
 )
+from rs_shared.services.candidate.application_state import candidate_state_fields
 from rs_shared.services.utils.audit import record_audit_event
 
 logger = logging.getLogger(__name__)
@@ -107,17 +108,15 @@ def _serialize_export(
     applications: list[Application],
     audit_entries: list[AuditLog],
 ) -> dict:
-    """Build the ``data.json`` payload (GDPR portability bundle).
+    """Build the ``data.json`` payload (GDPR portability bundle), versioned.
 
-    Schema is intentionally explicit + versioned so future tooling can
-    parse historic exports.
-
-    Admin notes (``application.admin_notes`` and ``application_note``) are
-    deliberately NOT exported: internal staff annotations (Lahav, 2026-12-21).
-    Do not "fix" this by adding them.
+    Applications carry the coarse ``state`` and Hebrew ``state_label`` the site
+    shows, never the internal status (2.0, Lahav 2026-12-26). Admin notes
+    (``admin_notes``, ``application_note``) are deliberately NOT exported:
+    internal staff annotations (Lahav, 2026-12-21). Don't "fix" either.
     """
     return {
-        "schema_version": "1.0",
+        "schema_version": "2.0",
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "user": {
             "id": user.id,
@@ -153,7 +152,7 @@ def _serialize_export(
             {
                 "id": app.id,
                 "job_id": app.job_id,
-                "status": app.status.value,
+                **candidate_state_fields(app.status),
                 "service_concept": app.service_concept,
                 "salary_expectations": app.salary_expectations,
                 "strength": app.strength,
