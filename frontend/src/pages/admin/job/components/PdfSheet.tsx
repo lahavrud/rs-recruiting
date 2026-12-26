@@ -271,7 +271,8 @@ export default function PdfSheet({
         }
         // Read beside page 1's drawing, never in its way: at "fit" there is no sideways scroll to place.
         const direction = readDirection(doc).then((dir) => {
-          docDir.current = dir;
+          // Unmounted (the next candidate) or a new file: this answer belongs to the old CV.
+          if (!cancelled) docDir.current = dir;
         });
         // Page 1 first; the sheet shows paper until it is on its canvas.
         await draw(slots[0]);

@@ -609,5 +609,18 @@ describe("CvPane: a zoomed CV starts where its lines begin (RTL app)", () => {
       await act(async () => text.finish(ENGLISH));
       expect(onReady).not.toHaveBeenCalled();
     });
+
+    it("keeps a superseded file's late direction from reaching the new one", async () => {
+      const old = heldText();
+      fakePdf({ text: old.read }); // the first file: English, read slowly
+      const { rerender } = renderPane();
+      await tick(100);
+      fakePdf({ text: HEBREW }); // the same pane gets a new file: Hebrew
+      rerender(<CvPane blob={new Blob(["%PDF-new"])} title="cv" onFail={() => undefined} />);
+      await tick(100);
+      await act(async () => old.finish(ENGLISH)); // the old read answers last
+      fireEvent.click(screen.getByRole("button", { name: "הגדלה" }));
+      expect(screen.getByRole("document").scrollLeft).toBe(0); // the Hebrew file's right edge, not -150
+    });
   });
 });
