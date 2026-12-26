@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 
 import EmptyState from "@/components/ui/EmptyState";
 import { buttonClass } from "@/components/ui/interaction";
-import { SUPPORT_EMAIL } from "@/constants/contact";
+import { SUPPORT_EMAIL, supportMailto } from "@/constants/contact";
 
 interface AlreadyAppliedProps {
   jobId: number;
@@ -18,11 +18,6 @@ interface AlreadyAppliedProps {
   isSignedIn: boolean;
   /** The address on the application, when the form had it: the account to open, and what support matches the file to. */
   email?: string;
-}
-
-/** A mail to support with the updated CV, titled so the admin can find the application. */
-function supportMailto(subject: string, body: string): string {
-  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 /**
