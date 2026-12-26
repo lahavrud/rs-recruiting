@@ -113,12 +113,8 @@ export default function PdfSheet({ blob, title, onFail, onReady }: { blob: Blob;
 
   return (
     <div ref={scroller} className="absolute inset-0 overflow-y-auto" role="document" aria-label={title}>
-      {/* LTR: a canvas's text direction inherits the page's RTL, and pdf.js draws some glyphs with
-          fillText (fonts not embedded in the PDF, or any font when FontFace is on). In RTL each such
-          glyph is right-aligned at its x and lands one glyph-width left: overlapping, garbled lines. */}
       <div
         ref={pages}
-        dir="ltr"
         style={{ transitionDuration: `${FADE_MS}ms` }}
         className={`transition-opacity ${ready ? "opacity-100" : "opacity-0"}`}
       />

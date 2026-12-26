@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { vi } from "vitest";
 
 import "@/i18n";
@@ -21,7 +21,16 @@ function apiError(
   });
 }
 
-function renderLogin(overrides: Partial<AuthContextType>, entry = "/login") {
+/** Shows where the redirect landed, query string included. */
+function Landed() {
+  const { pathname, search } = useLocation();
+  return <p>{`landed ${pathname}${search}`}</p>;
+}
+
+function renderLogin(
+  overrides: Partial<AuthContextType>,
+  entry: string | { pathname: string; state: unknown } = "/login",
+) {
   const ctx = {
     user: null,
     isAuthenticated: false,
@@ -41,6 +50,7 @@ function renderLogin(overrides: Partial<AuthContextType>, entry = "/login") {
           <Route path="/dashboard" element={<p>dashboard</p>} />
           <Route path="/admin" element={<p>admin home</p>} />
           <Route path="/admin/jobs/:id" element={<p>job page</p>} />
+          <Route path="/admin/companies" element={<Landed />} />
         </Routes>
       </AuthContext.Provider>
     </MemoryRouter>,
@@ -89,6 +99,35 @@ describe("LoginPage with MFA", () => {
     await screen.findByLabelText("קוד אימות");
     submitCode();
     expect(await screen.findByText("job page")).toBeDefined();
+  });
+
+  it("keeps the redirect's query string: the registration email opens the pending tab", async () => {
+    renderLogin(
+      { login: vi.fn().mockResolvedValue({ mfaToken: "challenge" }), completeMfaLogin: vi.fn().mockResolvedValue(undefined) },
+      "/login?redirect=%2Fadmin%2Fcompanies%3Fview%3Dpending",
+    );
+    submitPassword();
+    await screen.findByLabelText("קוד אימות");
+    submitCode();
+    expect(await screen.findByText("landed /admin/companies?view=pending")).toBeDefined();
+  });
+
+  it("keeps the query string a route guard sent along", async () => {
+    renderLogin(
+      { login: vi.fn().mockResolvedValue(undefined) },
+      { pathname: "/login", state: { from: "/admin/companies?view=pending" } },
+    );
+    submitPassword();
+    expect(await screen.findByText("landed /admin/companies?view=pending")).toBeDefined();
+  });
+
+  it("ignores an off-site redirect, query string or not", async () => {
+    renderLogin(
+      { login: vi.fn().mockResolvedValue(undefined) },
+      "/login?redirect=%2F%2Fevil.com%2Fadmin%2Fcompanies%3Fview%3Dpending",
+    );
+    submitPassword();
+    expect(await screen.findByText("dashboard")).toBeDefined();
   });
 
   it("sends a signed-in admin to the admin home", async () => {
