@@ -172,11 +172,11 @@ async def list_applications(
         base = base.where(candidate_not_deleted())
 
     if q and q.strip():
-        q = q.strip()
+        term = q.strip()
         base = base.join(Job, Application.job_id == Job.id).where(  # pyright: ignore[reportArgumentType]
             or_(
-                candidate_matches_search(q),
-                Job.title.ilike(f"%{q}%"),  # pyright: ignore[reportArgumentType]
+                candidate_matches_search(term),
+                Job.title.ilike(f"%{term}%"),  # pyright: ignore[reportArgumentType]
             )
         )
 

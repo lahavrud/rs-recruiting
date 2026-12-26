@@ -9,9 +9,14 @@ from rs_shared.models import CandidateProfile
 # A phone search needs this many digits; fewer would match most numbers.
 PHONE_SEARCH_MIN_DIGITS = 4
 # Only digits and what people type between them: "050-123 4567", "+972 (50) 123".
-_PHONE_SHAPED = re.compile(r"[\d\s+\-().]+")
+# ASCII only, as Postgres's \D is: "٠٥٠" would otherwise strip to nothing there.
+_PHONE_SHAPED = re.compile(r"[\d\s+\-().]+", re.ASCII)
+_NON_DIGIT = re.compile(r"\D", re.ASCII)
 # An Israeli international prefix (+972 or 00972) stands for the leading 0.
 _IL_PREFIX = "^(00)?972"
+# A full international number has at least this many digits (972 50 123 4567
+# has 12); a shorter bare 972... is more likely the middle of a local number.
+_INTL_MIN_DIGITS = 10
 
 
 def candidate_not_deleted() -> ColumnElement[bool]:
@@ -29,15 +34,21 @@ def candidate_not_deleted() -> ColumnElement[bool]:
 def _phone_digit_terms(q: str) -> list[str]:
     """Digit strings to look for in a phone, or none if ``q`` isn't a phone.
 
-    The raw digits, plus (when ``q`` starts with +972) the local form with a
-    leading 0, so "+972 50-123" finds "050-1234567" and "050 123" finds
-    "+972501234567". The minimum counts the local form: "+972 5" is "05",
+    The raw digits, plus the local form with a leading 0 when ``q`` is an
+    international number: written with ``+`` or ``00``, or 10+ digits. So
+    "+972 50-123" finds "050-1234567", while a bare "972-1234" stays a
+    raw-digits search. The minimum counts the local form: "+972 5" is "05",
     which would match most numbers.
     """
     if not _PHONE_SHAPED.fullmatch(q):
         return []
-    raw = re.sub(r"\D", "", q)
-    local = re.sub(_IL_PREFIX, "0", raw)
+    raw = _NON_DIGIT.sub("", q)
+    international = (
+        q.lstrip().startswith("+")
+        or raw.startswith("00")
+        or len(raw) >= _INTL_MIN_DIGITS
+    )
+    local = re.sub(_IL_PREFIX, "0", raw) if international else raw
     if len(local) < PHONE_SEARCH_MIN_DIGITS:
         return []
     return list(dict.fromkeys((raw, local)))

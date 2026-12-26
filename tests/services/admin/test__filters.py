@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.models import CandidateProfile
 from rs_shared.services.admin._filters import (
+    _phone_digit_terms,
     candidate_matches_search,
     candidate_not_deleted,
 )
@@ -55,6 +56,9 @@ async def searchable(session: AsyncSession) -> None:
             CandidateProfile(
                 full_name="Middle Digits", email="mid@test.com", phone="0549721234"
             ),
+            CandidateProfile(
+                full_name="Has 01234", email="has01234@test.com", phone="050-1234567"
+            ),
             CandidateProfile(full_name="No Phone", email="nophone@test.com"),
         ]
     )
@@ -84,8 +88,11 @@ async def _search(session: AsyncSession, q: str) -> list[str]:
         ("0549998877", ["yossi2024@test.com"]),
         ("+972549998877", ["yossi2024@test.com"]),
         ("9998877", ["yossi2024@test.com"]),
-        # A 972 inside a local number is still just digits.
+        # A bare 972 short of a full number is just digits: no "01234" search.
         ("972-1234", ["mid@test.com"]),
+        ("97254", ["yossi2024@test.com"]),
+        # Digits are ASCII on both sides, as in Postgres.
+        ("٠٥٠١١١٢٢٣٣", []),
         # Fewer than 4 digits: no phone match, so not everyone with 05x.
         ("050", []),
         ("05", []),
@@ -114,6 +121,7 @@ async def test_candidate_matches_search_phone_digits(
                     "dana@test.com",
                     "yossi2024@test.com",
                     "mid@test.com",
+                    "has01234@test.com",
                     "nophone@test.com",
                 ]
             ),
@@ -127,3 +135,22 @@ async def test_candidate_matches_search_name_and_email_unchanged(
     session: AsyncSession, searchable: None, q: str, expected: list[str]
 ):
     assert await _search(session, q) == expected
+
+
+@pytest.mark.parametrize(
+    ("q", "terms"),
+    [
+        ("+972 50-111-2233", ["972501112233", "0501112233"]),
+        ("00972-50-1112233", ["00972501112233", "0501112233"]),
+        ("972501112233", ["972501112233", "0501112233"]),
+        # A bare 972 short of a full number is not rewritten.
+        ("972-1234", ["9721234"]),
+        ("97250", ["97250"]),
+        ("+972 50", []),
+        # Non-ASCII digits are not a phone (Postgres's \D strips them).
+        ("٠٥٠١١١٢٢٣٣", []),
+        ("dan2024", []),
+    ],
+)
+def test_phone_digit_terms(q: str, terms: list[str]):
+    assert _phone_digit_terms(q) == terms
