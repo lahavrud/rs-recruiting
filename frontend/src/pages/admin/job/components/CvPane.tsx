@@ -17,14 +17,14 @@ export default function CvPane(props: {
 }) {
   const zoom = useCvZoom();
   const pane = useRef<HTMLDivElement>(null);
-  const { preview, onKeyDown } = useZoomGestures(pane, zoom);
+  const { preview } = useZoomGestures(pane, zoom);
   const [at, setAt] = useState({ page: 1, pages: 1 });
   const onPage = useCallback(
     (page: number, pages: number) => setAt({ page, pages }),
     [],
   );
   return (
-    <div ref={pane} onKeyDown={onKeyDown} className="absolute inset-0 flex flex-col">
+    <div ref={pane} className="absolute inset-0 flex flex-col">
       <CvZoomBar
         zoom={zoom.zoom}
         page={at.page}

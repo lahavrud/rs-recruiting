@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { clampZoom, pinchZoom } from "./cvZoomUtils";
 
@@ -25,7 +25,7 @@ function spread(touches: TouchList): number {
 /**
  * Zoom from the hand, on the CV pane only (the rest of the page keeps the browser's own zoom):
  * - Ctrl+wheel (and a trackpad pinch, which Chromium and Firefox send as Ctrl+wheel) steps the level.
- * - Ctrl+= / Ctrl+− while focus is in the pane.
+ *   No keyboard shortcuts (frontend rules: none unless asked): Ctrl+= / Ctrl+− stay the browser's.
  * - A two-finger pinch on a touch screen scales the drawn pages with a CSS transform while the fingers
  *   move (`preview`, relative to `zoom`), and sets the level when they lift; the pages are then drawn
  *   again at that level, so the end result is sharp. The pane's `touch-action: pan-x pan-y` keeps the
@@ -90,19 +90,5 @@ export function useZoomGestures(paneRef: RefObject<HTMLElement | null>, { zoom, 
     };
   }, [paneRef]);
 
-  const onKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
-      if (e.key === "=" || e.key === "+") {
-        e.preventDefault();
-        zoomIn();
-      } else if (e.key === "-") {
-        e.preventDefault();
-        zoomOut();
-      }
-    },
-    [zoomIn, zoomOut],
-  );
-
-  return { preview, onKeyDown };
+  return { preview };
 }

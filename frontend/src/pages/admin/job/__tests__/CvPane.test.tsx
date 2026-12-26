@@ -252,16 +252,13 @@ describe("CvPane zoom", () => {
     expect(queries.at(-1)?.query).toBe("(resolution: 2dppx)"); // armed again at the new ratio
   });
 
-  it("zooms on Ctrl+= and Ctrl+− while the CV has focus", async () => {
+  it("has no keyboard shortcuts: Ctrl+= and Ctrl+− stay the browser's, even with focus in the CV", async () => {
     fakePdf();
     renderPane();
     const doc = screen.getByRole("document");
-    expect(doc).toHaveAttribute("tabindex", "0");
-    expect(fireEvent.keyDown(doc, { key: "=", ctrlKey: true })).toBe(false);
-    expect(level()).toHaveTextContent("125%");
+    expect(doc).toHaveAttribute("tabindex", "0"); // focusable, so the keyboard can scroll it
+    expect(fireEvent.keyDown(doc, { key: "=", ctrlKey: true })).toBe(true); // not prevented
     fireEvent.keyDown(doc, { key: "-", ctrlKey: true });
-    expect(level()).toHaveTextContent("100%");
-    fireEvent.keyDown(doc, { key: "=" }); // no Ctrl: nothing
     expect(level()).toHaveTextContent("100%");
   });
 
@@ -351,7 +348,7 @@ describe("CvPane: showing there is more to read", () => {
 });
 
 describe("CvPane: focus, render lifecycle and pinch", () => {
-  it("keeps focus on Fit after it reaches fit, so the next Ctrl+= still zooms the CV and not the page", async () => {
+  it("keeps focus on Fit after it reaches fit, instead of dropping it to <body>", async () => {
     fakePdf();
     renderPane();
     fireEvent.click(screen.getByRole("button", { name: "הגדלה" }));
@@ -360,9 +357,8 @@ describe("CvPane: focus, render lifecycle and pinch", () => {
     fireEvent.click(fit);
     expect(level()).toHaveTextContent("100%");
     expect(fit).toHaveAttribute("aria-disabled", "true");
-    expect(document.activeElement).toBe(fit);
-    expect(fireEvent.keyDown(document.activeElement!, { key: "=", ctrlKey: true })).toBe(false);
-    expect(level()).toHaveTextContent("125%");
+    expect(fit).not.toBeDisabled();
+    expect(document.activeElement).toBe(fit); // a keyboard user's next Tab goes on from here
   });
 
   it("marks only the buttons at their limit with data-limit, the opt-in for the quiet at-limit look", async () => {

@@ -349,7 +349,7 @@ export default function PdfSheet({
   useLayoutEffect(() => {
     zoomRef.current = zoom;
     const factor = zoom / shownZoom.current;
-    // Out of "fit" by a button, a key or the wheel: every line was in view, so start at their beginning.
+    // Out of "fit" by a button or the wheel: every line was in view, so start at their beginning.
     const fromFit = shownZoom.current === ZOOM_FIT && shownPreview.current === 1;
     shownZoom.current = zoom;
     const root = scroller.current;
@@ -387,7 +387,7 @@ export default function PdfSheet({
     <>
       <div
         ref={scroller}
-        // Focusable, so the keyboard can scroll it and Ctrl+= / Ctrl+− zoom it after a click on the CV.
+        // Focusable, so the keyboard can scroll it.
         tabIndex={0}
         onScroll={(e) => {
           scrolled.current = scrollOf(e.currentTarget);
