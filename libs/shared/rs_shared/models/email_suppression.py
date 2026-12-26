@@ -39,7 +39,9 @@ class EmailSuppression(SQLModel, table=True):
     diagnostic: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
     # SES's feedbackId for the bounce or complaint.
     feedback_id: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
-    # SES MessageId of the email that bounced (``email_outbox.provider_message_id``).
+    # SES's own MessageId of the email that bounced (``mail.messageId`` in the
+    # event), not one of ours: the id SESv2 SendEmail returned, which the outbox
+    # stored as ``email_outbox.provider_message_id``. Join on it to find the email.
     ses_message_id: str | None = Field(
         default=None, sa_column=Column(Text, nullable=True)
     )

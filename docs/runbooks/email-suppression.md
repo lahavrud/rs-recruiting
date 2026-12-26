@@ -71,6 +71,16 @@ Two lists can block an address, and both must be cleared:
 
 An email already stored as `SUPPRESSED` is not resent. Repeat the action that
 sends it (for example, resend an activation email), so a fresh outbox row is
-queued.
+queued. A suppressed row gives up its dedup key, so this works even for an
+email sent once per record (such as the job-closed notice).
+
+## Erasure requests keep the row
+
+When a candidate's account or data is deleted (an erasure request or the
+retention purge), their `email_suppression` row stays. It is the record that
+the address must not be emailed, kept so a later sign-up or import with the
+same address isn't emailed again. It holds only the address and SES's reason.
+Don't delete it to fulfil a deletion request; delete it only to unsuppress, as
+above.
 
 A new hard bounce or complaint after this suppresses the address again.
