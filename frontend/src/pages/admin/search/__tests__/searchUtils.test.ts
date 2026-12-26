@@ -16,15 +16,15 @@ describe("searchQuery", () => {
     expect(searchQuery("  נועה כ ")).toEqual({ q: "נועה כ", hint: null });
   });
 
-  it("asks for four digits before searching a phone", () => {
-    expect(searchQuery("05")).toEqual({ q: null, hint: "phoneTooShort" });
-    expect(searchQuery("+972")).toEqual({ q: null, hint: "phoneTooShort" });
+  // Which numbers are too short is the shared rule's (utils/phoneSearch.ts, tested against
+  // tests/fixtures/phone_search_cases.json); here only that the search uses it.
+  it("holds back a phone too short to match, counting +972 as a leading 0", () => {
+    expect(searchQuery("+972 5")).toEqual({ q: null, hint: "phoneTooShort" });
     expect(searchQuery("052-1")).toEqual({ q: "052-1", hint: null });
   });
 
-  it("drops the direction marks a number copied from WhatsApp carries", () => {
+  it("sends a copied number without the direction marks around it", () => {
     expect(searchQuery("⁦+972 52-123-4567⁩")).toEqual({ q: "+972 52-123-4567", hint: null });
-    expect(searchQuery("‎050‎")).toEqual({ q: null, hint: "phoneTooShort" });
   });
 
   it("does not hold back a short query that has letters", () => {
