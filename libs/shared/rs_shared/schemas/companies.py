@@ -109,6 +109,12 @@ class PendingCompanyRead(BaseModel):
     invitation_sent: bool = False
 
 
+class PendingCompanyCount(BaseModel):
+    """Companies that registered and still wait for the admin's approval."""
+
+    count: int
+
+
 class ApprovedCompanyRead(BaseModel):
     """Schema for approved company (user + company profile)."""
 

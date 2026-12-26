@@ -366,6 +366,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/companies/pending/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pending Company Count
+         * @description How many registered companies wait for approval (the admin nav badge).
+         *
+         *     Companies already approved and not yet activated are not counted: they
+         *     wait on the company, not on the admin.
+         */
+        get: operations["get_pending_company_count_api_admin_companies_pending_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/companies/profile/{profile_id}": {
         parameters: {
             query?: never;
@@ -3221,6 +3244,14 @@ export interface components {
             full_name: string;
         };
         /**
+         * PendingCompanyCount
+         * @description Companies that registered and still wait for the admin's approval.
+         */
+        PendingCompanyCount: {
+            /** Count */
+            count: number;
+        };
+        /**
          * PendingCompanyRead
          * @description Schema for pending company registration (user + company profile).
          */
@@ -4095,6 +4126,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pending_company_count_api_admin_companies_pending_count_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingCompanyCount"];
                 };
             };
         };

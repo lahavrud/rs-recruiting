@@ -3,7 +3,7 @@
 import logging
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.pagination import (
@@ -38,6 +38,7 @@ from rs_shared.templates.email import build_rejection_html
 
 __all__ = [
     "approve_company",
+    "count_companies_awaiting_approval",
     "delete_active_company",
     "list_active_companies",
     "list_pending_companies",
@@ -91,6 +92,32 @@ async def list_pending_companies(
         cursor_key=lambda row: (row[0].created_at, row[0].id),
         limit=page_size,
     )
+
+
+async def count_companies_awaiting_approval(session: AsyncSession) -> int:
+    """How many registered companies still wait for the admin's approval.
+
+    The pending list (``list_pending_companies``) also holds companies the
+    admin already approved whose owner hasn't used the activation link yet
+    (shown there as "invitation sent"). Those wait on the company, not on
+    the admin, so they are left out: this is the count the admin home and
+    the nav badge show. One statement.
+    """
+    approved_not_activated = exists().where(
+        ActivationToken.user_id == User.id,  # pyright: ignore[reportArgumentType]
+        ActivationToken.used == False,  # noqa: E712
+    )
+    query = (
+        select(func.count())
+        .select_from(User)
+        .join(CompanyProfile, User.id == CompanyProfile.user_id)  # pyright: ignore[reportArgumentType]
+        .where(
+            User.role == UserRole.COMPANY,
+            User.is_active == False,  # noqa: E712
+            ~approved_not_activated,
+        )
+    )
+    return (await session.execute(query)).scalar_one()
 
 
 async def reject_company(

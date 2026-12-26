@@ -1,5 +1,6 @@
 """Unit tests for admin_companies service layer."""
 
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -24,6 +25,7 @@ from rs_shared.schemas import (
     UserCreate,
 )
 from rs_shared.services.admin.companies import (
+    count_companies_awaiting_approval,
     delete_active_company,
     list_active_companies,
     list_pending_companies,
@@ -123,6 +125,58 @@ async def test_list_pending_companies_paginates(mock_email, session: AsyncSessio
 
     assert len(seen) == 5
     assert len(set(seen)) == 5
+
+
+# ── count_companies_awaiting_approval ─────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_count_companies_awaiting_approval_empty(session: AsyncSession):
+    assert await count_companies_awaiting_approval(session) == 0
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.auth.registration.queue_email")
+async def test_count_companies_awaiting_approval(mock_email, session: AsyncSession):
+    """Counts registered, unapproved companies; leaves out active ones and the
+    approved ones whose activation link is still unused (they wait on the company)."""
+    mock_email.return_value = "job-id"
+    await _register(_company_create("w1@example.com", "Waiting 1"), session)
+    await _register(_company_create("w2@example.com", "Waiting 2"), session)
+    active = await _register(_company_create("act@example.com", "Active"), session)
+    approved = await _register(_company_create("appr@example.com", "Approved"), session)
+    res = await session.execute(select(User).where(User.id == active.id))  # pyright: ignore[reportArgumentType]
+    res.scalar_one().is_active = True
+    session.add(
+        ActivationToken(
+            token_hash="approved-not-activated",
+            user_id=approved.id,  # pyright: ignore[reportArgumentType]
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=48),
+        )
+    )
+    await session.commit()
+
+    assert await count_companies_awaiting_approval(session) == 2
+    # The pending list still shows all three inactive ones.
+    page = await list_pending_companies(session)
+    assert len(page.items) == 3
+
+
+@pytest.mark.asyncio
+async def test_count_companies_awaiting_approval_ignores_other_roles(
+    session: AsyncSession,
+):
+    """An inactive candidate (not yet activated) is not a company awaiting approval."""
+    session.add(
+        User(
+            email="cand@example.com",
+            hashed_password=get_password_hash("SecurePass1!"),
+            role=UserRole.CANDIDATE,
+            is_active=False,
+        )
+    )
+    await session.commit()
+    assert await count_companies_awaiting_approval(session) == 0
 
 
 # ── reject_company ────────────────────────────────────────────────────────────
