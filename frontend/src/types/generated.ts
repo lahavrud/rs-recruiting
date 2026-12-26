@@ -3067,8 +3067,12 @@ export interface components {
             /** Job Id */
             job_id: number;
             job_status: components["schemas"]["JobStatus"];
+            /** Last Application At */
+            last_application_at: string | null;
             /** New Candidates */
             new_candidates: components["schemas"]["NewCandidate"][];
+            /** Stale */
+            stale: boolean;
             /** Title */
             title: string;
         };

@@ -1,8 +1,9 @@
 """The coarse application state a candidate sees, mapped from the internal status.
 
-The candidate API never sends ``ApplicationStatus``: admin stage names, and who
-ended an application, stay internal. ``candidate_application_state`` is the
-one place that collapses a status into ``CandidateApplicationState``.
+Nothing sent to the candidate carries ``ApplicationStatus`` (not the API, not
+the GDPR export): admin stage names, and who ended an application, stay
+internal. ``candidate_application_state`` is the one place that collapses a
+status into ``CandidateApplicationState``.
 """
 
 from rs_shared.enums import ApplicationStatus, CandidateApplicationState
@@ -38,3 +39,21 @@ def candidate_application_state(
     fails as soon as a status is added without a row here.
     """
     return _STATE_BY_STATUS[status]
+
+
+# The Hebrew label the candidate sees for each state. The site renders these
+# from ``frontend/src/locales/he/candidate.json`` (``applications.state.*``);
+# this copy is for backend output such as the GDPR export, and a test keeps the
+# two identical.
+CANDIDATE_STATE_LABELS: dict[CandidateApplicationState, str] = {
+    CandidateApplicationState.RECEIVED: "הוגשה",
+    CandidateApplicationState.IN_PROCESS: "בתהליך",
+    CandidateApplicationState.CLOSED: "הסתיימה",
+    CandidateApplicationState.HIRED: "נבחרת לתפקיד",
+}
+
+
+def candidate_state_fields(status: ApplicationStatus) -> dict[str, str]:
+    """The coarse state as candidate-facing fields: the value and its label."""
+    state = candidate_application_state(status)
+    return {"state": state.value, "state_label": CANDIDATE_STATE_LABELS[state]}

@@ -5,6 +5,7 @@ service-layer split.
 """
 
 import base64
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -80,6 +81,43 @@ async def test_register_company_user_full_data(session: AsyncSession):
     db_profile = db_profile_result.scalar_one()
     assert db_profile.name == "Test Company"
     assert db_profile.company_id == "123456789"
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.auth.registration.queue_email")
+@patch("rs_shared.services.auth.registration.get_all_admin_emails")
+async def test_register_company_emails_admins_a_link_to_the_pending_tab(
+    mock_get_admin_emails: AsyncMock,
+    mock_queue_email: AsyncMock,
+    session: AsyncSession,
+):
+    """The admin email opens the pending companies, not the active tab.
+
+    The redirect is percent-encoded so ``?view=pending`` stays part of it
+    instead of becoming a query parameter of ``/login``.
+    """
+    from rs_shared.core.infrastructure.config import settings
+
+    mock_get_admin_emails.return_value = ["admin@test.com"]
+
+    await register_company_user(
+        _make_user_create(),
+        session,
+        FAKE_LOGO,
+        FAKE_LOGO_NAME,
+        CompanyRegistrationData(
+            logo_content_type=FAKE_LOGO_TYPE, agreement_signature=FAKE_SIGNATURE_B64
+        ),
+    )
+
+    mock_queue_email.assert_called_once()
+    kwargs = mock_queue_email.call_args.kwargs
+    url = (
+        f"{settings.frontend_base_url}/login"
+        "?redirect=%2Fadmin%2Fcompanies%3Fview%3Dpending"
+    )
+    assert f'href="{url}"' in kwargs["html_body"]
+    assert kwargs["body"].endswith(url)
 
 
 @pytest.mark.asyncio

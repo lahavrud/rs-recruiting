@@ -19,7 +19,7 @@ from rs_shared.models import (
     Job,
     User,
 )
-from tests.conftest import TestSessionLocal
+from tests.conftest import CANDIDATE_STATE_BY_STATUS, TestSessionLocal
 
 
 async def _override_session():
@@ -212,29 +212,12 @@ async def test_list_row_shape_excludes_status_and_admin_notes(test_db):
     assert set(row["job"].keys()) == {"id", "title", "closed"}
 
 
-# Internal status → the coarse state the candidate API sends. Literal JSON
-# values, so the wire contract is pinned independently of the enum.
-_WIRE_STATE = {
-    ApplicationStatus.PENDING_ADMIN_REVIEW: "received",
-    ApplicationStatus.PENDING_CONTACT: "in_process",
-    ApplicationStatus.IN_ADMIN_REVIEW: "in_process",
-    ApplicationStatus.APPROVED_BY_ADMIN: "in_process",
-    ApplicationStatus.INTERVIEWING: "in_process",
-    ApplicationStatus.OFFER: "in_process",
-    ApplicationStatus.HIRED: "hired",
-    ApplicationStatus.REJECTED_BY_COMPANY: "closed",
-    ApplicationStatus.REJECTED_BY_ADMIN: "closed",
-    ApplicationStatus.JOB_CLOSED: "closed",
-}
-
-
-def test_wire_state_table_covers_every_visible_status():
-    # WITHDRAWN is the one status the candidate API never returns (404 / hidden).
-    assert set(_WIRE_STATE) == set(ApplicationStatus) - {ApplicationStatus.WITHDRAWN}
+# WITHDRAWN is the one status the candidate API never returns (404 / hidden).
+_VISIBLE = [s for s in CANDIDATE_STATE_BY_STATUS if s != ApplicationStatus.WITHDRAWN]
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("status", list(_WIRE_STATE))
+@pytest.mark.parametrize("status", _VISIBLE)
 async def test_list_and_detail_send_coarse_state_never_internal_status(test_db, status):
     async with TestSessionLocal() as session:
         _, job = await _seed_company_and_job(
@@ -254,8 +237,8 @@ async def test_list_and_detail_send_coarse_state_never_internal_status(test_db, 
     assert detail_resp.status_code == 200
     row = list_resp.json()["items"][0]
     detail = detail_resp.json()
-    assert row["state"] == _WIRE_STATE[status]
-    assert detail["state"] == _WIRE_STATE[status]
+    assert row["state"] == CANDIDATE_STATE_BY_STATUS[status]
+    assert detail["state"] == CANDIDATE_STATE_BY_STATUS[status]
     for raw in (list_resp.text, detail_resp.text):
         assert status.value not in raw
         assert "status" not in raw.lower()

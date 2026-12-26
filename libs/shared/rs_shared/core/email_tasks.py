@@ -58,7 +58,7 @@ async def send_outbox_email_task(outbox_id: int) -> bool:
     )
     try:
         provider = get_email_provider()
-        success = await provider.send_email(
+        result = await provider.send_email(
             to=to_addrs,
             subject=subject,
             body=body,
@@ -66,13 +66,16 @@ async def send_outbox_email_task(outbox_id: int) -> bool:
             attachments=attachments,
             from_email=from_email,
         )
-        if not success:
-            raise RuntimeError(f"Email provider returned False for outbox {outbox_id}")
+        if not result.sent:
+            raise RuntimeError(
+                f"Email provider reported a failed send for outbox {outbox_id}"
+            )
     except Exception as exc:
-        # The provider collapses every error into False/an exception, so we
-        # can't yet tell "invalid address" (permanent) from "SES throttled"
-        # (transient) — everything is retried until MAX_SEND_ATTEMPTS. Typed
-        # provider errors are the follow-up that makes this distinction.
+        # The provider collapses every error into a failed send or an
+        # exception, so we can't yet tell "invalid address" (permanent) from
+        # "provider throttled" (transient) — everything is retried until
+        # MAX_SEND_ATTEMPTS. Typed provider errors are the follow-up that
+        # makes this distinction.
         async with async_session() as session:
             async with transactional(session):
                 row = await session.get(EmailOutbox, outbox_id)
@@ -93,10 +96,7 @@ async def send_outbox_email_task(outbox_id: int) -> bool:
         async with transactional(session):
             row = await session.get(EmailOutbox, outbox_id)
             if row is not None:
-                # provider_message_id stays NULL until EmailProvider.send_email
-                # returns the provider's id instead of a bool — it is typed
-                # `-> bool`, so there is nothing to record yet.
-                await email_outbox.mark_sent(session, row, None)
+                await email_outbox.mark_sent(session, row, result.message_id)
     logger.info(
         "email_sent", extra={"outbox_id": outbox_id, "to": mask_email(to_addrs)}
     )

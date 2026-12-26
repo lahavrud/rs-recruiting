@@ -3436,12 +3436,28 @@
           "job_status": {
             "$ref": "#/components/schemas/JobStatus"
           },
+          "last_application_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Application At"
+          },
           "new_candidates": {
             "items": {
               "$ref": "#/components/schemas/NewCandidate"
             },
             "title": "New Candidates",
             "type": "array"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
           },
           "title": {
             "title": "Title",
@@ -3454,7 +3470,9 @@
           "job_status",
           "company_name",
           "counts",
-          "new_candidates"
+          "new_candidates",
+          "last_application_at",
+          "stale"
         ],
         "title": "JobApplicationCounts",
         "type": "object"

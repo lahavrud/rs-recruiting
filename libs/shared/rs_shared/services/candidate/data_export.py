@@ -36,6 +36,10 @@ from rs_shared.models import (
     DataExportRequest,
     User,
 )
+from rs_shared.services.candidate.export_payload import (
+    build_export_readme,
+    serialize_export,
+)
 from rs_shared.services.utils.audit import record_audit_event
 
 logger = logging.getLogger(__name__)
@@ -83,6 +87,7 @@ async def _gather_candidate_data(
     if profile is not None and profile.id is not None:
         apps_row = await session.execute(
             select(Application)
+            .options(selectinload(Application.job))  # the export's job_title
             .where(Application.candidate_id == profile.id)  # pyright: ignore[reportArgumentType]
             .order_by(Application.created_at.desc())
         )
@@ -101,83 +106,6 @@ async def _gather_candidate_data(
     return user, profile, apps, audit_entries
 
 
-def _serialize_export(
-    user: User,
-    profile: CandidateProfile | None,
-    applications: list[Application],
-    audit_entries: list[AuditLog],
-) -> dict:
-    """Build the ``data.json`` payload (GDPR portability bundle).
-
-    Schema is intentionally explicit + versioned so future tooling can
-    parse historic exports.
-
-    Admin notes (``application.admin_notes`` and ``application_note``) are
-    deliberately NOT exported: internal staff annotations (Lahav, 2026-12-21).
-    Do not "fix" this by adding them.
-    """
-    return {
-        "schema_version": "1.0",
-        "exported_at": datetime.now(timezone.utc).isoformat(),
-        "user": {
-            "id": user.id,
-            "email": user.email,
-            "role": user.role.value,
-            "is_active": user.is_active,
-            "created_at": user.created_at.isoformat(),
-        },
-        "profile": None
-        if profile is None
-        else {
-            "id": profile.id,
-            "full_name": profile.full_name,
-            "email": profile.email,
-            "phone": profile.phone,
-            "linkedin_url": profile.linkedin_url,
-            "resume_filename": profile.resume_path,
-            "consent_given_at": (
-                profile.consent_given_at.isoformat()
-                if profile.consent_given_at
-                else None
-            ),
-            "consent_policy_version": profile.consent_policy_version,
-            "consent_ip": profile.consent_ip,
-            "consent_user_agent": profile.consent_user_agent,
-            "tos_accepted_at": (
-                profile.tos_accepted_at.isoformat() if profile.tos_accepted_at else None
-            ),
-            "tos_version": profile.tos_version,
-            "created_at": profile.created_at.isoformat(),
-        },
-        "applications": [
-            {
-                "id": app.id,
-                "job_id": app.job_id,
-                "status": app.status.value,
-                "service_concept": app.service_concept,
-                "salary_expectations": app.salary_expectations,
-                "strength": app.strength,
-                "growth_area": app.growth_area,
-                "resume_filename": app.resume_path,
-                "submitted_at": app.created_at.isoformat(),
-                "updated_at": app.updated_at.isoformat(),
-            }
-            for app in applications
-        ],
-        "audit_log": [
-            {
-                "action": entry.action,
-                "target_type": entry.target_type,
-                "target_id": entry.target_id,
-                "detail": entry.detail,
-                "ip_address": entry.ip_address,
-                "created_at": entry.created_at.isoformat(),
-            }
-            for entry in audit_entries
-        ],
-    }
-
-
 async def _build_zip_bytes(
     payload: dict[str, Any],
     applications: list[Application],
@@ -185,14 +113,15 @@ async def _build_zip_bytes(
 ) -> bytes:
     """Assemble the ZIP in memory.
 
-    ``data.json`` at the top, then one ``resumes/<filename>`` per
-    application that has a resume snapshot. Best-effort on
-    individual resume fetches — a storage outage on one resume
-    shouldn't deny the whole export.
+    ``data.json`` and its Hebrew ``README.txt`` at the top, then one
+    ``resumes/<filename>`` per application that has a resume snapshot.
+    Best-effort on individual resume fetches — a storage outage on one
+    resume shouldn't deny the whole export.
     """
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("data.json", json.dumps(payload, ensure_ascii=False, indent=2))
+        zf.writestr("README.txt", build_export_readme())
 
         for app in applications:
             if not app.resume_path:
@@ -229,7 +158,7 @@ async def build_and_persist_export(
     user, profile, applications, audit_entries = await _gather_candidate_data(
         user_id, session
     )
-    payload = _serialize_export(user, profile, applications, audit_entries)
+    payload = serialize_export(user, profile, applications, audit_entries)
     zip_bytes = await _build_zip_bytes(payload, applications, storage)
 
     # `exports/<user_id>/<uuid>.zip` — namespaced by user so a future

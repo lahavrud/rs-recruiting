@@ -129,12 +129,14 @@ export function LedgerTabs({ tab, onTab, openCount, closedCount, actions, failed
 
 interface LedgerProps {
   tab: LedgerTab;
+  /** The page's clock: splits new candidates from long-waiting ones in the rows. */
+  now: Date;
   waiting: JobApplicationCounts[];
   quiet: JobApplicationCounts[];
   closed: JobApplicationCounts[];
 }
 
-export default function JobLedger({ tab, waiting, quiet, closed }: LedgerProps) {
+export default function JobLedger({ tab, now, waiting, quiet, closed }: LedgerProps) {
   const { t } = useTranslation("admin");
   if (tab === "closed") {
     return (
@@ -143,7 +145,7 @@ export default function JobLedger({ tab, waiting, quiet, closed }: LedgerProps) 
         <ul>
           <AnimatePresence initial={false}>
             {closed.map((j, i) => (
-              <JobLedgerRow key={j.job_id} index={i} job={j} variant="slim" />
+              <JobLedgerRow key={j.job_id} index={i} job={j} now={now} variant="slim" />
             ))}
           </AnimatePresence>
         </ul>
@@ -158,7 +160,7 @@ export default function JobLedger({ tab, waiting, quiet, closed }: LedgerProps) 
           <ul>
             <AnimatePresence initial={false}>
               {waiting.map((j, i) => (
-                <JobLedgerRow key={j.job_id} index={i} job={j} variant="tall" />
+                <JobLedgerRow key={j.job_id} index={i} job={j} now={now} variant="tall" />
               ))}
             </AnimatePresence>
           </ul>
@@ -174,7 +176,7 @@ export default function JobLedger({ tab, waiting, quiet, closed }: LedgerProps) 
           <ul>
             <AnimatePresence initial={false}>
               {quiet.map((j, i) => (
-                <JobLedgerRow key={j.job_id} index={i} job={j} variant="slim" />
+                <JobLedgerRow key={j.job_id} index={i} job={j} now={now} variant="slim" />
               ))}
             </AnimatePresence>
           </ul>

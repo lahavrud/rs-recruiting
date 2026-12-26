@@ -9,7 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.enums import ACTIVE_APPLICATION_STATUSES, ApplicationStatus, JobStatus
 from rs_shared.models import Application, CandidateProfile, CompanyProfile, Job
-from rs_shared.services.admin.job_application_counts import get_job_application_counts
+from rs_shared.services.admin.job_application_counts import (
+    STALE_JOB_AFTER_DAYS,
+    get_job_application_counts,
+)
 
 S = ApplicationStatus
 BASE = datetime(2026, 1, 1, tzinfo=timezone.utc)
@@ -21,9 +24,12 @@ async def _job(
     company: CompanyProfile,
     title: str,
     status: JobStatus = JobStatus.PUBLISHED,
+    *,
+    created_at: datetime | None = None,
 ) -> Job:
     assert company.id is not None
-    job = make_job(company.id, status, title=title)
+    extra = {} if created_at is None else {"created_at": created_at}
+    job = make_job(company.id, status, title=title, **extra)
     session.add(job)
     await session.flush()
     return job
@@ -193,6 +199,104 @@ async def test_new_candidates_oldest_first_with_content(
     assert first.candidate_id == early.candidate_id
     assert first.applied_at == BASE + timedelta(days=1)
     assert item.new_candidates[1].application_id == late.id
+
+
+@pytest.mark.asyncio
+async def test_last_application_at_is_newest_in_any_status(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """Withdrawn, rejected and tombstoned candidates' applications still arrived."""
+    job = await _job(session, make_job, company_with_user, "A")
+    await _app(session, job, S.PENDING_ADMIN_REVIEW, age_days=2)
+    await _app(session, job, S.WITHDRAWN, age_days=7)
+    await _app(session, job, S.REJECTED_BY_ADMIN, age_days=5)
+    await _app(session, job, S.PENDING_CONTACT, age_days=9, deleted=True)
+
+    [item] = await get_job_application_counts(session, now=BASE)
+
+    assert item.last_application_at == BASE + timedelta(days=9)
+
+
+@pytest.mark.asyncio
+async def test_job_with_no_applications(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """No application: no date, and staleness counts from the job's creation."""
+    now = BASE + timedelta(days=200)
+    young = await _job(
+        session,
+        make_job,
+        company_with_user,
+        "young",
+        created_at=now - timedelta(days=STALE_JOB_AFTER_DAYS - 1),
+    )
+    old = await _job(
+        session,
+        make_job,
+        company_with_user,
+        "old",
+        created_at=now - timedelta(days=STALE_JOB_AFTER_DAYS + 1),
+    )
+
+    by_id = {i.job_id: i for i in await get_job_application_counts(session, now=now)}
+
+    assert by_id[young.id].last_application_at is None
+    assert by_id[young.id].stale is False
+    assert by_id[old.id].last_application_at is None
+    assert by_id[old.id].stale is True
+
+
+@pytest.mark.asyncio
+async def test_stale_after_sixty_days_without_an_application(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """The boundary: exactly 60 days since the newest application is not yet
+    stale; a minute past it is. An old job with a recent application is fresh."""
+    long_ago = BASE - timedelta(days=365)
+    at_limit = await _job(
+        session, make_job, company_with_user, "at", created_at=long_ago
+    )
+    past_limit = await _job(
+        session, make_job, company_with_user, "past", created_at=long_ago
+    )
+    await _app(session, at_limit, S.PENDING_ADMIN_REVIEW, age_days=0)
+    await _app(session, past_limit, S.PENDING_ADMIN_REVIEW, age_days=0)
+    # An older application must not mask a newer one.
+    await _app(session, at_limit, S.WITHDRAWN, age_days=-30)
+    limit = BASE + timedelta(days=STALE_JOB_AFTER_DAYS)
+
+    at = {i.job_id: i for i in await get_job_application_counts(session, now=limit)}
+    past = {
+        i.job_id: i
+        for i in await get_job_application_counts(
+            session, now=limit + timedelta(minutes=1)
+        )
+    }
+
+    assert at[at_limit.id].stale is False
+    assert past[past_limit.id].stale is True
+
+
+@pytest.mark.asyncio
+async def test_only_published_jobs_go_stale(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """Closing is what the marker asks for; a closed or pending job is never stale."""
+    created = BASE - timedelta(days=365)
+    for status in (JobStatus.CLOSED, JobStatus.PENDING_APPROVAL):
+        job = await _job(
+            session,
+            make_job,
+            company_with_user,
+            status.value,
+            status,
+            created_at=created,
+        )
+        await _app(session, job, S.WITHDRAWN)
+
+    result = await get_job_application_counts(session, now=BASE + timedelta(days=365))
+
+    assert [i.stale for i in result] == [False, False]
 
 
 @pytest.mark.asyncio
