@@ -6,6 +6,7 @@ import "@/i18n";
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
 import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
+import { OLD_RECORD_STATE, UNRESOLVED_RECORD_STATE } from "@/pages/admin/legacyRoutes";
 import { UserRole } from "@/types/enums";
 
 vi.mock("@/hooks/useJobCounts", () => {
@@ -35,7 +36,12 @@ vi.mock("@/hooks/useJobCounts", () => {
   };
 });
 
-function renderWith(role: string, path: string, ui = <Sidebar isOpen={false} onClose={vi.fn()} />) {
+function renderWith(
+  role: string,
+  path: string,
+  ui = <Sidebar isOpen={false} onClose={vi.fn()} />,
+  state?: unknown,
+) {
   const ctx = {
     user: { id: 1, email: "a@b.c", role, mfaEnabled: true },
     isAuthenticated: true,
@@ -44,7 +50,7 @@ function renderWith(role: string, path: string, ui = <Sidebar isOpen={false} onC
     logout: vi.fn(),
   } as unknown as AuthContextType;
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[{ pathname: path, state }]}>
       <AuthContext.Provider value={ctx}>{ui}</AuthContext.Provider>
     </MemoryRouter>,
   );
@@ -76,6 +82,18 @@ describe("Sidebar", () => {
     unmount();
     const home = renderWith(UserRole.ADMIN, "/admin");
     expect(home.container.querySelector("aside")).not.toHaveClass("md:w-14");
+  });
+
+  it("collapses on the old record's address, which lands on the job page, but not on the old record itself", () => {
+    const { container, unmount } = renderWith(UserRole.ADMIN, "/admin/applications/5");
+    expect(container.querySelector("aside")).toHaveClass("md:w-14");
+    unmount();
+    const old = renderWith(UserRole.ADMIN, "/admin/applications/5", undefined, OLD_RECORD_STATE);
+    expect(old.container.querySelector("aside")).not.toHaveClass("md:w-14");
+    old.unmount();
+    // Once the address is known to lead nowhere (not found, failed), the full nav returns.
+    const nowhere = renderWith(UserRole.ADMIN, "/admin/applications/99", undefined, UNRESOLVED_RECORD_STATE);
+    expect(nowhere.container.querySelector("aside")).not.toHaveClass("md:w-14");
   });
 
   it("leaves the company sidebar as it was", () => {

@@ -18,6 +18,8 @@ export interface ApplicationStatusUpdate {
   admin_notes?: string | null;
   /** Apply only while the application is still in this status, else 409 (a safe undo). */
   expected_status?: ApplicationStatus | null;
+  /** False for a move that takes an earlier one back (an undo): nothing is sent to the candidate. */
+  notify_candidate?: boolean;
 }
 
 /** Mirrors backend CandidateAdminRead — richer admin view with account + tombstone fields. */

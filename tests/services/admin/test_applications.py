@@ -893,6 +893,89 @@ async def test_update_status_rereject_no_email(
 
 
 @pytest.mark.asyncio
+async def test_update_status_back_to_rejected_without_notify_sends_nothing(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """Taking a reopen back (undo) restores REJECTED_BY_ADMIN without a second
+    rejection email: the candidate already got one when first declined."""
+    candidate = await _make_candidate(session)
+    app = await _make_application(
+        session,
+        company_with_user,
+        candidate,
+        status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+    )
+
+    result, email_payloads = await update_application_status(
+        app.id,
+        ApplicationStatus.REJECTED_BY_ADMIN,
+        session,
+        expected_status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+        notify_candidate=False,
+    )
+
+    assert result.status == ApplicationStatus.REJECTED_BY_ADMIN
+    assert email_payloads == []
+    detail = (
+        await session.execute(
+            select(AuditLog.detail).where(
+                AuditLog.action == "application.status_change"  # pyright: ignore[reportArgumentType]
+            )
+        )
+    ).scalar_one()
+    # A silent decline is traceable.
+    assert detail == "PENDING_ADMIN_REVIEW->REJECTED_BY_ADMIN (no email)"
+
+
+@pytest.mark.asyncio
+async def test_update_status_without_notify_needs_expected_status(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """Skipping the email is for an undo, which always says what it expects;
+    a bare decline with ``notify_candidate=False`` still emails."""
+    candidate = await _make_candidate(session)
+    app = await _make_application(
+        session,
+        company_with_user,
+        candidate,
+        status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+    )
+
+    _, email_payloads = await update_application_status(
+        app.id,
+        ApplicationStatus.REJECTED_BY_ADMIN,
+        session,
+        notify_candidate=False,
+    )
+
+    assert len(email_payloads) == 1
+
+
+@pytest.mark.asyncio
+async def test_update_status_reopen_from_rejected_sends_nothing(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """Reopening a declined application (closed → active) emails no one."""
+    candidate = await _make_candidate(session)
+    app = await _make_application(
+        session,
+        company_with_user,
+        candidate,
+        status=ApplicationStatus.REJECTED_BY_ADMIN,
+    )
+
+    result, email_payloads = await update_application_status(
+        app.id,
+        ApplicationStatus.PENDING_ADMIN_REVIEW,
+        session,
+        expected_status=ApplicationStatus.REJECTED_BY_ADMIN,
+    )
+
+    assert result.status == ApplicationStatus.PENDING_ADMIN_REVIEW
+    assert email_payloads == []
+
+
+@pytest.mark.asyncio
 async def test_update_status_company_decline_no_admin_email(
     session: AsyncSession, company_with_user: CompanyProfile
 ):
