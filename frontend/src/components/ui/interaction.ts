@@ -31,7 +31,8 @@ const variantCls: Record<ButtonVariant, string> = {
   secondary:
     "border border-line-strong text-fg-muted hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-60",
   destructive:
-    "border border-destructive/40 text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50",
+    // No hover wash: any wash under the text drops it below 4.5:1 on the dialog surface (4.12 at /10, 4.37 at /6).
+    "border border-destructive/40 text-destructive hover:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
   dismiss:
     "border border-(--dismiss-border) text-(--dismiss-fg) hover:border-(--dismiss-border-hover) hover:bg-(--dismiss-wash-hover) hover:text-(--dismiss-fg-hover) active:bg-(--dismiss-wash-active) disabled:cursor-not-allowed disabled:opacity-60",
   // Legacy, painted with raw values. Each keeps its own class string (not an alias of its
