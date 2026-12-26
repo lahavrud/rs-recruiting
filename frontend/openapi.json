@@ -128,6 +128,75 @@
         "title": "AdminOverviewRead",
         "type": "object"
       },
+      "AdminProfileRead": {
+        "description": "The calling admin's login email and details. Empty until first saved.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "email",
+          "full_name",
+          "phone"
+        ],
+        "title": "AdminProfileRead",
+        "type": "object"
+      },
+      "AdminProfileUpdate": {
+        "description": "A partial update: only the fields sent change; null or blank clears one.\n\nThe name is trimmed. The phone is an Israeli mobile (05X-XXXXXXX), the\nsame rule as a candidate's.",
+        "properties": {
+          "full_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "title": "AdminProfileUpdate",
+        "type": "object"
+      },
       "AdminPulse": {
         "properties": {
           "new_applications_7d": {
@@ -6704,6 +6773,78 @@
           }
         ],
         "summary": "Reject Job Posting",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/me/profile": {
+      "get": {
+        "description": "The calling admin's email, name and phone (empty until first saved).",
+        "operationId": "read_my_profile_api_admin_me_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProfileRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read My Profile",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Save the calling admin's name and phone; fields left out keep their value.\n\nThe email is the login and is not changed here.",
+        "operationId": "update_my_profile_api_admin_me_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProfileRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update My Profile",
         "tags": [
           "admin"
         ]

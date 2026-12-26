@@ -15,6 +15,7 @@ relationships reference; importing this package pulls them all in.
 
 from sqlmodel import SQLModel
 
+from rs_shared.models.admin_profile import AdminProfile
 from rs_shared.models.application_notes import ApplicationNote
 from rs_shared.models.applications import Application
 from rs_shared.models.audit import AuditLog
@@ -41,6 +42,7 @@ __all__ = [
     "User",
     "CompanyProfile",
     "CandidateProfile",
+    "AdminProfile",
     # jobs / applications / matching
     "Job",
     "Application",

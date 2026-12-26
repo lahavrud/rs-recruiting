@@ -40,6 +40,9 @@ from rs_api.api.admin import (
 from rs_api.api.admin import (
     overview as admin_overview,
 )
+from rs_api.api.admin import (
+    profile as admin_profile,
+)
 from rs_api.api.auth import (
     activation,
     candidate_registration,
@@ -248,6 +251,7 @@ app.include_router(admin_overview.router)
 app.include_router(admin_applications.router)
 app.include_router(admin_application_notes.router)
 app.include_router(admin_candidates.router)
+app.include_router(admin_profile.router)
 app.include_router(companies.router)
 app.include_router(company_jobs.router)
 app.include_router(candidate_profile.router)

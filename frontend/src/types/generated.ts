@@ -610,6 +610,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read My Profile
+         * @description The calling admin's email, name and phone (empty until first saved).
+         */
+        get: operations["read_my_profile_api_admin_me_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update My Profile
+         * @description Save the calling admin's name and phone; fields left out keep their value.
+         *
+         *     The email is the login and is not changed here.
+         */
+        patch: operations["update_my_profile_api_admin_me_profile_patch"];
+        trace?: never;
+    };
     "/api/admin/overview": {
         parameters: {
             query?: never;
@@ -1715,6 +1741,31 @@ export interface components {
             inbox: components["schemas"]["AdminInboxCounts"];
             pulse: components["schemas"]["AdminPulse"];
             stats: components["schemas"]["AdminStatsCounts"];
+        };
+        /**
+         * AdminProfileRead
+         * @description The calling admin's login email and details. Empty until first saved.
+         */
+        AdminProfileRead: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string | null;
+            /** Phone */
+            phone: string | null;
+        };
+        /**
+         * AdminProfileUpdate
+         * @description A partial update: only the fields sent change; null or blank clears one.
+         *
+         *     The name is trimmed. The phone is an Israeli mobile (05X-XXXXXXX), the
+         *     same rule as a candidate's.
+         */
+        AdminProfileUpdate: {
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
         };
         /** AdminPulse */
         AdminPulse: {
@@ -4541,6 +4592,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_my_profile_api_admin_me_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProfileRead"];
+                };
+            };
+        };
+    };
+    update_my_profile_api_admin_me_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProfileRead"];
+                };
             };
             /** @description Validation Error */
             422: {
