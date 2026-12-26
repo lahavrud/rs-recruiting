@@ -9,7 +9,8 @@ import { type SignatureCanvasRef } from "@/components/ui/SignatureCanvas";
 import { useAuth } from "@/hooks/useAuth";
 import { getInviteMetadata, register } from "@/services/auth";
 import { errorAlertCls } from "@/styles/forms";
-import { apiErrorKey } from "@/utils/apiError";
+import { apiErrorKey, validationErrorFields } from "@/utils/apiError";
+import { focusFirstError } from "@/utils/focusFirstError";
 import { isPasswordTooLong } from "@/utils/passwordComplexity";
 import { COMPANY_ID_RE, EMAIL_RE, MOBILE_RE } from "@/utils/validators";
 
@@ -17,6 +18,33 @@ import AuthShell from "./components/AuthShell";
 import RegisterModals from "./components/RegisterModals";
 import RegisterStep1Form from "./components/RegisterStep1Form";
 import RegisterStep2Form from "./components/RegisterStep2Form";
+import { REGISTER_STEP_HEADING_ID } from "./components/registerStepUtils";
+
+// Visual order of each step, for focusing the first invalid field.
+const STEP_1_ORDER = [
+  "companyName",
+  "companyId",
+  "address",
+  "logo",
+  "contactFirstName",
+  "contactLastName",
+  "contactMobilePhone",
+  "email",
+  "password",
+  "confirm",
+] as const;
+const STEP_2_ORDER = ["terms", "privacy", "signature"] as const;
+
+// A server 422 names the request's fields (multipart names); each maps to the
+// step-1 field and the message its client rule would have shown.
+const SERVER_FIELDS: Record<string, [(typeof STEP_1_ORDER)[number], string]> = {
+  company_name: ["companyName", "auth:register.validation.companyNameMax"],
+  company_id: ["companyId", "auth:register.validation.companyIdInvalid"],
+  address: ["address", "auth:register.validation.addressMax"],
+  contact_mobile_phone: ["contactMobilePhone", "auth:register.validation.mobilePhoneInvalid"],
+  email: ["email", "auth:register.validation.emailInvalid"],
+  password: ["password", "auth:register.validation.passwordComplexity"],
+};
 
 function useValidation() {
   const { t } = useTranslation(['auth', 'common']);
@@ -143,6 +171,22 @@ export default function RegisterPage() {
   const logoInputRef = useRef<HTMLInputElement>(null);
   const sigCanvasRef = useRef<SignatureCanvasRef>(null);
 
+  // "Next" and "back" unmount the button that was pressed, which dropped focus
+  // to <body>. Move it to the new step's first heading instead, so a screen
+  // reader says where the user landed and Tab continues from there.
+  const isHeadingFocusPending = useRef(false);
+  useEffect(() => {
+    if (!isHeadingFocusPending.current) return;
+    isHeadingFocusPending.current = false;
+    document.getElementById(REGISTER_STEP_HEADING_ID)?.focus({ preventScroll: true });
+  }, [step]);
+
+  function goToStep(target: 1 | 2) {
+    isHeadingFocusPending.current = true;
+    setStep(target);
+    window.scrollTo(0, 0);
+  }
+
   useEffect(() => {
     if (!inviteToken) return;
     getInviteMetadata(inviteToken)
@@ -243,6 +287,7 @@ export default function RegisterPage() {
       logo: val.validateLogo(logoFile),
     };
     setFieldErrors(errors);
+    focusFirstError(errors, STEP_1_ORDER);
     return Object.values(errors).every((e) => !e);
   }
 
@@ -253,15 +298,39 @@ export default function RegisterPage() {
       privacy: val.validatePrivacy(isPrivacyAccepted),
     };
     setFieldErrors((prev) => ({ ...prev, ...errors }));
+    focusFirstError(errors, STEP_2_ORDER);
     return Object.values(errors).every((e) => !e);
   }
 
   function handleNext() {
     if (validateStep1()) {
       setSubmitError(null);
-      setStep(2);
-      window.scrollTo(0, 0);
+      goToStep(2);
     }
+  }
+
+  /**
+   * A refusal the server pins on a field (the email already registered, a
+   * rejected logo, a field its validation refused): back to step 1, the
+   * message under the field, focus on it. False when it pins on none.
+   */
+  function showServerFieldErrors(err: unknown): boolean {
+    const errors: Partial<Record<(typeof STEP_1_ORDER)[number], string>> = {};
+    const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+    const detail: unknown = axios.isAxiosError(err) ? err.response?.data?.detail : undefined;
+    if (status === 409) errors.email = t("auth:register.errors.emailExists");
+    if (status === 413 || detail === "unsupported_file_type") {
+      errors.logo = t("auth:register.validation.logoRejected");
+    }
+    for (const field of validationErrorFields(err)) {
+      const mapped = SERVER_FIELDS[field];
+      if (mapped) errors[mapped[0]] = t(mapped[1]);
+    }
+    if (Object.keys(errors).length === 0) return false;
+    setFieldErrors((prev) => ({ ...prev, ...errors }));
+    setStep(1);
+    focusFirstError(errors, STEP_1_ORDER);
+    return true;
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -295,32 +364,18 @@ export default function RegisterPage() {
       await register(fd, inviteToken!);
       setIsSuccess(true);
     } catch (err) {
-      if (axios.isAxiosError(err)) {
-        const status = err.response?.status;
-        if (status === 422) {
-          const detail = err.response?.data?.detail;
-          const errors = Array.isArray(detail) ? detail : [];
-          const pwErr = errors.find((e: { loc?: string[] }) => e.loc?.includes("password"));
-          if (pwErr)
-            setFieldErrors((prev) => ({
-              ...prev,
-              password: t("auth:register.validation.passwordComplexity"),
-            }));
-          else setSubmitError(t("auth:register.errors.failed"));
-        } else {
-          setSubmitError(
-            t(
+      if (showServerFieldErrors(err)) return;
+      setSubmitError(
+        axios.isAxiosError(err)
+          ? t(
               apiErrorKey(err, {
                 429: "auth:register.errors.tooManyAttempts",
                 400: "auth:register.errors.invalidToken",
-                409: "auth:register.errors.emailExists",
+                422: "auth:register.errors.failed",
               }),
-            ),
-          );
-        }
-      } else {
-        setSubmitError(t("auth:register.errors.unexpected"));
-      }
+            )
+          : t("auth:register.errors.unexpected"),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -378,7 +433,9 @@ export default function RegisterPage() {
         </div>
 
         {submitError && (
-          <div className={`mb-5 ${errorAlertCls}`}>{submitError}</div>
+          <div role="alert" className={`mb-5 ${errorAlertCls}`}>
+            {submitError}
+          </div>
         )}
 
         {step === 1 && (
@@ -413,7 +470,7 @@ export default function RegisterPage() {
             onOpenContract={() => setIsContractOpen(true)}
             onOpenTerms={() => setIsTermsOpen(true)}
             onOpenPrivacy={() => setIsPrivacyOpen(true)}
-            onBack={() => { setStep(1); setSubmitError(null); }}
+            onBack={() => { goToStep(1); setSubmitError(null); }}
             onSubmit={handleSubmit}
           />
         )}

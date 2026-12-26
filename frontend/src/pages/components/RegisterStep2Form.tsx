@@ -4,7 +4,11 @@ import { useTranslation } from "react-i18next";
 
 import Button from "@/components/ui/Button";
 import Eyebrow from "@/components/ui/Eyebrow";
+import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
+import FieldError from "@/components/ui/FieldError";
 import SignatureCanvas, { type SignatureCanvasRef } from "@/components/ui/SignatureCanvas";
+
+import { REGISTER_STEP_HEADING_ID } from "./registerStepUtils";
 
 interface FieldErrors {
   terms?: string;
@@ -49,7 +53,7 @@ export default function RegisterStep2Form({
     <form onSubmit={onSubmit} noValidate>
       <div className="space-y-4">
         <div className="space-y-3 rounded-xl border border-white/8 bg-card px-5 py-5">
-          <Eyebrow>{t("auth:register.agreementSection")}</Eyebrow>
+          <Eyebrow as="h2" id={REGISTER_STEP_HEADING_ID} tabIndex={-1} className="outline-none">{t("auth:register.agreementSection")}</Eyebrow>
 
           {/* Service contract */}
           <div className="rounded-lg border border-white/6 bg-card-raised px-4 py-3">
@@ -73,7 +77,7 @@ export default function RegisterStep2Form({
           </div>
 
           {/* Site Terms of Service */}
-          <div className="rounded-lg border border-white/6 bg-card-raised px-4 py-3">
+          <div data-field="terms" className="rounded-lg border border-white/6 bg-card-raised px-4 py-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-medium text-white/60">
                 {t("auth:register.agreementSectionSiteTerms")}
@@ -97,16 +101,19 @@ export default function RegisterStep2Form({
                 checked={isTermsAccepted}
                 onChange={(e) => onTermsChange(e.target.checked)}
                 className="accent-copper"
+                {...fieldErrorProps("terms", fieldErrors.terms)}
               />
               {t("auth:register.termsCheckboxLabel")}
             </label>
-            {fieldErrors.terms && (
-              <p className="mt-1 text-xs text-danger">{fieldErrors.terms}</p>
-            )}
+            <FieldError
+              id={fieldErrorId("terms")}
+              error={fieldErrors.terms}
+              className="mt-1 text-xs text-danger"
+            />
           </div>
 
           {/* Privacy policy */}
-          <div className="rounded-lg border border-white/6 bg-card-raised px-4 py-3">
+          <div data-field="privacy" className="rounded-lg border border-white/6 bg-card-raised px-4 py-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-medium text-white/60">
                 {t("auth:register.agreementSectionPrivacy")}
@@ -130,28 +137,41 @@ export default function RegisterStep2Form({
                 checked={isPrivacyAccepted}
                 onChange={(e) => onPrivacyChange(e.target.checked)}
                 className="accent-copper"
+                {...fieldErrorProps("privacy", fieldErrors.privacy)}
               />
               {t("auth:register.privacyCheckboxLabel")}
             </label>
-            {fieldErrors.privacy && (
-              <p className="mt-1 text-xs text-danger">{fieldErrors.privacy}</p>
-            )}
+            <FieldError
+              id={fieldErrorId("privacy")}
+              error={fieldErrors.privacy}
+              className="mt-1 text-xs text-danger"
+            />
           </div>
 
-          {/* Signature */}
-          <div>
-            <p className="mb-2 text-xs text-white/45">
+          {/* Signature. The canvas itself can't take focus, so the group does:
+              a refused submit focuses it, which reads its name and error. */}
+          <div
+            data-field="signature"
+            role="group"
+            tabIndex={-1}
+            aria-labelledby="signature-label"
+            aria-describedby={fieldErrors.signature ? fieldErrorId("signature") : undefined}
+            className="outline-none"
+          >
+            <p id="signature-label" className="mb-2 text-xs text-white/45">
               {t("auth:register.signatureLabel")}{" "}
-              <span className="text-copper/60">*</span>
+              <span aria-hidden="true" className="text-copper/60">*</span>
             </p>
             <SignatureCanvas
               ref={sigCanvasRef}
               hasError={!!fieldErrors.signature}
               onBegin={onSignatureBegin}
             />
-            {fieldErrors.signature && (
-              <p className="mt-1 text-xs text-danger">{fieldErrors.signature}</p>
-            )}
+            <FieldError
+              id={fieldErrorId("signature")}
+              error={fieldErrors.signature}
+              className="mt-1 text-xs text-danger"
+            />
           </div>
         </div>
 

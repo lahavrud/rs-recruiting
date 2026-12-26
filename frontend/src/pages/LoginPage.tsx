@@ -11,6 +11,8 @@ import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
+import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
+import FieldError from "@/components/ui/FieldError";
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { ADMIN_HOME_PATH } from "@/services/api";
@@ -18,6 +20,7 @@ import { resendCandidateActivation } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { UserRole } from "@/types/enums";
 import { apiErrorKey } from "@/utils/apiError";
+import { focusFirstError } from "@/utils/focusFirstError";
 import { retryAfterMinutes } from "@/utils/mfa";
 import { EMAIL_RE, isSafeRedirect } from "@/utils/validators";
 
@@ -91,6 +94,7 @@ export default function LoginPage() {
       password: validateField("password", password),
     };
     setFieldErrors(errors);
+    focusFirstError(errors, ["email", "password"]);
     return !errors.email && !errors.password;
   }
 
@@ -236,10 +240,13 @@ export default function LoginPage() {
                   className={`mt-1 ${INPUT_CLS}`}
                   placeholder={t("auth:login.emailPlaceholder")}
                   autoComplete="email"
+                  {...fieldErrorProps("email", fieldErrors.email)}
                 />
-                {fieldErrors.email && (
-                  <p className="mt-1 text-xs text-danger">{fieldErrors.email}</p>
-                )}
+                <FieldError
+                  id={fieldErrorId("email")}
+                  error={fieldErrors.email}
+                  className="mt-1 text-xs text-danger"
+                />
               </div>
 
               <div>
@@ -258,10 +265,13 @@ export default function LoginPage() {
                   className={`mt-1 ${INPUT_CLS}`}
                   placeholder={t("auth:login.passwordPlaceholder")}
                   autoComplete="current-password"
+                  {...fieldErrorProps("password", fieldErrors.password)}
                 />
-                {fieldErrors.password && (
-                  <p className="mt-1 text-xs text-danger">{fieldErrors.password}</p>
-                )}
+                <FieldError
+                  id={fieldErrorId("password")}
+                  error={fieldErrors.password}
+                  className="mt-1 text-xs text-danger"
+                />
               </div>
             </div>
 
