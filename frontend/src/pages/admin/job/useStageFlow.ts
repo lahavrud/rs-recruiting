@@ -9,14 +9,14 @@ import { nextJobWithNew } from "@/components/admin/workspace/jobCounts";
 import { stageOf, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
 import { UNDO_MS } from "@/contexts/toastContext";
 import { useToast } from "@/hooks/useToast";
-import { updateApplicationStatus } from "@/services/adminApplications";
+import { getApplication, updateApplicationStatus } from "@/services/adminApplications";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { ApplicationStatus } from "@/types/enums";
 import type { JobApplicationCounts } from "@/types/jobs";
 import { formatTimeAgo } from "@/utils/formatDate";
 
 import { REST_MS, TRAVEL_MS } from "./jobChoreography";
-import { applicationsOfStage, nextAfter } from "./jobPageUtils";
+import { applicationsOfStage, errorKeyFor, nextAfter } from "./jobPageUtils";
 import { prefetchResume } from "./resumeCache";
 
 import type { NextOfferTarget } from "./components/NextOffer";
@@ -143,12 +143,32 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
     undoToast.current = { toastId, appId: u.appId };
   };
 
+  async function refreshOne(appId: number) {
+    try {
+      const fresh = await getApplication(appId);
+      updateItem(
+        (a) => a.id === appId,
+        (prev) => ({ ...prev, ...fresh }),
+      );
+      reloadCounts();
+    } catch {
+      // The line under the button already says to refresh the page.
+    }
+  }
+
   async function move(app: ApplicationWithDetails, to: ApplicationStatus) {
     const before = applicationsOfStage(live.current.items, stageOf(app.status));
     const previous = app.status;
     const reopening = stageOf(previous) === "closed";
     // A reopen applies only to the decline the admin is looking at (409 if it changed meanwhile).
-    const res = await updateApplicationStatus(app.id, reopening ? { status: to, expected_status: previous } : { status: to });
+    let res;
+    try {
+      res = await updateApplicationStatus(app.id, reopening ? { status: to, expected_status: previous } : { status: to });
+    } catch (err) {
+      // Changed meanwhile (409): show what it is now, so the page stops offering a move from a stale status.
+      if (errorKeyFor(err) === "changed") void refreshOne(app.id);
+      throw err;
+    }
     // Moving the same application again retires its undo.
     dismissUndo(app.id);
     const toStage = stageOf(res.status);
@@ -156,7 +176,12 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
     pending.current = { fromId: app.id, next, follow: reopening ? toStage : undefined };
     prefetchResume(next?.candidate.resume_path);
 
-    const box = isWide && !reduced && toStage !== live.current.stage ? live.current.measureRow(app.id) : null;
+    // No flight for a reopen: the page follows the candidate into the new stage
+    // after the hold, so a row landing there would fold shut with the source
+    // column and then open again with the follow (three moves in ~1.1 s). The
+    // stage changes once, when the page follows.
+    const box =
+      isWide && !reduced && !reopening && toStage !== live.current.stage ? live.current.measureRow(app.id) : null;
     if (box) {
       setArriving({
         id: app.id,

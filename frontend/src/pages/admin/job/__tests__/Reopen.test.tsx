@@ -8,8 +8,9 @@ import AdminJobPage from "@/pages/admin/job/AdminJobPage";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { ApplicationStatus, JobStatus } from "@/types/enums";
 
-const { mockGetApplications, mockUpdateStatus, mockGetJob, mockCounts, mockToast } = vi.hoisted(() => ({
+const { mockGetApplications, mockGetApplication, mockUpdateStatus, mockGetJob, mockCounts, mockToast } = vi.hoisted(() => ({
   mockGetApplications: vi.fn(),
+  mockGetApplication: vi.fn(),
   mockUpdateStatus: vi.fn(),
   mockGetJob: vi.fn(),
   mockCounts: vi.fn(),
@@ -18,7 +19,7 @@ const { mockGetApplications, mockUpdateStatus, mockGetJob, mockCounts, mockToast
 
 vi.mock("@/services/adminApplications", () => ({
   getApplications: mockGetApplications,
-  getApplication: vi.fn(),
+  getApplication: mockGetApplication,
   updateApplicationStatus: mockUpdateStatus,
   getApplicationActivity: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
   getApplicationNotes: vi.fn().mockResolvedValue([]),
@@ -179,6 +180,18 @@ describe("reopening a declined candidate on the job page", () => {
     expect(within(alert).queryByRole("button")).not.toBeInTheDocument();
     expect(mockToast.info).not.toHaveBeenCalled();
     expect(mockToast.error).not.toHaveBeenCalled();
+    expect(mockUpdateStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("after a 409, reads the application again so the page shows its status now", async () => {
+    mockUpdateStatus.mockRejectedValueOnce(conflict());
+    mockGetApplication.mockResolvedValueOnce(app(RS_DECLINED, "נועה חמש", ApplicationStatus.WITHDRAWN));
+    renderAt(RS_DECLINED);
+    const page = await screen.findByRole("article", { name: "נועה חמש" });
+    press(await within(page).findByRole("button", { name: "פתיחה מחדש" }));
+    await waitFor(() => expect(mockGetApplication).toHaveBeenCalledWith(RS_DECLINED));
+    // Withdrawn meanwhile: nothing to reopen any more.
+    await waitFor(() => expect(within(page).queryByRole("button", { name: "פתיחה מחדש" })).not.toBeInTheDocument());
     expect(mockUpdateStatus).toHaveBeenCalledTimes(1);
   });
 
