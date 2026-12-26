@@ -5,17 +5,18 @@
   },
   "filters": {
     "selectedCount": "{{count}} נבחרו",
-    "clearSelection": "נקה בחירה"
+    "clearSelection": "נקה בחירה",
+    "phoneSearchTooShort": "לחיפוש לפי טלפון יש להקליד לפחות {{min}} ספרות."
   },
   "companies": {
     "title": "חברות",
     "subtitle": "ניהול רישומי חברות והזמנות.",
     "record": {
       "eyebrow": "פרופיל חברה",
-      "showList": "הצג רשימת חברות",
-      "hideList": "הסתר רשימת חברות",
-      "emptyHeadline": "בחר חברה לצפייה",
-      "emptyDescription": "בחר חברה מהרשימה כדי לצפות בפרטיה.",
+      "showList": "הצגת רשימת החברות",
+      "hideList": "הסתרת רשימת החברות",
+      "emptyHeadline": "בחירת חברה לצפייה",
+      "emptyDescription": "יש לבחור חברה מהרשימה כדי לצפות בפרטיה.",
       "notFound": "החברה לא נמצאה.",
       "tabs": {
         "profile": "פרופיל",
@@ -28,7 +29,7 @@
     },
     "empty": "אין חברות ממתינות לאישור.",
     "contactLabel": "איש קשר",
-    "registeredLabel": "נרשם",
+    "registeredLabel": "נרשמה",
     "approveError": "אישור החברה נכשל.",
     "rejectError": "דחיית החברה נכשלה.",
     "rejectConfirm": "לדחות ולמחוק לצמיתות את רישום החברה?",
@@ -39,7 +40,7 @@
       "invites": "הזמנות"
     },
     "searchPlaceholder": "חיפוש לפי שם חברה, איש קשר או דוא״ל…",
-    "createSubmit": "צור חברה",
+    "createSubmit": "יצירת חברה",
     "createConfirmTitle": "יצירת חברה",
     "createConfirmMessage": "החברה \"{{name}}\" תיווצר ותופיע ברשימת החברות הפעילות. להמשיך?",
     "newCompanyModalDescription": "פרטי החברה ואיש הקשר העיקרי",
@@ -87,8 +88,8 @@
       },
       "emailLabel": "כתובת אימייל",
       "emailPlaceholder": "contact@company.com",
-      "submitButton": "שלח הזמנה",
-      "submittingButton": "שולח…",
+      "submitButton": "שליחת הזמנה",
+      "submittingButton": "בשליחה…",
       "successMessage": "ההזמנה נשלחה בהצלחה!",
       "errorMessage": "שליחת ההזמנה נכשלה.",
       "errorPendingInvite": "כבר קיימת הזמנה פעילה לכתובת אימייל זו.",
@@ -121,12 +122,13 @@
     "rowActionsLabel": "פעולות נוספות",
     "viewAction": "פרטים מלאים",
     "editAction": "עריכת פרופיל",
-    "emailAction": "שלח דוא״ל",
+    "emailAction": "שליחת דוא״ל",
     "deleteAction": "מחיקה",
     "approveAction": "אישור",
-    "approvingButton": "מאשר…",
-    "resendApprovalAction": "שלח מייל אישור חדש",
+    "approvingButton": "באישור…",
+    "resendApprovalAction": "שליחת מייל אישור חדש",
     "invitationSentBadge": "אישור נשלח",
+    "linkExpiredNote": "הקישור פג תוקף",
     "rejectAction": "דחייה",
     "revokeAction": "ביטול הזמנה",
     "resendAction": "שליחה מחדש",
@@ -168,8 +170,8 @@
       "fixErrors": "יש לתקן את השגיאות בטופס ולנסות שוב."
     },
     "errors": {
-      "createFailed": "יצירת החברה נכשלה. נסה שוב.",
-      "saveFailed": "שמירת הפרופיל נכשלה. נסה שוב.",
+      "createFailed": "יצירת החברה נכשלה. יש לנסות שוב.",
+      "saveFailed": "שמירת הפרופיל נכשלה. יש לנסות שוב.",
       "jobsLoadFailed": "טעינת המשרות של החברה נכשלה."
     }
   },
@@ -247,7 +249,7 @@
     "empty": "לא נמצאו מועמדויות.",
     "noResults": "לא נמצאו מועמדויות התואמות את הסינון שלכם.",
     "loadError": "טעינת המועמדויות נכשלה.",
-    "searchPlaceholder": "חיפוש לפי שם מועמד, אימייל, שם משרה…",
+    "searchPlaceholder": "חיפוש לפי שם מועמד, אימייל, טלפון, שם משרה…",
     "sort": {
       "label": "מיון",
       "nameAsc": "מועמד (א-ת)",
@@ -342,7 +344,7 @@
     "filters": "סינון",
     "openFilters": "פתח סינון",
     "loadError": "טעינת המועמדים נכשלה.",
-    "searchPlaceholder": "חיפוש לפי שם או אימייל…",
+    "searchPlaceholder": "חיפוש לפי שם, אימייל או טלפון…",
     "emailAction": "שלח דוא״ל",
     "emailSubject": "RS Recruiting — בנוגע למועמדות שלך, {{name}}",
     "noFile": "לא הועלה",
@@ -497,7 +499,10 @@
       "whereDigits": "ב־{{count}} משרות",
       "pendingOne": "ומשרה אחת ממתינה לאישור",
       "pendingWords": "ו{{n}} משרות ממתינות לאישור",
-      "pendingDigits": "ו־{{count}} משרות ממתינות לאישור"
+      "pendingDigits": "ו־{{count}} משרות ממתינות לאישור",
+      "companiesOne": "חברה אחת ממתינה לאישור",
+      "companiesWords": "{{n}} חברות ממתינות לאישור",
+      "companiesDigits": "{{count}} חברות ממתינות לאישור"
     },
     "numbers": {
       "f": [

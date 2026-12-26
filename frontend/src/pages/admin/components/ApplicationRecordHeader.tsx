@@ -143,7 +143,7 @@ export default function ApplicationRecordHeader({
             >
               {c.email}
             </a>
-            {c.phone && <span className="text-fg-muted">{c.phone}</span>}
+            {c.phone && <span dir="ltr" className="text-fg-muted">{c.phone}</span>}
             {c.linkedin_url && (
               <a
                 href={sanitizeLinkedInUrl(c.linkedin_url)}
