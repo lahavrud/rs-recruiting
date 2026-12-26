@@ -21,8 +21,6 @@ from rs_shared.core.infrastructure.pagination import (
     build_cursor_page,
     clamp_limit,
 )
-from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
-from rs_shared.core.infrastructure.transactions import defer_after_commit
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.enums import ApplicationStatus, JobStatus
 from rs_shared.models import Application, Job
@@ -46,7 +44,10 @@ from rs_shared.services.utils.audit import (
     fields_detail,
     record_audit_event,
 )
-from rs_shared.services.utils.resume_upload import validate_and_upload_resume
+from rs_shared.services.utils.resume_upload import (
+    discard_resume_file,
+    validate_and_upload_resume,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -288,11 +289,10 @@ async def edit_my_application(
     await session.flush()
 
     if old_resume_key and old_resume_key != app.resume_path:
-        stale_key = old_resume_key
-        defer_after_commit(
-            lambda: delete_file_best_effort(
-                storage, stale_key, logger, context="old resume snapshot"
-            )
+        # Often the profile's own file too (shared by a first application).
+        ctx = "old resume snapshot"
+        await discard_resume_file(
+            old_resume_key, storage, session, logger=logger, context=ctx
         )
 
     return _build_detail(app)
