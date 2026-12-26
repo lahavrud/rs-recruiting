@@ -8,13 +8,16 @@ validation, upload, dup detection, email side effects) stays in the public/
 candidate services.
 """
 
+import logging
 from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.models import CandidateProfile
+from rs_shared.models import Application, CandidateProfile
 from rs_shared.schemas import CandidateProfileCreate
+
+logger = logging.getLogger(__name__)
 
 
 def scrub_candidate_pii(profile: CandidateProfile) -> None:
@@ -44,17 +47,50 @@ async def find_candidate_by_email(
     email: str,
     session: AsyncSession,
 ) -> CandidateProfile | None:
-    """The apply flow's dedup key: a guest applying without an account is
-    matched to their existing `CandidateProfile` by email rather than by
-    `user_id`, since an unauthenticated submitter has no user row to match
-    against yet.
+    """The profile for an address, ignoring case.
+
+    The apply flow's dedup key (a guest has no user row to match by
+    ``user_id``), the activation's link from a new account to the profile its
+    earlier applications made, and the deletion request's lookup. Addresses
+    are stored lowercased now, but older profiles kept the case they were
+    typed in, while accounts were always lowercased: an exact match left
+    those applications out of the account.
+
+    Two older profiles can differ only by case. They are not merged here;
+    the one with applications wins, then the oldest, and the choice is
+    logged so they can be found and merged by hand.
     """
-    result = await session.execute(
-        select(CandidateProfile).where(  # pyright: ignore[reportArgumentType]
-            CandidateProfile.email == email
+    profiles = list(
+        (
+            await session.execute(
+                select(CandidateProfile)
+                .where(func.lower(CandidateProfile.email) == email.lower().strip())  # pyright: ignore[reportArgumentType]
+                .order_by(CandidateProfile.id)  # pyright: ignore[reportArgumentType]
+            )
         )
+        .scalars()
+        .all()
     )
-    return result.scalar_one_or_none()
+    if len(profiles) <= 1:
+        return profiles[0] if profiles else None
+    ids = [p.id for p in profiles]
+    with_applications = set(
+        (
+            await session.execute(
+                select(Application.candidate_id)
+                .where(Application.candidate_id.in_(ids))  # pyright: ignore[reportAttributeAccessIssue]
+                .distinct()
+            )
+        )
+        .scalars()
+        .all()
+    )
+    chosen = next((p for p in profiles if p.id in with_applications), profiles[0])
+    logger.warning(
+        "candidate_email_case_variants",
+        extra={"profile_ids": ids, "chosen_profile_id": chosen.id},
+    )
+    return chosen
 
 
 async def update_candidate_profile(

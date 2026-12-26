@@ -1,9 +1,12 @@
 """Unit tests for services/utils/candidate_profiles.py — lookup + update primitives."""
 
+import logging
+
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.models import CandidateProfile
+from rs_shared.enums import ApplicationStatus
+from rs_shared.models import Application, CandidateProfile, Job
 from rs_shared.schemas import CandidateProfileCreate
 from rs_shared.services.utils.candidate_profiles import (
     find_candidate_by_email,
@@ -112,3 +115,67 @@ def test_scrub_candidate_pii_drops_the_cvs_text_and_summary():
     assert profile.parsed_text is None
     assert profile.resume_summary is None
     assert profile.embedding is None
+
+
+@pytest.mark.asyncio
+async def test_find_candidate_by_email_ignores_case(session: AsyncSession):
+    profile = CandidateProfile(full_name="Dana", email="Dana.Levi@Example.com")
+    session.add(profile)
+    await session.flush()
+
+    found = await find_candidate_by_email(" dana.levi@example.com", session)
+
+    assert found is not None
+    assert found.id == profile.id
+
+
+@pytest.mark.asyncio
+async def test_find_candidate_by_email_picks_the_case_variant_with_applications(
+    session: AsyncSession, published_job: Job, caplog
+):
+    """Two older profiles that differ only by case are not merged: the one
+    with applications is used, and the pair is logged."""
+    older = CandidateProfile(full_name="Dana", email="Dana@example.com")
+    newer = CandidateProfile(full_name="Dana", email="dana@example.com")
+    session.add_all([older, newer])
+    await session.flush()
+    session.add(
+        Application(
+            job_id=published_job.id,
+            candidate_id=newer.id,
+            status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+        )
+    )
+    await session.flush()
+
+    with caplog.at_level(logging.WARNING):
+        found = await find_candidate_by_email("dana@example.com", session)
+
+    assert found is not None
+    assert found.id == newer.id
+    assert "candidate_email_case_variants" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_find_candidate_by_email_falls_back_to_the_oldest_variant(
+    session: AsyncSession,
+):
+    older = CandidateProfile(full_name="Dana", email="DANA@example.com")
+    newer = CandidateProfile(full_name="Dana", email="dana@example.com")
+    session.add(older)
+    await session.flush()
+    session.add(newer)
+    await session.flush()
+
+    found = await find_candidate_by_email("Dana@Example.com", session)
+
+    assert found is not None
+    assert found.id == older.id
+
+
+def test_application_form_email_is_stored_lowercased():
+    """Mirrors registration (``email.lower().strip()``)."""
+    data = CandidateProfileCreate(
+        full_name="Dana Levi", email=" Dana.Levi@Example.COM ", phone="0501234567"
+    )
+    assert data.email == "dana.levi@example.com"

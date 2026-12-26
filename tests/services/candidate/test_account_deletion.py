@@ -171,6 +171,21 @@ async def test_request_deletion_sends_email_for_known_email(session):
 
 
 @pytest.mark.asyncio
+async def test_request_deletion_finds_a_profile_typed_in_another_case(session):
+    """The request is lowercased; an older profile kept its typed case."""
+    await _make_profile(session, email="Mixed.Case@test.com")
+    await session.flush()
+
+    with patch(
+        "rs_shared.services.candidate.account_deletion.queue_email",
+        new_callable=AsyncMock,
+    ) as mock_queue:
+        await request_account_deletion("mixed.case@test.com", session)
+
+    mock_queue.assert_called_once()
+
+
+@pytest.mark.asyncio
 async def test_request_deletion_silent_for_unknown_email(session):
     with patch(
         "rs_shared.services.candidate.account_deletion.queue_email",
