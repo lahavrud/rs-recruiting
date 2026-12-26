@@ -8,7 +8,7 @@ import { getConsent, saveConsent, applyGtmConsent } from "@/utils/consent";
 import { COOKIE_SHEET_VAR, PHONE_QUERY, isConsentDeferredPath } from "./cookieConsentUtils";
 
 const CHOICE_BUTTON =
-  "rounded-sm border border-white/15 px-2.5 py-1.5 text-[11px] text-white/55 transition-colors hover:border-white/30 hover:text-white/80";
+  "rounded-sm border border-white/15 px-2.5 py-1.5 text-(length:--fs-label) text-white/55 transition-colors hover:border-white/30 hover:text-white/80";
 
 /**
  * First-visit cookie choice. On a phone it is a slim sheet across the bottom
@@ -81,11 +81,11 @@ export default function CookieConsent() {
                 <p className="text-xs font-semibold text-white/90">
                   {t("cookies:necessary.title")}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-white/45">
+                <p className="mt-1 text-(length:--fs-label) leading-relaxed text-white/45">
                   {t("cookies:necessary.description")}
                 </p>
               </div>
-              <span className="mt-0.5 shrink-0 whitespace-nowrap rounded-full bg-copper/20 px-2 py-0.5 text-[10px] font-medium text-copper">
+              <span className="mt-0.5 shrink-0 whitespace-nowrap rounded-full bg-copper/20 px-2 py-0.5 text-(length:--fs-tag) font-medium text-copper">
                 {t("cookies:alwaysOn")}
               </span>
             </div>
@@ -96,7 +96,7 @@ export default function CookieConsent() {
                 <p className="text-xs font-semibold text-white/90">
                   {t("cookies:analytics.title")}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-white/45">
+                <p className="mt-1 text-(length:--fs-label) leading-relaxed text-white/45">
                   {t("cookies:analytics.description")}
                 </p>
               </div>
@@ -163,13 +163,13 @@ export default function CookieConsent() {
               <circle cx="11"  cy="11" r="0.5" />
               <circle cx="16.5" cy="11" r="0.4" />
             </svg>
-            <span className="text-[10px] font-semibold uppercase tracking-widest text-copper">
+            <span className="text-(length:--fs-tag) font-semibold uppercase tracking-widest text-copper">
               {t("cookies:heading")}
             </span>
           </div>
 
           {/* Readable size on the phone sheet; the corner card keeps its small print. */}
-          <p className="mb-2 text-sm leading-relaxed text-white/50 sm:mb-3 sm:text-[11px]">
+          <p className="mb-2 text-sm leading-relaxed text-white/50 sm:mb-3 sm:text-(length:--fs-label)">
             {t("cookies:banner")}
           </p>
 
@@ -178,7 +178,7 @@ export default function CookieConsent() {
             <button
               type="button"
               onClick={() => setIsSettingsOpen((v) => !v)}
-              className="shrink-0 text-[11px] text-white/35 underline underline-offset-2 transition-colors hover:text-white/65"
+              className="shrink-0 text-(length:--fs-label) text-white/35 underline underline-offset-2 transition-colors hover:text-white/65"
             >
               {t("cookies:settings")}
             </button>

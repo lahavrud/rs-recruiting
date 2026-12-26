@@ -15,9 +15,11 @@ export interface paths {
          * Get Applications
          * @description List applications with optional filters, sorted by `sort`/`order`.
          *
-         *     `q` case-insensitively substring-matches candidate name/email/phone and
-         *     job title. `sort2`/`order2` add a second sort column as a tiebreaker — e.g.
-         *     `sort=status&sort2=created_at` groups by status, then by date.
+         *     `q` case-insensitively substring-matches candidate name/email and job
+         *     title, and matches the candidate's phone on digits only (+972 equal to a
+         *     leading 0, at least 4 digits). `sort2`/`order2` add a second sort column as
+         *     a tiebreaker — e.g. `sort=status&sort2=created_at` groups by status, then
+         *     by date.
          *     `include_deleted` (default false) controls whether applications from
          *     tombstoned candidates appear — the applications themselves are retained
          *     either way.
@@ -148,26 +150,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/audit-log": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Audit Log
-         * @description List audit events, newest first, cursor-paginated.
-         */
-        get: operations["get_audit_log_api_admin_audit_log_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/candidates": {
         parameters: {
             query?: never;
@@ -179,7 +161,8 @@ export interface paths {
          * Get Candidates
          * @description List candidate profiles, sorted by `sort`/`order`, cursor-paginated.
          *
-         *     `q` filters by name/email/phone (case-insensitive substring).
+         *     `q` filters by name/email (case-insensitive substring) or phone (digits
+         *     only, +972 equal to a leading 0, at least 4 digits).
          *     `sort=score` ranks candidates by cosine similarity to `job_id`'s embedding.
          *     `has_account` filters by account presence (`user_id NOT NULL`).
          *     `include_deleted` (default false) controls whether tombstoned rows appear.
@@ -231,26 +214,6 @@ export interface paths {
          * @description Activity timeline: audit rows for the candidate and their applications.
          */
         get: operations["get_candidate_activity_api_admin_candidates__candidate_id__activity_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/candidates/{candidate_id}/job-matches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Candidate Job Matches Endpoint
-         * @description Ranked resume-match results for a candidate, best score first.
-         */
-        get: operations["get_candidate_job_matches_endpoint_api_admin_candidates__candidate_id__job_matches_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -608,26 +571,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/jobs/{job_id}/candidate-matches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Job Candidate Matches Endpoint
-         * @description Ranked resume-match results for a job, best score first.
-         */
-        get: operations["get_job_candidate_matches_endpoint_api_admin_jobs__job_id__candidate_matches_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/jobs/{job_id}/contact": {
         parameters: {
             query?: never;
@@ -662,86 +605,6 @@ export interface paths {
          * @description Reject a pending job; sets status to CLOSED and notifies the company.
          */
         post: operations["reject_job_posting_api_admin_jobs__job_id__reject_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/matches": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Admin Matches
-         * @description AI suggestion feed — pairs with no application or prior admin action.
-         */
-        get: operations["get_admin_matches_api_admin_matches_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/matches/dismiss": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Dismiss Match Endpoint
-         * @description Dismiss an AI match suggestion — permanently excludes it from the feed.
-         */
-        post: operations["dismiss_match_endpoint_api_admin_matches_dismiss_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/matches/hot": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Hot Matches
-         * @description High-score NEW applications — existing pipeline leads ranked by AI match.
-         */
-        get: operations["get_hot_matches_api_admin_matches_hot_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/matches/push": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Push Match Endpoint
-         * @description Create an application from an AI match suggestion (admin-initiated).
-         */
-        post: operations["push_match_endpoint_api_admin_matches_push_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2422,19 +2285,6 @@ export interface components {
          */
         CandidateApplicationState: "received" | "in_process" | "closed" | "hired";
         /**
-         * CandidateJobMatchRead
-         * @description One ranked job match for the admin candidate view.
-         *
-         *     Computed live (cosine distance) against every PUBLISHED, embedded job —
-         *     see ``JobCandidateMatchRead`` for the reverse direction. ``score`` is
-         *     cosine similarity in [0, 1] (higher = better match).
-         */
-        CandidateJobMatchRead: {
-            job: components["schemas"]["JobRead"];
-            /** Score */
-            score: number;
-        };
-        /**
          * CandidateMeRead
          * @description Self-service candidate profile read.
          *
@@ -2865,19 +2715,6 @@ export interface components {
             /** Email */
             email: string;
         };
-        /**
-         * GlobalMatchRead
-         * @description One entry in the admin global match feed — a (candidate, job) pair.
-         *
-         *     Ranked by cosine similarity; excludes pairs where an application already
-         *     exists. Used by the admin dashboard match feed.
-         */
-        GlobalMatchRead: {
-            candidate: components["schemas"]["CandidateProfileRead"];
-            job: components["schemas"]["JobRead"];
-            /** Score */
-            score: number;
-        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3064,23 +2901,14 @@ export interface components {
             /** Job Id */
             job_id: number;
             job_status: components["schemas"]["JobStatus"];
+            /** Last Application At */
+            last_application_at: string | null;
             /** New Candidates */
             new_candidates: components["schemas"]["NewCandidate"][];
+            /** Stale */
+            stale: boolean;
             /** Title */
             title: string;
-        };
-        /**
-         * JobCandidateMatchRead
-         * @description One ranked candidate match for the admin job view.
-         *
-         *     Computed live (cosine distance) against every embedded candidate — see
-         *     ``CandidateJobMatchRead`` for the reverse direction. ``score`` is cosine
-         *     similarity in [0, 1].
-         */
-        JobCandidateMatchRead: {
-            candidate: components["schemas"]["CandidateProfileRead"];
-            /** Score */
-            score: number;
         };
         /**
          * JobCompanyContact
@@ -3295,18 +3123,6 @@ export interface components {
              * @default bearer
              */
             token_type: string;
-        };
-        /**
-         * MatchSuggestionActionRequest
-         * @description Request body for push/dismiss actions on an AI match suggestion.
-         */
-        MatchSuggestionActionRequest: {
-            /** Candidate Id */
-            candidate_id: number;
-            /** Job Id */
-            job_id: number;
-            /** Score */
-            score: number;
         };
         /**
          * MfaCodeRequest
@@ -3899,42 +3715,6 @@ export interface operations {
             };
         };
     };
-    get_audit_log_api_admin_audit_log_get: {
-        parameters: {
-            query?: {
-                target_type?: string | null;
-                actor_user_id?: number | null;
-                from?: string | null;
-                to?: string | null;
-                cursor?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_AuditLogRead_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_candidates_api_admin_candidates_get: {
         parameters: {
             query?: {
@@ -4054,37 +3834,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CursorPage_CandidateActivityEvent_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_candidate_job_matches_endpoint_api_admin_candidates__candidate_id__job_matches_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                candidate_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CandidateJobMatchRead"][];
                 };
             };
             /** @description Validation Error */
@@ -4784,37 +4533,6 @@ export interface operations {
             };
         };
     };
-    get_job_candidate_matches_endpoint_api_admin_jobs__job_id__candidate_matches_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                job_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobCandidateMatchRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     contact_job_posting_api_admin_jobs__job_id__contact_post: {
         parameters: {
             query?: never;
@@ -4865,132 +4583,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_admin_matches_api_admin_matches_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GlobalMatchRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    dismiss_match_endpoint_api_admin_matches_dismiss_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MatchSuggestionActionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_hot_matches_api_admin_matches_hot_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApplicationWithDetails"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    push_match_endpoint_api_admin_matches_push_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MatchSuggestionActionRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApplicationRead"];
-                };
             };
             /** @description Validation Error */
             422: {

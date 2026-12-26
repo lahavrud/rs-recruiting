@@ -1,5 +1,5 @@
 import { JobStatus } from "@/types/enums";
-import type { JobApplicationCounts } from "@/types/jobs";
+import type { JobApplicationCounts, NewCandidate } from "@/types/jobs";
 
 import { stageCount, WORKSPACE_STAGES } from "./workspaceStages";
 
@@ -34,26 +34,79 @@ export function isPendingApproval(job: JobApplicationCounts): boolean {
 }
 
 /**
- * Keeps the API's order (it is already ordered by attention) within each group.
- * "closed" is every job that is not open; the ones waiting for approval lead it.
+ * Keeps the API's order (oldest pending candidate first) within each group, with one
+ * change to "waiting": jobs with new candidates (under LONG_WAIT_DAYS) lead it, by
+ * their oldest new one, so a job holding only a long-waiting backlog never sits above
+ * fresh work. "closed" is every job that is not open; the ones waiting for approval lead it.
  */
-export function splitJobs(jobs: JobApplicationCounts[]) {
+export function splitJobs(jobs: JobApplicationCounts[], now: Date) {
   const open = jobs.filter(isOpenJob);
   const notOpen = jobs.filter((j) => !isOpenJob(j));
   return {
     open,
     closed: [...notOpen.filter(isPendingApproval), ...notOpen.filter((j) => !isPendingApproval(j))],
-    waiting: open.filter(needsAdmin),
+    waiting: byNewWork(open.filter(needsAdmin), now),
     quiet: open.filter((j) => !needsAdmin(j)),
   };
 }
 
-export function totalNew(jobs: JobApplicationCounts[]): { candidates: number; jobs: number } {
-  const open = jobs.filter(isOpenJob);
-  return {
-    candidates: open.reduce((sum, j) => sum + newCount(j), 0),
-    jobs: open.filter((j) => newCount(j) > 0).length,
+/** Whole calendar days between two instants (0 = same day). */
+export function daysSince(iso: string, now: Date): number {
+  const a = new Date(iso);
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const MS_PER_DAY = 86_400_000;
+  return Math.max(0, Math.round((start(now) - start(a)) / MS_PER_DAY));
+}
+
+/**
+ * From this many days a candidate still waiting for a first look is no longer
+ * "new": the home lists them apart, by date, the status line counts them
+ * separately and the sidebar badge leaves them out. Their status is unchanged:
+ * the job page and the stage counts still show them as new.
+ */
+export const LONG_WAIT_DAYS = 30;
+
+/** A job's pending candidates, split at LONG_WAIT_DAYS. Each part keeps the API's order (oldest first). */
+export function splitWaiting(candidates: NewCandidate[], now: Date) {
+  const recent: NewCandidate[] = [];
+  const long: NewCandidate[] = [];
+  for (const c of candidates) {
+    if (daysSince(c.applied_at, now) < LONG_WAIT_DAYS) recent.push(c);
+    else long.push(c);
+  }
+  return { recent, long };
+}
+
+/**
+ * New candidates over open jobs (the home's status line and the sidebar badge):
+ * those under LONG_WAIT_DAYS and the jobs they are on, plus how many have waited
+ * longer, which the status line names apart.
+ */
+export function totalNew(jobs: JobApplicationCounts[], now: Date) {
+  let candidates = 0;
+  let withRecent = 0;
+  let longWaiting = 0;
+  for (const job of jobs.filter(isOpenJob)) {
+    const { recent, long } = splitWaiting(job.new_candidates, now);
+    candidates += recent.length;
+    longWaiting += long.length;
+    if (recent.length > 0) withRecent += 1;
+  }
+  return { candidates, jobs: withRecent, longWaiting };
+}
+
+export type NewTotals = ReturnType<typeof totalNew>;
+
+/** Jobs with new candidates first, by their oldest new one; the rest after, in the order given (a stable sort). */
+function byNewWork(jobs: JobApplicationCounts[], now: Date): JobApplicationCounts[] {
+  const oldestNew = (j: JobApplicationCounts) => {
+    const [first] = splitWaiting(j.new_candidates, now).recent;
+    return first ? new Date(first.applied_at).getTime() : Infinity;
   };
+  return jobs
+    .map((job) => ({ job, key: oldestNew(job) }))
+    .sort((a, b) => (a.key === b.key ? 0 : a.key < b.key ? -1 : 1))
+    .map(({ job }) => job);
 }
 
 /** The next open job (other than `currentId`) that has candidates waiting for a first look. */

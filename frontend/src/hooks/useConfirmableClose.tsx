@@ -44,7 +44,7 @@ export function useConfirmableClose({
       message={t("common:discardMessage")}
       cancelLabel={t("common:continueEditing")}
       confirmLabel={t("common:discard")}
-      variant="danger"
+      variant="destructive"
       onConfirm={() => {
         setIsOpen(false);
         onClose();

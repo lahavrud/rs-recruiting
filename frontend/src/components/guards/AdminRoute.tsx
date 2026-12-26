@@ -15,7 +15,8 @@ export default function AdminRoute({ children }: { children: ReactNode }) {
 
   if (isLoggingOut || isInitializing) return null;
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    // Keep the query string (e.g. ?view=pending): LoginPage returns to it.
+    return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
   }
   if (user?.role !== UserRole.ADMIN) return <Navigate to="/dashboard" replace />;
   if (!user.mfaEnabled && location.pathname !== MFA_SETUP_PATH) {

@@ -2,7 +2,7 @@ import { type RefObject, useEffect } from "react";
 
 import { animate, useReducedMotion } from "motion/react";
 
-import { OPEN, SETTLE } from "@/components/admin/workspace/adminMotion";
+import { OPEN, SETTLE } from "@/design/motion";
 
 import { takeScrollCue } from "./cvScrollUtils";
 

@@ -29,11 +29,11 @@ export default function OtherApplications({
   return (
     <>
       {others.map((a) => (
-        <span key={a.id} className="inline-flex flex-wrap items-baseline gap-x-2 text-[15px] text-admin-muted">
+        <span key={a.id} className="inline-flex flex-wrap items-baseline gap-x-2 text-body text-fg-muted">
           {t("admin:jobPage.otherApplication")}
           <Link
             to={`/admin/jobs/${a.job_id}?candidate=${a.id}`}
-            className="text-admin-text underline decoration-white/30 underline-offset-4"
+            className="text-fg underline decoration-white/30 underline-offset-4"
           >
             {a.job.title}
           </Link>

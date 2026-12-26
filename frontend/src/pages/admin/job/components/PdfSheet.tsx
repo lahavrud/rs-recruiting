@@ -254,7 +254,7 @@ export default function PdfSheet({
         for (let n = 1; n <= doc.numPages; n++) {
           const el = document.createElement("div");
           el.style.aspectRatio = aspect;
-          el.className = "border-b border-ink/10 last:border-b-0";
+          el.className = "border-b border-fg/10 last:border-b-0";
           const canvas = document.createElement("canvas");
           canvas.style.cssText = CANVAS_CSS;
           el.append(canvas);
@@ -410,7 +410,7 @@ export default function PdfSheet({
           dir="ltr"
           style={{ width: `${zoom * 100}%`, transitionDuration: `${FADE_MS}ms` }}
           // Pages apart on a darker ground, each with an edge: the next page's top shows where one ends.
-          className={`space-y-3 bg-canvas-dark *:bg-canvas *:ring-1 *:ring-ink/15 transition-opacity ${ready ? "opacity-100" : "opacity-0"}`}
+          className={`space-y-3 bg-surface-sunken *:bg-surface *:ring-1 *:ring-fg/15 transition-opacity ${ready ? "opacity-100" : "opacity-0"}`}
         />
       </div>
       <PaneFades edges={edges} />

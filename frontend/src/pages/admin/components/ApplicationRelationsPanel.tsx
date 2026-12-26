@@ -26,10 +26,10 @@ function RelationRow({ label, value, onClick }: RelationRowProps) {
       className="group flex w-full items-center justify-between gap-3 rounded-lg border border-white/8 bg-card-raised px-4 py-3 text-start transition hover:border-white/15 hover:bg-card active:scale-[0.99]"
     >
       <div className="min-w-0">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-white/35">
+        <p className="text-xs font-semibold uppercase tracking-widest text-fg-muted">
           {label}
         </p>
-        <div className="mt-0.5 truncate text-sm font-medium text-white/85">{value}</div>
+        <div className="mt-0.5 truncate text-body font-medium text-fg">{value}</div>
       </div>
       <IconArrowRight className="size-4 shrink-0 -scale-x-100 text-white/25 transition group-hover:text-copper" />
     </button>

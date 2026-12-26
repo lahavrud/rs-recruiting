@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import type { NewTotals } from "@/components/admin/workspace/jobCounts";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
 
@@ -12,7 +13,7 @@ const MAX_NUMBER_WORD = 10;
 
 interface Props {
   /** null while loading: the block keeps its height so nothing shifts. */
-  totals: { candidates: number; jobs: number } | null;
+  totals: NewTotals | null;
   /** Jobs waiting for approval. They sit in the non-open tab, so the status line points at them. */
   pendingIds?: number[];
   /** The load failed: stop the placeholder pulsing. */
@@ -42,16 +43,35 @@ export default function HomeHeading({ totals, pendingIds = [], failed = false }:
       </Link>
     );
 
+  // Candidates waiting a month or more are not "new": a sentence of their own, on its own
+  // line, so the first sentence never wraps mid-phrase to make room for it.
+  const long =
+    totals && totals.longWaiting > 0 ? (
+      <>
+        {" "}
+        <span className="block">{t("admin:home.status.long", { count: totals.longWaiting })}</span>
+      </>
+    ) : null;
+
   let status: ReactNode = null;
   if (totals) {
     if (totals.candidates === 0) {
-      status = pending ? (
-        <>
-          {t("admin:home.status.noneButPending")} {pending}.
-        </>
-      ) : (
-        t("admin:home.status.none")
-      );
+      if (pending) {
+        status = (
+          <>
+            {t("admin:home.status.noneButPending")} {pending}.{long}
+          </>
+        );
+      } else if (long) {
+        status = (
+          <>
+            {t("admin:home.status.noneNew")}
+            {long}
+          </>
+        );
+      } else {
+        status = t("admin:home.status.none");
+      }
     } else {
       const whoKey = totals.candidates === 1 ? "whoOne" : "whoMany";
       const where =
@@ -76,6 +96,7 @@ export default function HomeHeading({ totals, pendingIds = [], failed = false }:
           />{" "}
           {where}
           {pending ? <>, {pending}.</> : "."}
+          {long}
         </>
       );
     }
@@ -85,13 +106,13 @@ export default function HomeHeading({ totals, pendingIds = [], failed = false }:
     <header className="mb-8 min-h-[84px] sm:mb-10">
       <h1
         data-page-heading
-        className="font-display text-[clamp(1.75rem,3.6vw,2.6rem)] leading-[1.1] font-black text-admin-text focus:outline-none"
+        className="font-display text-[clamp(1.75rem,3.6vw,2.6rem)] leading-[1.1] font-black text-fg focus:outline-none"
       >
         {t(`admin:home.greeting.${part}`)}
       </h1>
       {status != null ? (
         <>
-          <p className="mt-3 min-h-7 max-w-[56ch] text-base text-balance text-admin-muted">{status}</p>
+          <p className="mt-3 min-h-7 max-w-[56ch] text-base text-balance text-fg-muted">{status}</p>
           <span aria-hidden="true" className="brass-hairline mt-5 block h-px w-[min(420px,70%)]" />
         </>
       ) : (

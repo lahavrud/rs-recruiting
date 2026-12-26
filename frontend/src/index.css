@@ -1,6 +1,10 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:wght@400;500;600&family=Heebo:wght@300;400;500;700;900&display=swap");
 
 @import "tailwindcss";
+/* Tokens and theme scopes: design/ (layer 1). */
+@import "./design/tokens.css";
+@import "./design/theme-admin.css";
+@import "./design/theme-paper.css";
 
 :root {
   color-scheme: dark;
@@ -26,132 +30,6 @@
     opacity: 0;
     transform: translateY(1rem);
   }
-}
-
-@theme {
-  --animate-cookie-up: cookie-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-cookie-down: cookie-down 0.25s ease-in both;
-
-  /* Display face — landing page identity (Hebrew-first). Body stays Inter
-     app-wide; the landing leads the brand, the app follows gradually. */
-  --font-display: "Heebo", "Inter", system-ui, sans-serif;
-  /* Warm neutral palette */
-  --color-canvas: #f7f5f1;
-  --color-surface: #fdfcfa;
-  --color-subtle: #efebe4;
-  --color-ink: #1c1917;
-  --color-ink-2: #57534e;
-  --color-ink-3: #a8a29e;
-  --color-line: #e7e2da;
-  --color-line-2: #cec6bb;
-
-  /* Brand */
-  --color-copper: #b87333;
-  --color-copper-dark: #8b5a1e;
-  --color-copper-light: #c98544; /* hover of the copper action on admin surfaces; gold means "new" there */
-  --color-gold: #c9a84c;
-  --color-gold-light: #ddbf72;
-  --color-nickel: #727472;
-
-  /* Warm-sunset accents — used only by the landing hero's silk backdrop
-     (LandingSilk reads them at runtime) to give it chromatic hue travel
-     (plum → wine → copper → gold) without introducing cold or candy-pink
-     colors. Not for UI surfaces or text. */
-  --color-plum: #5a2a4a;
-  --color-wine: #8c4a55;
-
-  /* Darker surface variants for landing page sections */
-  --color-canvas-dark: #ddd5c8;
-  --color-surface-dark: #e6dfd5;
-
-  /* Dark mode surfaces — ordered deepest → most elevated */
-  --color-void: #0d0b09; /* header, nav, auth page backgrounds */
-  --color-page: #121110; /* main app / content area background */
-  --color-well: #141210; /* form inputs, table headers */
-  --color-section: #181614; /* dark section backgrounds */
-  --color-card: #1a1816; /* card and panel surfaces */
-  --color-card-raised: #1e1c1a; /* elevated cards, modals, hover states */
-
-  /* Status */
-  --color-success: #2d7d46;
-  --color-warning: #b8860b;
-  --color-danger: #c72a2a;
-  --color-info: #3b6b9a;
-  --color-hired: #7c3aed;
-
-  /* Admin workspace: warm browns instead of near-black, used only inside the
-     admin shell (AppShell sets bg-admin-page for /admin paths). */
-  /* Where the admin workspace switches from one screen to side-by-side columns. */
-  --breakpoint-wide: 900px;
-  /* Where the desk has a margin beside the CV sheet for its expand button. */
-  --breakpoint-xwide: 1360px;
-
-  --color-admin-page: #16120e;
-  --color-admin-row: #1f1a15;
-  --color-admin-text: #f3ebdf; /* body and headings */
-  --color-admin-muted: #bcae9c; /* secondary text, AA on page and row */
-  --color-admin-panel: #1b1612; /* the job page's stage column, one step above the page */
-  --color-admin-lift: #272019; /* a row lifted above its neighbours while it moves */
-  --color-admin-lift-clear: rgb(39 32 25 / 0);
-  --shadow-admin-lift: 0 10px 28px rgb(0 0 0 / 0.5);
-  --shadow-admin-lift-clear: 0 10px 28px rgb(0 0 0 / 0);
-  --shadow-admin-pop: 0 16px 40px -12px rgb(0 0 0 / 0.8); /* popovers, toasts */
-  --shadow-admin-bar: 0 -12px 30px -10px rgb(0 0 0 / 0.6); /* the phone action bar */
-  --shadow-paper: 0 24px 50px -18px rgb(0 0 0 / 0.7); /* the CV sheet */
-
-  /* Stage hues: ring + label/count text (lightened for AA) + soft tint fill.
-     Mapped per stage in components/admin/workspace/workspaceStages.ts. */
-  --color-stage-new: #c9a84c;
-  --color-stage-new-text: #e3c875;
-  --color-stage-new-tint: rgb(201 168 76 / 0.2);
-  --color-stage-contact: #c47f45;
-  --color-stage-contact-text: #e8a468;
-  --color-stage-contact-tint: rgb(184 115 51 / 0.22);
-  --color-stage-review: #b0687a;
-  --color-stage-review-text: #e6a9b6;
-  --color-stage-review-tint: rgb(140 74 85 / 0.3);
-  --color-stage-sent: #4f9a68;
-  --color-stage-sent-text: #8fd1a6;
-  --color-stage-sent-tint: rgb(45 125 70 / 0.26);
-}
-
-/* Semantic tokens: what primitives paint with. The defaults are the site's look
-   (copper on near-black); a theme scope below remaps them. `static` so they are
-   always emitted, since components reference them by utility only. */
-@theme static {
-  --color-action: var(--color-copper);
-  --color-action-hover: var(--color-gold);
-  --color-on-action: #fff;
-  /* The action while disabled: neutral in every theme, so a disabled button never looks pressable. */
-  --color-action-disabled: rgb(255 255 255 / 0.1);
-  --color-on-action-disabled: rgb(255 255 255 / 0.55);
-  --color-fg: rgb(255 255 255 / 0.9);
-  --color-fg-muted: rgb(255 255 255 / 0.6);
-  --color-wash-hover: rgb(255 255 255 / 0.06);
-  --color-wash-selected: rgb(255 255 255 / 0.1);
-  /* A static tint (a resting state), as opposed to the hover wash. */
-  --color-wash-subtle: rgb(255 255 255 / 0.06);
-  /* Raised surfaces (dialogs). */
-  --color-surface-raised: var(--color-card-raised);
-  /* Corner radii by role: containers (dialogs, panels) and controls (buttons, inputs). */
-  --radius-container: 0.75rem;
-  --radius-control: var(--radius-sm);
-  /* The one easing of interaction feedback (press, wash): quick out, no bounce. */
-  --ease-calm: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Admin theme: the shell root carries data-theme="admin" (AppShell). Warm
-   surfaces and text; the copper action reads dark-on-copper. The disabled
-   tokens are deliberately not remapped: a disabled action must look disabled.
-   (A pending ActionButton keeps its copper through its own data-pending look.) */
-[data-theme="admin"] {
-  --color-action-hover: var(--color-copper-light);
-  --color-on-action: var(--color-void);
-  --color-fg: var(--color-admin-text);
-  --color-fg-muted: var(--color-admin-muted);
-  --color-surface-raised: var(--color-admin-lift);
-  --radius-container: 2px;
-  --radius-control: 2px;
 }
 
 html {

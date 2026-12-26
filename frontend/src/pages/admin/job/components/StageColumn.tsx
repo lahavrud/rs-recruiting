@@ -3,15 +3,17 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import { ACCORDION, calm, SETTLE, TRAVEL_MS } from "@/components/admin/workspace/adminMotion";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
 import { JOB_STAGES, stageLabelKey, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
 import { interactiveRow, pressGive } from "@/components/ui/interaction";
+import Skeleton from "@/components/ui/Skeleton";
+import { ACCORDION, calm, SETTLE } from "@/design/motion";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { formatTimeAgo } from "@/utils/formatDate";
 
 
 import { flyerLayer } from "../flyerLayer";
+import { TRAVEL_MS } from "../jobChoreography";
 
 /** The name that has just been moved: where it was, and the stage it is going to. */
 export interface Arriving {
@@ -86,10 +88,10 @@ function Person({
         aria-hidden={onSelect ? undefined : true}
         aria-current={current ? "true" : undefined}
         style={hidden ? { visibility: "hidden" } : undefined}
-        className={`${ROW} ${slot ? "bg-admin-row" : current ? `bg-wash-selected ${pressGive}` : interactiveRow}`}
+        className={`${ROW} ${slot ? "bg-surface-row" : current ? `bg-wash-selected ${pressGive}` : interactiveRow}`}
       >
-        <span className={`text-[16px] leading-snug text-admin-text ${current ? "font-semibold" : ""}`}>{name}</span>
-        <time className="whitespace-nowrap text-[14px] text-admin-muted">{ago}</time>
+        <span className={`text-body leading-snug text-fg ${current ? "font-semibold" : ""}`}>{name}</span>
+        <time className="whitespace-nowrap text-small text-fg-muted">{ago}</time>
       </button>
     </li>
   );
@@ -132,19 +134,21 @@ function Flyer({
       ref={el}
       aria-hidden="true"
       style={{ top: r.top, left: r.left, width: r.width, height: r.height }}
-      className={`${ROW} pointer-events-none fixed ${underHeader ? "z-[5]" : "z-20"} bg-admin-row shadow-admin-lift`}
+      className={`${ROW} pointer-events-none fixed ${underHeader ? "z-[5]" : "z-20"} bg-surface-row shadow-admin-lift`}
     >
-      <span className="text-[16px] leading-snug text-admin-text">{arriving.name}</span>
-      <time className="whitespace-nowrap text-[14px] text-admin-muted">{arriving.ago}</time>
+      <span className="text-body leading-snug text-fg">{arriving.name}</span>
+      <time className="whitespace-nowrap text-small text-fg-muted">{arriving.ago}</time>
     </div>
   );
 }
 
-function Skeleton({ rows }: { rows: number }) {
+const STAGGER_MS = 120;
+
+function RowsSkeleton({ rows }: { rows: number }) {
   return (
     <div aria-hidden="true" className="grid gap-px px-1.5">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="h-11 animate-pulse rounded-sm bg-white/6" style={{ animationDelay: `${i * 120}ms` }} />
+        <Skeleton key={i} className="h-11" delayMs={i * STAGGER_MS} />
       ))}
     </div>
   );
@@ -278,8 +282,8 @@ export default function StageColumn({ ref, ...p }: Props) {
                 }}
                 aria-expanded={isOpen}
                 onClick={() => p.onPickStage(stage.key)}
-                className={`relative z-10 flex h-12 w-full items-center gap-3 rounded-sm px-3 text-start text-[16.5px] ${interactiveRow} ${
-                  isOpen ? "font-semibold text-admin-text" : "font-medium text-admin-muted hover:text-admin-text"
+                className={`relative z-10 flex h-12 w-full items-center gap-3 rounded-sm px-3 text-start text-lead ${interactiveRow} ${
+                  isOpen ? "font-semibold text-fg" : "font-medium text-fg-muted hover:text-fg"
                 }`}
               >
                 {/* The bar belongs to its header and rides with it as the accordion moves; nothing crosses other rows. */}
@@ -288,9 +292,9 @@ export default function StageColumn({ ref, ...p }: Props) {
                   className={`h-[18px] w-1 rounded-sm transition-opacity duration-150 ${stage.hue.bar} ${isOpen ? "" : "opacity-55"}`}
                 />
                 <span>{t(stageLabelKey(stage.key))}</span>
-                <span className={`ms-auto min-w-4 text-[15.5px] ${stage.hue.text}`}>
+                <span className={`ms-auto min-w-4 text-body ${stage.hue.text}`}>
                   {shown == null ? (
-                    <span className="inline-block h-4 w-4 animate-pulse rounded-sm bg-white/8 align-middle" />
+                    <Skeleton as="span" className="inline-block h-4 w-4 align-middle" />
                   ) : (
                     <RollingNumber value={shown} />
                   )}
@@ -298,16 +302,16 @@ export default function StageColumn({ ref, ...p }: Props) {
               </button>
               <Unfold show={isOpen} reduced={reduced} fade className="overflow-hidden">
                 {p.error ? (
-                  <div role="alert" className="px-3 pb-2 pt-1 text-[15px] text-admin-muted">
+                  <div role="alert" className="px-3 pb-2 pt-1 text-body text-fg-muted">
                     {t("admin:jobPage.listError")}{" "}
-                    <button type="button" onClick={p.onRetry} className={`h-10 text-admin-text underline underline-offset-4 ${pressGive}`}>
+                    <button type="button" onClick={p.onRetry} className={`h-10 text-fg underline underline-offset-4 ${pressGive}`}>
                       {t("admin:jobPage.retry")}
                     </button>
                   </div>
                 ) : p.isLoading ? (
-                  <Skeleton rows={skeletonRows} />
+                  <RowsSkeleton rows={skeletonRows} />
                 ) : rows.length === 0 ? (
-                  <p className="px-3 pb-2 pt-1 text-[15px] text-admin-muted">{t(`admin:jobPage.empty.${stage.key}`)}</p>
+                  <p className="px-3 pb-2 pt-1 text-body text-fg-muted">{t(`admin:jobPage.empty.${stage.key}`)}</p>
                 ) : (
                   <ol className="grid gap-px px-1.5">{rows}</ol>
                 )}

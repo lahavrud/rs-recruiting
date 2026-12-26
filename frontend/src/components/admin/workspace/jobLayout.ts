@@ -6,6 +6,20 @@
 /** Two columns from `wide:` up (stages | desk), one stacked area below. */
 export const JOB_GRID_CLS = "flex min-h-0 flex-1 flex-col wide:grid wide:grid-cols-[320px_minmax(0,1fr)] wide:gap-8";
 /** The stages column's own surface (wide only). */
-export const JOB_ASIDE_SURFACE_CLS = "wide:rounded-container wide:bg-admin-panel wide:p-3.5";
-/** The scrolling area of the candidate's page. */
-export const JOB_DESK_CLS = "min-h-0 flex-1 wide:px-2";
+export const JOB_ASIDE_SURFACE_CLS = "wide:rounded-container wide:bg-surface-panel wide:p-3.5";
+/**
+ * The scrolling area of the candidate's page. Below wide it bleeds 12px, as the stages column does.
+ * A size container (`desk`), so what sits on it (the CV's margin button) responds to the desk's
+ * own width, not the viewport's.
+ */
+export const JOB_DESK_CLS = "@container/desk min-h-0 flex-1 max-wide:-mx-3";
+/**
+ * Everything on the desk sits in this, which fills the desk's width. Its
+ * padding is the room for the page's bleeds (the pinned decision's -mx-4, the
+ * record links' -mx-3, the hover washes), and it clips sideways at its own
+ * edge, which is the desk's: the next candidate slides in 8px from the end
+ * side and carries those bleeds past the padding, which scrolled the desk
+ * sideways for the length of the slide. `clip`, not `hidden`: it is no scroll
+ * container, so the decision stays sticky to the desk.
+ */
+export const JOB_DESK_INNER_CLS = "overflow-x-clip px-3 wide:px-4";

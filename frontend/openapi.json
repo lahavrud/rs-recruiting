@@ -1654,24 +1654,6 @@
         "title": "CandidateApplicationState",
         "type": "string"
       },
-      "CandidateJobMatchRead": {
-        "description": "One ranked job match for the admin candidate view.\n\nComputed live (cosine distance) against every PUBLISHED, embedded job \u2014\nsee ``JobCandidateMatchRead`` for the reverse direction. ``score`` is\ncosine similarity in [0, 1] (higher = better match).",
-        "properties": {
-          "job": {
-            "$ref": "#/components/schemas/JobRead"
-          },
-          "score": {
-            "title": "Score",
-            "type": "number"
-          }
-        },
-        "required": [
-          "job",
-          "score"
-        ],
-        "title": "CandidateJobMatchRead",
-        "type": "object"
-      },
       "CandidateMeRead": {
         "description": "Self-service candidate profile read.\n\nReturned by ``GET /api/candidate/me``. Pulls ``email`` from the linked\n``User`` (since the auth identity is the source of truth) and exposes\nthe editable identity fields + the consent record. Excludes admin-only\nfields like ``deleted_at`` and per-application ``resume_path`` snapshots\n(those live on ``Application``).",
         "properties": {
@@ -2926,28 +2908,6 @@
         "title": "ForgotPasswordRequest",
         "type": "object"
       },
-      "GlobalMatchRead": {
-        "description": "One entry in the admin global match feed \u2014 a (candidate, job) pair.\n\nRanked by cosine similarity; excludes pairs where an application already\nexists. Used by the admin dashboard match feed.",
-        "properties": {
-          "candidate": {
-            "$ref": "#/components/schemas/CandidateProfileRead"
-          },
-          "job": {
-            "$ref": "#/components/schemas/JobRead"
-          },
-          "score": {
-            "title": "Score",
-            "type": "number"
-          }
-        },
-        "required": [
-          "candidate",
-          "job",
-          "score"
-        ],
-        "title": "GlobalMatchRead",
-        "type": "object"
-      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3436,12 +3396,28 @@
           "job_status": {
             "$ref": "#/components/schemas/JobStatus"
           },
+          "last_application_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Application At"
+          },
           "new_candidates": {
             "items": {
               "$ref": "#/components/schemas/NewCandidate"
             },
             "title": "New Candidates",
             "type": "array"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
           },
           "title": {
             "title": "Title",
@@ -3454,27 +3430,11 @@
           "job_status",
           "company_name",
           "counts",
-          "new_candidates"
+          "new_candidates",
+          "last_application_at",
+          "stale"
         ],
         "title": "JobApplicationCounts",
-        "type": "object"
-      },
-      "JobCandidateMatchRead": {
-        "description": "One ranked candidate match for the admin job view.\n\nComputed live (cosine distance) against every embedded candidate \u2014 see\n``CandidateJobMatchRead`` for the reverse direction. ``score`` is cosine\nsimilarity in [0, 1].",
-        "properties": {
-          "candidate": {
-            "$ref": "#/components/schemas/CandidateProfileRead"
-          },
-          "score": {
-            "title": "Score",
-            "type": "number"
-          }
-        },
-        "required": [
-          "candidate",
-          "score"
-        ],
-        "title": "JobCandidateMatchRead",
         "type": "object"
       },
       "JobCompanyContact": {
@@ -3965,30 +3925,6 @@
           }
         },
         "title": "LoginResponse",
-        "type": "object"
-      },
-      "MatchSuggestionActionRequest": {
-        "description": "Request body for push/dismiss actions on an AI match suggestion.",
-        "properties": {
-          "candidate_id": {
-            "title": "Candidate Id",
-            "type": "integer"
-          },
-          "job_id": {
-            "title": "Job Id",
-            "type": "integer"
-          },
-          "score": {
-            "title": "Score",
-            "type": "number"
-          }
-        },
-        "required": [
-          "candidate_id",
-          "job_id",
-          "score"
-        ],
-        "title": "MatchSuggestionActionRequest",
         "type": "object"
       },
       "MfaCodeRequest": {
@@ -4503,7 +4439,7 @@
   "paths": {
     "/api/admin/applications": {
       "get": {
-        "description": "List applications with optional filters, sorted by `sort`/`order`.\n\n`q` case-insensitively substring-matches candidate name/email/phone and\njob title. `sort2`/`order2` add a second sort column as a tiebreaker \u2014 e.g.\n`sort=status&sort2=created_at` groups by status, then by date.\n`include_deleted` (default false) controls whether applications from\ntombstoned candidates appear \u2014 the applications themselves are retained\neither way.\nCursor-paginated.",
+        "description": "List applications with optional filters, sorted by `sort`/`order`.\n\n`q` case-insensitively substring-matches candidate name/email and job\ntitle, and matches the candidate's phone on digits only (+972 equal to a\nleading 0, at least 4 digits). `sort2`/`order2` add a second sort column as\na tiebreaker \u2014 e.g. `sort=status&sort2=created_at` groups by status, then\nby date.\n`include_deleted` (default false) controls whether applications from\ntombstoned candidates appear \u2014 the applications themselves are retained\neither way.\nCursor-paginated.",
         "operationId": "get_applications_api_admin_applications_get",
         "parameters": [
           {
@@ -5208,142 +5144,9 @@
         ]
       }
     },
-    "/api/admin/audit-log": {
-      "get": {
-        "description": "List audit events, newest first, cursor-paginated.",
-        "operationId": "get_audit_log_api_admin_audit_log_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "target_type",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Target Type"
-            }
-          },
-          {
-            "in": "query",
-            "name": "actor_user_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Actor User Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "from",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date-time",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "From"
-            }
-          },
-          {
-            "in": "query",
-            "name": "to",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date-time",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "To"
-            }
-          },
-          {
-            "in": "query",
-            "name": "cursor",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Cursor"
-            }
-          },
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 20,
-              "maximum": 100,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CursorPage_AuditLogRead_"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Get Audit Log",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
     "/api/admin/candidates": {
       "get": {
-        "description": "List candidate profiles, sorted by `sort`/`order`, cursor-paginated.\n\n`q` filters by name/email/phone (case-insensitive substring).\n`sort=score` ranks candidates by cosine similarity to `job_id`'s embedding.\n`has_account` filters by account presence (`user_id NOT NULL`).\n`include_deleted` (default false) controls whether tombstoned rows appear.",
+        "description": "List candidate profiles, sorted by `sort`/`order`, cursor-paginated.\n\n`q` filters by name/email (case-insensitive substring) or phone (digits\nonly, +972 equal to a leading 0, at least 4 digits).\n`sort=score` ranks candidates by cosine similarity to `job_id`'s embedding.\n`has_account` filters by account presence (`user_id NOT NULL`).\n`include_deleted` (default false) controls whether tombstoned rows appear.",
         "operationId": "get_candidates_api_admin_candidates_get",
         "parameters": [
           {
@@ -5654,58 +5457,6 @@
           }
         ],
         "summary": "Get Candidate Activity",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
-    "/api/admin/candidates/{candidate_id}/job-matches": {
-      "get": {
-        "description": "Ranked resume-match results for a candidate, best score first.",
-        "operationId": "get_candidate_job_matches_endpoint_api_admin_candidates__candidate_id__job_matches_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "candidate_id",
-            "required": true,
-            "schema": {
-              "title": "Candidate Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/CandidateJobMatchRead"
-                  },
-                  "title": "Response Get Candidate Job Matches Endpoint Api Admin Candidates  Candidate Id  Job Matches Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Get Candidate Job Matches Endpoint",
         "tags": [
           "admin"
         ]
@@ -6956,58 +6707,6 @@
         ]
       }
     },
-    "/api/admin/jobs/{job_id}/candidate-matches": {
-      "get": {
-        "description": "Ranked resume-match results for a job, best score first.",
-        "operationId": "get_job_candidate_matches_endpoint_api_admin_jobs__job_id__candidate_matches_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "job_id",
-            "required": true,
-            "schema": {
-              "title": "Job Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/JobCandidateMatchRead"
-                  },
-                  "title": "Response Get Job Candidate Matches Endpoint Api Admin Jobs  Job Id  Candidate Matches Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Get Job Candidate Matches Endpoint",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
     "/api/admin/jobs/{job_id}/contact": {
       "post": {
         "description": "Email the job's company. 409 ``company_has_no_account``: nothing was sent.",
@@ -7095,203 +6794,6 @@
           }
         ],
         "summary": "Reject Job Posting",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
-    "/api/admin/matches": {
-      "get": {
-        "description": "AI suggestion feed \u2014 pairs with no application or prior admin action.",
-        "operationId": "get_admin_matches_api_admin_matches_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 20,
-              "maximum": 50,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/GlobalMatchRead"
-                  },
-                  "title": "Response Get Admin Matches Api Admin Matches Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Get Admin Matches",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
-    "/api/admin/matches/dismiss": {
-      "post": {
-        "description": "Dismiss an AI match suggestion \u2014 permanently excludes it from the feed.",
-        "operationId": "dismiss_match_endpoint_api_admin_matches_dismiss_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MatchSuggestionActionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Dismiss Match Endpoint",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
-    "/api/admin/matches/hot": {
-      "get": {
-        "description": "High-score NEW applications \u2014 existing pipeline leads ranked by AI match.",
-        "operationId": "get_hot_matches_api_admin_matches_hot_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "limit",
-            "required": false,
-            "schema": {
-              "default": 10,
-              "maximum": 20,
-              "minimum": 1,
-              "title": "Limit",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ApplicationWithDetails"
-                  },
-                  "title": "Response Get Hot Matches Api Admin Matches Hot Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Get Hot Matches",
-        "tags": [
-          "admin"
-        ]
-      }
-    },
-    "/api/admin/matches/push": {
-      "post": {
-        "description": "Create an application from an AI match suggestion (admin-initiated).",
-        "operationId": "push_match_endpoint_api_admin_matches_push_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MatchSuggestionActionRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Push Match Endpoint",
         "tags": [
           "admin"
         ]

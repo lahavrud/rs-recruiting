@@ -4,17 +4,18 @@ import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
-import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/components/admin/workspace/adminMotion";
-import { isPendingApproval } from "@/components/admin/workspace/jobCounts";
+import { daysSince, isPendingApproval, splitWaiting } from "@/components/admin/workspace/jobCounts";
 import StagePipeline from "@/components/admin/workspace/StagePipeline";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
 import CompanyName from "@/components/ui/CompanyName";
 import { interactiveOverlay, pressGive } from "@/components/ui/interaction";
+import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/design/motion";
 import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
 import { ApplicationStatus } from "@/types/enums";
-import type { JobApplicationCounts } from "@/types/jobs";
+import type { JobApplicationCounts, NewCandidate } from "@/types/jobs";
+import { formatDateLong } from "@/utils/formatDate";
 
-import { daysSince, LATE_AFTER_DAYS, MAX_NAMES } from "../homeUtils";
+import { LATE_AFTER_DAYS, MAX_NAMES } from "../homeUtils";
 
 /** Column layout shared by the section headers and the rows, so they align. */
 export const LEDGER_COLS =
@@ -31,32 +32,76 @@ const titleLink =
 function PendingLabel() {
   const { t } = useTranslation("admin");
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-stage-new-text max-wide:basis-full">
+    <span className="inline-flex items-center gap-1.5 text-meta font-medium text-stage-new-text max-wide:basis-full">
       <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-stage-new" />
       {t("admin:jobs.statusLabels.PENDING_APPROVAL")}
     </span>
   );
 }
 
-function WaitingNames({ job }: { job: JobApplicationCounts }) {
+/**
+ * A published job that has stopped drawing applications: a quiet note that nudges toward
+ * closing it. Muted, not a stage hue (it is a fact about the job, not a stage); on the
+ * phone it takes its own line.
+ */
+function StaleLabel({ job }: { job: JobApplicationCounts }) {
   const { t } = useTranslation("admin");
-  const now = new Date();
-  const shown = job.new_candidates.slice(0, MAX_NAMES);
-  const more = job.new_candidates.length - shown.length;
-  if (shown.length === 0) return null;
   return (
-    <ul className="relative z-10 mt-3 flex flex-wrap gap-x-6">
-      <li className="inline-flex min-h-9 items-center text-[13px] font-medium text-stage-new-text">
-        {t("admin:home.newLabel")}
+    <span className="inline-flex items-center gap-1.5 text-small text-fg-muted max-wide:basis-full">
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-fg-muted" />
+      {job.last_application_at
+        ? t("admin:home.stale.since", { date: formatDateLong(job.last_application_at) })
+        : t("admin:home.stale.never")}
+    </span>
+  );
+}
+
+const nameLink = `inline-flex min-h-9 items-baseline gap-2 py-1.5 text-body underline-offset-4 ${pressGive} focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35`;
+
+/**
+ * One line of pending candidates. "recent" ones (under LONG_WAIT_DAYS) are the
+ * new work and say how long they have waited; "long" ones are quieter and give
+ * the date they applied. Both open the candidate on the job page.
+ */
+function NameLine({
+  job,
+  candidates,
+  kind,
+  now,
+  className,
+}: {
+  job: JobApplicationCounts;
+  candidates: NewCandidate[];
+  kind: "recent" | "long";
+  now: Date;
+  /** Top margin: the first line sits apart from the company name, the second close under the first. */
+  className: string;
+}) {
+  const { t } = useTranslation("admin");
+  const shown = candidates.slice(0, MAX_NAMES);
+  const more = candidates.length - shown.length;
+  if (shown.length === 0) return null;
+  const recent = kind === "recent";
+  const wait = (c: NewCandidate) => {
+    if (!recent) return t("admin:home.wait.since", { date: formatDateLong(c.applied_at) });
+    const days = daysSince(c.applied_at, now);
+    if (days === 0) return t("admin:home.wait.today");
+    if (days === 1) return t("admin:home.wait.yesterday");
+    return t("admin:home.wait.days", { count: days });
+  };
+  return (
+    <ul className={`relative z-10 flex flex-wrap gap-x-6 ${className}`}>
+      {/* Below wide the label is a line of its own: inline, the larger type left it alone on a
+          line at random (a long name and date don't fit beside it at 400, nor kept with it at 360). */}
+      <li
+        className={`inline-flex min-h-9 items-center text-meta max-wide:min-h-7 max-wide:basis-full ${
+          recent ? "font-medium text-stage-new-text" : "text-fg-muted"
+        }`}
+      >
+        {t(recent ? "admin:home.newLabel" : "admin:home.longLabel")}
       </li>
       {shown.map((c) => {
-        const days = daysSince(c.applied_at, now);
-        const wait =
-          days === 0
-            ? t("admin:home.wait.today")
-            : days === 1
-              ? t("admin:home.wait.yesterday")
-              : t("admin:home.wait.days", { count: days });
+        const late = recent && daysSince(c.applied_at, now) >= LATE_AFTER_DAYS;
         return (
           <li key={c.application_id}>
             <Link
@@ -64,26 +109,37 @@ function WaitingNames({ job }: { job: JobApplicationCounts }) {
                 status: ApplicationStatus.PENDING_ADMIN_REVIEW,
                 applicationId: c.application_id,
               })}
-              className={`inline-flex min-h-9 items-baseline gap-2 py-1.5 text-[15px] text-admin-text underline-offset-4 ${pressGive} hover:underline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35`}
+              className={`${nameLink} ${
+                recent ? "text-fg hover:underline" : "text-fg-muted hover:text-fg"
+              }`}
             >
               {c.full_name}
               <small
-                className={`text-[13px] ${
-                  days >= LATE_AFTER_DAYS ? "font-medium text-stage-contact-text" : "text-admin-muted"
-                }`}
+                className={`text-meta ${late ? "font-medium text-stage-contact-text" : "text-fg-muted"}`}
               >
-                {wait}
+                {wait(c)}
               </small>
             </Link>
           </li>
         );
       })}
       {more > 0 && (
-        <li className="inline-flex min-h-9 items-center text-[13px] text-admin-muted">
+        <li className="inline-flex min-h-9 items-center text-meta text-fg-muted">
           {t("admin:home.more", { count: more })}
         </li>
       )}
     </ul>
+  );
+}
+
+/** The job's pending candidates: the new ones, then (quieter) the ones waiting LONG_WAIT_DAYS or more. */
+function WaitingNames({ job, now }: { job: JobApplicationCounts; now: Date }) {
+  const { recent, long } = splitWaiting(job.new_candidates, now);
+  return (
+    <>
+      <NameLine job={job} candidates={recent} kind="recent" now={now} className="mt-3" />
+      <NameLine job={job} candidates={long} kind="long" now={now} className={recent.length > 0 ? "mt-1" : "mt-3"} />
+    </>
   );
 }
 
@@ -96,10 +152,13 @@ export default function JobLedgerRow({
   job,
   variant,
   index,
+  now,
 }: {
   index: number;
   job: JobApplicationCounts;
   variant: "tall" | "slim";
+  /** The page's clock, shared with the status line. */
+  now: Date;
 }) {
   const tall = variant === "tall";
   const to = jobPath(job.job_id);
@@ -149,18 +208,19 @@ export default function JobLedgerRow({
         {...glide}
         {...riseProps}
         {...warm}
-        className={`group relative mb-3 grid gap-y-5 bg-admin-row ${interactiveOverlay} px-[18px] py-6 wide:items-center wide:px-7 wide:py-6.5 ${LEDGER_COLS}`}
+        className={`group relative mb-3 grid gap-y-5 bg-surface-row ${interactiveOverlay} px-[18px] py-6 wide:items-center wide:px-7 wide:py-6.5 ${LEDGER_COLS}`}
       >
         <div className="min-w-0">
           <Link to={to} className={`block ${titleLink}`}>
-            <span className="block text-[clamp(1.2rem,2vw,1.5rem)] leading-tight font-bold text-admin-text">
+            <span className="block text-[clamp(1.2rem,2vw,1.5rem)] leading-tight font-bold text-fg">
               {job.title}
             </span>
           </Link>
-          <p className="mt-1.5">
-            <CompanyName name={job.company_name} className="text-[15px]" />
+          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+            <CompanyName name={job.company_name} className="text-body" />
+            {job.stale && <StaleLabel job={job} />}
           </p>
-          <WaitingNames job={job} />
+          <WaitingNames job={job} now={now} />
         </div>
         <StagePipeline jobId={job.job_id} counts={job.counts} variant="tall" />
       </motion.li>
@@ -178,9 +238,10 @@ export default function JobLedgerRow({
         to={to}
         className={`flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-0.5 ${titleLink}`}
       >
-        <span className="text-base font-medium text-admin-text">{job.title}</span>
-        <CompanyName name={job.company_name} className="text-[14px]" />
+        <span className="text-base font-medium text-fg">{job.title}</span>
+        <CompanyName name={job.company_name} className="text-small" />
         {isPendingApproval(job) && <PendingLabel />}
+        {job.stale && <StaleLabel job={job} />}
       </Link>
       <div className="hidden wide:block">
         <StagePipeline jobId={job.job_id} counts={job.counts} variant="slim" />

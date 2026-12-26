@@ -7,6 +7,7 @@ import { isPendingApproval, splitJobs, totalNew } from "@/components/admin/works
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
+import Icon from "@/components/ui/Icon";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToast } from "@/hooks/useToast";
@@ -35,7 +36,10 @@ export default function AdminHomePage() {
   const [isCreating, setIsCreating] = useState(false);
 
   const { data, loading, error, reload } = useJobCounts();
-  const parts = data ? splitJobs(data) : null;
+  // One clock per render, for everything that splits new candidates from long-waiting
+  // ones (the status line, the order and the rows), so they can never disagree.
+  const now = new Date();
+  const parts = data ? splitJobs(data, now) : null;
 
   // Warm the job page chunk, so opening a job shows the page, not a fallback.
   useEffect(() => {
@@ -43,10 +47,8 @@ export default function AdminHomePage() {
   }, []);
 
   const newJobButton = (
-    <Button variant="ghost" size="md" className="h-9 gap-2 py-0" onClick={() => setIsCreating(true)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[15px] fill-none stroke-current stroke-[1.8]" strokeLinecap="round">
-        <path d="M12 5.5v13M5.5 12h13" />
-      </svg>
+    <Button variant="secondary" size="control-sm" className="gap-2" onClick={() => setIsCreating(true)}>
+      <Icon name="add" size="sm" />
       {t("admin:home.newJob")}
     </Button>
   );
@@ -80,13 +82,13 @@ export default function AdminHomePage() {
       />
     );
   } else {
-    body = <JobLedger tab={tab} {...parts} />;
+    body = <JobLedger tab={tab} now={now} {...parts} />;
   }
 
   return (
     <div className="mx-auto max-w-[1180px] pb-16 pt-2 sm:pt-6">
       <HomeHeading
-        totals={data ? totalNew(data) : null}
+        totals={data ? totalNew(data, now) : null}
         pendingIds={data ? data.filter(isPendingApproval).map((j) => j.job_id) : []}
         failed={error != null}
       />

@@ -52,7 +52,7 @@ export default function ApplicationNotesDialog({
       size="md"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={isSaving}>
+          <Button variant="quiet" onClick={onClose} disabled={isSaving}>
             {t("common:cancel")}
           </Button>
           <Button onClick={handleSave} disabled={isSaving}>

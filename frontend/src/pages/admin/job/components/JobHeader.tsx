@@ -5,12 +5,14 @@ import { Link } from "react-router-dom";
 
 import { UP_STATE } from "@/components/layout/routeDirection";
 import CompanyName from "@/components/ui/CompanyName";
+import DisclosureChevron from "@/components/ui/DisclosureChevron";
 import { buttonClass, interactiveRow } from "@/components/ui/interaction";
+import Skeleton from "@/components/ui/Skeleton";
 import type { JobApplicationCounts } from "@/types/jobs";
 
 import JobSwitcher from "./JobSwitcher";
 
-const jobActionCls = `inline-flex h-9 items-center rounded-sm px-2 text-[14px] text-admin-muted hover:text-admin-text ${interactiveRow}`;
+const jobActionCls = `inline-flex h-9 items-center rounded-sm px-2 text-small text-fg-muted hover:text-fg ${interactiveRow}`;
 
 interface Props {
   jobId: number;
@@ -45,17 +47,15 @@ export default function JobHeader({ jobId, title, company, location, jobs, onEdi
           className={`-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-1.5 rounded-sm px-2 text-start ${interactiveRow}`}
         >
           {title ? (
-            <span className="min-w-0 text-[19px] leading-snug font-semibold text-admin-text">{title}</span>
+            <span className="min-w-0 text-title leading-snug font-semibold text-fg">{title}</span>
           ) : (
-            <span className="h-6 w-40 animate-pulse rounded-sm bg-white/8" />
+            <Skeleton as="span" shape="line" className="h-6 w-40" />
           )}
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 shrink-0 fill-none stroke-admin-muted stroke-2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
+          <DisclosureChevron open={switcher} className="text-fg-muted" />
         </button>
         {switcher && <JobSwitcher jobs={jobs} currentId={jobId} anchorRef={anchor} onClose={() => setSwitcher(false)} />}
       </div>
-      <p className="mt-0.5 min-h-5 text-[15px] text-admin-muted">
+      <p className="mt-0.5 min-h-5 text-body text-fg-muted">
         {company && <CompanyName name={company} />}
         {company && location ? ", " : ""}
         {location}

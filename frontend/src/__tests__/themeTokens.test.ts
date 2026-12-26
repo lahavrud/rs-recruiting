@@ -5,7 +5,9 @@ import { resolve } from "node:path";
 
 
 // jsdom has no Tailwind and computes no custom properties, so the token contract is pinned on the stylesheet text.
-const css = readFileSync(resolve(__dirname, "../index.css"), "utf8");
+const css = ["../index.css", "../design/tokens.css", "../design/theme-admin.css", "../design/theme-paper.css"]
+  .map((f) => readFileSync(resolve(__dirname, f), "utf8"))
+  .join("\n");
 
 /** The body of every rule whose selector is exactly `selector`. */
 function ruleBodies(selector: string): string[] {
@@ -29,6 +31,33 @@ describe("theme tokens", () => {
 
   it("does not flatten the cursor of every disabled button in a theme", () => {
     expect(css).not.toMatch(/\[data-theme="admin"\][^{]*button:disabled/);
+  });
+
+  it("index.css takes its tokens from design/ and defines none of its own", () => {
+    const index = readFileSync(resolve(__dirname, "../index.css"), "utf8");
+    for (const f of ["tokens", "theme-admin", "theme-paper"]) expect(index).toContain(`@import "./design/${f}.css";`);
+    expect(index).not.toMatch(/@theme/);
+  });
+
+  it("keeps the semantic tokens in `@theme static`, so a theme scope can remap any of them", () => {
+    const statics = ruleBodies("@theme static").join("\n");
+    for (const name of ["fg", "fg-muted", "surface", "surface-raised", "line", "skeleton", "focus", "destructive", "action"]) {
+      expect(statics).toContain(`--color-${name}:`);
+    }
+  });
+
+  it("keeps the stage hues admin-only: the utilities point at variables only the admin theme sets", () => {
+    expect(ruleBodies("@theme").join("\n")).toMatch(/--color-stage-new: var\(--stage-new\);/);
+    expect(ruleBodies('[data-theme="admin"]').join("\n")).toMatch(/--stage-new: #/);
+    expect(css.replace(/\[data-theme="admin"\] \{[^}]*\}/g, "")).not.toMatch(/--stage-new: #/);
+  });
+
+  it("pins the press give and its timing (design/interactive.ts)", () => {
+    const statics = ruleBodies("@theme static").join("\n");
+    expect(statics).toMatch(/--press-scale: 0\.98;/);
+    expect(statics).toMatch(/--press-sink: 1px;/);
+    expect(statics).toMatch(/--duration-press: 100ms;/);
+    expect(statics).toMatch(/--duration-hover: 120ms;/);
   });
 
   it("defines the disabled action as a neutral fill by default", () => {

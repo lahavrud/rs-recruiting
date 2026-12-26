@@ -178,7 +178,7 @@ export default function SalaryRangeField({
       {/* Mobile (< sm): two labeled inputs side by side */}
       <div className="mb-3 grid grid-cols-2 gap-2 sm:hidden">
         <div>
-          <p className="mb-1 text-[10px] text-white/40">{t("common:salaryMin")}</p>
+          <p className="mb-1 text-(length:--fs-tag) text-white/40">{t("common:salaryMin")}</p>
           <div className={inputBoxCls}>
             <span className="shrink-0 text-white/35" aria-hidden="true">₪</span>
             <input
@@ -198,7 +198,7 @@ export default function SalaryRangeField({
           </div>
         </div>
         <div>
-          <p className="mb-1 text-[10px] text-white/40">{t("common:salaryMax")}</p>
+          <p className="mb-1 text-(length:--fs-tag) text-white/40">{t("common:salaryMax")}</p>
           <div className={inputBoxCls}>
             <span className="shrink-0 text-white/35" aria-hidden="true">₪</span>
             <input
@@ -265,11 +265,11 @@ export default function SalaryRangeField({
         </div>
       </div>
 
-      <div className="mt-0.5 flex justify-between text-[10px] text-white/20">
+      <div className="mt-0.5 flex justify-between text-(length:--fs-tag) text-white/20">
         <span>₪{SALARY_FORM_MIN.toLocaleString("he-IL")}</span>
         <span>₪{SALARY_FORM_MAX.toLocaleString("he-IL")}</span>
       </div>
-      <p className="text-start text-[11px] text-white/30">{t("common:salaryPerMonth")}</p>
+      <p className="text-start text-(length:--fs-label) text-white/30">{t("common:salaryPerMonth")}</p>
       {error && <p className="text-xs text-danger">{error}</p>}
     </div>
   );

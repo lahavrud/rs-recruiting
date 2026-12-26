@@ -1,7 +1,7 @@
 import type { PaneEdges } from "../cvScrollUtils";
 
 const FADE =
-  "pointer-events-none absolute from-canvas to-transparent transition-opacity duration-150";
+  "pointer-events-none absolute from-surface to-transparent transition-opacity duration-150";
 const shown = (on: boolean) => (on ? "opacity-100" : "opacity-0");
 
 /**

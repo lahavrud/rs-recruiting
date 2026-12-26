@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from rs_shared.core.email_tasks import send_outbox_email_task
 from rs_shared.core.services import email_outbox
+from rs_shared.core.services.email import SendResult
 from rs_shared.enums import EmailStatus
 from rs_shared.models import EmailOutbox
 
@@ -54,6 +55,32 @@ async def test_send_marks_row_sent_and_records_when(session, outbox_db, fake_pro
     assert row.status == EmailStatus.SENT
     assert row.sent_at is not None
     assert row.attempts == 1
+
+
+async def test_send_stores_the_provider_message_id(session, outbox_db, fake_provider):
+    """The provider's id for the message is kept, so a delivery can be traced
+    in the provider's logs later."""
+    outbox_id = await _queue_row(session)
+
+    await send_outbox_email_task(outbox_id)
+
+    row = await _get(session, outbox_id)
+    assert row.provider_message_id == "ses-test-id"
+
+
+async def test_send_without_a_provider_id_still_marks_sent(
+    session, outbox_db, fake_provider
+):
+    """SMTP gives no message id (prod sends through Resend over SMTP): the row
+    is SENT with the id left empty."""
+    fake_provider.send_email.return_value = SendResult(sent=True)
+    outbox_id = await _queue_row(session)
+
+    assert await send_outbox_email_task(outbox_id) is True
+
+    row = await _get(session, outbox_id)
+    assert row.status == EmailStatus.SENT
+    assert row.provider_message_id is None
 
 
 async def test_send_normalizes_single_recipient_to_a_list(
@@ -136,13 +163,15 @@ async def test_transient_failure_returns_row_to_pending_and_raises(session, outb
     assert "SES throttled" in row.last_error
 
 
-async def test_provider_returning_false_is_treated_as_a_failure(session, outbox_db):
+async def test_provider_reporting_a_failed_send_is_treated_as_a_failure(
+    session, outbox_db
+):
     outbox_id = await _queue_row(session)
     provider = AsyncMock()
-    provider.send_email.return_value = False
+    provider.send_email.return_value = SendResult(sent=False)
 
     with patch("rs_shared.core.email_tasks.get_email_provider", return_value=provider):
-        with pytest.raises(RuntimeError, match="returned False"):
+        with pytest.raises(RuntimeError, match="reported a failed send"):
             await send_outbox_email_task(outbox_id)
 
     row = await _get(session, outbox_id)

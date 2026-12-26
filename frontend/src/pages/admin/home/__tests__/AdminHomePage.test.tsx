@@ -7,6 +7,9 @@ import { resetJobCountsCache } from "@/hooks/useJobCounts";
 import AdminHomePage from "@/pages/admin/home/AdminHomePage";
 import { getJobApplicationCounts } from "@/services/adminJobs";
 import type { JobApplicationCounts } from "@/types/jobs";
+import { formatDateLong } from "@/utils/formatDate";
+
+import { MAX_NAMES } from "../homeUtils";
 
 vi.mock("@/services/adminJobs", () => ({ getJobApplicationCounts: vi.fn() }));
 vi.mock("@/hooks/useToast", () => ({
@@ -24,6 +27,8 @@ function job(over: Partial<JobApplicationCounts>): JobApplicationCounts {
     company_name: "חברה",
     counts: {},
     new_candidates: [],
+    last_application_at: null,
+    stale: false,
     ...over,
   };
 }
@@ -152,6 +157,113 @@ describe("AdminHomePage", () => {
     const link = await screen.findByRole("link", { name: "ושתי משרות ממתינות לאישור" });
     expect(link).toHaveAttribute("href", "/admin?tab=closed");
     expect(link.closest("p")).toHaveTextContent("אין מועמדויות חדשות, ושתי משרות ממתינות לאישור.");
+  });
+
+  it("lists candidates waiting a month or more apart from the new ones, by date", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([
+      job({
+        job_id: 29,
+        title: "רכזת לוגיסטיקה",
+        counts: { PENDING_ADMIN_REVIEW: 3 },
+        new_candidates: [
+          { application_id: 1, candidate_id: 1, full_name: "דנה כהן", applied_at: isoDaysAgo(151) },
+          { application_id: 2, candidate_id: 2, full_name: "יואב לוי", applied_at: isoDaysAgo(30) },
+          { application_id: 3, candidate_id: 3, full_name: "מאיה רז", applied_at: isoDaysAgo(29) },
+        ],
+      }),
+    ]);
+    renderPage();
+    const maya = await screen.findByRole("link", { name: /מאיה רז/ });
+    expect(maya).toHaveTextContent("29 ימים");
+
+    const newLine = screen.getByText("חדשים:").closest("ul")!;
+    const longLine = screen.getByText("ממתינים זמן רב:").closest("ul")!;
+    expect(within(newLine).getAllByRole("link").map((a) => a.textContent)).toEqual([maya.textContent]);
+    const dana = within(longLine).getByRole("link", { name: /דנה כהן/ });
+    expect(within(longLine).getByRole("link", { name: /יואב לוי/ })).toBeInTheDocument();
+    // A date, not "151 ימים"; still opens the candidate.
+    expect(dana).toHaveTextContent(`מ־${formatDateLong(isoDaysAgo(151))}`);
+    expect(dana).not.toHaveTextContent("ימים");
+    expect(dana).toHaveAttribute("href", "/admin/jobs/29?stage=PENDING_ADMIN_REVIEW&candidate=1");
+
+    // The status line counts only the recent one as new and names the others apart.
+    expect(screen.getByRole("banner")).toHaveTextContent(
+      /מועמדות חדשה אחת מחכה לטיפול במשרה אחת\. שתי מועמדויות ממתינות כבר חודש או יותר\.$/,
+    );
+  });
+
+  it("caps the long-waiting line like the new one, with 'and N more'", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([
+      job({
+        job_id: 29,
+        counts: { PENDING_ADMIN_REVIEW: 6 },
+        new_candidates: [40, 50, 60, 70, 80, 90].map((d, i) => ({
+          application_id: i + 1,
+          candidate_id: i + 1,
+          full_name: `ממתין ${i + 1}`,
+          applied_at: isoDaysAgo(d),
+        })),
+      }),
+    ]);
+    renderPage();
+    const longLine = (await screen.findByText("ממתינים זמן רב:")).closest("ul")!;
+    expect(within(longLine).getAllByRole("link")).toHaveLength(MAX_NAMES);
+    expect(longLine).toHaveTextContent("ועוד שניים");
+  });
+
+  it("says no candidate is new when only long-waiting ones remain", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([
+      job({
+        job_id: 32,
+        counts: { PENDING_ADMIN_REVIEW: 1 },
+        new_candidates: [
+          { application_id: 1, candidate_id: 1, full_name: "דנה כהן", applied_at: isoDaysAgo(90) },
+        ],
+      }),
+    ]);
+    renderPage();
+    const line = await screen.findByText("מועמדות אחת ממתינה כבר חודש או יותר.");
+    // Its own line, after the first sentence (so that one never wraps mid-phrase for it).
+    expect(line).toHaveClass("block");
+    expect(line.closest("p")).toHaveTextContent("אין מועמדויות חדשות. מועמדות אחת ממתינה כבר חודש או יותר.");
+    expect(screen.queryByText("חדשים:")).not.toBeInTheDocument();
+  });
+
+  it("names long-waiting candidates after jobs waiting for approval", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([
+      job({
+        job_id: 32,
+        new_candidates: [
+          { application_id: 1, candidate_id: 1, full_name: "א", applied_at: isoDaysAgo(40) },
+          { application_id: 2, candidate_id: 2, full_name: "ב", applied_at: isoDaysAgo(50) },
+          { application_id: 3, candidate_id: 3, full_name: "ג", applied_at: isoDaysAgo(60) },
+        ],
+      }),
+      job({ job_id: 12, title: "משרה של חברה", job_status: "PENDING_APPROVAL" }),
+    ]);
+    renderPage();
+    const link = await screen.findByRole("link", { name: "ומשרה אחת ממתינה לאישור" });
+    expect(link.closest("p")).toHaveTextContent(
+      "אין מועמדויות חדשות, ומשרה אחת ממתינה לאישור. 3 מועמדויות ממתינות כבר חודש או יותר.",
+    );
+  });
+
+  it("marks a stale job with its last application date, or none since publishing", async () => {
+    const last = isoDaysAgo(75);
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([
+      job({ job_id: 1, title: "משרה עם הגשה ישנה", counts: { INTERVIEWING: 1 }, last_application_at: last, stale: true }),
+      job({ job_id: 2, title: "משרה בלי הגשות", stale: true }),
+      job({ job_id: 3, title: "משרה פעילה", last_application_at: isoDaysAgo(2) }),
+      // A tall row (work waiting) carries the marker too.
+      job({ job_id: 4, title: "משרה עם שיחות", counts: { PENDING_CONTACT: 1 }, last_application_at: last, stale: true }),
+    ]);
+    renderPage();
+    const old = await screen.findByRole("link", { name: /משרה עם הגשה ישנה/ });
+    expect(old).toHaveTextContent(`אין הגשות חדשות מאז ${formatDateLong(last)}`);
+    expect(screen.getByRole("link", { name: /משרה בלי הגשות/ })).toHaveTextContent("אין הגשות מאז פרסום המשרה");
+    expect(screen.getByRole("link", { name: /משרה פעילה/ })).not.toHaveTextContent("אין הגשות");
+    const tall = screen.getByRole("link", { name: "משרה עם שיחות" }).closest("li")!;
+    expect(tall).toHaveTextContent(`אין הגשות חדשות מאז ${formatDateLong(last)}`);
   });
 
   it("keeps the plain all-clear when nothing waits", async () => {

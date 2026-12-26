@@ -5,9 +5,9 @@ import { useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import { REST_MS, TRAVEL_MS, UNDO_MS } from "@/components/admin/workspace/adminMotion";
 import { nextJobWithNew } from "@/components/admin/workspace/jobCounts";
 import { stageOf, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
+import { UNDO_MS } from "@/contexts/toastContext";
 import { useToast } from "@/hooks/useToast";
 import { updateApplicationStatus } from "@/services/adminApplications";
 import type { ApplicationWithDetails } from "@/types/candidates";
@@ -15,6 +15,7 @@ import { ApplicationStatus } from "@/types/enums";
 import type { JobApplicationCounts } from "@/types/jobs";
 import { formatTimeAgo } from "@/utils/formatDate";
 
+import { REST_MS, TRAVEL_MS } from "./jobChoreography";
 import { applicationsOfStage, nextAfter } from "./jobPageUtils";
 import { prefetchResume } from "./resumeCache";
 

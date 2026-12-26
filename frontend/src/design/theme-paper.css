@@ -1,0 +1,21 @@
+/*
+ * The paper theme: a light sheet on the dark desk (the CV). A nested scope,
+ * `<div data-theme="paper">`, that remaps the semantic tokens so the sheet and
+ * everything on it paint with the same names as the rest of the app.
+ */
+[data-theme="paper"] {
+  --color-surface: var(--color-paper);
+  --color-surface-raised: var(--color-paper-raised);
+  /* Below the sheet: the gap between a CV's pages. */
+  --color-surface-sunken: var(--color-paper-dark);
+  --color-fg: var(--color-paper-ink);
+  --color-fg-muted: var(--color-paper-ink-2);
+  --color-placeholder: var(--color-paper-ink-3);
+  --color-line: var(--color-paper-line);
+  --color-line-strong: var(--color-paper-line-2);
+  --color-wash-subtle: color-mix(in oklab, var(--color-paper-ink) 8%, transparent);
+  --color-wash-hover: color-mix(in oklab, var(--color-paper-ink) 14%, transparent);
+  --color-wash-selected: color-mix(in oklab, var(--color-paper-ink) 14%, transparent);
+  --color-skeleton: color-mix(in oklab, var(--color-paper-ink) 8%, transparent);
+  --color-focus: color-mix(in oklab, var(--color-paper-ink) 55%, transparent);
+}
