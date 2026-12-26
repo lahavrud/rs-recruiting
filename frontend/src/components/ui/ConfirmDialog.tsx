@@ -53,13 +53,15 @@ export default function ConfirmDialog({
 }: ConfirmDialogProps) {
   const { t } = useTranslation('common');
   const [typed, setTyped] = useState("");
+  // A reopened dialog asks again, however it was closed (its own buttons, or the parent's `open`).
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (!open) setTyped("");
+  }
   const phraseId = useId();
   const isLocked = confirmPhrase != null && !phraseMatches(typed, confirmPhrase.value);
-  const setOpen = (next: boolean) => {
-    // A reopened dialog asks again.
-    if (!next) setTyped("");
-    onOpenChange(next);
-  };
+  const setOpen = onOpenChange;
   const confirmText = confirmLabel ?? t("common:confirm");
   const cancelText = cancelLabel ?? t("common:cancel");
 
