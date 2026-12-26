@@ -141,6 +141,19 @@ describe("AdminSettingsPage", () => {
       await waitFor(() => expect(mocks.listSessions).toHaveBeenCalledTimes(2));
     });
 
+    it("asks for the current password before sending", async () => {
+      renderPage();
+      const password = card("סיסמה");
+      fireEvent.change(within(password).getByLabelText("סיסמה חדשה"), { target: { value: "Fresh-Pass1" } });
+      fireEvent.change(within(password).getByLabelText("אימות הסיסמה החדשה"), { target: { value: "Fresh-Pass1" } });
+      fireEvent.change(within(password).getByLabelText("קוד נוכחי מהאפליקציה"), { target: { value: "123456" } });
+      fireEvent.click(within(password).getByRole("button", { name: "החלפת סיסמה" }));
+      expect(await within(password).findByText("יש להזין את הסיסמה הנוכחית.")).toBeInTheDocument();
+      expect(mocks.changeMyPassword).not.toHaveBeenCalled();
+      // The code is kept: nothing was sent, so it was not spent.
+      expect(within(password).getByLabelText("קוד נוכחי מהאפליקציה")).toHaveValue("123456");
+    });
+
     it("asks for the code before sending", async () => {
       renderPage();
       const password = fill("");

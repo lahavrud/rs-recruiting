@@ -38,6 +38,8 @@ export interface PasswordFields {
 /** i18n keys of the password form's problems, checked before anything is sent. */
 export function passwordErrors(f: PasswordFields): Partial<Record<keyof PasswordFields, string>> {
   const errors: Partial<Record<keyof PasswordFields, string>> = {};
+  // The server would refuse it too, but as a generic error, and the try would count against the hourly limit.
+  if (!f.current) errors.current = "admin:settings.password.errors.currentRequired";
   const weak = checkPasswordComplexity(f.next);
   if (weak) errors.next = weak;
   else if (f.next !== f.confirm) errors.confirm = "admin:settings.password.errors.mismatch";

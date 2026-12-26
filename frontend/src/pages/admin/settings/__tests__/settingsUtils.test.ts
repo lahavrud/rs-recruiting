@@ -42,6 +42,7 @@ describe("passwordErrors", () => {
       "admin:settings.password.errors.mismatch",
     );
     expect(passwordErrors({ ...ok, code: "123" }).code).toBe("admin:settings.password.errors.codeLength");
+    expect(passwordErrors({ ...ok, current: "" }).current).toBe("admin:settings.password.errors.currentRequired");
   });
 });
 
