@@ -10,13 +10,9 @@ redelivery is safe.
 """
 
 import logging
-from typing import TYPE_CHECKING
 
 from rs_shared.core.infrastructure.database import async_session
 from rs_shared.core.infrastructure.transactions import transactional
-
-if TYPE_CHECKING:
-    from rs_shared.models import CandidateProfile
 
 logger = logging.getLogger(__name__)
 
@@ -26,13 +22,6 @@ def _extension_of(name: str | None) -> str:
     if not name or "." not in name:
         return ""
     return name.rsplit(".", 1)[-1].lower()
-
-
-def _clear_summary(profile: "CandidateProfile") -> None:
-    """No text from the CV on file: drop a text and summary left from an
-    earlier one."""
-    profile.parsed_text = None
-    profile.resume_summary = None
 
 
 async def embed_job_task(job_id: int) -> None:
@@ -60,6 +49,10 @@ async def match_candidate_task(candidate_id: int) -> None:
     summary must describe the CV on file, never an earlier one. If the summary
     call fails the exception propagates, so the transaction rolls back and SQS
     retries; the upload path has already cleared the old summary.
+
+    Before writing, the row is re-read under ``FOR UPDATE``. If the CV was
+    removed or replaced, or the profile deleted, while this run downloaded and
+    summarized, nothing is written: the newer state wins.
     """
     from rs_shared.core.services.cv_extraction import extract_text
     from rs_shared.core.services.generation import get_generation_provider
@@ -74,25 +67,43 @@ async def match_candidate_task(candidate_id: int) -> None:
                     "match_skipped_no_resume", extra={"candidate_id": candidate_id}
                 )
                 return
-            if not profile.resume_path:
+            # The CV this run works from. The download and the summary call are
+            # slow and hold no lock, so the row is re-read before any write.
+            resume_path, resume_hash = profile.resume_path, profile.resume_hash
+            text: str | None = None
+            summary: str | None = None
+            if not resume_path:
                 logger.info(
                     "match_skipped_no_resume", extra={"candidate_id": candidate_id}
                 )
-                _clear_summary(profile)
-                return
+            else:
+                content = await get_storage_provider().download_file(resume_path)
+                ext = _extension_of(profile.resume_filename or resume_path)
+                text = extract_text(content, ext) or None
+                if text is None:
+                    logger.info(
+                        "match_skipped_no_text", extra={"candidate_id": candidate_id}
+                    )
+                else:
+                    summary = await get_generation_provider().summarize_resume(text)
 
-            content = await get_storage_provider().download_file(profile.resume_path)
-            ext = _extension_of(profile.resume_filename or profile.resume_path)
-            text = extract_text(content, ext)
-            if not text:
+            # Lock only now, after the slow calls. A CV removed or replaced, or
+            # a profile deleted (PII scrub) meanwhile, must not get this run's
+            # text and summary back: the privacy policy promises they go with
+            # the CV.
+            await session.refresh(profile, with_for_update=True)
+            if (
+                profile.deleted_at is not None
+                or profile.resume_path != resume_path
+                or profile.resume_hash != resume_hash
+            ):
                 logger.info(
-                    "match_skipped_no_text", extra={"candidate_id": candidate_id}
+                    "match_skipped_cv_changed", extra={"candidate_id": candidate_id}
                 )
-                _clear_summary(profile)
                 return
-
+            # No CV or no text clears what an earlier CV left behind.
             profile.parsed_text = text
-            profile.resume_summary = await get_generation_provider().summarize_resume(
-                text
-            )
+            profile.resume_summary = summary
+            if summary is None:
+                return
     logger.info("candidate_summarized", extra={"candidate_id": candidate_id})

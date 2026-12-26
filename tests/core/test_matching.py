@@ -248,6 +248,84 @@ async def test_match_candidate_task_failed_summary_propagates_and_writes_nothing
         assert candidate.resume_summary is None
 
 
+async def _summarize_after(concurrent) -> MagicMock:
+    """A generation provider whose summary call first commits ``concurrent``
+    from another session: the race with a slow Cohere call."""
+
+    async def summarize(text: str) -> str:
+        await concurrent()
+        return "סיכום של קורות החיים הישנים"
+
+    generation = MagicMock()
+    generation.summarize_resume = AsyncMock(side_effect=summarize)
+    return generation
+
+
+async def _run_racing(candidate_id: int, concurrent) -> None:
+    storage = _storage_returning(_make_resume_docx("Python developer."))
+    with (
+        patch("rs_shared.core.matching.async_session", TestSessionLocal),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider", return_value=storage
+        ),
+        patch(
+            "rs_shared.core.services.generation.get_generation_provider",
+            return_value=await _summarize_after(concurrent),
+        ),
+    ):
+        await match_candidate_task(candidate_id)
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_does_not_restore_a_removed_cvs_summary(
+    company_profile,
+):
+    """The CV is removed while the summary is generated: the task must not
+    write the old CV's text and summary back."""
+    from rs_shared.services.candidate.profile import remove_resume
+
+    candidate_id = await _make_candidate_with_resume()
+
+    async def remove_concurrently() -> None:
+        async with TestSessionLocal() as other:
+            profile = await other.get(CandidateProfile, candidate_id)
+            await remove_resume(profile, AsyncMock(), other)
+            await other.commit()
+
+    await _run_racing(candidate_id, remove_concurrently)
+
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.resume_path is None
+        assert candidate.parsed_text is None
+        assert candidate.resume_summary is None
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_does_not_restore_a_scrubbed_profiles_summary(
+    company_profile,
+):
+    """The profile is deleted (PII scrub) while the summary is generated: the
+    tombstone must stay without the CV's text and summary."""
+    from rs_shared.services.utils.candidate_profiles import scrub_candidate_pii
+
+    candidate_id = await _make_candidate_with_resume()
+
+    async def scrub_concurrently() -> None:
+        async with TestSessionLocal() as other:
+            profile = await other.get(CandidateProfile, candidate_id)
+            scrub_candidate_pii(profile)
+            await other.commit()
+
+    await _run_racing(candidate_id, scrub_concurrently)
+
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.deleted_at is not None
+        assert candidate.parsed_text is None
+        assert candidate.resume_summary is None
+
+
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
