@@ -10,9 +10,13 @@ redelivery is safe.
 """
 
 import logging
+from typing import TYPE_CHECKING
 
 from rs_shared.core.infrastructure.database import async_session
 from rs_shared.core.infrastructure.transactions import transactional
+
+if TYPE_CHECKING:
+    from rs_shared.models import CandidateProfile
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +26,13 @@ def _extension_of(name: str | None) -> str:
     if not name or "." not in name:
         return ""
     return name.rsplit(".", 1)[-1].lower()
+
+
+def _clear_summary(profile: "CandidateProfile") -> None:
+    """No text from the CV on file: drop a text and summary left from an
+    earlier one."""
+    profile.parsed_text = None
+    profile.resume_summary = None
 
 
 async def embed_job_task(job_id: int) -> None:
@@ -44,9 +55,11 @@ async def match_candidate_task(candidate_id: int) -> None:
     safe under SQS at-least-once redelivery (recomputes the same text and a
     fresh summary). The name is historical: nothing is matched or embedded.
 
-    Skips cleanly (leaving prior ``parsed_text``/``resume_summary`` untouched)
-    when there is no resume or the file yields no extractable text (e.g.
-    legacy ``.doc``).
+    When there is no resume or the file yields no extractable text (e.g.
+    legacy ``.doc``), it clears ``parsed_text``/``resume_summary`` instead: a
+    summary must describe the CV on file, never an earlier one. If the summary
+    call fails the exception propagates, so the transaction rolls back and SQS
+    retries; the upload path has already cleared the old summary.
     """
     from rs_shared.core.services.cv_extraction import extract_text
     from rs_shared.core.services.generation import get_generation_provider
@@ -56,10 +69,16 @@ async def match_candidate_task(candidate_id: int) -> None:
     async with async_session() as session:
         async with transactional(session):
             profile = await session.get(CandidateProfile, candidate_id)
-            if profile is None or not profile.resume_path:
+            if profile is None:
                 logger.info(
                     "match_skipped_no_resume", extra={"candidate_id": candidate_id}
                 )
+                return
+            if not profile.resume_path:
+                logger.info(
+                    "match_skipped_no_resume", extra={"candidate_id": candidate_id}
+                )
+                _clear_summary(profile)
                 return
 
             content = await get_storage_provider().download_file(profile.resume_path)
@@ -69,6 +88,7 @@ async def match_candidate_task(candidate_id: int) -> None:
                 logger.info(
                     "match_skipped_no_text", extra={"candidate_id": candidate_id}
                 )
+                _clear_summary(profile)
                 return
 
             profile.parsed_text = text

@@ -168,6 +168,86 @@ async def test_match_candidate_task_no_resume_is_noop(test_db):
         assert candidate.resume_summary is None
 
 
+async def _make_candidate(**fields) -> int:
+    async with TestSessionLocal() as s:
+        c = CandidateProfile(full_name="Stale", email="stale@example.com", **fields)
+        s.add(c)
+        await s.commit()
+        await s.refresh(c)
+        return c.id
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_without_resume_clears_a_stale_summary(test_db):
+    """A summary left from a removed CV (e.g. before removal cleared it) goes."""
+    candidate_id = await _make_candidate(
+        parsed_text="old text", resume_summary="סיכום ישן"
+    )
+
+    with patch("rs_shared.core.matching.async_session", TestSessionLocal):
+        await match_candidate_task(candidate_id)
+
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.parsed_text is None
+        assert candidate.resume_summary is None
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_without_text_clears_a_stale_summary(test_db):
+    """A CV that yields no text (legacy .doc) leaves no earlier CV's summary."""
+    candidate_id = await _make_candidate(
+        resume_path="uploads/resumes/legacy.doc",
+        resume_filename="legacy.doc",
+        parsed_text="old text",
+        resume_summary="סיכום ישן",
+    )
+    storage = _storage_returning(b"\xd0\xcf\x11\xe0 legacy binary doc")
+
+    with (
+        patch("rs_shared.core.matching.async_session", TestSessionLocal),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider", return_value=storage
+        ),
+    ):
+        await match_candidate_task(candidate_id)
+
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.parsed_text is None
+        assert candidate.resume_summary is None
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_failed_summary_propagates_and_writes_nothing(
+    company_profile,
+):
+    """A failed summary call raises (so SQS retries) and rolls the text back;
+    the upload already cleared the old summary, so none is shown meanwhile."""
+    candidate_id = await _make_candidate_with_resume()
+    storage = _storage_returning(_make_resume_docx("Python developer."))
+    generation = MagicMock()
+    generation.summarize_resume = AsyncMock(side_effect=RuntimeError("cohere down"))
+
+    with (
+        patch("rs_shared.core.matching.async_session", TestSessionLocal),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider", return_value=storage
+        ),
+        patch(
+            "rs_shared.core.services.generation.get_generation_provider",
+            return_value=generation,
+        ),
+        pytest.raises(RuntimeError, match="cohere down"),
+    ):
+        await match_candidate_task(candidate_id)
+
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.parsed_text is None
+        assert candidate.resume_summary is None
+
+
 @pytest.mark.parametrize(
     ("name", "expected"),
     [

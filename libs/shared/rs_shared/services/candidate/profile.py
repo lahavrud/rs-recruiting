@@ -142,6 +142,15 @@ def _truncate_display_filename(name: str) -> str:
     return base[: _MAX_DISPLAY_FILENAME_LEN - len(suffix)] + suffix
 
 
+def _clear_derived_resume_data(profile: CandidateProfile) -> None:
+    """Drop what was derived from the CV on file: its text, its summary, and
+    any embedding left from the retired matching (dropped in a later
+    migration)."""
+    profile.parsed_text = None
+    profile.resume_summary = None
+    profile.embedding = None
+
+
 async def replace_resume(
     profile: CandidateProfile,
     content: bytes,
@@ -189,6 +198,11 @@ async def replace_resume(
     # later via PATCH (basename only — extension is locked).
     profile.resume_filename = _truncate_display_filename(filename)
     profile.resume_hash = hashlib.sha256(content).hexdigest()
+    # What was derived from the old CV goes with it: the summary is a reading
+    # aid for the CV on file (privacy policy section 5), so none is shown until
+    # match_candidate_task summarizes the new one. That also covers a new CV
+    # that yields no text, or a summary that fails to generate.
+    _clear_derived_resume_data(profile)
 
     if old_key and old_key != new_key:
         # Best-effort and after commit: a stale file is preferable to blocking
@@ -233,10 +247,7 @@ async def remove_resume(
     profile.resume_path = None
     profile.resume_filename = None
     profile.resume_hash = None
-    # No resume → clear the text extracted from it, and any embedding left
-    # from the retired matching (the column goes in a later migration).
-    profile.parsed_text = None
-    profile.embedding = None
+    _clear_derived_resume_data(profile)
     if old_key:
         # After commit, so a rollback never leaves the row pointing at a
         # deleted file.
