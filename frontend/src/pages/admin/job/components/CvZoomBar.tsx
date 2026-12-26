@@ -8,6 +8,8 @@ import { formatZoom } from "../cvZoomUtils";
  * The bar sits on the paper, so its buttons paint in the sheet's ink: the semantic tokens the `quiet`
  * variant reads are remapped to the inherited text colour (currentColor resolves where it is used).
  * That holds whatever names the sheet's own colour, so it survives the paper theme.
+ * TODO: once the design-system paper theme (`data-theme="paper"` on the sheet) is on main, drop this
+ * scope: the theme remaps these tokens itself, and a second local mapping would drift from it.
  */
 const INK_SCOPE =
   "[--color-fg:currentColor] [--color-fg-muted:color-mix(in_oklab,currentColor_68%,transparent)] [--color-wash-hover:color-mix(in_oklab,currentColor_8%,transparent)] [--color-wash-selected:color-mix(in_oklab,currentColor_14%,transparent)]";

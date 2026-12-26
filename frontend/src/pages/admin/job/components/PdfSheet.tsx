@@ -160,9 +160,9 @@ export default function PdfSheet({
       slot.wanted = null;
       if (scale === slot.scale) return;
       const viewport = page.getViewport({ scale });
-      // Drawn while detached (then swapped into the LTR host): a detached canvas resolves its text
-      // direction to ltr, like the host. Never draw through an OffscreenCanvas: it resolves to rtl
-      // here, which shifts fillText glyphs (see the host's dir below).
+      // Drawn while detached, then swapped in: a detached canvas has no RTL ancestor, so its text
+      // direction is ltr (see the host's dir below). Never draw through an OffscreenCanvas: it
+      // resolves to rtl here, which shifts fillText glyphs.
       const canvas = document.createElement("canvas");
       canvas.style.cssText = CANVAS_CSS;
       canvas.width = Math.floor(viewport.width);
@@ -346,9 +346,11 @@ export default function PdfSheet({
         role="document"
         aria-label={title}
       >
-        {/* LTR: a canvas's text direction inherits the page's RTL, and pdf.js draws some glyphs with
-          fillText (fonts not embedded in the PDF, or any font when FontFace is on). In RTL each such
-          glyph is right-aligned at its x and lands one glyph-width left: overlapping, garbled lines. */}
+        {/* LTR: pdf.js draws some glyphs with fillText (fonts not embedded in the PDF, or any font when
+          FontFace is on), and on an RTL canvas each such glyph is right-aligned at its x and lands one
+          glyph-width left: overlapping, garbled lines. Pages are drawn on detached canvases, which are
+          LTR already; this dir guards any canvas drawn in place (say, painted progressively after
+          being attached), which would otherwise inherit the app's RTL. */}
         <div
           ref={pages}
           dir="ltr"
