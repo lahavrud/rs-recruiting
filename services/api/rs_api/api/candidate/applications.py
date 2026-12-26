@@ -1,9 +1,11 @@
 """Authenticated candidate application endpoints.
 
 Lists, detail, resume-snapshot streaming, edit, and withdraw for the
-authenticated candidate's own applications. Status and admin_notes are
-intentionally not exposed; the only state signal sent back is the derived
-``editable`` flag (true iff status == NEW).
+authenticated candidate's own applications. The internal status and
+admin_notes are intentionally not exposed; the state signals sent back are
+derived from the status in the service layer: the coarse ``state``
+(received / in_process / closed / hired) and the ``editable`` and
+``withdrawable`` flags.
 """
 
 from fastapi import (

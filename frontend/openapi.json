@@ -1455,6 +1455,9 @@
               }
             ]
           },
+          "state": {
+            "$ref": "#/components/schemas/CandidateApplicationState"
+          },
           "submitted_at": {
             "format": "date-time",
             "title": "Submitted At",
@@ -1468,6 +1471,7 @@
         "required": [
           "id",
           "submitted_at",
+          "state",
           "editable",
           "withdrawable",
           "job",
@@ -1544,6 +1548,9 @@
           "job": {
             "$ref": "#/components/schemas/CandidateApplicationJobSummary"
           },
+          "state": {
+            "$ref": "#/components/schemas/CandidateApplicationState"
+          },
           "submitted_at": {
             "format": "date-time",
             "title": "Submitted At",
@@ -1553,6 +1560,7 @@
         "required": [
           "id",
           "submitted_at",
+          "state",
           "editable",
           "job"
         ],
@@ -1634,6 +1642,17 @@
         ],
         "title": "CandidateApplicationResumeMeta",
         "type": "object"
+      },
+      "CandidateApplicationState": {
+        "description": "The coarse application state a candidate is allowed to see.\n\nThe candidate API never sends ``ApplicationStatus``: admin stage names and\nthe actor of a rejection stay internal. Each internal status collapses to\none of these four (``candidate_application_state`` in\n``services/candidate/application_state.py``). Values are lowercase so none of\nthem equals an ``ApplicationStatus`` value, which keeps \"no internal status\nin the candidate JSON\" a plain substring check in tests.",
+        "enum": [
+          "received",
+          "in_process",
+          "closed",
+          "hired"
+        ],
+        "title": "CandidateApplicationState",
+        "type": "string"
       },
       "CandidateJobMatchRead": {
         "description": "One ranked job match for the admin candidate view.\n\nComputed live (cosine distance) against every PUBLISHED, embedded job \u2014\nsee ``JobCandidateMatchRead`` for the reverse direction. ``score`` is\ncosine similarity in [0, 1] (higher = better match).",
