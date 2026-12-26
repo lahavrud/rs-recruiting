@@ -574,6 +574,11 @@
               }
             ]
           },
+          "notify_candidate": {
+            "default": true,
+            "title": "Notify Candidate",
+            "type": "boolean"
+          },
           "status": {
             "$ref": "#/components/schemas/ApplicationStatus"
           }
