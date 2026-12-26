@@ -70,11 +70,12 @@ async def queue_decline_email(
 
     Call inside the decline's ``transactional()`` block, with the application's
     ``candidate`` and ``job`` loaded: the outbox row and the stamp commit with
-    the status change, or not at all. Returns the queued email.
+    the status change, or not at all. An address SES suppressed (a bounce or a
+    complaint) gets no email, so no stamp either. Returns the email.
     """
     email = _decline_email_for(application)
-    await queue_email(session, **email)
-    application.decline_emailed_at = datetime.now(timezone.utc)
+    if await queue_email(session, **email) is not None:
+        application.decline_emailed_at = datetime.now(timezone.utc)
     return email
 
 

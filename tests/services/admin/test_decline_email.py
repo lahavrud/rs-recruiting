@@ -9,8 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.transactions import transactional
 from rs_shared.core.tasks import queue_email as real_queue_email
-from rs_shared.enums import ApplicationStatus, JobStatus
-from rs_shared.models import Application, CompanyProfile, EmailOutbox, Job
+from rs_shared.enums import ApplicationStatus, EmailSuppressionReason, JobStatus
+from rs_shared.models import (
+    Application,
+    CompanyProfile,
+    EmailOutbox,
+    EmailSuppression,
+    Job,
+)
 from rs_shared.services.admin.applications import update_application_status
 from rs_shared.services.admin.decline_email import (
     build_decline_email,
@@ -138,6 +144,37 @@ async def test_decline_commits_the_outbox_row_and_the_stamp_together(
         rows = list((await fresh.execute(select(EmailOutbox))).scalars().all())
     assert [row.to_addrs for row in rows] == [["dana@test.com"]]
     assert await _stamp(session_local_factory, app.id) is not None
+
+
+@pytest.mark.asyncio
+async def test_a_suppressed_address_gets_no_email_and_no_stamp(
+    session: AsyncSession,
+    company_with_user: CompanyProfile,
+    make_job,
+    make_application,
+    session_local_factory,
+):
+    """SES suppressed the address (a bounce): the outbox records the skipped
+    send, and the application does not claim the candidate got a decline."""
+    app = await _declinable(session, company_with_user, make_job, make_application)
+    session.add(
+        EmailSuppression(email="dana@test.com", reason=EmailSuppressionReason.BOUNCE)
+    )
+    await session.commit()
+
+    with (
+        patch(_QUEUE, real_queue_email),
+        patch(
+            "rs_shared.core.tasks.enqueue_send_outbox_email_task",
+            new_callable=AsyncMock,
+        ),
+    ):
+        async with transactional(session):
+            await update_application_status(
+                app.id, ApplicationStatus.REJECTED_BY_ADMIN, session
+            )
+
+    assert await _stamp(session_local_factory, app.id) is None
 
 
 @pytest.mark.asyncio
