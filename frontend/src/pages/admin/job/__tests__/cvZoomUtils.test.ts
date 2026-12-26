@@ -12,6 +12,7 @@ import {
   formatZoom,
   pinchZoom,
   readStoredZoom,
+  readingStart,
   renderScale,
   scrollLeftFor,
   startOf,
@@ -118,6 +119,31 @@ describe("startOf / scrollLeftFor", () => {
 
   it("are each other's inverse", () => {
     for (const rtl of [true, false]) expect(startOf(scrollLeftFor(123, rtl), rtl)).toBe(123);
+  });
+});
+
+describe("readingStart", () => {
+  const overflow = 600; // a 1200px sheet in a 600px pane
+
+  it("puts an English CV at the left edge of the RTL app's pane", () => {
+    const start = readingStart({ docDir: "ltr", paneRtl: true, overflow });
+    expect(start).toBe(600);
+    expect(scrollLeftFor(start, true)).toBe(-600); // RTL scrollLeft: the far left
+  });
+
+  it("puts a Hebrew CV at the right edge, where the RTL pane starts", () => {
+    const start = readingStart({ docDir: "rtl", paneRtl: true, overflow });
+    expect(start).toBe(0);
+    expect(scrollLeftFor(start, true)).toBe(0);
+  });
+
+  it("mirrors in an LTR pane", () => {
+    expect(scrollLeftFor(readingStart({ docDir: "ltr", paneRtl: false, overflow }), false)).toBe(0);
+    expect(scrollLeftFor(readingStart({ docDir: "rtl", paneRtl: false, overflow }), false)).toBe(600);
+  });
+
+  it("is 0 when nothing overflows", () => {
+    expect(readingStart({ docDir: "ltr", paneRtl: true, overflow: 0 })).toBe(0);
   });
 });
 

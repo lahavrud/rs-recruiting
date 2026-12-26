@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
@@ -22,10 +22,17 @@ interface Render {
  * `cooperativeCancel`: cancel() does not stop the render, which can still finish (pdf.js stops only at
  * its next chunk).
  */
-function fakePdf({ instant = true, pages = 1, cooperativeCancel = false } = {}) {
+function fakePdf({
+  instant = true,
+  pages = 1,
+  cooperativeCancel = false,
+  text,
+}: { instant?: boolean; pages?: number; cooperativeCancel?: boolean; text?: { str: string; dir: string }[] } = {}) {
   const renders: Render[] = [];
   const page = {
     getViewport: ({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale }),
+    // Without `text`, no text layer at all (as the older tests): read as rtl, like a scanned CV.
+    ...(text ? { getTextContent: () => Promise.resolve({ items: text }) } : {}),
     render: ({ canvas, viewport }: { canvas: HTMLCanvasElement; viewport: { width: number } }) => {
       let finish!: () => void;
       let fail!: (e: Error) => void;
@@ -421,5 +428,79 @@ describe("CvPane: focus, render lifecycle and pinch", () => {
     expect(level()).toHaveTextContent("135%");
     expect(host.style.transform).toBe("");
     await waitFor(() => expect(scales(renders)).toContain(1.35));
+  });
+});
+
+describe("CvPane: a zoomed CV starts where its lines begin (RTL app)", () => {
+  const ENGLISH = [{ str: "Richard Williams", dir: "ltr" }, { str: "Senior Financial Advisor", dir: "ltr" }];
+  const HEBREW = [{ str: "ישראל ישראלי", dir: "rtl" }, { str: "054-1234567", dir: "ltr" }, { str: "מנהל מוצר בכיר", dir: "rtl" }];
+
+  beforeEach(() => {
+    document.documentElement.dir = "rtl";
+    // The sheet is as wide as the pages host's width (`zoom × 100%`) of the 600px pane.
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+      const width = parseFloat((this.firstElementChild as HTMLElement | null)?.style.width ?? "");
+      return Number.isNaN(width) ? PANE_PX : Math.round((PANE_PX * width) / 100);
+    });
+  });
+  afterEach(() => {
+    document.documentElement.removeAttribute("dir");
+  });
+
+  async function openPane(text: { str: string; dir: string }[] | undefined, storedZoom?: number) {
+    if (storedZoom) localStorage.setItem("rs:admin:cv-zoom", String(storedZoom));
+    const renders = fakePdf({ text });
+    renderPane();
+    const doc = screen.getByRole("document");
+    await waitFor(() => expect(doc.firstElementChild).toHaveClass("opacity-100"));
+    await act(async () => new Promise((r) => setTimeout(r, 0))); // the text read settles
+    return { doc, renders };
+  }
+
+  it("opens an English CV at a remembered 200% at its left edge", async () => {
+    const { doc } = await openPane(ENGLISH, 2);
+    expect(getComputedStyle(doc).direction).toBe("rtl");
+    expect(doc.scrollLeft).toBe(-PANE_PX); // the far left of a 1200px sheet
+  });
+
+  it("opens a Hebrew CV at a remembered 200% at its right edge, as before", async () => {
+    const { doc } = await openPane(HEBREW, 2);
+    expect(doc.scrollLeft).toBe(0);
+  });
+
+  it("zooms an English CV in from fit at its left edge; later steps keep the pane's centre", async () => {
+    const { doc } = await openPane(ENGLISH);
+    expect(doc.scrollLeft).toBe(0); // fit: no sideways scroll, nothing to place
+    fireEvent.click(screen.getByRole("button", { name: "הגדלה" }));
+    expect(doc.scrollLeft).toBe(-150); // 750px sheet, 600px pane: the left edge, not the centre (-75)
+    fireEvent.click(screen.getByRole("button", { name: "הגדלה" }));
+    expect(doc.scrollLeft).toBe(-240); // (150 + 300) × 1.2 − 300: the centre point stays put
+  });
+
+  it("zooms a Hebrew or a scanned CV in from fit at its right edge", async () => {
+    for (const text of [HEBREW, []]) {
+      const { doc } = await openPane(text);
+      fireEvent.click(screen.getByRole("button", { name: "הגדלה" }));
+      expect(doc.scrollLeft).toBe(0);
+      cleanup();
+      localStorage.clear(); // the next one opens at fit again, not at the level just remembered
+    }
+  });
+
+  it("keeps the pinch's centre when a pinch takes an English CV out of fit", async () => {
+    const { doc } = await openPane(ENGLISH);
+    const touch = (type: string, spread: number | null) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      const touches = spread === null ? [] : [{ clientX: 100, clientY: 100 }, { clientX: 100 + spread, clientY: 100 }];
+      Object.defineProperty(e, "touches", { value: touches });
+      act(() => {
+        doc.dispatchEvent(e);
+      });
+    };
+    touch("touchstart", 100);
+    touch("touchmove", 200);
+    touch("touchend", null);
+    expect(level()).toHaveTextContent("200%");
+    expect(doc.scrollLeft).toBe(-300); // the centre, where the fingers were scaling about; not the edge (-600)
   });
 });

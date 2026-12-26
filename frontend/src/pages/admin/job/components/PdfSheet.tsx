@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { type ReadingDir, readDirection } from "../cvDirectionUtils";
 import { NO_EDGES, paneEdges, sameEdges } from "../cvScrollUtils";
-import { anchorScroll, renderScale, scrollLeftFor, startOf } from "../cvZoomUtils";
+import {
+  anchorScroll,
+  readingStart,
+  renderScale,
+  scrollLeftFor,
+  startOf,
+  ZOOM_FIT,
+} from "../cvZoomUtils";
 import { usePaneResize } from "../usePaneResize";
 import { useScrollCue } from "../useScrollCue";
 import PaneFades from "./PaneFades";
@@ -19,6 +27,12 @@ const FADE_MS = 150;
 /** A burst of zoom steps (clicks, a wheel spin) is drawn once, at the level it ends on. */
 const REDRAW_DEBOUNCE_MS = 150;
 const CANVAS_CSS = "display:block;width:100%;height:100%";
+/**
+ * How long a CV opened zoomed may wait, after page 1 is drawn, for its text to say which edge its
+ * lines start at. The text is read alongside the drawing and is far cheaper, so this is only a cap: a
+ * CV whose text is slower opens at the right edge rather than late.
+ */
+const DIRECTION_WAIT_MS = 300;
 
 interface Slot {
   el: HTMLDivElement;
@@ -44,6 +58,19 @@ function scrollOf(root: HTMLElement) {
   return { start: startOf(root.scrollLeft, rtl), top: root.scrollTop, rtl };
 }
 
+/** Scrolls a zoomed pane sideways to where the CV's lines begin: left for English, right for Hebrew. */
+function toReadingStart(root: HTMLElement, docDir: ReadingDir) {
+  const { rtl } = scrollOf(root);
+  root.scrollLeft = scrollLeftFor(
+    readingStart({
+      docDir,
+      paneRtl: rtl,
+      overflow: root.scrollWidth - root.clientWidth,
+    }),
+    rtl,
+  );
+}
+
 /**
  * The CV drawn by pdf.js onto canvases inside the paper sheet, instead of the
  * browser's PDF viewer in an iframe (whose dark frames, painted at unpredictable
@@ -56,8 +83,9 @@ function scrollOf(root: HTMLElement) {
  * Zoom (`zoom`, 1 = fit width): the pages are laid out `zoom` times the pane's width and drawn again
  * at that size in device pixels, never stretched, so the text is sharp at every level. A new drawing
  * goes onto a fresh canvas that replaces the old one when done (no blank flash), and a drawing a newer
- * level has made stale is cancelled. Past the pane's width the sheet scrolls sideways, starting at the
- * right edge where a Hebrew CV begins; a change of level keeps the point at the pane's centre in place.
+ * level has made stale is cancelled. Past the pane's width the sheet scrolls sideways. It opens, and
+ * zooms in from "fit", at the edge where the CV's lines begin (its text's own direction: left for an
+ * English CV, right for a Hebrew one); any other change of level keeps the point at the pane's centre.
  * `preview` scales the drawn pages with CSS during a pinch, until the fingers lift and set `zoom`.
  *
  * So the reader can tell there is more: the pages sit apart on a darker ground with an edge (page 2's
@@ -90,6 +118,10 @@ export default function PdfSheet({
   const shownZoom = useRef(zoom);
   const redraw = useRef<() => void>(() => undefined);
   const scrolled = useRef({ start: 0, top: 0 });
+  /** The CV's own direction, read from its text once it loads; Hebrew until then (fit needs none). */
+  const docDir = useRef<ReadingDir>("rtl");
+  /** The pinch preview last applied: a level a pinch lands on keeps the pinch's centre, not the edge. */
+  const shownPreview = useRef(preview);
   const [edges, setEdges] = useState(NO_EDGES);
   const failRef = useRef(onFail);
   const onReadyRef = useRef(onReady);
@@ -237,9 +269,26 @@ export default function PdfSheet({
             visible: n === 1,
           });
         }
+        // Read beside page 1's drawing, never in its way: at "fit" there is no sideways scroll to place.
+        const direction = readDirection(doc).then((dir) => {
+          docDir.current = dir;
+        });
         // Page 1 first; the sheet shows paper until it is on its canvas.
         await draw(slots[0]);
         if (cancelled) return;
+        // Opened zoomed (a remembered level): show it at the edge where its lines begin. The text is
+        // read by now, in practice; past the cap it opens at the right edge (Hebrew) rather than late.
+        if (zoomRef.current > ZOOM_FIT) {
+          await Promise.race([
+            direction,
+            new Promise((resolve) => setTimeout(resolve, DIRECTION_WAIT_MS)),
+          ]);
+          if (cancelled) return;
+          if (scrolled.current.start === 0) {
+            toReadingStart(root, docDir.current);
+            scrolled.current = scrollOf(root);
+          }
+        }
         setReady(true);
         onReadyRef.current?.();
         onPageRef.current?.(1, slots.length);
@@ -300,6 +349,8 @@ export default function PdfSheet({
   useLayoutEffect(() => {
     zoomRef.current = zoom;
     const factor = zoom / shownZoom.current;
+    // Out of "fit" by a button, a key or the wheel: every line was in view, so start at their beginning.
+    const fromFit = shownZoom.current === ZOOM_FIT && shownPreview.current === 1;
     shownZoom.current = zoom;
     const root = scroller.current;
     if (root && factor !== 1) {
@@ -308,7 +359,8 @@ export default function PdfSheet({
         factor,
       );
       root.scrollTop = next.top;
-      root.scrollLeft = scrollLeftFor(next.start, scrollOf(root).rtl);
+      if (fromFit) toReadingStart(root, docDir.current);
+      else root.scrollLeft = scrollLeftFor(next.start, scrollOf(root).rtl);
       scrolled.current = scrollOf(root);
     }
     measure();
@@ -317,6 +369,7 @@ export default function PdfSheet({
 
   // A pinch in progress: scale the drawn pages about the pane's centre, as the level it ends on will.
   useLayoutEffect(() => {
+    shownPreview.current = preview;
     const host = pages.current;
     const root = scroller.current;
     if (!host || !root) return;

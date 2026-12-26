@@ -97,6 +97,22 @@ export function scrollLeftFor(start: number, rtl: boolean): number {
 }
 
 /**
+ * Where a CV's lines begin, as a distance from the pane's inline start (feed it to `scrollLeftFor`):
+ * 0 when the CV reads the pane's way, the far edge (`overflow` = scrollWidth − clientWidth) otherwise.
+ */
+export function readingStart({
+  docDir,
+  paneRtl,
+  overflow,
+}: {
+  docDir: "ltr" | "rtl";
+  paneRtl: boolean;
+  overflow: number;
+}): number {
+  return (docDir === "rtl") === paneRtl ? 0 : Math.max(0, overflow);
+}
+
+/**
  * Where to scroll after the content grew by `factor`, so the point at the centre of the pane stays there.
  * `start` is the distance scrolled from the inline start (the right edge in Hebrew), `top` from the top.
  * The browser clamps the result to the scrollable range.
