@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { NO_EDGES, paneEdges, sameEdges } from "../cvScrollUtils";
-import { anchorScroll, renderScale } from "../cvZoomUtils";
+import { anchorScroll, renderScale, scrollLeftFor, startOf } from "../cvZoomUtils";
 import { usePaneResize } from "../usePaneResize";
 import { useScrollCue } from "../useScrollCue";
 import PaneFades from "./PaneFades";
@@ -41,8 +41,7 @@ function release(canvas: HTMLCanvasElement) {
 /** How far the pane is scrolled from its inline start (the right edge in Hebrew) and from the top. */
 function scrollOf(root: HTMLElement) {
   const rtl = getComputedStyle(root).direction === "rtl";
-  // RTL scrollLeft runs from 0 at the right edge to negative values (every current engine).
-  return { start: rtl ? -root.scrollLeft : root.scrollLeft, top: root.scrollTop, rtl };
+  return { start: startOf(root.scrollLeft, rtl), top: root.scrollTop, rtl };
 }
 
 /**
@@ -309,7 +308,7 @@ export default function PdfSheet({
         factor,
       );
       root.scrollTop = next.top;
-      root.scrollLeft = scrollOf(root).rtl ? -next.start : next.start;
+      root.scrollLeft = scrollLeftFor(next.start, scrollOf(root).rtl);
       scrolled.current = scrollOf(root);
     }
     measure();

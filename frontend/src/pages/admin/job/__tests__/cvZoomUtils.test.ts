@@ -13,6 +13,8 @@ import {
   pinchZoom,
   readStoredZoom,
   renderScale,
+  scrollLeftFor,
+  startOf,
   stepZoom,
   storeZoom,
 } from "../cvZoomUtils";
@@ -99,6 +101,23 @@ describe("renderScale", () => {
 
   it("draws nothing for a page with no size", () => {
     expect(renderScale({ pageWidth: 0, pageHeight: 0, paneWidth: 800, zoom: 1, dpr: 1 })).toBe(0);
+  });
+});
+
+describe("startOf / scrollLeftFor", () => {
+  it("measures RTL from the right edge, where scrollLeft is 0 and runs negative", () => {
+    expect(startOf(0, true)).toBe(0);
+    expect(startOf(-300, true)).toBe(300);
+    expect(scrollLeftFor(300, true)).toBe(-300);
+  });
+
+  it("measures LTR from the left edge", () => {
+    expect(startOf(300, false)).toBe(300);
+    expect(scrollLeftFor(300, false)).toBe(300);
+  });
+
+  it("are each other's inverse", () => {
+    for (const rtl of [true, false]) expect(startOf(scrollLeftFor(123, rtl), rtl)).toBe(123);
   });
 });
 

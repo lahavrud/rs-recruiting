@@ -84,6 +84,19 @@ export function renderScale({
 }
 
 /**
+ * How far a pane is scrolled from its inline start (the right edge in Hebrew), from its `scrollLeft`.
+ * In RTL, scrollLeft runs from 0 at the right edge to negative values (Chromium, Firefox and Safari).
+ */
+export function startOf(scrollLeft: number, rtl: boolean): number {
+  return rtl ? 0 - scrollLeft : scrollLeft; // 0 - x, not -x: no -0 at the edge
+}
+
+/** The `scrollLeft` that puts a pane `start` px from its inline start: the inverse of `startOf`. */
+export function scrollLeftFor(start: number, rtl: boolean): number {
+  return rtl ? 0 - start : start;
+}
+
+/**
  * Where to scroll after the content grew by `factor`, so the point at the centre of the pane stays there.
  * `start` is the distance scrolled from the inline start (the right edge in Hebrew), `top` from the top.
  * The browser clamps the result to the scrollable range.
