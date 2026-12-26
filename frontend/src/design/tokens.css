@@ -30,10 +30,13 @@
   /* Brand */
   --color-copper: #b87333;
   --color-copper-dark: #8b5a1e;
-  --color-copper-light: #c98544; /* hover of the copper action on admin surfaces; gold means "new" there */
+  /* Copper for text on a copper tint or a raised surface, where `copper` falls under 4.5:1
+     (4.16:1 on a 10% tint of the card): 5.2:1 there, 4.65:1 at worst (a 15% tint on card-raised).
+     Also the hover of the copper action on admin surfaces; gold means "new" there. */
+  --color-copper-light: #c98544;
   --color-gold: #c9a84c;
   --color-gold-light: #ddbf72;
-  --color-nickel: #727472;
+  --color-nickel: #959695; /* text: 4.56:1 at worst (card-raised); was #727472, 3.6:1 */
 
   /* Warm-sunset accents — used only by the landing hero's silk backdrop
      (LandingSilk reads them at runtime) to give it chromatic hue travel
@@ -50,12 +53,14 @@
   --color-card: #1a1816; /* card and panel surfaces */
   --color-card-raised: #1e1c1a; /* elevated cards, modals, hover states */
 
-  /* Status */
-  --color-success: #2d7d46;
-  --color-warning: #b8860b;
-  --color-danger: #c72a2a;
-  --color-info: #3b6b9a;
-  --color-hired: #7c3aed;
+  /* Status. Read as text on the dark surfaces, so each is light enough for 4.5:1 on
+     card-raised and on a 15% tint of itself (WCAG 1.4.3; the old values read 2.8 to 3.5:1).
+     As fills they carry no text (bars, dots). */
+  --color-success: #3da85e;
+  --color-warning: #c28d0c;
+  --color-danger: #e0645a; /* the admin's destructive, so both read the same */
+  --color-info: #6b99c6;
+  --color-hired: #ab80f3;
 
   /* Where a screen goes from one column to two side by side, site-wide. Use
      `wide:`/`max-wide:` for that, not md/lg. */
@@ -119,7 +124,9 @@
 @theme static {
   --color-action: var(--color-copper);
   --color-action-hover: var(--color-gold);
-  --color-on-action: #fff;
+  /* Dark on copper, as in the admin: 5.2:1 on copper and 8.6:1 on the gold hover.
+     White read 3.8:1 and 2.3:1 (WCAG 1.4.3). */
+  --color-on-action: var(--color-void);
   /* The action while disabled: neutral in every theme, so a disabled button never looks pressable. */
   --color-action-disabled: rgb(255 255 255 / 0.1);
   --color-on-action-disabled: rgb(255 255 255 / 0.55);
@@ -161,7 +168,8 @@
   /* Form parts (the site look; the admin maps them to its quiet focus). */
   /* Written as Tailwind writes `text-white/55`, so the site paints the same as before. */
   --field-label: color-mix(in oklab, #fff 55%, transparent);
-  --field-hint: color-mix(in oklab, #fff 30%, transparent);
+  /* 50%: 5.2:1 on card-raised (was 30%, 2.7:1). The floor for any text on the dark surfaces. */
+  --field-hint: color-mix(in oklab, #fff 50%, transparent);
   --input-border: rgb(255 255 255 / 0.1);
   --input-focus-border: rgb(184 115 51 / 0.5);
   --input-focus-ring: rgb(184 115 51 / 0.2);
@@ -171,7 +179,7 @@
   --dialog-text: color-mix(in oklab, #fff 85%, transparent);
   --dialog-title: #fff;
   --dialog-description: color-mix(in oklab, #fff 60%, transparent);
-  --dialog-close: color-mix(in oklab, #fff 30%, transparent);
+  --dialog-close: color-mix(in oklab, #fff 50%, transparent); /* a control icon: 3:1 at least (was 2.5:1 at 30%) */
   --dialog-close-hover: color-mix(in oklab, #fff 70%, transparent);
   --dialog-close-wash: color-mix(in oklab, #fff 8%, transparent);
   --dialog-close-ring: color-mix(in oklab, #fff 30%, transparent);

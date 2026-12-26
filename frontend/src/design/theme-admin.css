@@ -24,9 +24,8 @@
   --color-line-strong: color-mix(in oklab, var(--color-admin-text) 22%, transparent);
   --color-skeleton: color-mix(in oklab, var(--color-admin-text) 7%, transparent);
   --color-focus: color-mix(in oklab, var(--color-admin-text) 55%, transparent);
-  /* Danger lightened to reach AA: 5.05:1 on admin-row, 4.7:1 on a raised surface; `danger`
-     itself reads 3.1:1 and 2.9:1 there. */
-  --color-destructive: #e0645a;
+  /* 5.05:1 on admin-row, 4.7:1 on a raised surface. The same value as `danger` now. */
+  --color-destructive: var(--color-danger);
   --color-on-destructive: var(--color-void);
 
   /* The admin's type floor, in rem so the browser's font-size setting applies: reading
