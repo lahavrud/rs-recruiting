@@ -59,7 +59,7 @@ def extract_text(content: bytes, ext: str) -> str:
 
     ``ext`` is the bare extension (no dot), case-insensitive. Returns ``""``
     for unsupported types (e.g. legacy ``.doc``) or when extraction yields
-    nothing — callers treat empty text as "nothing to embed" and skip.
+    nothing — callers treat empty text as "nothing to summarize" and skip.
     """
     normalized_ext = ext.lower().lstrip(".")
     if normalized_ext not in _EXTRACTABLE:

@@ -61,8 +61,8 @@ class Job(SQLModel, table=True):
         default_factory=list,
         sa_column=Column(JSONB, nullable=False, server_default="[]"),
     )
-    # Retired: was the job text's embedding for AI matching. No longer written
-    # or read; dropped in a later migration.
+    # Retired: was the job text's embedding for AI matching. Nothing writes or
+    # reads it now; dropped in a later migration.
     embedding: list[float] | None = Field(
         default=None,
         sa_column=Column(Vector(EMBEDDING_DIM), nullable=True),

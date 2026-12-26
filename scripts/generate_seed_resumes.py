@@ -12,8 +12,8 @@ Upload once to S3 so every staging cycle picks them up:
 Requirements (not in pyproject.toml — dev-time only):
     fpdf2>=2.8    python-bidi>=0.4
 
-The resumes are intentionally matched to the live job board so the
-embedding/matching engine produces meaningful scores for validation.
+The resumes are written for the live job board's roles, so the CV summaries
+and the admin's reading of them look realistic.
 """
 
 import argparse
@@ -127,8 +127,8 @@ def _make_pdf(profile: dict) -> bytes:
 
 
 # ── Resume profiles ───────────────────────────────────────────────────────────
-# Each profile matches one or more live job postings so the embedding engine
-# produces meaningful match scores. Profiles are ordered by seniority / domain.
+# Each profile fits one or more live job postings, so the seed reads like real
+# applications. Profiles are ordered by seniority / domain.
 
 PROFILES: list[dict] = [
     {

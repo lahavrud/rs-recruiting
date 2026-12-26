@@ -206,9 +206,8 @@ async def replace_resume(
     )
     await session.flush()
     await session.refresh(profile)
-    # Re-extract and re-embed the new resume, but only after the row is
-    # committed (the worker reads it in a fresh session). Matching itself is
-    # a live query at read time, so there's nothing else to recompute here.
+    # Re-extract and re-summarize the new resume, but only after the row is
+    # committed (the worker reads it in a fresh session).
     from rs_shared.core.tasks import enqueue_match_candidate_task
 
     candidate_id = profile.id
@@ -234,8 +233,8 @@ async def remove_resume(
     profile.resume_path = None
     profile.resume_filename = None
     profile.resume_hash = None
-    # No resume → no basis for matching. Clear the derived data; matching
-    # itself is a live query, so there are no persisted matches to clear.
+    # No resume → clear the text extracted from it, and any embedding left
+    # from the retired matching (the column goes in a later migration).
     profile.parsed_text = None
     profile.embedding = None
     if old_key:
