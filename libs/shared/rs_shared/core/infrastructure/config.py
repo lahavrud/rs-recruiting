@@ -117,6 +117,10 @@ class Settings(BaseSettings):
     # Custom SQS endpoint for LocalStack / local dev (mirrors aws_s3_endpoint_url).
     # None uses the real AWS endpoint for the region.
     sqs_endpoint_url: Optional[str] = None
+    # SES bounce/complaint events (SNS → this queue; core/ses_events.py). Empty
+    # means the worker does not poll for them: the consumer ships dormant and
+    # comes alive when infra adds the queue and sets the variable.
+    ses_events_queue_url: str = ""
 
     # AWS Configuration
     aws_access_key_id: Optional[str] = None
