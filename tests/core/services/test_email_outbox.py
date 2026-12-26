@@ -12,8 +12,9 @@ from unittest.mock import AsyncMock, patch
 from sqlalchemy import select
 
 from rs_shared.core.services import email_outbox
+from rs_shared.core.services.email_suppression import Suppression, suppress
 from rs_shared.core.tasks import sweep_email_outbox_task
-from rs_shared.enums import EmailStatus
+from rs_shared.enums import EmailStatus, EmailSuppressionReason
 from rs_shared.models import EmailOutbox
 
 
@@ -181,3 +182,66 @@ async def test_a_send_stalled_past_the_sweep_threshold_is_critical(session, capl
 
     critical = [r.getMessage() for r in caplog.records if r.levelno == logging.CRITICAL]
     assert critical == ["outbox_row_stuck_sending"]
+
+
+# ---------------------------------------------------------------------------
+# Suppression — addresses SES bounced hard or that complained (#1286)
+# ---------------------------------------------------------------------------
+
+
+async def _suppress(session, address: str) -> None:
+    await suppress(session, Suppression(address, EmailSuppressionReason.BOUNCE))
+    await session.commit()
+
+
+async def test_insert_records_an_email_to_a_suppressed_address_without_sending(
+    session, caplog
+):
+    caplog.set_level(logging.WARNING)
+    await _suppress(session, "gone@test.com")
+
+    assert await _queue_row(session, to="Gone@Test.com") is None  # no nudge
+
+    row = (await session.execute(select(EmailOutbox))).scalar_one()
+    assert row.status == EmailStatus.SUPPRESSED
+    assert row.to_addrs == ["Gone@Test.com"]
+    assert row.last_error and "suppressed" in row.last_error
+    [record] = [r for r in caplog.records if r.msg == "email_skipped_suppressed"]
+    assert record.to == "Go***@Test.com"
+
+
+async def test_insert_drops_only_the_suppressed_recipients(session):
+    await _suppress(session, "gone@test.com")
+
+    outbox_id = await _queue_row(session, to=["ok@test.com", "gone@test.com"])
+
+    row = await _get(session, outbox_id)
+    assert row.status == EmailStatus.PENDING
+    assert row.to_addrs == ["ok@test.com"]
+
+
+async def test_claim_skips_an_address_suppressed_after_queueing(session):
+    """A bounce that lands between queueing and sending still stops the send."""
+    outbox_id = await _queue_row(session, to="late@test.com")
+    await _suppress(session, "late@test.com")
+
+    assert await email_outbox.claim_for_send(session, outbox_id) is None
+    await session.commit()
+
+    row = await _get(session, outbox_id)
+    assert row.status == EmailStatus.SUPPRESSED
+    assert row.attempts == 0
+    # Terminal: a redelivered nudge no-ops.
+    assert await email_outbox.claim_for_send(session, outbox_id) is None
+    assert (await _get(session, outbox_id)).status == EmailStatus.SUPPRESSED
+
+
+async def test_claim_sends_to_the_recipients_left(session):
+    outbox_id = await _queue_row(session, to=["ok@test.com", "late@test.com"])
+    await _suppress(session, "late@test.com")
+
+    row = await email_outbox.claim_for_send(session, outbox_id)
+
+    assert row is not None
+    assert row.status == EmailStatus.SENDING
+    assert row.to_addrs == ["ok@test.com"]
