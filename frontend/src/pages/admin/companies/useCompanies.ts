@@ -40,7 +40,6 @@ export function useCompanies() {
     jobsFailed: jobsError != null,
     counts: {
       active: overview?.stats.active_companies ?? null,
-      pending: overview?.inbox.pending_companies ?? null,
       invites: overview?.inbox.pending_invites ?? null,
     },
     reloadCounts: reloadOverview,

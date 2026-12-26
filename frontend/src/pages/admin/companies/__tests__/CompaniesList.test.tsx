@@ -5,7 +5,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import { resetAdminOverviewShared } from "@/hooks/useAdminOverview";
 import { resetJobCountsCache } from "@/hooks/useJobCounts";
-import { approveCompany, getActiveCompanies, getPendingCompanies } from "@/services/adminCompanies";
+import { resetPendingCompaniesCache } from "@/hooks/usePendingCompanies";
+import {
+  approveCompany,
+  getActiveCompanies,
+  getPendingCompanies,
+  getPendingCompanyCount,
+} from "@/services/adminCompanies";
 import { getInvites } from "@/services/adminInvites";
 import { getJobApplicationCounts } from "@/services/adminJobs";
 import { getAdminOverview } from "@/services/adminOverview";
@@ -17,6 +23,7 @@ import CompaniesList from "../CompaniesList";
 vi.mock("@/services/adminCompanies", () => ({
   getActiveCompanies: vi.fn(),
   getPendingCompanies: vi.fn(),
+  getPendingCompanyCount: vi.fn(),
   approveCompany: vi.fn(),
   rejectCompany: vi.fn(),
   adminCreateCompany: vi.fn(),
@@ -89,6 +96,7 @@ describe("CompaniesList", () => {
     vi.clearAllMocks();
     resetJobCountsCache();
     resetAdminOverviewShared();
+    resetPendingCompaniesCache();
     vi.stubGlobal(
       "IntersectionObserver",
       class {
@@ -99,6 +107,7 @@ describe("CompaniesList", () => {
     );
     vi.mocked(getActiveCompanies).mockResolvedValue(page(ACTIVE));
     vi.mocked(getPendingCompanies).mockResolvedValue(page(PENDING));
+    vi.mocked(getPendingCompanyCount).mockResolvedValue(1);
     vi.mocked(getInvites).mockResolvedValue(page([]));
     vi.mocked(getJobApplicationCounts).mockResolvedValue([
       job({ job_id: 7, title: "מאבטח", counts: { PENDING_ADMIN_REVIEW: 3 } }),
@@ -115,6 +124,7 @@ describe("CompaniesList", () => {
     vi.mocked(approveCompany).mockResolvedValue({} as never);
     renderList();
     const pending = await screen.findByRole("region", { name: /ממתינות לאישור/ });
+    expect(await within(pending).findByText("1")).toBeInTheDocument();
     expect(within(pending).getByText("אופק שירותים")).toBeInTheDocument();
     fireEvent.click(within(pending).getByRole("button", { name: "אישור" }));
     await waitFor(() => expect(approveCompany).toHaveBeenCalledWith(501));

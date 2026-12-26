@@ -11,6 +11,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import SearchInput from "@/components/ui/SearchInput";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { reloadPendingCompanies } from "@/hooks/usePendingCompanies";
 import { useToast } from "@/hooks/useToast";
 import { deleteCompany, deleteOrphanCompany } from "@/services/adminCompanies";
 import type { CompanyProfileRead } from "@/types/auth";
@@ -60,6 +61,8 @@ export default function AdminCompaniesPage() {
         await deleteOrphanCompany(deletePending.id);
       }
       toast.success(t("admin:companies.deletedToast"));
+      // A deleted company may have been one waiting for approval.
+      reloadPendingCompanies();
       setDeletePending(null);
       setListReloadKey((k) => k + 1);
       navigate("/admin/companies");
