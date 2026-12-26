@@ -27,3 +27,14 @@ describe("RegisterCandidatePage agreements", () => {
     }
   });
 });
+
+describe("RegisterCandidatePage from the already-applied screen", () => {
+  it("starts with the address on the application, so activation links it", () => {
+    render(
+      <MemoryRouter initialEntries={["/register-candidate?email=Dana%40example.com"]}>
+        <RegisterCandidatePage />
+      </MemoryRouter>,
+    );
+    expect(document.querySelector<HTMLInputElement>("input[name=email]")?.value).toBe("Dana@example.com");
+  });
+});

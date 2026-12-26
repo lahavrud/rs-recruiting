@@ -145,11 +145,8 @@ export function describeServerError(t: TFunction, err: unknown): string {
   const detail = err.response?.data?.detail;
   if (httpStatus === 409) {
     const code = typeof detail === "object" ? detail?.error_code : null;
-    // already_applied_editable is handled by the caller (redirect to edit
-    // page); only the locked + email-collision cases need a string here.
-    if (code === "already_applied_locked") {
-      return t("publicJobs:application.errors.alreadyApplied");
-    }
+    // The already_applied codes are handled by the caller (the
+    // already-applied screen, or the editor); this is the fallback string.
     if (code === "email_already_registered") {
       return t("publicJobs:application.errors.emailAlreadyRegistered");
     }

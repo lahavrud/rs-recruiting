@@ -1,43 +1,114 @@
+import type { ReactNode } from "react";
+
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import EmptyState from "@/components/ui/EmptyState";
 import { buttonClass } from "@/components/ui/interaction";
+import { SUPPORT_EMAIL } from "@/constants/contact";
 
 interface AlreadyAppliedProps {
   jobId: number;
-  applicationId: number;
+  jobTitle: string;
+  /** Known to a signed-in candidate, and in the 409 for an application that is still new. */
+  applicationId: number | null;
   /** The application can still be edited (same flag as the job page's button). */
   isEditable: boolean;
+  /** A signed-in candidate can open the application; a guest has no account to open it with. */
+  isSignedIn: boolean;
+  /** The address on the application, when the form had it: the account to open, and what support matches the file to. */
+  email?: string;
+}
+
+/** A mail to support with the updated CV, titled so the admin can find the application. */
+function supportMailto(subject: string, body: string): string {
+  return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 /**
- * Shown instead of the apply wizard when the logged-in candidate already has
- * a live application for this job (`job.my_application`, the same field the
- * job page uses for "עריכת ההגשה שלי"). A blank form here invited a second
- * application that the server only refuses after all three steps.
+ * Shown instead of the apply wizard when this candidate already has a live
+ * application for the job: the signed-in pre-check (`job.my_application`)
+ * or the server's 409 on submit. A second application is refused, so the
+ * screen says how to update the CV on the one already sent:
+ *
+ * - signed in, still new: edit it in the personal area (the existing page);
+ * - a guest, still new: open an account with the same address (activation
+ *   links the earlier application to it, and it is editable there), or mail
+ *   the file to support;
+ * - already in progress (locked), anyone: mail the file to support, and the
+ *   admin replaces it from the job page.
  */
-export default function AlreadyApplied({ jobId, applicationId, isEditable }: AlreadyAppliedProps) {
+export default function AlreadyApplied({
+  jobId,
+  jobTitle,
+  applicationId,
+  isEditable,
+  isSignedIn,
+  email,
+}: AlreadyAppliedProps) {
   const { t } = useTranslation("publicJobs");
+  const canEditHere = isSignedIn && isEditable && applicationId !== null;
+  const mailto = supportMailto(
+    t("publicJobs:alreadyApplied.mail.subject", { title: jobTitle }),
+    email ? t("publicJobs:alreadyApplied.mail.body", { email }) : "",
+  );
+  const supportLink = (
+    <a href={mailto} dir="ltr" className="text-white/80 underline underline-offset-4 transition hover:text-copper">
+      {SUPPORT_EMAIL}
+    </a>
+  );
+
+  let description: string;
+  let primary: ReactNode;
+  let secondary: ReactNode = null;
+  if (canEditHere) {
+    description = t("publicJobs:alreadyApplied.editableDescription");
+    primary = (
+      <Link to={`/candidate/applications/${applicationId}`} className={buttonClass({ variant: "primary", size: "md" })}>
+        {t("publicJobs:detail.editYourApplication")}
+      </Link>
+    );
+  } else if (isEditable && !isSignedIn) {
+    description = t("publicJobs:alreadyApplied.guestDescription");
+    const register = email ? `/register-candidate?email=${encodeURIComponent(email)}` : "/register-candidate";
+    primary = (
+      <Link to={register} className={buttonClass({ variant: "primary", size: "md" })}>
+        {t("publicJobs:alreadyApplied.openAccount")}
+      </Link>
+    );
+    secondary = (
+      <p className="text-sm text-white/55">
+        {t("publicJobs:alreadyApplied.orMail")} {supportLink}
+      </p>
+    );
+  } else {
+    description = t("publicJobs:alreadyApplied.lockedDescription", { email: SUPPORT_EMAIL });
+    primary = (
+      <a href={mailto} className={buttonClass({ variant: "primary", size: "md" })}>
+        {t("publicJobs:alreadyApplied.mailCv")}
+      </a>
+    );
+    if (isSignedIn && applicationId !== null) {
+      secondary = (
+        <Link
+          to={`/candidate/applications/${applicationId}`}
+          className="text-sm text-white/55 underline-offset-4 transition hover:text-copper hover:underline"
+        >
+          {t("publicJobs:alreadyApplied.viewApplication")}
+        </Link>
+      );
+    }
+  }
+
   return (
     <div className="mx-auto w-full max-w-2xl px-6 pt-24 pb-16">
       <EmptyState
         headline={t("publicJobs:alreadyApplied.title")}
-        description={
-          isEditable
-            ? t("publicJobs:alreadyApplied.editableDescription")
-            : t("publicJobs:alreadyApplied.lockedDescription")
-        }
+        description={description}
         action={
           <div className="flex flex-col items-center gap-4">
-            <Link
-              to={`/candidate/applications/${applicationId}`}
-              className={buttonClass({ variant: "primary", size: "md" })}
-            >
-              {isEditable
-                ? t("publicJobs:detail.editYourApplication")
-                : t("publicJobs:alreadyApplied.viewApplication")}
-            </Link>
+            {primary}
+            {secondary}
             <Link to={`/jobs/${jobId}`} className="text-sm text-white/50 transition hover:text-copper">
               {t("publicJobs:application.backToJob")}
             </Link>
