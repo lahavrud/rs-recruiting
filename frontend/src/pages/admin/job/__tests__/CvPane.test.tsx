@@ -178,6 +178,26 @@ describe("CvPane zoom", () => {
     expect(level()).toHaveTextContent("100%");
   });
 
+  it("draws the pages again at the new width when the pane is resized", async () => {
+    const resized: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: ResizeObserverCallback) {
+          resized.push(cb);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const renders = fakePdf();
+    renderPane();
+    await waitFor(() => expect(scales(renders)).toEqual([1]));
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(PANE_PX * 1.25);
+    act(() => resized.forEach((cb) => cb([], {} as ResizeObserver)));
+    await waitFor(() => expect(scales(renders)).toEqual([1, 1.25]));
+  });
+
   it("zooms on Ctrl+= and Ctrl+− while the CV has focus", async () => {
     fakePdf();
     renderPane();

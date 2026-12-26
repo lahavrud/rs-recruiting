@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 import { NO_EDGES, paneEdges, sameEdges } from "../cvScrollUtils";
 import { anchorScroll, renderScale } from "../cvZoomUtils";
+import { usePaneResize } from "../usePaneResize";
 import { useScrollCue } from "../useScrollCue";
 import PaneFades from "./PaneFades";
 
@@ -115,10 +116,20 @@ export default function PdfSheet({
     });
     setEdges((prev) => (sameEdges(prev, next) ? prev : next));
   }, []);
-  useEffect(() => {
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [measure]);
+  // One debounce for every reason to draw again: a new level, a resize, a new device pixel ratio.
+  const redrawTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const scheduleRedraw = useCallback(() => {
+    clearTimeout(redrawTimer.current);
+    redrawTimer.current = setTimeout(() => redraw.current(), REDRAW_DEBOUNCE_MS);
+  }, []);
+  useEffect(() => () => clearTimeout(redrawTimer.current), []);
+  usePaneResize(
+    scroller,
+    useCallback(() => {
+      measure();
+      scheduleRedraw();
+    }, [measure, scheduleRedraw]),
+  );
   useScrollCue({ ready, scroller, pages, scrolled });
 
   useEffect(() => {
@@ -138,7 +149,8 @@ export default function PdfSheet({
       const scale = renderScale({
         pageWidth: base.width,
         pageHeight: base.height,
-        // The pane's width is the page's width at "fit"; read at draw time, so a resized window is followed.
+        // The pane's width is the page's width at "fit", read at each draw; a resize or a new device
+        // pixel ratio draws the pages near the pane again (usePaneResize).
         paneWidth: scroller.current?.clientWidth || pages.current?.clientWidth || 0,
         zoom: zoomRef.current,
         dpr: window.devicePixelRatio || 1,
@@ -301,9 +313,8 @@ export default function PdfSheet({
       scrolled.current = scrollOf(root);
     }
     measure();
-    const timer = setTimeout(() => redraw.current(), REDRAW_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [zoom, measure]);
+    scheduleRedraw();
+  }, [zoom, measure, scheduleRedraw]);
 
   // A pinch in progress: scale the drawn pages about the pane's centre, as the level it ends on will.
   useLayoutEffect(() => {
