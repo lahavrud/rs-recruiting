@@ -11,8 +11,6 @@ import { formatZoom } from "../cvZoomUtils";
  */
 const INK_SCOPE =
   "[--color-fg:currentColor] [--color-fg-muted:color-mix(in_oklab,currentColor_68%,transparent)] [--color-wash-hover:color-mix(in_oklab,currentColor_8%,transparent)] [--color-wash-selected:color-mix(in_oklab,currentColor_14%,transparent)]";
-/** A control that cannot act right now (fit at fit, + at the top level) reads as such and takes no wash. */
-const AT_LIMIT = "disabled:opacity-35 disabled:hover:bg-transparent";
 
 function Glyph({ d }: { d: string }) {
   return (
@@ -62,10 +60,9 @@ export default function CvZoomBar({
         variant="quiet"
         size="icon"
         onClick={onZoomOut}
-        disabled={!canZoomOut}
+        aria-disabled={!canZoomOut}
         aria-label={t("admin:jobPage.cv.zoom.out")}
         title={t("admin:jobPage.cv.zoom.out")}
-        className={AT_LIMIT}
       >
         <Glyph d="M6 12h12" />
       </Button>
@@ -81,10 +78,9 @@ export default function CvZoomBar({
         variant="quiet"
         size="icon"
         onClick={onZoomIn}
-        disabled={!canZoomIn}
+        aria-disabled={!canZoomIn}
         aria-label={t("admin:jobPage.cv.zoom.in")}
         title={t("admin:jobPage.cv.zoom.in")}
-        className={AT_LIMIT}
       >
         <Glyph d="M6 12h12M12 6v12" />
       </Button>
@@ -102,8 +98,7 @@ export default function CvZoomBar({
           variant="quiet"
           size="control-sm"
           onClick={onFit}
-          disabled={!canZoomOut}
-          className={AT_LIMIT}
+          aria-disabled={!canZoomOut}
         >
           {t("admin:jobPage.cv.zoom.fit")}
         </Button>

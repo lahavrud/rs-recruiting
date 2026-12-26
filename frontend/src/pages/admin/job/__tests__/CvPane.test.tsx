@@ -90,8 +90,10 @@ describe("CvPane zoom", () => {
     renderPane();
     await waitFor(() => expect(scales(renders)).toEqual([1]));
     expect(level()).toHaveTextContent("100%");
-    expect(screen.getByRole("button", { name: "התאמה לרוחב" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "הקטנה" })).toBeDisabled();
+    // At a limit, not `disabled`: a focused button that turns disabled drops focus to <body>.
+    expect(screen.getByRole("button", { name: "התאמה לרוחב" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "הקטנה" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "הגדלה" })).toHaveAttribute("aria-disabled", "false");
   });
 
   it("draws the page again, sharp, at each level the controls ask for", async () => {
@@ -150,7 +152,10 @@ describe("CvPane zoom", () => {
     const zoomIn = screen.getByRole("button", { name: "הגדלה" });
     for (let i = 0; i < 12; i++) fireEvent.click(zoomIn);
     expect(level()).toHaveTextContent("300%");
-    expect(zoomIn).toBeDisabled();
+    expect(zoomIn).toHaveAttribute("aria-disabled", "true");
+    expect(zoomIn).not.toBeDisabled();
+    fireEvent.click(zoomIn); // a no-op at the top level
+    expect(level()).toHaveTextContent("300%");
   });
 
   it("zooms on Ctrl+wheel over the CV, instead of the page", async () => {
@@ -264,3 +269,18 @@ describe("CvPane: showing there is more to read", () => {
   });
 });
 
+describe("CvPane: focus, render lifecycle and pinch", () => {
+  it("keeps focus on Fit after it reaches fit, so the next Ctrl+= still zooms the CV and not the page", async () => {
+    fakePdf();
+    renderPane();
+    fireEvent.click(screen.getByRole("button", { name: "הגדלה" }));
+    const fit = screen.getByRole("button", { name: "התאמה לרוחב" });
+    fit.focus();
+    fireEvent.click(fit);
+    expect(level()).toHaveTextContent("100%");
+    expect(fit).toHaveAttribute("aria-disabled", "true");
+    expect(document.activeElement).toBe(fit);
+    expect(fireEvent.keyDown(document.activeElement!, { key: "=", ctrlKey: true })).toBe(false);
+    expect(level()).toHaveTextContent("125%");
+  });
+});
