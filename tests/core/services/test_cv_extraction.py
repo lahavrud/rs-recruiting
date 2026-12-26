@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 from docx import Document
 
-from rs_shared.core.services.cv_extraction import extract_text, job_embedding_text
+from rs_shared.core.services.cv_extraction import extract_text
 
 
 def _make_docx(text: str) -> bytes:
@@ -68,46 +68,3 @@ def test_extract_text_unknown_extension_returns_empty():
 def test_extract_text_corrupt_docx_returns_empty():
     # Not a real zip/docx — extraction raises and is swallowed.
     assert extract_text(b"not a real docx", "docx") == ""
-
-
-# ---------------------------------------------------------------------------
-# job_embedding_text
-# ---------------------------------------------------------------------------
-
-
-def test_job_embedding_text_includes_all_signals():
-    job = MagicMock()
-    job.title = "Senior Engineer"
-    job.short_description = "Great role"
-    job.description = "Build things"
-    job.requirements = [{"text": "Python"}, {"text": "SQL"}, {"missing": "x"}]
-    job.tags = ["backend", "remote"]
-    job.location = "Tel Aviv"
-
-    out = job_embedding_text(job)
-
-    for term in [
-        "Senior Engineer",
-        "Great role",
-        "Build things",
-        "Python",
-        "SQL",
-        "backend",
-        "remote",
-        "Tel Aviv",
-    ]:
-        assert term in out
-
-
-def test_job_embedding_text_tolerates_malformed_requirements():
-    job = MagicMock()
-    job.title = "Role"
-    job.short_description = "Short"
-    job.description = "Desc"
-    job.requirements = ["not a dict", {"text": ""}, {"text": "Kept"}]
-    job.tags = []
-    job.location = ""
-
-    out = job_embedding_text(job)
-    assert "Kept" in out
-    assert "Role" in out

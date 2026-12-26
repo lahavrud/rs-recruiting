@@ -78,7 +78,6 @@ EXCLUDED_SOURCE_FILES: set[str] = {
     # Helper modules split out of src/services/company/jobs.py to satisfy the
     # 300-line file cap. Exercised end-to-end via tests/services/company/test_jobs.py.
     "libs/shared/rs_shared/services/company/_jobs_applications.py",
-    "libs/shared/rs_shared/services/company/_jobs_recommendations.py",
     # OTel SDK initialisation — thin wrappers around TracerProvider,
     # MeterProvider, and LoggerProvider. No domain logic; exercised
     # end-to-end by every request/task that emits telemetry in prod.

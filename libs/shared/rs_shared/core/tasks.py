@@ -42,7 +42,6 @@ from rs_shared.core.task_contract import (
     Attachment,
     TaskName,
     build_data_export_message,
-    build_embed_job_message,
     build_match_candidate_message,
     build_send_outbox_email_message,
 )
@@ -248,23 +247,8 @@ async def enqueue_data_export_task(user_id: int) -> str:
     return message_id
 
 
-async def enqueue_embed_job_task(job_id: int) -> str:
-    """Enqueue a job re-embed. Runs inline (background task) in local dev."""
-    if not settings.sqs_queue_url:
-        import asyncio
-
-        asyncio.create_task(embed_job_task(job_id))
-        return "inline"
-
-    message_id = await _sqs_send(build_embed_job_message(job_id))
-    logger.info(
-        "embed_job_enqueued", extra={"message_id": message_id, "job_id": job_id}
-    )
-    return message_id
-
-
 async def enqueue_match_candidate_task(candidate_id: int) -> str:
-    """Enqueue a candidate re-match. Runs inline (background task) in local dev."""
+    """Enqueue a CV summary. Runs inline (background task) in local dev."""
     if not settings.sqs_queue_url:
         import asyncio
 
@@ -293,6 +277,7 @@ TASK_REGISTRY: dict = {
     # with the existing EventBridge Scheduler rule. Update the rule to send
     # "nightly_cleanup" after this deploys.
     TaskName.PURGE_EXPIRED_CANDIDATES: nightly_cleanup_task,
+    # Retired: only acks messages enqueued before embeddings were removed.
     TaskName.EMBED_JOB: embed_job_task,
     TaskName.MATCH_CANDIDATE: match_candidate_task,
     TaskName.SEND_ADMIN_DIGEST: send_admin_digest_task,

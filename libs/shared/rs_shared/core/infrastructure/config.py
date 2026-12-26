@@ -162,13 +162,12 @@ class Settings(BaseSettings):
     email_outbox_redact_after_days: int = 30
     email_outbox_delete_after_days: int = 90
 
-    # Resume-matching embeddings.
-    # A hosted multilingual model is required — CVs and jobs are Hebrew, English,
-    # or mixed, and the model must align all of them in one cross-lingual vector
-    # space (see src/core/services/embeddings.py). The API key is a third-party
-    # key stored in SSM (/rs-recruiting/prod/EMBEDDING_API_KEY), never an AWS key.
-    # ``embedding_dim`` MUST match the model's output dimension and the Vector
-    # column width set by the migration — changing it later needs a new migration.
+    # Named for the retired resume-matching embeddings. ``embedding_provider``
+    # and ``embedding_api_key`` still select and authenticate the CV summary
+    # (core/services/generation.py). The API key is a third-party key stored in
+    # SSM (/rs-recruiting/prod/EMBEDDING_API_KEY), never an AWS key.
+    # ``embedding_dim`` sizes the unused Vector columns until they are dropped;
+    # ``embedding_model`` is no longer read.
     embedding_provider: Literal["cohere", "fake"] = "fake"
     embedding_model: str = "embed-v4.0"
     embedding_api_key: Optional[str] = None

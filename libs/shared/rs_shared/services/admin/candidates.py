@@ -21,7 +21,6 @@ from rs_shared.schemas import (
 )
 from rs_shared.services.admin._candidate_reads import (
     SELECTIN_USER,
-    list_candidates_by_score,
     to_admin_read,
 )
 from rs_shared.services.admin._candidates_purge import (
@@ -52,33 +51,17 @@ async def list_candidates(
     cursor: str | None = None,
     limit: int | None = None,
     q: str | None = None,
-    sort: Literal["name", "created_at", "score"] = "created_at",
+    sort: Literal["name", "created_at"] = "created_at",
     order: Literal["asc", "desc"] = "desc",
-    job_id: int | None = None,
     has_account: bool | None = None,
     include_deleted: bool = False,
 ) -> CursorPage[CandidateAdminRead]:
     """Return one page of candidate profiles, sorted by `sort`/`order`.
 
     `q`, when given, case-insensitively substring-matches name/email/phone.
-    `sort="score"` requires `job_id` — ranks candidates by cosine similarity
-    to the specified job's embedding; returns a single non-paginated page.
     `has_account`, when set, filters by account presence (user_id NOT NULL).
     `include_deleted`, when False (default), excludes tombstoned profiles.
     """
-    if sort == "score":
-        ranked = await list_candidates_by_score(
-            session,
-            q=q,
-            job_id=job_id,
-            has_account=has_account,
-            include_deleted=include_deleted,
-        )
-        if ranked is not None:
-            return ranked
-        # No job, or it has no embedding yet: fall back to recency.
-        sort, order = "created_at", "desc"
-
     page_size = clamp_limit(limit)
     base = select(CandidateProfile).options(SELECTIN_USER)
     if not include_deleted:

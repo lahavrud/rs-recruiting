@@ -127,12 +127,8 @@
       },
       "appliedOn": "הוגשה ב־",
       "noPhone": "אין טלפון",
-      "aiTitle": "המלצות AI",
-      "aiSubtitle": "מועמדים מומלצים על בסיס התאמה למשרה",
-      "aiEmpty": "אין המלצות זמינות למשרה זו.",
       "selectJob": "בחרו משרה מהרשימה כדי לצפות במועמדים",
-      "dropHere": "גררו לכאן",
-      "totalCandidates": "{{count}} מועמדים"
+      "dropHere": "גררו לכאן"
     }
   },
   "kanban": {
@@ -140,7 +136,6 @@
       "title": "פרופיל מועמד",
       "close": "סגירה",
       "appliedOn": "הוגשה ב־",
-      "matchScore": "ציון התאמה",
       "aiReview": "סיכום AI"
     }
   }
