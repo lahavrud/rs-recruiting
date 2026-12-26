@@ -4,8 +4,8 @@ The candidate-facing API deliberately never exposes raw ``Application.status``
 or ``admin_notes``. WITHDRAWN applications are filtered out entirely (the
 candidate can re-apply per the partial unique index, so showing
 a withdrawn row would be misleading — and the spec treats withdrawn rows as
-if they don't exist for this candidate). Only the derived ``editable`` flag
-(true iff ``status == NEW``) leaks across the boundary.
+if they don't exist for this candidate). Only derived values cross the boundary:
+``state`` (see ``application_state.py``), ``editable`` and ``withdrawable``.
 """
 
 import logging
@@ -33,6 +33,9 @@ from rs_shared.schemas.candidates import (
     CandidateApplicationListItem,
     CandidateApplicationMyAnswers,
     CandidateApplicationResumeMeta,
+)
+from rs_shared.services.candidate.application_state import (
+    candidate_application_state,
 )
 from rs_shared.services.exceptions import (
     ApplicationNotEditableError,
@@ -69,6 +72,7 @@ def _list_item(app: Application) -> CandidateApplicationListItem:
     return CandidateApplicationListItem(
         id=app.id,  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
         submitted_at=app.created_at,
+        state=candidate_application_state(app.status),
         editable=app.status == ApplicationStatus.PENDING_ADMIN_REVIEW,
         job=_job_summary(app.job),
     )
@@ -173,6 +177,7 @@ def _build_detail(app: Application) -> CandidateApplicationDetail:
     return CandidateApplicationDetail(
         id=app.id,  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
         submitted_at=app.created_at,
+        state=candidate_application_state(app.status),
         editable=app.status == ApplicationStatus.PENDING_ADMIN_REVIEW,
         withdrawable=app.status.candidate_withdrawable,
         job=_job_detail(app.job),

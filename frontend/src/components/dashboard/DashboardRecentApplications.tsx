@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import { ApplicationStateBadge } from "@/components/shared/CandidateApplicationState";
 import ErrorState from "@/components/ui/ErrorState";
 import Eyebrow from "@/components/ui/Eyebrow";
 import type { CandidateApplicationListItem } from "@/services/candidate";
@@ -105,11 +106,9 @@ export function RecentApplications({
                     {formatDaysAgo(row.submitted_at, t)}
                   </span>
                 </div>
-                {row.job.closed && (
-                  <span className="mt-2 inline-block rounded-sm border border-white/15 px-2 py-0.5 text-[10px] uppercase tracking-widest text-white/45">
-                    {t("candidate:applications.closedPill")}
-                  </span>
-                )}
+                <div className="mt-2">
+                  <ApplicationStateBadge state={row.state} />
+                </div>
               </Link>
             </li>
           ))}

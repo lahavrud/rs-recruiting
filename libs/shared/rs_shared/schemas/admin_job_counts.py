@@ -28,3 +28,9 @@ class JobApplicationCounts(BaseModel):
     counts: dict[ApplicationStatus, int]
     # PENDING_ADMIN_REVIEW applications, oldest first.
     new_candidates: list[NewCandidate]
+    # The job's newest application in any status (withdrawn, rejected and
+    # tombstoned candidates' included: it still arrived). None if it has none.
+    last_application_at: datetime | None
+    # A published job that has stopped drawing applications: nothing for
+    # STALE_JOB_AFTER_DAYS (see the service). The home nudges the admin to close it.
+    stale: bool
