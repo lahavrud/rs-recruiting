@@ -58,7 +58,7 @@ async def send_outbox_email_task(outbox_id: int) -> bool:
     )
     try:
         provider = get_email_provider()
-        success = await provider.send_email(
+        result = await provider.send_email(
             to=to_addrs,
             subject=subject,
             body=body,
@@ -66,7 +66,7 @@ async def send_outbox_email_task(outbox_id: int) -> bool:
             attachments=attachments,
             from_email=from_email,
         )
-        if not success:
+        if not result.sent:
             raise RuntimeError(f"Email provider returned False for outbox {outbox_id}")
     except Exception as exc:
         # The provider collapses every error into False/an exception, so we
@@ -93,10 +93,7 @@ async def send_outbox_email_task(outbox_id: int) -> bool:
         async with transactional(session):
             row = await session.get(EmailOutbox, outbox_id)
             if row is not None:
-                # provider_message_id stays NULL until EmailProvider.send_email
-                # returns the provider's id instead of a bool — it is typed
-                # `-> bool`, so there is nothing to record yet.
-                await email_outbox.mark_sent(session, row, None)
+                await email_outbox.mark_sent(session, row, result.message_id)
     logger.info(
         "email_sent", extra={"outbox_id": outbox_id, "to": mask_email(to_addrs)}
     )

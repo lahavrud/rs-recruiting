@@ -2,6 +2,7 @@
 
 import logging
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -19,6 +20,20 @@ logger = logging.getLogger(__name__)
 Attachment = tuple[str, bytes, str]
 
 
+@dataclass(frozen=True)
+class SendResult:
+    """Outcome of one send.
+
+    ``message_id`` is the id the provider gave the accepted message (SES
+    ``MessageId``). The worker stores it on the outbox row so a delivery
+    question ("did they get it?") can be traced in the provider's logs.
+    None when the transport has no such id (SMTP, used in dev).
+    """
+
+    sent: bool
+    message_id: str | None = None
+
+
 class EmailProvider(ABC):
     """Abstract base class for email providers."""
 
@@ -31,7 +46,7 @@ class EmailProvider(ABC):
         html_body: Optional[str] = None,
         attachments: Optional[List[Attachment]] = None,
         from_email: Optional[str] = None,
-    ) -> bool:
+    ) -> SendResult:
         pass
 
 
@@ -59,7 +74,7 @@ class SESEmailProvider(EmailProvider):
         html_body: Optional[str] = None,
         attachments: Optional[List[Attachment]] = None,
         from_email: Optional[str] = None,
-    ) -> bool:
+    ) -> SendResult:
         recipients = [to] if isinstance(to, str) else to
         sender = from_email or self.from_email
 
@@ -75,7 +90,7 @@ class SESEmailProvider(EmailProvider):
             aws_secret_access_key=self.secret_access_key,
         ) as ses:
             try:
-                await ses.send_email(
+                response = await ses.send_email(
                     Source=sender,
                     Destination={"ToAddresses": recipients},
                     Message={
@@ -83,10 +98,10 @@ class SESEmailProvider(EmailProvider):
                         "Body": {"Text": {"Data": body, "Charset": "UTF-8"}},
                     },
                 )
-                return True
+                return SendResult(sent=True, message_id=response.get("MessageId"))
             except ClientError as e:
                 logger.error(f"SES error sending email: {e}")
-                return False
+                return SendResult(sent=False)
 
     async def _send_raw(
         self,
@@ -96,7 +111,7 @@ class SESEmailProvider(EmailProvider):
         body: str,
         html_body: Optional[str],
         attachments: List[Attachment],
-    ) -> bool:
+    ) -> SendResult:
         msg = _build_mime_message(
             sender, recipients, subject, body, html_body, attachments
         )
@@ -107,15 +122,15 @@ class SESEmailProvider(EmailProvider):
             aws_secret_access_key=self.secret_access_key,
         ) as ses:
             try:
-                await ses.send_raw_email(
+                response = await ses.send_raw_email(
                     Source=sender,
                     Destinations=recipients,
                     RawMessage={"Data": msg.as_bytes()},
                 )
-                return True
+                return SendResult(sent=True, message_id=response.get("MessageId"))
             except ClientError as e:
                 logger.error(f"SES raw email error: {e}")
-                return False
+                return SendResult(sent=False)
 
 
 class SMTPEmailProvider(EmailProvider):
@@ -145,7 +160,7 @@ class SMTPEmailProvider(EmailProvider):
         html_body: Optional[str] = None,
         attachments: Optional[List[Attachment]] = None,
         from_email: Optional[str] = None,
-    ) -> bool:
+    ) -> SendResult:
         recipients = [to] if isinstance(to, str) else to
         sender = from_email or self.from_email
 
@@ -165,10 +180,10 @@ class SMTPEmailProvider(EmailProvider):
                 start_tls=self.use_tls,
                 timeout=30,
             )
-            return True
+            return SendResult(sent=True)
         except Exception as e:
             logger.error(f"SMTP error sending email: {e}")
-            return False
+            return SendResult(sent=False)
 
 
 def _build_mime_message(
