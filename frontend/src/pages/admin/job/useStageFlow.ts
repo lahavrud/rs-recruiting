@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 
 import axios from "axios";
 import { useReducedMotion } from "motion/react";
@@ -119,12 +119,17 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
         expected_status: u.applied,
         notify_candidate: false,
       });
-      updateItem(
-        (a) => a.id === u.appId,
-        (prev) => ({ ...prev, status: res.status, updated_at: res.updated_at }),
-      );
-      setArriving(null);
-      live.current.show(u.appId, stageOf(u.previous));
+      // One commit for the row and the stage: the router renders a navigation as a
+      // transition, so an urgent item update alone painted the stage it leaves
+      // open and empty for a few frames before the switch.
+      startTransition(() => {
+        updateItem(
+          (a) => a.id === u.appId,
+          (prev) => ({ ...prev, status: res.status, updated_at: res.updated_at }),
+        );
+        setArriving(null);
+        live.current.show(u.appId, stageOf(u.previous));
+      });
       reloadCounts();
     } catch (err) {
       const conflict = axios.isAxiosError(err) && err.response?.status === 409;
@@ -152,7 +157,7 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
       );
       reloadCounts();
     } catch {
-      // The line under the button already says to refresh the page.
+      // Offline or failing: the page keeps what it had, and a reload shows the rest.
     }
   }
 
