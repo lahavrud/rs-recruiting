@@ -59,8 +59,31 @@ describe("dominantDirection", () => {
     expect(dominantDirection(items("אבג", "abcdefghij"))).toBe("ltr"); // 3 of 13: 23%
   });
 
-  it("counts letters only: digits, punctuation and Hebrew vowel points say nothing", () => {
-    expect(dominantDirection(items("2019–2024 · 050-1234567 · (+972) · 100%", "שָׁלוֹם", "ab"))).toBe("rtl"); // 4 Hebrew letters to 2 Latin
+  it("counts letters only: digits and punctuation say nothing", () => {
+    expect(dominantDirection(items("2019–2024 · 050-1234567 · (+972) · 100% · ★ ✓ —", "ab"))).toBe("ltr");
+    expect(dominantDirection(items("2019–2024 · 050-1234567 · (+972) · 100% · ★ ✓ —", "אב"))).toBe("rtl");
+  });
+
+  it("does not count Hebrew vowel points as letters", () => {
+    // 1 letter (ש) and 2 points against 4 Latin letters: 20%, ltr. Counting the points would make it 43%.
+    expect(dominantDirection(items("שָׁ", "abcd"))).toBe("ltr");
+  });
+
+  it("keeps the Hebrew label glued to an address", () => {
+    // דוא"ל: 4 Hebrew letters against "Senior PM": 33%, rtl. Stripping the label with the address: 0%.
+    expect(dominantDirection(items('דוא"ל:noa@x.com', "Senior PM"))).toBe("rtl");
+  });
+
+  it("reads a Russian CV as ltr: Cyrillic letters read left to right, even with no Latin outside its email", () => {
+    expect(
+      dominantDirection(items("Алексей Смирнов", "alexey.smirnov@mail.ru · +972-50-1234567", "Инженер-электрик, 10 лет опыта", "Образование: Технион")),
+    ).toBe("ltr");
+  });
+
+  it("reads an Arabic CV as rtl, as it does a Hebrew one", () => {
+    expect(
+      dominantDirection(items("أحمد خليل", "ahmad.khalil@example.com · 052-7654321", "مهندس برمجيات مع خبرة عشر سنوات", "Java, Kotlin, AWS")),
+    ).toBe("rtl");
   });
 
   it("reads no letters at all (a scanned CV) as rtl, the site's language", () => {
