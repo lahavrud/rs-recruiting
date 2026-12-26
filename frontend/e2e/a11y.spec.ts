@@ -31,8 +31,13 @@ const PAGES = [
   "/no-such-page",
 ];
 
-/** The two public endpoints answer from the fixture; anything else is a 401, as for a visitor. */
+/**
+ * The two public endpoints answer from the fixture; anything else is a 401, as for a visitor.
+ * Web fonts are not fetched: contrast doesn't depend on them, and an external host would
+ * hold up every page's load event inside a required CI gate.
+ */
 async function mockApi(page: Page): Promise<void> {
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
   await page.route(
     (url) => url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/"),
     async (route) => {

@@ -1,5 +1,12 @@
-/** Three published jobs from scripts/seed_mock_data.py, as GET /api/public/jobs returns them. */
-export const PUBLIC_JOBS = [
+import type { components } from "../src/types/generated";
+
+type JobPublicRead = components["schemas"]["JobPublicRead"];
+
+/**
+ * Three published jobs from scripts/seed_mock_data.py, as GET /api/public/jobs returns them.
+ * Typed against the generated API schema, so a contract change breaks `tsc`, not the mock.
+ */
+export const PUBLIC_JOBS: JobPublicRead[] = [
   {
     id: 11,
     title: "מנהל פעילות ניקיון",
