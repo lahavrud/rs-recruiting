@@ -95,27 +95,21 @@ async def test_candidate_resume_keys_lists_the_profile_and_application_files(
     )
     session.add_all([profile, other])
     await session.flush()
-    for candidate, path in (
-        (profile, "resumes/b.pdf"),
-        (profile, None),
-        (other, "resumes/o.pdf"),
+    # One job: a candidate's earlier applications to it are withdrawn ones.
+    for candidate, path, status in (
+        (profile, "resumes/b.pdf", ApplicationStatus.JOB_CLOSED),
+        (profile, None, ApplicationStatus.WITHDRAWN),
+        (profile, "resumes/a.pdf", ApplicationStatus.WITHDRAWN),
+        (other, "resumes/o.pdf", ApplicationStatus.JOB_CLOSED),
     ):
         session.add(
             Application(
                 job_id=published_job.id,
                 candidate_id=candidate.id,
-                status=ApplicationStatus.JOB_CLOSED,
+                status=status,
                 resume_path=path,
             )
         )
-    session.add(
-        Application(
-            job_id=published_job.id,
-            candidate_id=profile.id,
-            status=ApplicationStatus.WITHDRAWN,
-            resume_path="resumes/a.pdf",
-        )
-    )
     await session.flush()
 
     assert await candidate_resume_keys(profile.id, profile.resume_path, session) == [
