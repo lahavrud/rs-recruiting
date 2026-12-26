@@ -163,7 +163,6 @@ export interface paths {
          *
          *     `q` filters by name/email (case-insensitive substring) or phone (digits
          *     only, +972 equal to a leading 0, at least 4 digits).
-         *     `sort=score` ranks candidates by cosine similarity to `job_id`'s embedding.
          *     `has_account` filters by account presence (`user_id NOT NULL`).
          *     `include_deleted` (default false) controls whether tombstoned rows appear.
          */
@@ -1904,8 +1903,6 @@ export interface components {
              * @description Deprecated: the single legacy note, kept during the expand phase. Use /applications/{id}/notes.
              */
             admin_notes: string | null;
-            /** Ai Score */
-            ai_score?: number | null;
             candidate: components["schemas"]["CandidateProfileRead"];
             /** Candidate Id */
             candidate_id: number;
@@ -2117,8 +2114,6 @@ export interface components {
          *     the related ``User`` row rather than directly from ``CandidateProfile``.
          */
         CandidateAdminRead: {
-            /** Ai Score */
-            ai_score?: number | null;
             /** Consent Given At */
             consent_given_at: string | null;
             /** Consent Policy Version */
@@ -2304,8 +2299,6 @@ export interface components {
          * @description Schema for reading candidate profile data.
          */
         CandidateProfileRead: {
-            /** Ai Score */
-            ai_score?: number | null;
             /** Consent Given At */
             consent_given_at: string | null;
             /** Consent Policy Version */
@@ -3349,7 +3342,7 @@ export interface operations {
                 q?: string | null;
                 cursor?: string | null;
                 limit?: number;
-                sort?: "name" | "created_at" | "status" | "score";
+                sort?: "name" | "created_at" | "status";
                 order?: "asc" | "desc";
                 sort2?: ("name" | "created_at" | "status") | null;
                 order2?: "asc" | "desc";
@@ -3683,9 +3676,8 @@ export interface operations {
                 cursor?: string | null;
                 limit?: number;
                 q?: string | null;
-                sort?: "name" | "created_at" | "score";
+                sort?: "name" | "created_at";
                 order?: "asc" | "desc";
-                job_id?: number | null;
                 has_account?: boolean | null;
                 include_deleted?: boolean;
             };
