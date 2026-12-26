@@ -1,18 +1,21 @@
 """Unit tests for the shared admin list-query predicates."""
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.models import CandidateProfile
+from rs_shared.enums import UserRole
+from rs_shared.models import ActivationToken, CandidateProfile, User
 from rs_shared.services.admin._filters import (
     _phone_digit_terms,
     candidate_matches_search,
     candidate_not_deleted,
+    company_approved_not_activated,
+    company_awaiting_approval,
 )
 
 
@@ -153,3 +156,46 @@ _PHONE_CASES = json.loads(
 def test_phone_digit_terms(case: dict):
     # Callers pass q.strip().
     assert _phone_digit_terms(case["q"].strip()) == case["terms"]
+
+
+# ---------------------------------------------------------------------------
+# company_awaiting_approval — the one "pending company" the admin must act on
+
+
+@pytest.mark.asyncio
+async def test_company_awaiting_approval(session: AsyncSession):
+    """Only an inactive COMPANY user with no live (unused, unexpired) link matches."""
+
+    def user(email: str, role: UserRole = UserRole.COMPANY, active: bool = False):
+        u = User(email=email, hashed_password="x", role=role, is_active=active)
+        session.add(u)
+        return u
+
+    user("waiting@test.com")
+    approved = user("approved@test.com")
+    expired = user("expired@test.com")
+    activated = user("activated@test.com", active=True)
+    user("candidate@test.com", role=UserRole.CANDIDATE)
+    await session.flush()
+    later = datetime.now(timezone.utc) + timedelta(hours=48)
+    session.add(ActivationToken(token_hash="a", user_id=approved.id, expires_at=later))  # pyright: ignore[reportArgumentType]
+    # An expired link waits on the admin again: only a re-approval sends a new one.
+    gone = datetime.now(timezone.utc) - timedelta(hours=1)
+    session.add(ActivationToken(token_hash="c", user_id=expired.id, expires_at=gone))  # pyright: ignore[reportArgumentType]
+    session.add(
+        ActivationToken(
+            token_hash="b", user_id=activated.id, expires_at=later, used=True
+        )  # pyright: ignore[reportArgumentType]
+    )
+    await session.commit()
+
+    waiting = (
+        await session.execute(select(User.email).where(company_awaiting_approval()))
+    ).scalars()
+    assert sorted(waiting) == ["expired@test.com", "waiting@test.com"]
+    invited = (
+        await session.execute(
+            select(User.email).where(company_approved_not_activated())
+        )
+    ).scalars()
+    assert list(invited) == ["approved@test.com"]
