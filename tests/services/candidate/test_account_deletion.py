@@ -465,6 +465,54 @@ async def test_confirm_deletion_writes_audit_event(session):
 
 
 @pytest.mark.asyncio
+async def test_confirm_deletion_tombstones_every_case_variant(
+    session, company_with_user
+):
+    """One request deletes everything held under the address: the account's
+    profile and an older guest profile in another case, with its
+    application, each scrubbed and audited."""
+    guest = await _make_profile(session, email="Pair.Gone@test.com")
+    job = await _make_job(session, company_with_user)
+    guest_app = await _make_application(
+        session, profile=guest, job=job, resume_path="resumes/guest.pdf"
+    )
+    user = await _make_user(session, email="pair.gone@test.com")
+    linked = await _make_profile(session, user=user, email="pair.gone@test.com")
+    other = await _make_profile(session, email="someone.else@test.com")
+    ids = (guest.id, linked.id, other.id, guest_app.id)
+    raw, rec = _make_deletion_token_row(linked)
+    session.add(rec)
+    await session.flush()
+
+    await confirm_deletion(raw, session, storage=_mock_storage())
+
+    guest_id, linked_id, other_id, app_id = ids
+    for pid in (guest_id, linked_id):
+        gone = await session.get(CandidateProfile, pid)
+        assert gone is not None
+        assert gone.deleted_at is not None
+        assert gone.email == f"deleted-{pid}@deleted"
+    kept = await session.get(CandidateProfile, other_id)
+    assert kept is not None
+    assert kept.deleted_at is None
+    app = await session.get(Application, app_id)
+    assert app is not None
+    assert app.resume_path is None
+    audited = (
+        (
+            await session.execute(
+                select(AuditLog.target_id).where(
+                    AuditLog.action == "account_deleted"  # type: ignore[arg-type]
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert sorted(audited) == sorted([guest_id, linked_id])
+
+
+@pytest.mark.asyncio
 async def test_confirm_deletion_invalid_token_raises(session):
     storage = _mock_storage()
     with pytest.raises(InvalidAccountDeletionTokenError):

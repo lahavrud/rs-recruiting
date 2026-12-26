@@ -33,6 +33,7 @@ from rs_shared.services.utils.application_notes import delete_notes_for_candidat
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.candidate_profiles import (
     find_candidate_by_email,
+    find_case_variants,
     scrub_candidate_pii,
 )
 from rs_shared.templates.email import build_account_deletion_confirmation_html
@@ -178,6 +179,9 @@ async def confirm_deletion(
        FK SET NULL clears ``CandidateProfile.user_id``).
     6. Write an ``account_deleted`` audit event.
 
+    Steps 2-6 run for the token's profile and for every live profile whose
+    address differs from it only by case, each audited on its own.
+
     Raises ``InvalidAccountDeletionTokenError`` if the token is unusable.
     """
     token = await _load_active_deletion_token(raw_token, session)
@@ -196,6 +200,27 @@ async def confirm_deletion(
         )
         return
 
+    # A request for an address deletes everything held under it: older data
+    # can hold a case variant of it (a guest profile in the typed case beside
+    # the account's lowercase one), with its own applications. Looked up
+    # before the scrub rewrites the address.
+    variants = [
+        p
+        for p in await find_case_variants(profile.email, session)
+        if p.id != profile.id and p.deleted_at is None
+    ]
+    for target in [profile, *variants]:
+        await _tombstone(target, session, storage=storage, ip_address=ip_address)
+
+
+async def _tombstone(
+    profile: CandidateProfile,
+    session: AsyncSession,
+    *,
+    storage: StorageProvider,
+    ip_address: str | None,
+) -> None:
+    """Steps 2-6 of ``confirm_deletion`` for one profile."""
     # NULL application resume snapshots and notes (rows themselves are kept).
     await session.execute(
         update(Application)

@@ -65,17 +65,7 @@ async def find_candidate_by_email(
     applications, then the oldest. The choice is logged so the pairs can be
     found and merged by hand.
     """
-    profiles = list(
-        (
-            await session.execute(
-                select(CandidateProfile)
-                .where(func.lower(CandidateProfile.email) == email.lower().strip())  # pyright: ignore[reportArgumentType]
-                .order_by(CandidateProfile.id)  # pyright: ignore[reportArgumentType]
-            )
-        )
-        .scalars()
-        .all()
-    )
+    profiles = await find_case_variants(email, session)
     if len(profiles) <= 1:
         return profiles[0] if profiles else None
     chosen = await _pick_case_variant(profiles, session, user_id=user_id)
@@ -87,6 +77,25 @@ async def find_candidate_by_email(
         },
     )
     return chosen
+
+
+async def find_case_variants(
+    email: str, session: AsyncSession
+) -> list[CandidateProfile]:
+    """Every profile whose address equals ``email`` ignoring case, oldest
+    first. Usually one; older data can hold a guest profile in the typed case
+    beside the account's lowercase one."""
+    return list(
+        (
+            await session.execute(
+                select(CandidateProfile)
+                .where(func.lower(CandidateProfile.email) == email.lower().strip())  # pyright: ignore[reportArgumentType]
+                .order_by(CandidateProfile.id)  # pyright: ignore[reportArgumentType]
+            )
+        )
+        .scalars()
+        .all()
+    )
 
 
 async def _pick_case_variant(
