@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from rs_shared.core.infrastructure.security import get_password_hash
-from rs_shared.enums import ApplicationStatus, UserRole
+from rs_shared.enums import ApplicationStatus, CandidateApplicationState, UserRole
 from rs_shared.models import (
     Application,
     AuditLog,
@@ -20,13 +20,15 @@ from rs_shared.models import (
     Job,
     User,
 )
+from rs_shared.services.candidate.application_state import CANDIDATE_STATE_LABELS
 from rs_shared.services.candidate.data_export import (
     DATA_EXPORT_TTL_HOURS,
     build_and_persist_export,
     has_pending_export,
     mark_export_downloaded,
 )
-from tests.conftest import audit_rows
+from rs_shared.services.candidate.export_payload import build_export_readme
+from tests.conftest import CANDIDATE_STATE_BY_STATUS, audit_rows
 
 
 async def _seed_candidate(
@@ -209,12 +211,16 @@ async def test_build_and_persist_export_assembles_zip_and_persists_row(
         assert "data.json" in names
         assert any(n.startswith("resumes/") for n in names)
         payload = json.loads(zf.read("data.json"))
+        readme = zf.read("README.txt").decode("utf-8")
+    assert readme == build_export_readme()
 
-    assert payload["schema_version"] == "1.0"
+    assert payload["schema_version"] == "2.0"
     assert payload["user"]["email"] == "build@test.com"
     assert payload["profile"]["full_name"] == "Export Me"
     assert len(payload["applications"]) == 1
     assert payload["applications"][0]["service_concept"] == "my service concept"
+    # Loaded through the export's own query, not set by hand.
+    assert payload["applications"][0]["job_title"] == "Senior Eng"
     assert any(e["action"] == "candidate_activated" for e in payload["audit_log"])
 
     # DataExportRequest row exists with the expected TTL.
@@ -303,3 +309,33 @@ async def test_download_without_a_profile_is_audited_on_the_user(
         user.id,
     )
     assert row.ip_address == "203.0.113.3"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", list(ApplicationStatus))
+async def test_export_carries_coarse_state_never_internal_status(
+    session: AsyncSession, company_with_user, status
+):
+    user, profile, job = await _seed_candidate(
+        session, company_with_user, f"st-{status.value.lower()}@test.com"
+    )
+    session.add(Application(job_id=job.id, candidate_id=profile.id, status=status))
+    await session.commit()
+    storage = AsyncMock()
+    storage.upload_file = AsyncMock(return_value=f"exports/{user.id}/k.zip")
+
+    await build_and_persist_export(user.id, session, storage)
+
+    zip_bytes = storage.upload_file.call_args.kwargs["file_content"]
+    with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+        raw = zf.read("data.json").decode("utf-8")
+    [entry] = json.loads(raw)["applications"]
+    state = CANDIDATE_STATE_BY_STATUS[status]
+    label = CANDIDATE_STATE_LABELS[CandidateApplicationState(state)]
+    assert (entry["state"], entry["state_label"]) == (state, label)
+    assert "status" not in entry
+    assert "updated_at" not in entry
+    assert entry["job_title"] == job.title
+    # No internal status name anywhere in the file, not just this field.
+    for internal in ApplicationStatus:
+        assert internal.value not in raw
