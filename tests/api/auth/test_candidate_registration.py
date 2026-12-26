@@ -107,11 +107,11 @@ async def test_register_creates_pending_user_and_token(test_db, _patch_enqueue_e
         )
         assert len(tokens) == 1
         assert tokens[0].consent_policy_version is not None
-        # Token TTL is 2 hours — assert it lands in (1.9, 2.1) hours window.
+        # Token TTL is 24 hours — assert it lands in a (23.9, 24.1) hours window.
         delta = tokens[0].expires_at.replace(tzinfo=timezone.utc) - datetime.now(
             timezone.utc
         )
-        assert 1.9 * 3600 < delta.total_seconds() < 2.1 * 3600
+        assert 23.9 * 3600 < delta.total_seconds() < 24.1 * 3600
 
     _patch_enqueue_email.assert_awaited()
 

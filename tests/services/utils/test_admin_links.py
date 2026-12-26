@@ -2,7 +2,10 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from rs_shared.services.utils.admin_links import admin_login_url
+from rs_shared.services.utils.admin_links import (
+    admin_login_url,
+    pending_companies_login_url,
+)
 
 
 def test_admin_login_url_encodes_the_whole_redirect():
@@ -11,6 +14,14 @@ def test_admin_login_url_encodes_the_whole_redirect():
     assert url == "https://rs.test/login?redirect=%2Fadmin%2Fjobs%2F5%3Fstage%3Dnew"
     # One query value, decoded back to the path (the ?stage= is not split off).
     assert parse_qs(urlsplit(url).query) == {"redirect": ["/admin/jobs/5?stage=new"]}
+
+
+def test_pending_companies_login_url_opens_the_pending_tab():
+    url = pending_companies_login_url("https://rs.test")
+
+    assert parse_qs(urlsplit(url).query) == {
+        "redirect": ["/admin/companies?view=pending"]
+    }
 
 
 @pytest.mark.parametrize(
