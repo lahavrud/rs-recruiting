@@ -10,10 +10,11 @@ workspace under `libs/` and `services/`):
 
 ## One database, for now
 
-All services share a **single PostgreSQL** instance (pgvector for the
-resume-matching embedding columns). There is no database-per-service split yet.
-This document records *logical* ownership so a future physical split has a
-starting map; today it is a convention, not an enforced boundary.
+All services share a **single PostgreSQL** instance (with pgvector, for the
+retired matching's embedding columns until a later migration drops them).
+There is no database-per-service split yet. This document records *logical*
+ownership so a future physical split has a starting map; today it is a
+convention, not an enforced boundary.
 
 The schema is owned by the **api** service: migrations live in `alembic/`, the
 api image carries them, and the api applies `alembic upgrade head` (prod deploy,
@@ -28,10 +29,10 @@ writer. "Other writers" notes cross-service writes that exist today.
 |---|---|---|---|
 | `user` | api | — | Auth identities. |
 | `companyprofile` | api | — | Company accounts + approval state. |
-| `candidateprofile` | api | **worker** | Worker writes `parsed_text`, `embedding`, `resume_summary` during matching; api owns the rest. Worker also purges expired rows (retention). |
-| `job` | api | **worker** | Worker writes `embedding` on (re)publish. |
+| `candidateprofile` | api | **worker** | Worker writes `parsed_text` and `resume_summary` (the CV summary); api owns the rest. Worker also purges expired rows (retention). |
+| `job` | api | — | Job postings. |
 | `application` | api | — | Job applications. |
-| `matchsuggestion` | api | — | Match results surfaced to admins (live cosine query at read time). |
+| `matchsuggestion` | api | — | Unused since the AI matching was removed; dropped in a later migration. |
 | `invitetoken` | api | — | Gated company-registration invites. |
 | `activationtoken` | api | — | Company/candidate activation. |
 | `passwordresettoken` | api | — | Password reset. |
@@ -47,8 +48,8 @@ calling each other's code. The message wire format is defined once in
 `rs_shared/core/task_contract.py` (`TaskName` + `build_*_message` /
 `decode_message`) and shared by both, so the two sides cannot drift. Tasks:
 `send_outbox_email`, `sweep_email_outbox`, `build_data_export`,
-`purge_expired_candidates`, `send_admin_digest`, `embed_job`,
-`match_candidate`.
+`purge_expired_candidates`, `send_admin_digest`, `embed_job` (retired: acks
+leftover messages only), `match_candidate` (the CV summary).
 
 ## Service-domain independence (within the api)
 
@@ -68,7 +69,7 @@ contract keeps the kernel from importing back into any domain.
 - `email_quota` is already worker-owned and self-contained — the cleanest first
   candidate to move to a worker-local store.
 - The worker's writes to `candidateprofile` / `job` are narrow column updates
-  (embeddings, parsed text, summary); these would become api-mediated writes or
-  a dedicated matching store if those tables move api-side.
+  (parsed text, summary); these would become api-mediated writes if those
+  tables move api-side.
 - `data_export_request` is co-written; a split would make the worker write via an
   api endpoint or its own table.

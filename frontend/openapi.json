@@ -547,17 +547,6 @@
             "description": "Deprecated: the single legacy note, kept during the expand phase. Use /applications/{id}/notes.",
             "title": "Admin Notes"
           },
-          "ai_score": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ai Score"
-          },
           "candidate": {
             "$ref": "#/components/schemas/CandidateProfileRead"
           },
@@ -1254,17 +1243,6 @@
       "CandidateAdminRead": {
         "description": "Admin-only candidate profile read.\n\nSuperset of ``CandidateProfileRead``: adds tombstone state, account-link\nstatus, and linked-user metadata for the admin candidates page.\nAll fields are populated explicitly by the service layer (not via\n``from_attributes``), since ``user_email`` / ``user_is_active`` come from\nthe related ``User`` row rather than directly from ``CandidateProfile``.",
         "properties": {
-          "ai_score": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ai Score"
-          },
           "consent_given_at": {
             "anyOf": [
               {
@@ -1765,17 +1743,6 @@
       "CandidateProfileRead": {
         "description": "Schema for reading candidate profile data.",
         "properties": {
-          "ai_score": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ai Score"
-          },
           "consent_given_at": {
             "anyOf": [
               {
@@ -2045,17 +2012,6 @@
             "title": "Job Id",
             "type": "integer"
           },
-          "match_score": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Match Score"
-          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -2121,47 +2077,6 @@
           "jobs"
         ],
         "title": "CompanyDataExport",
-        "type": "object"
-      },
-      "CompanyJobRecommendationRead": {
-        "description": "AI-ranked candidate suggestion for a company's job.",
-        "properties": {
-          "candidate_id": {
-            "title": "Candidate Id",
-            "type": "integer"
-          },
-          "email": {
-            "title": "Email",
-            "type": "string"
-          },
-          "full_name": {
-            "title": "Full Name",
-            "type": "string"
-          },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
-          },
-          "score": {
-            "title": "Score",
-            "type": "number"
-          }
-        },
-        "required": [
-          "candidate_id",
-          "full_name",
-          "email",
-          "phone",
-          "score"
-        ],
-        "title": "CompanyJobRecommendationRead",
         "type": "object"
       },
       "CompanyProfileAdminCreate": {
@@ -4549,8 +4464,7 @@
               "enum": [
                 "name",
                 "created_at",
-                "status",
-                "score"
+                "status"
               ],
               "title": "Sort",
               "type": "string"
@@ -5151,7 +5065,7 @@
     },
     "/api/admin/candidates": {
       "get": {
-        "description": "List candidate profiles, sorted by `sort`/`order`, cursor-paginated.\n\n`q` filters by name/email (case-insensitive substring) or phone (digits\nonly, +972 equal to a leading 0, at least 4 digits).\n`sort=score` ranks candidates by cosine similarity to `job_id`'s embedding.\n`has_account` filters by account presence (`user_id NOT NULL`).\n`include_deleted` (default false) controls whether tombstoned rows appear.",
+        "description": "List candidate profiles, sorted by `sort`/`order`, cursor-paginated.\n\n`q` filters by name/email (case-insensitive substring) or phone (digits\nonly, +972 equal to a leading 0, at least 4 digits).\n`has_account` filters by account presence (`user_id NOT NULL`).\n`include_deleted` (default false) controls whether tombstoned rows appear.",
         "operationId": "get_candidates_api_admin_candidates_get",
         "parameters": [
           {
@@ -5207,8 +5121,7 @@
               "default": "created_at",
               "enum": [
                 "name",
-                "created_at",
-                "score"
+                "created_at"
               ],
               "title": "Sort",
               "type": "string"
@@ -5226,22 +5139,6 @@
               ],
               "title": "Order",
               "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "job_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Job Id"
             }
           },
           {
@@ -8086,58 +7983,6 @@
           }
         ],
         "summary": "Apply To Job By Path",
-        "tags": [
-          "jobs"
-        ]
-      }
-    },
-    "/api/jobs/{job_id}/recommendations": {
-      "get": {
-        "description": "AI-ranked candidate suggestions for a specific job owned by this company.",
-        "operationId": "get_job_candidate_recommendations_api_jobs__job_id__recommendations_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "job_id",
-            "required": true,
-            "schema": {
-              "title": "Job Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/CompanyJobRecommendationRead"
-                  },
-                  "title": "Response Get Job Candidate Recommendations Api Jobs  Job Id  Recommendations Get",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Get Job Candidate Recommendations",
         "tags": [
           "jobs"
         ]

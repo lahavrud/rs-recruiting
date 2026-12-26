@@ -7,9 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from rs_shared.core.infrastructure.database_helpers import get_by_id_or_raise
-from rs_shared.core.matching import cosine_similarity_score
 from rs_shared.enums import ApplicationStatus
-from rs_shared.models import Application, CandidateProfile, Job
+from rs_shared.models import Application, Job
 from rs_shared.schemas.companies import (
     CompanyApplicationCandidateRead,
     CompanyApplicationRead,
@@ -66,23 +65,6 @@ async def list_job_applications(
         .all()
     )
 
-    scores: dict[int, float] = {}
-    if job.embedding is not None and apps:
-        candidate_ids = [a.candidate_id for a in apps]
-        distance_expr = CandidateProfile.embedding.cosine_distance(job.embedding)
-        score_rows = list(
-            (
-                await session.execute(
-                    select(CandidateProfile.id, distance_expr.label("dist")).where(  # pyright: ignore[reportArgumentType]
-                        CandidateProfile.id.in_(candidate_ids),  # pyright: ignore[reportArgumentType]
-                        CandidateProfile.embedding.is_not(None),  # pyright: ignore[reportArgumentType]
-                    )
-                )
-            ).all()
-        )
-        for cid, dist in score_rows:
-            scores[cid] = cosine_similarity_score(dist)
-
     return [
         CompanyApplicationRead(
             id=app.id or 0,
@@ -91,7 +73,6 @@ async def list_job_applications(
             status=app.status.value,
             created_at=app.created_at,
             updated_at=app.updated_at,
-            match_score=scores.get(app.candidate_id),
             ai_review=app.candidate.resume_summary,
             candidate=CompanyApplicationCandidateRead(
                 id=app.candidate.id or 0,
@@ -186,19 +167,6 @@ async def update_application_status(
             ip_address=ip_address,
         )
 
-    score: float | None = None
-    if job.embedding is not None and app.candidate.embedding is not None:
-        distance_expr = CandidateProfile.embedding.cosine_distance(job.embedding)
-        row = (
-            await session.execute(
-                select(distance_expr.label("dist")).where(  # pyright: ignore[reportArgumentType]
-                    CandidateProfile.id == app.candidate_id
-                )  # pyright: ignore[reportArgumentType]
-            )
-        ).one_or_none()
-        if row is not None:
-            score = cosine_similarity_score(row.dist)
-
     return CompanyApplicationRead(
         id=app.id or 0,
         job_id=app.job_id,
@@ -206,7 +174,6 @@ async def update_application_status(
         status=app.status.value,
         created_at=app.created_at,
         updated_at=app.updated_at,
-        match_score=score,
         ai_review=app.candidate.resume_summary,
         candidate=CompanyApplicationCandidateRead(
             id=app.candidate.id or 0,

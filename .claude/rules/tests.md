@@ -21,7 +21,7 @@ tests/
 ├── test_main.py  test_schemas.py
 ├── test_domain_is_framework_free.py  # guard: worker surface imports no web stack
 └── core/
-    ├── services/     # Email, storage, file validation, embeddings, cv_extraction
+    ├── services/     # Email, storage, file validation, generation, cv_extraction
     └── infrastructure/  # DB, config, security, transactions, request_context
 ```
 
