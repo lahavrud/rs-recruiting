@@ -17,6 +17,7 @@ const t = (key: string) => i18n.t(key);
 const APP = {
   id: 7,
   submitted_at: new Date().toISOString(),
+  state: "received" as const,
   editable: true,
   job: { id: 11, title: "מנהל פעילות ניקיון", closed: false },
 };
@@ -62,5 +63,25 @@ describe("CandidateApplicationsPage load errors", () => {
     fireEvent.click(screen.getByRole("button", { name: t("common:retry") }));
     expect(await screen.findByText("רכז אחזקה")).toBeInTheDocument();
     expect(vi.mocked(listMyApplications).mock.calls[2][0]).toBe("c1");
+  });
+});
+
+describe("CandidateApplicationsPage state", () => {
+  it("shows each application's coarse state", async () => {
+    vi.mocked(listMyApplications).mockResolvedValueOnce({
+      items: [
+        { ...APP, id: 1, state: "in_process" },
+        { ...APP, id: 2, state: "closed", job: { ...APP.job, closed: true } },
+        { ...APP, id: 3, state: "hired" },
+      ],
+      next_cursor: null,
+    });
+    renderPage();
+
+    expect(await screen.findByText("בתהליך")).toBeInTheDocument();
+    expect(screen.getByText("הסתיימה")).toBeInTheDocument();
+    expect(screen.getByText("נבחרת לתפקיד")).toBeInTheDocument();
+    // The state replaces the old job-closed pill in the list.
+    expect(screen.queryByText(t("candidate:applications.closedPill"))).not.toBeInTheDocument();
   });
 });

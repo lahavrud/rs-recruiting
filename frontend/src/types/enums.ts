@@ -49,3 +49,14 @@ export const MatchSuggestionStatus = {
 } as const;
 export type MatchSuggestionStatus =
   (typeof MatchSuggestionStatus)[keyof typeof MatchSuggestionStatus];
+
+/** The coarse application state the candidate API sends (`state`); the
+ *  internal `ApplicationStatus` never reaches the candidate. */
+export const CandidateApplicationState = {
+  RECEIVED: "received",
+  IN_PROCESS: "in_process",
+  CLOSED: "closed",
+  HIRED: "hired",
+} as const;
+export type CandidateApplicationState =
+  (typeof CandidateApplicationState)[keyof typeof CandidateApplicationState];

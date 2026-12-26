@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import { ApplicationStateBadge } from "@/components/shared/CandidateApplicationState";
 import ErrorState from "@/components/ui/ErrorState";
 import PageHeader from "@/components/ui/PageHeader";
 import { useFetch } from "@/hooks/useFetch";
@@ -122,11 +123,9 @@ export default function CandidateApplicationsPage() {
                     {formatDaysAgo(row.submitted_at, t)}
                   </span>
                 </div>
-                {row.job.closed && (
-                  <span className="mt-3 inline-block rounded-sm border border-white/15 px-2 py-0.5 text-[10px] uppercase tracking-widest text-white/50">
-                    {t("candidate:applications.closedPill")}
-                  </span>
-                )}
+                <div className="mt-3">
+                  <ApplicationStateBadge state={row.state} />
+                </div>
               </Link>
             </li>
           ))}
