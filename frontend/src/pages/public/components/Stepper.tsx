@@ -22,6 +22,10 @@ export default function Stepper({
     [2, t("publicJobs:application.steps.resume")],
     [3, t("publicJobs:application.steps.questions")],
   ];
+  const indicator = t("publicJobs:application.steps.indicator", {
+    current: step,
+    total: TOTAL_STEPS,
+  });
   return (
     <div>
       {/* The step's heading. ApplicationPage moves focus here on a step
@@ -33,11 +37,10 @@ export default function Stepper({
         tabIndex={-1}
         className="mb-3 outline-none"
       >
-        {t("publicJobs:application.steps.indicator", {
-          current: step,
-          total: TOTAL_STEPS,
-        })}
-        <span className="sr-only">: {labels[step - 1][1]}</span>
+        {/* One text node for the spoken name: an sr-only span beside the visible
+            text is read with a stray space ("שלב 2 מתוך 3 : …"). */}
+        <span aria-hidden="true">{indicator}</span>
+        <span className="sr-only">{`${indicator}: ${labels[step - 1][1]}`}</span>
       </Eyebrow>
       {/* Step 1 sits at the visual start of the row — in RTL that means
           the right side. Hebrew labels render naturally. */}
