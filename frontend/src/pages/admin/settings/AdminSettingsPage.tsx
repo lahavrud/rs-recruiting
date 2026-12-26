@@ -33,7 +33,7 @@ export default function AdminSettingsPage() {
         <p className="mt-3 max-w-[56ch] text-(length:--text-body) text-fg-muted">{t("admin:settings.subtitle")}</p>
         <span aria-hidden="true" className="brass-hairline mt-5 block h-px w-[min(420px,70%)]" />
       </header>
-      <div className="grid gap-6 wide:grid-cols-[13rem_minmax(0,46rem)] wide:gap-12">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 wide:grid-cols-[13rem_minmax(0,46rem)] wide:gap-12">
         <SettingsIndex active={active} onSelect={select} />
         <div className="space-y-6">
           <ProfileCard id="profile" />

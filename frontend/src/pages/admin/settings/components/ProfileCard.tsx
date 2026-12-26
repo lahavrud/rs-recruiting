@@ -89,8 +89,8 @@ function ProfileForm({
     <form noValidate onSubmit={handleSubmit} className="space-y-4">
       <div>
         <p className="text-(length:--fs-label) text-fg-muted">{t("admin:settings.profile.email")}</p>
-        <p dir="ltr" className="mt-1 text-start text-(length:--text-body) text-fg">
-          {profile.email}
+        <p className="mt-1 text-(length:--text-body) text-fg">
+          <bdi dir="ltr">{profile.email}</bdi>
         </p>
         <p className="mt-1 text-(length:--fs-label) text-fg-muted">{t("admin:settings.profile.emailHint")}</p>
       </div>
@@ -123,7 +123,7 @@ function ProfileForm({
             value={phone}
             aria-invalid={shown.phone ? true : undefined}
             onChange={(e) => setPhone(e.target.value)}
-            className={`text-start ${ADMIN_INPUT_CLS}`}
+            className={`text-end ${ADMIN_INPUT_CLS}`}
           />
         </Field>
       </div>

@@ -80,12 +80,11 @@ export default function PasswordCard({ id }: { id: string }) {
   const input = (key: keyof PasswordFields, autoComplete: string) => ({
     id: `settings-password-${key}`,
     type: "password" as const,
-    dir: "ltr" as const,
     autoComplete,
     value: fields[key],
     "aria-invalid": errors[key] ? true : undefined,
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(key, e.target.value),
-    className: `text-start ${ADMIN_INPUT_CLS}`,
+    className: ADMIN_INPUT_CLS,
   });
 
   return (
