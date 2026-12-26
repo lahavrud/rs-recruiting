@@ -19,7 +19,7 @@ one of the conditions AWS sets for SES production access.
   never sent, and the worker logs `email_skipped_suppressed` with the masked
   address.
 - The admin job page shows the candidate's email icon crossed out, with the tip
-  "כתובת המייל לא תקינה" (`candidate_email_suppressed` on the application).
+  "לא נשלחים מיילים לכתובת הזו" (`candidate_email_suppressed` on the application). On a phone or a touch screen, where the tip never shows, the same words sit under the icons.
 - With `SES_EVENTS_QUEUE_URL` unset the worker doesn't poll for events
   (`ses_events_queue_not_configured` at start-up). Nothing is suppressed then,
   but the table is still honoured.

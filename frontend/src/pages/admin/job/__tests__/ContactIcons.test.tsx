@@ -33,12 +33,29 @@ describe("ContactIcons: an undeliverable email address (#1286)", () => {
     expect(screen.queryByRole("link", { name: named("emailSuppressed") })).toBeNull();
   });
 
-  it("says a suppressed address is not valid, in the tip and the link's name, and keeps the address", () => {
+  it("says a suppressed address gets no email, in the tip and the link's name, and keeps the address", () => {
     render(<ContactIcons app={app(true)} />);
     const link = screen.getByRole("link", { name: named("emailSuppressed") });
     expect(link).toHaveAttribute("href", "mailto:dana@example.com");
     expect(link).toHaveTextContent(i18n.t("admin:jobPage.contact.emailSuppressed"));
     expect(link.querySelector("svg")).toHaveClass("text-destructive");
     expect(screen.queryByRole("link", { name: named("email") })).toBeNull();
+  });
+
+  it("writes the state under the icons where no tip shows (phone, touch), hidden from screen readers", () => {
+    const { container } = render(<ContactIcons app={app(true)} />);
+    const caption = container.querySelector("p");
+    expect(caption).toHaveTextContent(i18n.t("admin:jobPage.contact.emailSuppressed"));
+    expect(caption).toHaveAttribute("aria-hidden", "true");
+    expect(caption).toHaveClass("hidden", "max-wide:block", "pointer-coarse:block");
+  });
+
+  it("adds no caption for a deliverable address", () => {
+    const { container } = render(<ContactIcons app={app(false)} />);
+    expect(container.querySelector("p")).toBeNull();
+  });
+
+  it("words the state neutrally: a complaint comes from a valid address", () => {
+    expect(i18n.t("admin:jobPage.contact.emailSuppressed")).toBe("לא נשלחים מיילים לכתובת הזו");
   });
 });
