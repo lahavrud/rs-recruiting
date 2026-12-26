@@ -14,7 +14,8 @@ from sqlalchemy import select
 from rs_shared.core.email_tasks import send_outbox_email_task
 from rs_shared.core.services import email_outbox
 from rs_shared.core.services.email import SendResult
-from rs_shared.enums import EmailStatus
+from rs_shared.core.services.email_suppression import Suppression, suppress
+from rs_shared.enums import EmailStatus, EmailSuppressionReason
 from rs_shared.models import EmailOutbox
 
 
@@ -214,3 +215,18 @@ async def test_missing_row_is_a_no_op(session, outbox_db, fake_provider):
 
     assert result is False
     fake_provider.send_email.assert_not_called()
+
+
+async def test_send_never_calls_the_provider_for_a_suppressed_address(
+    session, outbox_db, fake_provider
+):
+    """The address bounced hard after the email was queued (#1286)."""
+    outbox_id = await _queue_row(session)
+    row = await _get(session, outbox_id)
+    await suppress(session, Suppression(row.to_addrs[0], EmailSuppressionReason.BOUNCE))
+    await session.commit()
+
+    assert await send_outbox_email_task(outbox_id) is False
+
+    fake_provider.send_email.assert_not_called()
+    assert (await _get(session, outbox_id)).status == EmailStatus.SUPPRESSED

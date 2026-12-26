@@ -6,7 +6,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.enums import ApplicationStatus, JobStatus
+from rs_shared.core.services.email_suppression import Suppression, suppress
+from rs_shared.enums import ApplicationStatus, EmailSuppressionReason, JobStatus
 from rs_shared.models import (
     Application,
     AuditLog,
@@ -587,6 +588,26 @@ async def test_get_application_success(
     assert result.job is not None
     assert result.candidate is not None
     assert result.candidate.email == candidate.email
+
+
+@pytest.mark.asyncio
+async def test_suppressed_candidate_email_is_flagged_in_list_and_detail(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """#1286: the job page shows an address SES bounced hard as undeliverable."""
+    gone = await _make_candidate(session, email="Gone@Test.com")
+    ok = await _make_candidate(session, email="ok@test.com")
+    gone_app = await _make_application(session, company_with_user, gone)
+    ok_app = await _make_application(session, company_with_user, ok)
+    await suppress(session, Suppression("gone@test.com", EmailSuppressionReason.BOUNCE))
+    await session.commit()
+
+    page = await list_applications(session)
+
+    flags = {a.id: a.candidate_email_suppressed for a in page.items}
+    assert flags == {gone_app.id: True, ok_app.id: False}
+    assert (await get_application(gone_app.id, session)).candidate_email_suppressed
+    assert not (await get_application(ok_app.id, session)).candidate_email_suppressed
 
 
 @pytest.mark.asyncio
