@@ -6,13 +6,13 @@ import { Link } from "react-router-dom";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
 
-import { dayPart } from "../homeUtils";
+import { dayPart, type HomeTotals } from "../homeUtils";
 
 const MAX_NUMBER_WORD = 10;
 
 interface Props {
   /** null while loading: the block keeps its height so nothing shifts. */
-  totals: { candidates: number; jobs: number } | null;
+  totals: HomeTotals | null;
   /** Jobs waiting for approval. They sit in the non-open tab, so the status line points at them. */
   pendingIds?: number[];
   /** The load failed: stop the placeholder pulsing. */
@@ -42,16 +42,29 @@ export default function HomeHeading({ totals, pendingIds = [], failed = false }:
       </Link>
     );
 
+  // Candidates waiting a month or more are not "new": a sentence of their own, after the rest.
+  const long =
+    totals && totals.longWaiting > 0 ? <> {t("admin:home.status.long", { count: totals.longWaiting })}</> : null;
+
   let status: ReactNode = null;
   if (totals) {
     if (totals.candidates === 0) {
-      status = pending ? (
-        <>
-          {t("admin:home.status.noneButPending")} {pending}.
-        </>
-      ) : (
-        t("admin:home.status.none")
-      );
+      if (pending) {
+        status = (
+          <>
+            {t("admin:home.status.noneButPending")} {pending}.{long}
+          </>
+        );
+      } else if (long) {
+        status = (
+          <>
+            {t("admin:home.status.noneNew")}
+            {long}
+          </>
+        );
+      } else {
+        status = t("admin:home.status.none");
+      }
     } else {
       const whoKey = totals.candidates === 1 ? "whoOne" : "whoMany";
       const where =
@@ -76,6 +89,7 @@ export default function HomeHeading({ totals, pendingIds = [], failed = false }:
           />{" "}
           {where}
           {pending ? <>, {pending}.</> : "."}
+          {long}
         </>
       );
     }

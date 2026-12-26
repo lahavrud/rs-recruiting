@@ -7,14 +7,15 @@ import { Link } from "react-router-dom";
 import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/components/admin/workspace/adminMotion";
 import { isPendingApproval } from "@/components/admin/workspace/jobCounts";
 import StagePipeline from "@/components/admin/workspace/StagePipeline";
-import { jobPath } from "@/components/admin/workspace/workspaceStages";
+import { jobPath, stageByKey } from "@/components/admin/workspace/workspaceStages";
 import CompanyName from "@/components/ui/CompanyName";
 import { interactiveOverlay, pressGive } from "@/components/ui/interaction";
 import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
 import { ApplicationStatus } from "@/types/enums";
-import type { JobApplicationCounts } from "@/types/jobs";
+import type { JobApplicationCounts, NewCandidate } from "@/types/jobs";
+import { formatDateLong } from "@/utils/formatDate";
 
-import { daysSince, LATE_AFTER_DAYS, MAX_NAMES } from "../homeUtils";
+import { daysSince, LATE_AFTER_DAYS, MAX_NAMES, splitWaiting } from "../homeUtils";
 
 /** Column layout shared by the section headers and the rows, so they align. */
 export const LEDGER_COLS =
@@ -38,25 +39,67 @@ function PendingLabel() {
   );
 }
 
-function WaitingNames({ job }: { job: JobApplicationCounts }) {
+/**
+ * A published job that has stopped drawing applications: a quiet note that nudges toward
+ * closing it. It wears the "closed" stage's muted hue; on the phone it takes its own line.
+ */
+function StaleLabel({ job }: { job: JobApplicationCounts }) {
   const { t } = useTranslation("admin");
-  const now = new Date();
-  const shown = job.new_candidates.slice(0, MAX_NAMES);
-  const more = job.new_candidates.length - shown.length;
-  if (shown.length === 0) return null;
+  const hue = stageByKey("closed").hue;
   return (
-    <ul className="relative z-10 mt-3 flex flex-wrap gap-x-6">
-      <li className="inline-flex min-h-9 items-center text-[13px] font-medium text-stage-new-text">
-        {t("admin:home.newLabel")}
+    <span className={`inline-flex items-center gap-1.5 text-[13px] ${hue.text} max-wide:basis-full`}>
+      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${hue.bar}`} />
+      {job.last_application_at
+        ? t("admin:home.stale.since", { date: formatDateLong(job.last_application_at) })
+        : t("admin:home.stale.never")}
+    </span>
+  );
+}
+
+const nameLink = `inline-flex min-h-9 items-baseline gap-2 py-1.5 text-[15px] underline-offset-4 ${pressGive} focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35`;
+
+/**
+ * One line of pending candidates. "recent" ones (under LONG_WAIT_DAYS) are the
+ * new work and say how long they have waited; "long" ones are quieter and give
+ * the date they applied. Both open the candidate on the job page.
+ */
+function NameLine({
+  job,
+  candidates,
+  kind,
+  now,
+  className,
+}: {
+  job: JobApplicationCounts;
+  candidates: NewCandidate[];
+  kind: "recent" | "long";
+  now: Date;
+  /** Top margin: the first line sits apart from the company name, the second close under the first. */
+  className: string;
+}) {
+  const { t } = useTranslation("admin");
+  const shown = candidates.slice(0, MAX_NAMES);
+  const more = candidates.length - shown.length;
+  if (shown.length === 0) return null;
+  const recent = kind === "recent";
+  const wait = (c: NewCandidate) => {
+    if (!recent) return t("admin:home.wait.since", { date: formatDateLong(c.applied_at) });
+    const days = daysSince(c.applied_at, now);
+    if (days === 0) return t("admin:home.wait.today");
+    if (days === 1) return t("admin:home.wait.yesterday");
+    return t("admin:home.wait.days", { count: days });
+  };
+  return (
+    <ul className={`relative z-10 flex flex-wrap gap-x-6 ${className}`}>
+      <li
+        className={`inline-flex min-h-9 items-center text-[13px] ${
+          recent ? "font-medium text-stage-new-text" : "text-admin-muted"
+        }`}
+      >
+        {t(recent ? "admin:home.newLabel" : "admin:home.longLabel")}
       </li>
       {shown.map((c) => {
-        const days = daysSince(c.applied_at, now);
-        const wait =
-          days === 0
-            ? t("admin:home.wait.today")
-            : days === 1
-              ? t("admin:home.wait.yesterday")
-              : t("admin:home.wait.days", { count: days });
+        const late = recent && daysSince(c.applied_at, now) >= LATE_AFTER_DAYS;
         return (
           <li key={c.application_id}>
             <Link
@@ -64,15 +107,15 @@ function WaitingNames({ job }: { job: JobApplicationCounts }) {
                 status: ApplicationStatus.PENDING_ADMIN_REVIEW,
                 applicationId: c.application_id,
               })}
-              className={`inline-flex min-h-9 items-baseline gap-2 py-1.5 text-[15px] text-admin-text underline-offset-4 ${pressGive} hover:underline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35`}
+              className={`${nameLink} ${
+                recent ? "text-admin-text hover:underline" : "text-admin-muted hover:text-admin-text"
+              }`}
             >
               {c.full_name}
               <small
-                className={`text-[13px] ${
-                  days >= LATE_AFTER_DAYS ? "font-medium text-stage-contact-text" : "text-admin-muted"
-                }`}
+                className={`text-[13px] ${late ? "font-medium text-stage-contact-text" : "text-admin-muted"}`}
               >
-                {wait}
+                {wait(c)}
               </small>
             </Link>
           </li>
@@ -84,6 +127,18 @@ function WaitingNames({ job }: { job: JobApplicationCounts }) {
         </li>
       )}
     </ul>
+  );
+}
+
+/** The job's pending candidates: the new ones, then (quieter) the ones waiting LONG_WAIT_DAYS or more. */
+function WaitingNames({ job }: { job: JobApplicationCounts }) {
+  const now = new Date();
+  const { recent, long } = splitWaiting(job.new_candidates, now);
+  return (
+    <>
+      <NameLine job={job} candidates={recent} kind="recent" now={now} className="mt-3" />
+      <NameLine job={job} candidates={long} kind="long" now={now} className={recent.length > 0 ? "mt-1" : "mt-3"} />
+    </>
   );
 }
 
@@ -157,8 +212,9 @@ export default function JobLedgerRow({
               {job.title}
             </span>
           </Link>
-          <p className="mt-1.5">
+          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
             <CompanyName name={job.company_name} className="text-[15px]" />
+            {job.stale && <StaleLabel job={job} />}
           </p>
           <WaitingNames job={job} />
         </div>
@@ -181,6 +237,7 @@ export default function JobLedgerRow({
         <span className="text-base font-medium text-admin-text">{job.title}</span>
         <CompanyName name={job.company_name} className="text-[14px]" />
         {isPendingApproval(job) && <PendingLabel />}
+        {job.stale && <StaleLabel job={job} />}
       </Link>
       <div className="hidden wide:block">
         <StagePipeline jobId={job.job_id} counts={job.counts} variant="slim" />
