@@ -18,19 +18,19 @@ Dark luxury boutique aesthetic. Every color from the token system — **no hardc
 | `well` | `#141210` | Form inputs, table headers (sunken) |
 | `page` | `#121110` | Main content area |
 | `void` | `#0D0B09` | Nav bars, header, auth backgrounds |
-| `copper` | `#B87333` | Primary accent, CTAs, active states, eyebrow text |
+| `copper` | `#BA7535` | Primary accent, CTAs, active states, eyebrow text |
 | `copper-light` | `#C98544` | Copper text on a copper tint or a raised surface, where `copper` falls under 4.5:1 |
 | `gold` | `#C9A84C` | Hover state for copper elements |
 | `copper-dark` | — | Pressed variant |
 | `nickel` | — | Neutral metallic text |
 
-Status tokens: `success`, `warning`, `danger`, `info`, `hired`, light enough to read as text (4.5:1 on `card-raised` and on a 15% tint of themselves); as fills they carry no text.
+Status tokens: `success`, `warning`, `danger`, `info`, `hired`, light enough to read as text (4.5:1 on `card-raised` and on a 15% tint of themselves over `card` or `card-raised`); as fills they carry no text. A solid `destructive` fill takes `text-on-destructive` (dark).
 
 **Contrast (WCAG 2.0 AA, the legal bar in Israel, IS 5568):** text 4.5:1, large text and icons 3:1, on the real background. On the dark surfaces:
-- White text is `text-white/50` at least (5.2:1 on `card-raised`); `/45` and below fail on cards. `placeholder:` and `disabled:` are exempt.
+- White text is `text-white/50` at least (5.2:1 on `card-raised`); `/45` and below fail on cards. Placeholders are text too: use `placeholder:text-placeholder` (5.2:1). Only disabled controls are exempt.
 - No copper or gold below full strength as text (`text-copper/70` read 3.1:1). Muted copper isn't possible: use `text-copper`, or `text-copper-light` on a tint or a raised surface. Gold at `/80` at least.
 - A copper fill is `bg-action text-on-action`: dark text on copper (5.2:1) and on the gold hover (8.6:1), site and admin alike. White on copper read 3.8:1.
-- Decoration (a watermark numeral) is exempt; draw it as CSS content (`before:content-[attr(data-num)]`), which axe and screen readers skip.
+- Decoration (a watermark numeral) is exempt: mark it `aria-hidden` (screen readers do read CSS content), and draw it as CSS content (`before:content-[attr(data-num)]`) so axe doesn't measure it as text. Never use this for anything that carries meaning.
 - `npm run test:a11y` (CI job `a11y-smoke`) runs axe over the public pages at 1440 and 400 with the API mocked, failing on serious or critical.
 
 ### Typography
@@ -56,7 +56,7 @@ The admin shell (`/admin/*`) is warm, not near-black. Paint it with the semantic
 
 - **One accent for the primary action** (copper button); colour may also carry **stage meaning**: each stage has a hue (`stage-new` gold, `-contact` copper, `-review` wine, `-sent` green) with `-text` and `-tint` variants, mapped in `components/admin/workspace/workspaceStages.ts` (`WORKSPACE_STAGES[i].hue`; a status's hue and label via `statusHue`/`statusBadgeCls`/`statusLabelKey`). Use that map for circles, labels and counts; no other decoration in those hues.
 - Company names are copper via `<CompanyName>` with no overrides. Don't use `!` utilities to fight a component's colour: they sit in a CSS layer and win over any later override.
-- Text must reach AA (4.5:1) on its real background (see Contrast above); the lowest pair today is copper on `admin-row` (4.55), so don't darken the row token.
+- Text must reach AA (4.5:1) on its real background (see Contrast above); the lowest pair today is copper on `admin-row` (4.67), so don't darken the row token.
 
 ### Job page (`/admin/jobs/:jobId`)
 
@@ -70,7 +70,7 @@ Layers: tokens (`design/`; `design/motion.ts` is the one motion vocabulary, the 
 - **`<Icon name size? label?>`** (`components/ui/Icon`) — the one icon family (lucide plus our WhatsApp/LinkedIn marks), 1.5 stroke, by role name from `registry.ts`; glyphs that show direction flip in RTL. Without `label` it is decoration. Never draw an `<svg>` elsewhere; the animated confirmation check is `Icon/CheckDraw`.
 - **`<Skeleton shape? className>`** — placeholders sized like the content (`bg-skeleton`, pulses only with motion allowed, `aria-hidden`); the surrounding region carries `role="status"`.
 - **Semantic tokens and themes** — primitives paint with `action`, `on-action`, `action-disabled`, `on-action-disabled` (neutral in every theme: a disabled button must look disabled; a request in flight uses `<Button pending>`, not `disabled`), `fg`, `fg-muted`, `wash-hover` (hover), `wash-subtle` (a resting tint), `wash-selected`, the `surface*`, `line*`, `skeleton`, `focus` and `destructive` roles, and the role radii `radius-container` (dialogs, panels) and `radius-control` (buttons, inputs; both 2px in the admin theme) (`design/tokens.css`, defaults = the site look). `useThemeScope("admin")` (AppShell, every signed-in `/admin/*` route) puts `data-theme="admin"` on `<html>`, so every portal (dialogs, menus, toasts, the CV overlays) is inside the theme with no code of its own; stage hues exist only there. A nested `data-theme="paper"` (the CV sheet) remaps the same tokens to the light paper palette. A page's look changes by theme, never by a variant named after the page. `EmptyState`/`ErrorState` have a frameless `plain` variant.
-- **`<Eyebrow>`** — `text-[10px] font-semibold uppercase tracking-widest text-copper` — never write class string inline
+- **`<Eyebrow>`** — `text-[10px] font-semibold uppercase tracking-widest text-copper` — never write class string inline. `isDim` paints `text-eyebrow-dim`: copper on the site, grey in the admin theme.
 - **`<Field>`** — `id` prop → explicit `htmlFor` mode (public/auth); omit → `<label>`-wrap mode (admin dialogs). Never define locally.
 - **`<PageHeader eyebrow subtitle? action?>`** — all page headings. `action` = badges or primary CTAs.
 - **`<CompanyName name>`** — `text-copper font-medium`. Never plain text. Email templates: `_company(name)` helper.
