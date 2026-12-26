@@ -20,6 +20,8 @@ interface Props {
   bar?: boolean;
   /** The bar of a candidate whose card is not in yet: shown, not pressable. */
   inert?: boolean;
+  /** A declined candidate can be reopened (the job still takes candidates). */
+  canReopen?: boolean;
   /** Resolves when the server accepted the move; rejects otherwise. */
   onMove: (to: ApplicationStatus) => Promise<void>;
   /**
@@ -43,7 +45,7 @@ interface Failure {
  * failed. Seam for PR 4: the call and opening-message actions join this row;
  * for PR 5: the decline reason picker replaces the dialog.
  */
-export default function Verdict({ app, bar = false, inert = false, onMove, onSettled }: Props) {
+export default function Verdict({ app, bar = false, inert = false, canReopen = false, onMove, onSettled }: Props) {
   const { t } = useTranslation("admin");
   const reduced = useReducedMotion();
   const [held, setHeld] = useState<ApplicationStatus | null>(null);
@@ -116,7 +118,8 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
     );
   }
 
-  const hasActions = actions.primary || actions.companyDrop || actions.canDecline;
+  const reopen = canReopen ? actions.reopen : undefined;
+  const hasActions = actions.primary || actions.companyDrop || actions.canDecline || reopen;
   return (
     <div
       inert={inert}
@@ -151,6 +154,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
           <div className={`flex items-center gap-2 ${bar ? "" : "ms-auto"}`}>
             {actions.primary && renderAction(actions.primary, "primary")}
             {actions.companyDrop && renderAction(actions.companyDrop, "quiet")}
+            {reopen && renderAction(reopen, "quiet")}
             <AnimatePresence initial={false}>
               {actions.canDecline && held == null && (
                 <motion.span key="decline" exit={{ opacity: 0 }} transition={FADE} className="inline-flex">

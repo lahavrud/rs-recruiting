@@ -9,7 +9,9 @@ import { pressGive } from "@/components/ui/interaction";
 import { SPRING } from "@/design/motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
+import { usePendingCompanies } from "@/hooks/usePendingCompanies";
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
+import { isOldRecordState, isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
 import CandidateSearchTrigger from "@/pages/admin/search/CandidateSearchTrigger";
 import { UserRole } from "@/types/enums";
 import { preloadOnIdle } from "@/utils/lazyWithRetry";
@@ -189,15 +191,27 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { t } = useTranslation("nav");
   const { user } = useAuth();
 
-  // The one badge the admin sidebar shows: new candidates (under LONG_WAIT_DAYS)
-  // waiting for a first look in open jobs. Same store and definition as the home
-  // greeting, so the two agree and a move on the job page updates it. Long-waiting
-  // ones are backlog: the home lists them apart, so the badge leaves them out.
-  const { data: jobCounts } = useJobCounts(user?.role === UserRole.ADMIN);
-  const newApplications = jobCounts ? totalNew(jobCounts, new Date()).candidates : null;
-  const { pathname } = useLocation();
-  // The job page gives its width to the stage column, so the nav shrinks to icons.
-  const isCollapsed = matchPath("/admin/jobs/:id", pathname) != null;
+  // Two badges, each from the store the home status line reads, so they agree.
+  // Jobs: new candidates (under LONG_WAIT_DAYS) waiting for a first look in open
+  // jobs; a move on the job page updates it. Long-waiting ones are backlog: the
+  // home lists them apart, so the badge leaves them out. Companies: registrations
+  // waiting for approval, which otherwise show only on the companies page's tab.
+  const isAdminUser = user?.role === UserRole.ADMIN;
+  const { data: jobCounts } = useJobCounts(isAdminUser);
+  const { data: pendingCompanies } = usePendingCompanies(isAdminUser);
+  const badges: Record<string, number | null> = {
+    "/admin": jobCounts ? totalNew(jobCounts, new Date()).candidates : null,
+    "/admin/companies": pendingCompanies,
+  };
+  const { pathname, state } = useLocation();
+  // The job page gives its width to the stage column, so the nav shrinks to icons. So does the old
+  // record's address while it finds the job page it leads to, so nothing jumps when it lands; once
+  // it knows it leads nowhere (not found, failed), the nav opens again.
+  const isCollapsed =
+    matchPath("/admin/jobs/:id", pathname) != null ||
+    (matchPath("/admin/applications/:id", pathname) != null &&
+      !isOldRecordState(state) &&
+      !isUnresolvedRecordState(state));
 
   const companyNav: NavItemDef[] = [
     { labelKey: "nav:dashboard", to: "/dashboard" },
@@ -213,11 +227,10 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   ];
 
   // The four pages this nav links to load before the first click on them, not on it.
-  const isAdmin = user?.role === UserRole.ADMIN;
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isAdminUser) return;
     return preloadOnIdle([AdminHomePage, AdminCompaniesPage, AdminCandidatesPage, AdminProfilePage]);
-  }, [isAdmin]);
+  }, [isAdminUser]);
 
   const flatNav = user?.role === UserRole.CANDIDATE ? candidateNav : companyNav;
 
@@ -241,7 +254,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
               <AdminNavRow
                 item={item}
                 isCollapsed={isCollapsed}
-                badge={item.to === "/admin" ? newApplications : null}
+                badge={badges[item.to] ?? null}
                 onClose={onClose}
               />
             </li>

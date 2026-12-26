@@ -504,6 +504,11 @@
               }
             ]
           },
+          "notify_candidate": {
+            "default": true,
+            "title": "Notify Candidate",
+            "type": "boolean"
+          },
           "status": {
             "$ref": "#/components/schemas/ApplicationStatus"
           }
@@ -544,6 +549,12 @@
           },
           "candidate": {
             "$ref": "#/components/schemas/CandidateProfileRead"
+          },
+          "candidate_email_suppressed": {
+            "default": false,
+            "description": "The candidate's email address bounced hard or complained (SES), so the app no longer emails it.",
+            "title": "Candidate Email Suppressed",
+            "type": "boolean"
           },
           "candidate_id": {
             "title": "Candidate Id",
@@ -4127,6 +4138,20 @@
         "title": "NewCandidate",
         "type": "object"
       },
+      "PendingCompanyCount": {
+        "description": "Companies that registered and still wait for the admin's approval.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "PendingCompanyCount",
+        "type": "object"
+      },
       "PendingCompanyRead": {
         "description": "Schema for pending company registration (user + company profile).",
         "properties": {
@@ -4135,7 +4160,14 @@
           },
           "invitation_sent": {
             "default": false,
+            "description": "Approved, with a live activation link: waits on the company.",
             "title": "Invitation Sent",
+            "type": "boolean"
+          },
+          "link_expired": {
+            "default": false,
+            "description": "Approved, but the activation link expired unused: waits on the admin again, who re-approves to send a new link.",
+            "title": "Link Expired",
             "type": "boolean"
           },
           "user": {
@@ -5904,7 +5936,7 @@
     },
     "/api/admin/companies/pending": {
       "get": {
-        "description": "List pending company registrations, newest first, cursor-paginated.",
+        "description": "Pending registrations: awaiting approval first, then approved, unactivated.",
         "operationId": "get_pending_companies_api_admin_companies_pending_get",
         "parameters": [
           {
@@ -5964,6 +5996,33 @@
           }
         ],
         "summary": "Get Pending Companies",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/companies/pending/count": {
+      "get": {
+        "description": "How many registered companies wait for approval (the admin nav badge).\n\nCompanies already approved and not yet activated are not counted: they\nwait on the company, not on the admin.",
+        "operationId": "get_pending_company_count_api_admin_companies_pending_count_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingCompanyCount"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Pending Company Count",
         "tags": [
           "admin"
         ]

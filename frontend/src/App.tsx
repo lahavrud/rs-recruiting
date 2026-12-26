@@ -55,6 +55,7 @@ const AdminApplicationsPage = lazyWithRetry(
 );
 const MfaSetupPage = lazyWithRetry(() => import("@/pages/admin/MfaSetupPage"));
 const AdminNotFoundPage = lazyWithRetry(() => import("@/pages/admin/AdminNotFoundPage"));
+const ApplicationRecordRoute = lazyWithRetry(() => import("@/pages/admin/ApplicationRecordRoute"));
 const CompanyJobsPage = lazyWithRetry(() => import("@/pages/company/CompanyJobsPage"));
 const CompanyPostJobPage = lazyWithRetry(() => import("@/pages/company/CompanyPostJobPage"));
 const CompanyEditJobPage = lazyWithRetry(() => import("@/pages/company/CompanyEditJobPage"));
@@ -236,12 +237,13 @@ export default function App() {
                     </AdminRoute>
                   }
                 />
+                {/* The old record's address (emails, bookmarks): the job page with the candidate open. */}
                 <Route
                   path="/admin/applications/:id"
                   element={
                     <AdminRoute>
                       <RouteErrorBoundary>
-                        <AdminApplicationsPage />
+                        <ApplicationRecordRoute />
                       </RouteErrorBoundary>
                     </AdminRoute>
                   }

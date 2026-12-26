@@ -1,5 +1,6 @@
 """Unit tests for admin_companies service layer."""
 
+from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -24,12 +25,15 @@ from rs_shared.schemas import (
     UserCreate,
 )
 from rs_shared.services.admin.companies import (
+    approve_company,
+    count_companies_awaiting_approval,
     delete_active_company,
     list_active_companies,
     list_pending_companies,
     reject_company,
 )
 from rs_shared.services.admin.company_profiles import admin_create_company
+from rs_shared.services.admin.maintenance import purge_expired_activation_tokens
 from rs_shared.services.auth.registration import (
     CompanyRegistrationData,
     register_company_user,
@@ -123,6 +127,190 @@ async def test_list_pending_companies_paginates(mock_email, session: AsyncSessio
 
     assert len(seen) == 5
     assert len(set(seen)) == 5
+
+
+# ── count_companies_awaiting_approval ─────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_count_companies_awaiting_approval_empty(session: AsyncSession):
+    assert await count_companies_awaiting_approval(session) == 0
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.auth.registration.queue_email")
+async def test_count_companies_awaiting_approval(mock_email, session: AsyncSession):
+    """Counts registered, unapproved companies; leaves out active ones and the
+    approved ones whose activation link is still unused (they wait on the company)."""
+    mock_email.return_value = "job-id"
+    await _register(_company_create("w1@example.com", "Waiting 1"), session)
+    await _register(_company_create("w2@example.com", "Waiting 2"), session)
+    active = await _register(_company_create("act@example.com", "Active"), session)
+    approved = await _register(_company_create("appr@example.com", "Approved"), session)
+    res = await session.execute(select(User).where(User.id == active.id))  # pyright: ignore[reportArgumentType]
+    res.scalar_one().is_active = True
+    session.add(
+        ActivationToken(
+            token_hash="approved-not-activated",
+            user_id=approved.id,  # pyright: ignore[reportArgumentType]
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=48),
+        )
+    )
+    await session.commit()
+
+    assert await count_companies_awaiting_approval(session) == 2
+    # The pending list still shows all three inactive ones.
+    page = await list_pending_companies(session)
+    assert len(page.items) == 3
+
+
+@pytest.mark.asyncio
+async def test_count_companies_awaiting_approval_ignores_other_roles(
+    session: AsyncSession,
+):
+    """An inactive candidate (not yet activated) is not a company awaiting approval."""
+    session.add(
+        User(
+            email="cand@example.com",
+            hashed_password=get_password_hash("SecurePass1!"),
+            role=UserRole.CANDIDATE,
+            is_active=False,
+        )
+    )
+    await session.commit()
+    assert await count_companies_awaiting_approval(session) == 0
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.auth.registration.queue_email")
+async def test_list_pending_companies_awaiting_approval_first(
+    mock_email, session: AsyncSession
+):
+    """Companies awaiting approval come before the approved ones not yet
+    activated, newest first within each, across page boundaries."""
+    mock_email.return_value = "job-id"
+    users = [
+        await _register(_company_create(f"o{i}@example.com", f"Order {i}"), session)
+        for i in range(5)
+    ]
+    # Registered oldest (0) to newest (4); 1 and 3 were approved.
+    base = datetime.now(timezone.utc) - timedelta(days=10)
+    for i, u in enumerate(users):
+        u.created_at = base + timedelta(days=i)
+    for i in (1, 3):
+        session.add(
+            ActivationToken(
+                token_hash=f"approved-{i}",
+                user_id=users[i].id,  # pyright: ignore[reportArgumentType]
+                expires_at=datetime.now(timezone.utc) + timedelta(hours=48),
+            )
+        )
+    await session.commit()
+
+    seen: list[tuple[str, bool]] = []
+    cursor: str | None = None
+    while True:
+        page = await list_pending_companies(session, cursor=cursor, limit=2)
+        seen.extend((c.user.email, c.invitation_sent) for c in page.items)
+        if page.next_cursor is None:
+            break
+        cursor = page.next_cursor
+
+    assert seen == [
+        ("o4@example.com", False),
+        ("o2@example.com", False),
+        ("o0@example.com", False),
+        ("o3@example.com", True),
+        ("o1@example.com", True),
+    ]
+    assert await count_companies_awaiting_approval(session) == 3
+
+
+async def _pending_view(session: AsyncSession) -> list[tuple[str, bool, bool]]:
+    """Every pending row as (email, invitation_sent, link_expired), in list order."""
+    page = await list_pending_companies(session)
+    return [(c.user.email, c.invitation_sent, c.link_expired) for c in page.items]
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.admin.company_approval.queue_email")
+@patch("rs_shared.services.admin.company_approval.generate_signed_contract")
+@patch("rs_shared.services.admin.company_approval.get_storage_provider")
+@patch("rs_shared.services.auth.registration.queue_email")
+async def test_expired_approval_link_is_back_with_the_admin_across_the_purge(
+    mock_reg_email, mock_storage, mock_pdf, mock_approve_email, session: AsyncSession
+):
+    """An approved company whose 48 h link expired unused waits on the admin:
+    counted, listed with the awaiting ones and marked ``link_expired``. The
+    nightly purge deleting the dead token changes nothing the admin sees but
+    the mark, and re-approving sends a live link that moves it back."""
+    mock_reg_email.return_value = "job-id"
+    mock_approve_email.return_value = "job-id"
+    mock_storage.return_value.download_file = AsyncMock(return_value=b"sig")
+    mock_storage.return_value.upload_file = AsyncMock(return_value="contract.pdf")
+    mock_pdf.return_value = b"%PDF-fake"
+    user = await _register(_company_create("exp@example.com", "Expired"), session)
+    token = ActivationToken(
+        token_hash="expired-link",
+        user_id=user.id,  # pyright: ignore[reportArgumentType]
+        expires_at=datetime.now(timezone.utc) - timedelta(hours=1),
+    )
+    session.add(token)
+    await session.commit()
+
+    assert await count_companies_awaiting_approval(session) == 1
+    assert await _pending_view(session) == [("exp@example.com", False, True)]
+
+    # 31 days past expiry, the nightly purge deletes the dead token.
+    token.expires_at = datetime.now(timezone.utc) - timedelta(days=31)
+    await session.commit()
+    assert await purge_expired_activation_tokens(session) == 1
+    await session.commit()
+
+    assert await count_companies_awaiting_approval(session) == 1
+    assert await _pending_view(session) == [("exp@example.com", False, False)]
+
+    await approve_company(user.id, session)
+    await session.commit()
+
+    assert await count_companies_awaiting_approval(session) == 0
+    assert await _pending_view(session) == [("exp@example.com", True, False)]
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.auth.registration.queue_email")
+async def test_pending_list_shows_a_company_once_whatever_its_tokens(
+    mock_email, session: AsyncSession
+):
+    """Approval replaces an unused token, so two should never coexist; if they
+    do, the company is still one row, judged by its latest link."""
+    mock_email.return_value = "job-id"
+    live = await _register(_company_create("live@example.com", "Live"), session)
+    dead = await _register(_company_create("dead@example.com", "Dead"), session)
+    now = datetime.now(timezone.utc)
+    for i, (u, expires) in enumerate(
+        [
+            (live, now - timedelta(days=3)),
+            (live, now + timedelta(hours=40)),
+            (dead, now - timedelta(days=5)),
+            (dead, now - timedelta(days=2)),
+        ]
+    ):
+        session.add(
+            ActivationToken(
+                token_hash=f"two-{i}",
+                user_id=u.id,  # pyright: ignore[reportArgumentType]
+                expires_at=expires,
+            )
+        )
+    await session.commit()
+
+    view = await _pending_view(session)
+    assert view == [
+        ("dead@example.com", False, True),
+        ("live@example.com", True, False),
+    ]
+    assert await count_companies_awaiting_approval(session) == 1
 
 
 # ── reject_company ────────────────────────────────────────────────────────────

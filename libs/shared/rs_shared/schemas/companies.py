@@ -106,7 +106,23 @@ class PendingCompanyRead(BaseModel):
 
     user: UserRead
     company_profile: CompanyProfileRead
-    invitation_sent: bool = False
+    invitation_sent: bool = Field(
+        default=False,
+        description="Approved, with a live activation link: waits on the company.",
+    )
+    link_expired: bool = Field(
+        default=False,
+        description=(
+            "Approved, but the activation link expired unused: waits on the admin "
+            "again, who re-approves to send a new link."
+        ),
+    )
+
+
+class PendingCompanyCount(BaseModel):
+    """Companies that registered and still wait for the admin's approval."""
+
+    count: int
 
 
 class ApprovedCompanyRead(BaseModel):

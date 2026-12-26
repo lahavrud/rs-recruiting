@@ -27,9 +27,16 @@ async def _job(
     status: JobStatus = JobStatus.PUBLISHED,
     *,
     created_at: datetime | None = None,
+    published_at: datetime | None = None,
 ) -> Job:
+    """A job; a backdated published one went live when it was created unless
+    *published_at* says otherwise (left out, the trigger would stamp it now)."""
     assert company.id is not None
-    extra = {} if created_at is None else {"created_at": created_at}
+    extra: dict[str, datetime] = {}
+    if created_at is not None:
+        extra["created_at"] = created_at
+    if status == JobStatus.PUBLISHED and (published_at or created_at):
+        extra["published_at"] = published_at or created_at  # pyright: ignore[reportArgumentType]
     job = make_job(company.id, status, title=title, **extra)
     session.add(job)
     await session.flush()
@@ -279,6 +286,81 @@ async def test_stale_after_sixty_days_without_an_application(
 
 
 @pytest.mark.asyncio
+async def test_reopened_today_is_not_stale(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """The bug published_at fixes: a job created long ago, whose last
+    application is long past, was flagged the moment it was reopened."""
+    now = BASE + timedelta(days=400)
+    job = await _job(
+        session,
+        make_job,
+        company_with_user,
+        "reopened",
+        created_at=BASE - timedelta(days=365),
+        published_at=now - timedelta(hours=1),
+    )
+    await _app(session, job, S.WITHDRAWN, age_days=0)  # 400 days before now
+
+    [item] = await get_job_application_counts(session, now=now)
+
+    assert item.stale is False
+
+
+@pytest.mark.asyncio
+async def test_published_long_ago_without_applications_is_stale(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """Counted from publishing, not creation: a day past the limit is stale, a
+    day short of it is not, though both were created well before."""
+    now = BASE + timedelta(days=400)
+    created = now - timedelta(days=STALE_JOB_AFTER_DAYS + 100)
+    stale = await _job(
+        session,
+        make_job,
+        company_with_user,
+        "stale",
+        created_at=created,
+        published_at=now - timedelta(days=STALE_JOB_AFTER_DAYS + 1),
+    )
+    fresh = await _job(
+        session,
+        make_job,
+        company_with_user,
+        "fresh",
+        created_at=created,
+        published_at=now - timedelta(days=STALE_JOB_AFTER_DAYS - 1),
+    )
+
+    by_id = {i.job_id: i for i in await get_job_application_counts(session, now=now)}
+
+    assert by_id[stale.id].stale is True
+    assert by_id[fresh.id].stale is False
+
+
+@pytest.mark.asyncio
+async def test_recent_application_beats_an_old_publish(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """The later of the two counts: published long ago, applied to recently."""
+    job = await _job(
+        session,
+        make_job,
+        company_with_user,
+        "busy",
+        created_at=BASE - timedelta(days=365),
+        published_at=BASE - timedelta(days=300),
+    )
+    await _app(session, job, S.PENDING_ADMIN_REVIEW, age_days=0)
+
+    [item] = await get_job_application_counts(
+        session, now=BASE + timedelta(days=STALE_JOB_AFTER_DAYS - 1)
+    )
+
+    assert item.stale is False
+
+
+@pytest.mark.asyncio
 async def test_only_published_jobs_go_stale(
     session: AsyncSession, company_with_user: CompanyProfile, make_job
 ):
@@ -363,3 +445,11 @@ def test_naive_is_read_as_utc_not_local_time() -> None:
     just_before = (_CUTOFF - timedelta(hours=1)).replace(tzinfo=None)
     assert _is_stale(JobStatus.PUBLISHED, None, just_after, _CUTOFF) is False
     assert _is_stale(JobStatus.PUBLISHED, None, just_before, _CUTOFF) is True
+
+
+def test_is_stale_takes_the_later_of_a_naive_and_an_aware_value() -> None:
+    """``max`` of a naive application and an aware publish must not raise."""
+    old_naive = (_CUTOFF - timedelta(days=30)).replace(tzinfo=None)
+    recent_aware = _CUTOFF + timedelta(days=1)
+    assert _is_stale(JobStatus.PUBLISHED, old_naive, recent_aware, _CUTOFF) is False
+    assert _is_stale(JobStatus.PUBLISHED, recent_aware, old_naive, _CUTOFF) is False
