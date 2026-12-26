@@ -1914,6 +1914,102 @@
         "title": "CandidateRegisterRequest",
         "type": "object"
       },
+      "CandidateSearchApplication": {
+        "description": "One application of a search hit: enough to show it as a job chip.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          }
+        },
+        "required": [
+          "id",
+          "job_id",
+          "job_title",
+          "status"
+        ],
+        "title": "CandidateSearchApplication",
+        "type": "object"
+      },
+      "CandidateSearchHit": {
+        "description": "A person found by the admin's search: who, how to reach, where they applied.",
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateSearchApplication"
+            },
+            "title": "Applications",
+            "type": "array"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "linkedin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linkedin Url"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "resume_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Path"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "phone",
+          "email",
+          "linkedin_url",
+          "resume_path",
+          "applications"
+        ],
+        "title": "CandidateSearchHit",
+        "type": "object"
+      },
       "ChangePasswordRequest": {
         "description": "Authenticated in-session password change.\n\nDistinct from the forgot-password flow:\n* forgot-password issues an email reset link (anonymous-initiated).\n* this endpoint requires the existing session's access token AND the\n  candidate's current password, then revokes every other refresh token\n  so a stolen credential can no longer ride existing sessions.",
         "properties": {
@@ -5191,6 +5287,60 @@
           }
         ],
         "summary": "Get Candidates",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/candidates/search": {
+      "get": {
+        "description": "Find people by name or phone for the admin's search, with their applications.\n\nThe same match as `GET /candidates?q=`: name/email as a case-insensitive\nsubstring, the phone on digits only (+972 equal to a leading 0, at least 4\ndigits). At most 10 people, by name; deleted candidates are never returned.",
+        "operationId": "search_candidates_endpoint_api_admin_candidates_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CandidateSearchHit"
+                  },
+                  "title": "Response Search Candidates Endpoint Api Admin Candidates Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Search Candidates Endpoint",
         "tags": [
           "admin"
         ]

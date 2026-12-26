@@ -10,6 +10,7 @@ import { SPRING } from "@/design/motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
+import CandidateSearchTrigger from "@/pages/admin/search/CandidateSearchTrigger";
 import { UserRole } from "@/types/enums";
 import { preloadOnIdle } from "@/utils/lazyWithRetry";
 
@@ -232,6 +233,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     <nav className={`flex-1 p-3 ${isCollapsed ? "md:px-0" : ""}`}>
       {user?.role === UserRole.ADMIN ? (
         <ul className="space-y-0.5">
+          <li className="pb-2">
+            <CandidateSearchTrigger variant="nav" isCollapsed={isCollapsed} onOpen={onClose} />
+          </li>
           {ADMIN_NAV.map((item) => (
             <li key={item.to}>
               <AdminNavRow

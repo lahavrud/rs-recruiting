@@ -175,6 +175,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/candidates/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Candidates Endpoint
+         * @description Find people by name or phone for the admin's search, with their applications.
+         *
+         *     The same match as `GET /candidates?q=`: name/email as a case-insensitive
+         *     substring, the phone on digits only (+972 equal to a leading 0, at least 4
+         *     digits). At most 10 people, by name; deleted candidates are never returned.
+         */
+        get: operations["search_candidates_endpoint_api_admin_candidates_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/candidates/{candidate_id}": {
         parameters: {
             query?: never;
@@ -2362,6 +2386,39 @@ export interface components {
             terms_accepted: boolean;
         };
         /**
+         * CandidateSearchApplication
+         * @description One application of a search hit: enough to show it as a job chip.
+         */
+        CandidateSearchApplication: {
+            /** Id */
+            id: number;
+            /** Job Id */
+            job_id: number;
+            /** Job Title */
+            job_title: string;
+            status: components["schemas"]["ApplicationStatus"];
+        };
+        /**
+         * CandidateSearchHit
+         * @description A person found by the admin's search: who, how to reach, where they applied.
+         */
+        CandidateSearchHit: {
+            /** Applications */
+            applications: components["schemas"]["CandidateSearchApplication"][];
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Id */
+            id: number;
+            /** Linkedin Url */
+            linkedin_url: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Resume Path */
+            resume_path: string | null;
+        };
+        /**
          * ChangePasswordRequest
          * @description Authenticated in-session password change.
          *
@@ -3694,6 +3751,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CursorPage_CandidateAdminRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_candidates_endpoint_api_admin_candidates_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateSearchHit"][];
                 };
             };
             /** @description Validation Error */

@@ -210,6 +210,28 @@ class CandidateAdminRead(BaseModel):
     user_is_active: bool | None = None
 
 
+class CandidateSearchApplication(BaseModel):
+    """One application of a search hit: enough to show it as a job chip."""
+
+    id: int
+    job_id: int
+    job_title: str
+    status: ApplicationStatus
+
+
+class CandidateSearchHit(BaseModel):
+    """A person found by the admin's search: who, how to reach, where they applied."""
+
+    id: int
+    full_name: str
+    phone: str | None
+    email: str
+    linkedin_url: str | None
+    # The storage key the admin resume endpoint takes; None when no CV was uploaded.
+    resume_path: str | None
+    applications: list[CandidateSearchApplication]
+
+
 class CandidateMeRead(BaseModel):
     """Self-service candidate profile read.
 
