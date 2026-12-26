@@ -21,6 +21,8 @@ describe("pdfjsLoader.getDocument", () => {
     expect(opts.wasmUrl).toBe("/assets/pdfjs-data/9.9.9/wasm/");
     expect(opts.disableFontFace).toBe(true);
     expect(opts.isEvalSupported).toBe(false);
+    // Non-embedded Arial/Times draw with the admin's fonts: the bundled stand-ins have no Hebrew.
+    expect(opts.useSystemFonts).toBe(true);
     expect(opts.worker).toBeDefined();
     expect(opts.data).toBeInstanceOf(ArrayBuffer);
   });
