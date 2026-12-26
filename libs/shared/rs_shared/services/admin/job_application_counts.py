@@ -3,7 +3,10 @@
 Two queries regardless of the number of jobs (see ``.claude/rules/migrations.md``,
 N+1 prevention): one grouped aggregate over jobs (with each job's newest
 application as a correlated subquery), one for the pending candidates' names.
-All ride ``ix_application_job_status``.
+Both find applications through ``ix_application_job_status``. The newest-application
+subquery looks a job's rows up by ``job_id`` there but reads ``created_at`` from the
+table, which is fine at today's volume; an index on ``(job_id, created_at)`` would
+make it index-only if that grows.
 """
 
 from datetime import datetime, timedelta, timezone
