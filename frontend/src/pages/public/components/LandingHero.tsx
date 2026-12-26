@@ -71,7 +71,7 @@ export default function LandingHero({
                     value={searchQuery}
                     onChange={(e) => onSearchChange(e.target.value)}
                     placeholder={t("landing:hero.searchPlaceholder")}
-                    className="min-w-0 flex-1 bg-transparent py-4.5 pe-4 ps-5 text-base text-white/90 placeholder:text-white/30 focus:outline-none"
+                    className="min-w-0 flex-1 bg-transparent py-4.5 pe-4 ps-5 text-base text-white/90 placeholder:text-placeholder focus:outline-none"
                   />
                   <button
                     type="submit"

@@ -157,7 +157,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
             ) : (
               <Link
                 to="/login"
-                className="relative inline-flex items-center gap-2 bg-copper-dark px-5 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-white transition-colors duration-300 hover:bg-action hover:text-on-action"
+                className="relative inline-flex items-center gap-2 bg-action px-5 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-on-action transition-colors duration-300 hover:bg-action-hover"
                 style={{
                   clipPath:
                     "polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
@@ -289,7 +289,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
               <Link
                 to="/login"
                 onClick={() => setIsMenuOpen(false)}
-                className="relative mt-8 inline-flex items-center gap-2 self-start bg-copper-dark px-7 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white transition-colors duration-300 hover:bg-action hover:text-on-action"
+                className="relative mt-8 inline-flex items-center gap-2 self-start bg-action px-7 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-on-action transition-colors duration-300 hover:bg-action-hover"
                 style={{
                   clipPath:
                     "polygon(0 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px))",
@@ -308,7 +308,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
             )}
           </nav>
 
-          <p className="px-7 py-6 text-xs text-white/18">
+          <p className="px-7 py-6 text-xs text-white/50">
             &copy; {new Date().getFullYear()} RS Recruiting
           </p>
         </div>,

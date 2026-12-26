@@ -28,7 +28,8 @@
   --color-paper-raised-dark: #e6dfd5;
 
   /* Brand */
-  --color-copper: #b87333;
+  /* Nudged from #b87333 so copper text clears 4.5:1 on card-raised (4.60, was 4.48). */
+  --color-copper: #ba7535;
   --color-copper-dark: #8b5a1e;
   /* Copper for text on a copper tint or a raised surface, where `copper` falls under 4.5:1
      (4.16:1 on a 10% tint of the card): 5.2:1 there, 4.65:1 at worst (a 15% tint on card-raised).
@@ -54,11 +55,12 @@
   --color-card-raised: #1e1c1a; /* elevated cards, modals, hover states */
 
   /* Status. Read as text on the dark surfaces, so each is light enough for 4.5:1 on
-     card-raised and on a 15% tint of itself (WCAG 1.4.3; the old values read 2.8 to 3.5:1).
-     As fills they carry no text (bars, dots). */
+     card-raised and on a 15% tint of itself over card or card-raised (WCAG 1.4.3; the old
+     values read 2.8 to 3.5:1). Worst cases: info 4.50, danger 4.73 (on a 10% tint over
+     admin-lift 4.84). As fills they carry no text (bars, dots). */
   --color-success: #3da85e;
   --color-warning: #c28d0c;
-  --color-danger: #e0645a; /* the admin's destructive, so both read the same */
+  --color-danger: #e57a70; /* the admin's destructive, so both read the same */
   --color-info: #6b99c6;
   --color-hired: #ab80f3;
 
@@ -132,7 +134,11 @@
   --color-on-action-disabled: rgb(255 255 255 / 0.55);
   --color-fg: rgb(255 255 255 / 0.9);
   --color-fg-muted: rgb(255 255 255 / 0.6);
-  --color-placeholder: rgb(255 255 255 / 0.2);
+  /* `Eyebrow isDim`: brand copper on the site (4.6:1 on card-raised); grey in the admin. */
+  --color-eyebrow-dim: var(--color-copper);
+  /* Placeholders are text under WCAG 1.4.3 (only disabled controls are exempt): 50% is
+     5.2:1 on card-raised and 5.3:1 on well (was 20%, 1.8:1). */
+  --color-placeholder: rgb(255 255 255 / 0.5);
   --color-wash-hover: rgb(255 255 255 / 0.06);
   --color-wash-selected: rgb(255 255 255 / 0.1);
   /* A static tint (a resting state), as opposed to the hover wash. */
@@ -153,7 +159,8 @@
   --color-skeleton: rgb(255 255 255 / 0.06);
   --color-focus: rgb(184 115 51 / 0.5);
   --color-destructive: var(--color-danger);
-  --color-on-destructive: #fff;
+  /* Dark, as in the admin: white on the lighter danger read 2.9:1. */
+  --color-on-destructive: var(--color-void);
 
   /* Corner radii by role: containers (dialogs, panels) and controls (buttons,
      inputs). The site values are legacy, kept until the site redesign. */

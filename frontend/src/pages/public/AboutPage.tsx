@@ -275,7 +275,7 @@ export default function AboutPage() {
 
           {/* Subtitle */}
           <p
-            className="mx-auto mt-10 max-w-xs text-sm leading-relaxed text-white/38"
+            className="mx-auto mt-10 max-w-xs text-sm leading-relaxed text-white/50"
             style={revealUp(true, "1.4s", "0.7s")}
           >
             {t("about:hero.subtitle")}
@@ -396,8 +396,9 @@ export default function AboutPage() {
                     <p className="mt-2 leading-relaxed text-white/50">{t(v.bk)}</p>
                   </div>
                   <div className="w-14 shrink-0 self-end sm:w-20" style={slideDir(isValuesVisible, "left", v.d2)}>
-                    {/* A watermark, not text: WCAG exempts pure decoration, so it is drawn as CSS
-                        content (from data-num), which neither axe nor a screen reader reads. */}
+                    {/* A watermark, not text: WCAG exempts pure decoration. aria-hidden keeps
+                        it from screen readers (they do read CSS content); drawing it as CSS
+                        content (from data-num) keeps axe from measuring it as text. */}
                     <span
                       aria-hidden="true"
                       data-num={v.num}

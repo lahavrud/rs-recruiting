@@ -62,11 +62,12 @@ function buildOrder(
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+// 15% tints at most: a status hue on its own 20% tint drops under 4.5:1 (hired read 4.4).
 const AVATAR_PALETTE = [
-  "bg-copper/20 text-copper-light",
-  "bg-info/20 text-info",
-  "bg-hired/20 text-hired",
-  "bg-warning/20 text-warning",
+  "bg-copper/15 text-copper-light",
+  "bg-info/15 text-info",
+  "bg-hired/15 text-hired",
+  "bg-warning/15 text-warning",
 ];
 
 function cardInitials(name: string) {

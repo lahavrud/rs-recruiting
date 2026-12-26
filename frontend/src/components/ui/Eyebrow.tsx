@@ -38,8 +38,9 @@ export default function Eyebrow({
   style?: CSSProperties;
 }) {
   const base = colorMap[color];
-  // Dim is the muted text colour, not the hue at 60%: copper/60 read 2.5:1 (WCAG 1.4.3).
-  const colorCls = isDim ? "text-fg-muted" : base;
+  // Dim is a token, not the hue at 60% (copper/60 read 2.5:1, WCAG 1.4.3): copper on
+  // the site, where an eyebrow is brand; the muted text colour in the admin's form labels.
+  const colorCls = isDim ? "text-eyebrow-dim" : base;
   const cls = `${sizeCls[size]} font-semibold uppercase tracking-widest ${colorCls}${className ? ` ${className}` : ""}`;
   if (Tag === "label") {
     return <label htmlFor={htmlFor} className={cls} style={style}>{children}</label>;

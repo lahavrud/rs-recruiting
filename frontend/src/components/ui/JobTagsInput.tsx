@@ -193,7 +193,7 @@ function AddTagPill({
           }}
           maxLength={JOB_TAG_MAX_LEN}
           placeholder={placeholder}
-          className="inline-block min-w-0 bg-transparent text-copper placeholder:text-copper/35 outline-none"
+          className="inline-block min-w-0 bg-transparent text-copper placeholder:text-placeholder outline-none"
           style={{ width: `${Math.max(draft.length + 1, TAG_EDIT_MIN_CHARS)}ch` }}
         />
       </span>
