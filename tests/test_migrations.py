@@ -1267,3 +1267,158 @@ def test_email_suppression_renders_offline():
 
     down = render("downgrade", f"{_SUPPRESSION_REVISION}:{_PUBLISHED_AT_REVISION}")
     assert "DO $$" in down and "RAISE WARNING" in down
+
+
+# Application.decline_emailed_at (5127c2188b13): the backfill
+# ---------------------------------------------------------------------------
+
+_DECLINE_EMAILED_REVISION = "5127c2188b13"
+_D0 = datetime(2026, 5, 20, 9, 0, tzinfo=timezone.utc)
+
+
+def _status_audit(app: Application, detail: str, days: int) -> AuditLog:
+    assert app.id is not None
+    return AuditLog(
+        actor_user_id=1,
+        action="application.status_change",
+        target_type="Application",
+        target_id=app.id,
+        detail=detail,
+        created_at=_D0 + timedelta(days=days),
+    )
+
+
+async def _seed_decline_scenario(
+    session: AsyncSession, job_id: int
+) -> dict[str, Application]:
+    cases = {
+        # Declined, reopened, declined again: the newest decline wins.
+        "redeclined_reopened": ApplicationStatus.PENDING_ADMIN_REVIEW,
+        # Declined before the status split ("REJECTED"), reopened since.
+        "legacy_reopened": ApplicationStatus.PENDING_CONTACT,
+        # Declined without the email, then nothing else.
+        "skipped": ApplicationStatus.REJECTED_BY_ADMIN,
+        # Declined before the audit log existed: updated_at.
+        "unaudited": ApplicationStatus.REJECTED_BY_ADMIN,
+        # The company's decline is not RS's email.
+        "company": ApplicationStatus.REJECTED_BY_COMPANY,
+        "never": ApplicationStatus.IN_ADMIN_REVIEW,
+        "preset": ApplicationStatus.REJECTED_BY_ADMIN,
+    }
+    apps: dict[str, Application] = {}
+    for i, (label, status) in enumerate(cases.items()):
+        apps[label] = await _app_with_notes(
+            session, job_id, 100 + i, None, status, _D0 + timedelta(days=60 + i)
+        )
+    await session.execute(
+        text("UPDATE application SET decline_emailed_at = :at WHERE id = :id"),
+        {"at": _D0 + timedelta(days=1), "id": apps["preset"].id},
+    )
+    session.add_all(
+        [
+            _status_audit(
+                apps["redeclined_reopened"],
+                "PENDING_ADMIN_REVIEW->REJECTED_BY_ADMIN",
+                3,
+            ),
+            _status_audit(
+                apps["redeclined_reopened"],
+                "REJECTED_BY_ADMIN->PENDING_ADMIN_REVIEW",
+                4,
+            ),
+            _status_audit(
+                apps["redeclined_reopened"],
+                "PENDING_ADMIN_REVIEW->REJECTED_BY_ADMIN",
+                10,
+            ),
+            _status_audit(
+                apps["redeclined_reopened"],
+                "REJECTED_BY_ADMIN->PENDING_ADMIN_REVIEW",
+                11,
+            ),
+            _status_audit(apps["legacy_reopened"], "NEW->REJECTED", 2),
+            _status_audit(apps["legacy_reopened"], "REJECTED->PENDING_CONTACT", 5),
+            _status_audit(
+                apps["skipped"], "PENDING_CONTACT->REJECTED_BY_ADMIN (no email)", 6
+            ),
+            _status_audit(apps["company"], "APPROVED_BY_ADMIN->REJECTED_BY_COMPANY", 7),
+            _status_audit(apps["never"], "PENDING_CONTACT->IN_ADMIN_REVIEW", 8),
+            _status_audit(apps["preset"], "PENDING_CONTACT->REJECTED_BY_ADMIN", 9),
+        ]
+    )
+    await session.commit()
+    return apps
+
+
+async def _decline_stamps(session: AsyncSession) -> dict[int, tuple]:
+    rows = await session.execute(
+        text("SELECT id, decline_emailed_at, updated_at FROM application")
+    )
+    return {i: (stamp, updated) for i, stamp, updated in rows.all()}
+
+
+@pytest.mark.asyncio
+async def test_decline_emailed_backfill_uses_the_best_signal(
+    session: AsyncSession, published_job: Job
+):
+    migration = _load_migration(_DECLINE_EMAILED_REVISION)
+    apps = await _seed_decline_scenario(session, published_job.id)
+    ids = {label: a.id for label, a in apps.items()}
+    before = await _decline_stamps(session)
+
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+    after = await _decline_stamps(session)
+
+    stamp = {label: after[i][0] for label, i in ids.items()}
+    assert stamp["redeclined_reopened"] == _D0 + timedelta(days=10)
+    assert stamp["legacy_reopened"] == _D0 + timedelta(days=2)
+    # The "(no email)" row itself never counts; the application is still
+    # declined, so the updated_at fallback applies. Before this release such a
+    # row came only from undoing a reopen, after an emailed first decline.
+    assert stamp["skipped"] == before[ids["skipped"]][1]
+    assert stamp["unaudited"] == before[ids["unaudited"]][1]
+    assert stamp["company"] is None
+    assert stamp["never"] is None
+    assert stamp["preset"] == _D0 + timedelta(days=1)  # never overwritten
+    # Plain SQL that only sets the new column: updated_at is untouched.
+    assert {i: v[1] for i, v in after.items()} == {i: v[1] for i, v in before.items()}
+
+
+@pytest.mark.asyncio
+async def test_decline_emailed_backfill_is_idempotent(
+    session: AsyncSession, published_job: Job
+):
+    migration = _load_migration(_DECLINE_EMAILED_REVISION)
+    await _seed_decline_scenario(session, published_job.id)
+
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+    first = await _decline_stamps(session)
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+
+    assert await _decline_stamps(session) == first
+
+
+def test_decline_emailed_renders_offline():
+    """``upgrade --sql`` prints the column, the lock timeout and the backfill."""
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "alembic",
+            "upgrade",
+            f"{_SUPPRESSION_REVISION}:{_DECLINE_EMAILED_REVISION}",
+            "--sql",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "SET LOCAL lock_timeout = '5s'" in result.stdout
+    assert "ADD COLUMN decline_emailed_at TIMESTAMP WITH TIME ZONE" in result.stdout
+    assert "UPDATE application" in result.stdout

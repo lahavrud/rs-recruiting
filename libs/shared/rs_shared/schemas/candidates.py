@@ -349,6 +349,17 @@ class ApplicationStatusUpdate(BaseModel):
     notify_candidate: bool = True
 
 
+class DeclineEmailPreview(BaseModel):
+    """RS's decline email for one application, as it would be sent now."""
+
+    to: str
+    subject: str
+    html_body: str
+    # When the candidate was last sent a decline for this application (kept
+    # across a reopen); null if never.
+    decline_emailed_at: datetime | None
+
+
 class ApplicationUpdate(BaseModel):
     """Schema for updating an application."""
 
@@ -382,6 +393,9 @@ class ApplicationRead(BaseModel):
     strength: str | None
     growth_area: str | None
     pushed_by_admin_id: int | None
+    # When RS's decline email was last sent for this application (a reopen
+    # keeps it); null if never.
+    decline_emailed_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -406,6 +420,9 @@ class ApplicationWithDetails(BaseModel):
     strength: str | None
     growth_area: str | None
     pushed_by_admin_id: int | None
+    # When RS's decline email was last sent for this application (a reopen
+    # keeps it); null if never.
+    decline_emailed_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
     job: JobRead
