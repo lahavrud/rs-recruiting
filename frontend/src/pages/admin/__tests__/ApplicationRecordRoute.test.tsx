@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import ApplicationRecordRoute from "@/pages/admin/ApplicationRecordRoute";
-import { OLD_RECORD_STATE } from "@/pages/admin/legacyRoutes";
+import { isUnresolvedRecordState, OLD_RECORD_STATE } from "@/pages/admin/legacyRoutes";
 
 const { mockGetApplication } = vi.hoisted(() => ({ mockGetApplication: vi.fn() }));
 
@@ -71,6 +71,27 @@ describe("the old application record's address", () => {
     renderAt("/admin/applications/99");
     expect(await screen.findByRole("heading", { name: "הדף לא נמצא" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "חזרה למשרות" })).toHaveAttribute("href", "/admin");
+  });
+
+  it.each([
+    ["not found", axiosError(NOT_FOUND)],
+    ["a failed fetch", axiosError()],
+  ])("marks the address as leading nowhere on %s, so the nav opens again", async (_label, err) => {
+    mockGetApplication.mockRejectedValue(err);
+    function StateProbe() {
+      const { pathname, state } = useLocation();
+      return <output data-testid="probe" data-path={pathname} data-unresolved={String(isUnresolvedRecordState(state))} />;
+    }
+    render(
+      <MemoryRouter initialEntries={["/admin", "/admin/applications/99"]} initialIndex={1}>
+        <StateProbe />
+        <Routes>
+          <Route path="/admin/applications/:id" element={<ApplicationRecordRoute />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByTestId("probe")).toHaveAttribute("data-unresolved", "true"));
+    expect(screen.getByTestId("probe")).toHaveAttribute("data-path", "/admin/applications/99");
   });
 
   it("says not found for an id that is no number, without asking the server", async () => {

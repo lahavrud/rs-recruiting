@@ -34,6 +34,19 @@ export function isOldRecordState(state: unknown): boolean {
   return typeof state === "object" && state !== null && (state as { oldRecord?: unknown }).oldRecord === true;
 }
 
+/**
+ * Navigation state the old record's address takes once it knows it leads
+ * nowhere (no such application, or the fetch failed): the nav, which shrinks
+ * to icons while the address may still become the job page, opens again.
+ */
+export const UNRESOLVED_RECORD_STATE = { recordUnresolved: true } as const;
+
+export function isUnresolvedRecordState(state: unknown): boolean {
+  return (
+    typeof state === "object" && state !== null && (state as { recordUnresolved?: unknown }).recordUnresolved === true
+  );
+}
+
 export const LEGACY_ADMIN_ROUTES: LegacyRoute[] = [
   {
     // The old jobs list; its status filter picked closed or pending jobs.

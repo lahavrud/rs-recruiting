@@ -1,12 +1,14 @@
+import { useEffect } from "react";
+
 import { useTranslation } from "react-i18next";
-import { Navigate, useLocation, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import AdminRouteFallback from "@/components/admin/AdminRouteFallback";
 import ErrorState from "@/components/ui/ErrorState";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 import AdminNotFoundPage from "./AdminNotFoundPage";
-import { isOldRecordState } from "./legacyRoutes";
+import { isOldRecordState, isUnresolvedRecordState, UNRESOLVED_RECORD_STATE } from "./legacyRoutes";
 import { useApplicationJobPath } from "./useApplicationJobPath";
 
 const AdminApplicationsPage = lazyWithRetry(() => import("./AdminApplicationsPage"));
@@ -27,7 +29,16 @@ export default function ApplicationRecordRoute() {
 function ApplicationRedirect() {
   const { t } = useTranslation("admin");
   const { id } = useParams();
+  const { pathname, search, state } = useLocation();
+  const navigate = useNavigate();
   const target = useApplicationJobPath(id);
+  const leadsNowhere = target.kind === "notFound" || target.kind === "failed";
+  // Same address, same element: only the state changes, so the sidebar opens its full nav.
+  useEffect(() => {
+    if (leadsNowhere && !isUnresolvedRecordState(state)) {
+      navigate({ pathname, search }, { replace: true, state: UNRESOLVED_RECORD_STATE });
+    }
+  }, [leadsNowhere, state, pathname, search, navigate]);
   switch (target.kind) {
     case "found":
       return <Navigate to={target.to} replace />;

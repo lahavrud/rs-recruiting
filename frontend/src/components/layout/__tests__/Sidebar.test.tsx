@@ -6,7 +6,7 @@ import "@/i18n";
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
 import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
-import { OLD_RECORD_STATE } from "@/pages/admin/legacyRoutes";
+import { OLD_RECORD_STATE, UNRESOLVED_RECORD_STATE } from "@/pages/admin/legacyRoutes";
 import { UserRole } from "@/types/enums";
 
 vi.mock("@/hooks/useJobCounts", () => {
@@ -90,6 +90,10 @@ describe("Sidebar", () => {
     unmount();
     const old = renderWith(UserRole.ADMIN, "/admin/applications/5", undefined, OLD_RECORD_STATE);
     expect(old.container.querySelector("aside")).not.toHaveClass("md:w-14");
+    old.unmount();
+    // Once the address is known to lead nowhere (not found, failed), the full nav returns.
+    const nowhere = renderWith(UserRole.ADMIN, "/admin/applications/99", undefined, UNRESOLVED_RECORD_STATE);
+    expect(nowhere.container.querySelector("aside")).not.toHaveClass("md:w-14");
   });
 
   it("leaves the company sidebar as it was", () => {
