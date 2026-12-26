@@ -52,7 +52,8 @@ async def get_candidates(
 ) -> CursorPage[CandidateAdminRead]:
     """List candidate profiles, sorted by `sort`/`order`, cursor-paginated.
 
-    `q` filters by name/email/phone (case-insensitive substring).
+    `q` filters by name/email (case-insensitive substring) or phone (digits
+    only, +972 equal to a leading 0, at least 4 digits).
     `sort=score` ranks candidates by cosine similarity to `job_id`'s embedding.
     `has_account` filters by account presence (`user_id NOT NULL`).
     `include_deleted` (default false) controls whether tombstoned rows appear.

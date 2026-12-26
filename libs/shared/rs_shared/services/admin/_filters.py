@@ -1,8 +1,22 @@
 """Shared query predicates for the admin list endpoints."""
 
-from sqlalchemy import ColumnElement
+import re
+
+from sqlalchemy import ColumnElement, func, or_
 
 from rs_shared.models import CandidateProfile
+
+# A phone search needs this many digits; fewer would match most numbers.
+PHONE_SEARCH_MIN_DIGITS = 4
+# Only digits and what people type between them: "050-123 4567", "+972 (50) 123".
+# ASCII only, as Postgres's \D is: "٠٥٠" would otherwise strip to nothing there.
+_PHONE_SHAPED = re.compile(r"[\d\s+\-().]+", re.ASCII)
+_NON_DIGIT = re.compile(r"\D", re.ASCII)
+# An Israeli international prefix (+972 or 00972) stands for the leading 0.
+_IL_PREFIX = "^(00)?972"
+# A full international number has at least this many digits (972 50 123 4567
+# has 12); a shorter bare 972... is more likely the middle of a local number.
+_INTL_MIN_DIGITS = 10
 
 
 def candidate_not_deleted() -> ColumnElement[bool]:
@@ -15,3 +29,50 @@ def candidate_not_deleted() -> ColumnElement[bool]:
     definition of "deleted" (and its pyright suppression) lives in one place.
     """
     return CandidateProfile.deleted_at.is_(None)  # pyright: ignore[reportArgumentType]
+
+
+def _phone_digit_terms(q: str) -> list[str]:
+    """Digit strings to look for in a phone, or none if ``q`` isn't a phone.
+
+    The raw digits, plus the local form with a leading 0 when ``q`` is an
+    international number: written with ``+`` or ``00``, or 10+ digits. So
+    "+972 50-123" finds "050-1234567", while a bare "972-1234" stays a
+    raw-digits search. The minimum counts the local form: "+972 5" is "05",
+    which would match most numbers.
+    """
+    if not _PHONE_SHAPED.fullmatch(q):
+        return []
+    raw = _NON_DIGIT.sub("", q)
+    international = (
+        q.lstrip().startswith("+")
+        or raw.startswith("00")
+        or len(raw) >= _INTL_MIN_DIGITS
+    )
+    local = re.sub(_IL_PREFIX, "0", raw) if international else raw
+    if len(local) < PHONE_SEARCH_MIN_DIGITS:
+        return []
+    return list(dict.fromkeys((raw, local)))
+
+
+def candidate_matches_search(q: str) -> ColumnElement[bool]:
+    """Match a candidate whose name, email or phone fits the admin's search.
+
+    Name and email: case-insensitive substring. Phone: digits only on both
+    sides, with +972 equal to a leading 0, and only for a phone-shaped query
+    of at least ``PHONE_SEARCH_MIN_DIGITS`` digits (so "dan2024" or "05"
+    match no phone). Done in SQL per row: at hundreds of candidates no index
+    is needed.
+    """
+    term = f"%{q}%"
+    conditions: list[ColumnElement[bool]] = [
+        CandidateProfile.full_name.ilike(term),  # pyright: ignore[reportArgumentType]
+        CandidateProfile.email.ilike(term),  # pyright: ignore[reportArgumentType]
+    ]
+    digits_terms = _phone_digit_terms(q)
+    if digits_terms:
+        digits = func.regexp_replace(CandidateProfile.phone, r"\D", "", "g")
+        local = func.regexp_replace(digits, _IL_PREFIX, "0")
+        for d in digits_terms:
+            conditions.append(digits.like(f"%{d}%"))
+            conditions.append(local.like(f"%{d}%"))
+    return or_(*conditions)

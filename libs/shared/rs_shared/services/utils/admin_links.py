@@ -15,3 +15,12 @@ def admin_login_url(base: str, path: str) -> str:
     if not path.startswith("/") or path[1:2] in ("/", "\\"):
         raise ValueError(f"not a site path: {path!r}")
     return f"{base}/login?redirect=" + quote(path, safe="")
+
+
+def pending_companies_login_url(base: str) -> str:
+    """Login link to the companies waiting for approval.
+
+    ``view=pending`` is read by ``AdminCompaniesPage``; without it the page
+    opens the active tab, where a company waiting for approval isn't listed.
+    """
+    return admin_login_url(base, "/admin/companies?view=pending")

@@ -3436,12 +3436,28 @@
           "job_status": {
             "$ref": "#/components/schemas/JobStatus"
           },
+          "last_application_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Application At"
+          },
           "new_candidates": {
             "items": {
               "$ref": "#/components/schemas/NewCandidate"
             },
             "title": "New Candidates",
             "type": "array"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
           },
           "title": {
             "title": "Title",
@@ -3454,7 +3470,9 @@
           "job_status",
           "company_name",
           "counts",
-          "new_candidates"
+          "new_candidates",
+          "last_application_at",
+          "stale"
         ],
         "title": "JobApplicationCounts",
         "type": "object"
@@ -4503,7 +4521,7 @@
   "paths": {
     "/api/admin/applications": {
       "get": {
-        "description": "List applications with optional filters, sorted by `sort`/`order`.\n\n`q` case-insensitively substring-matches candidate name/email/phone and\njob title. `sort2`/`order2` add a second sort column as a tiebreaker \u2014 e.g.\n`sort=status&sort2=created_at` groups by status, then by date.\n`include_deleted` (default false) controls whether applications from\ntombstoned candidates appear \u2014 the applications themselves are retained\neither way.\nCursor-paginated.",
+        "description": "List applications with optional filters, sorted by `sort`/`order`.\n\n`q` case-insensitively substring-matches candidate name/email and job\ntitle, and matches the candidate's phone on digits only (+972 equal to a\nleading 0, at least 4 digits). `sort2`/`order2` add a second sort column as\na tiebreaker \u2014 e.g. `sort=status&sort2=created_at` groups by status, then\nby date.\n`include_deleted` (default false) controls whether applications from\ntombstoned candidates appear \u2014 the applications themselves are retained\neither way.\nCursor-paginated.",
         "operationId": "get_applications_api_admin_applications_get",
         "parameters": [
           {
@@ -5343,7 +5361,7 @@
     },
     "/api/admin/candidates": {
       "get": {
-        "description": "List candidate profiles, sorted by `sort`/`order`, cursor-paginated.\n\n`q` filters by name/email/phone (case-insensitive substring).\n`sort=score` ranks candidates by cosine similarity to `job_id`'s embedding.\n`has_account` filters by account presence (`user_id NOT NULL`).\n`include_deleted` (default false) controls whether tombstoned rows appear.",
+        "description": "List candidate profiles, sorted by `sort`/`order`, cursor-paginated.\n\n`q` filters by name/email (case-insensitive substring) or phone (digits\nonly, +972 equal to a leading 0, at least 4 digits).\n`sort=score` ranks candidates by cosine similarity to `job_id`'s embedding.\n`has_account` filters by account presence (`user_id NOT NULL`).\n`include_deleted` (default false) controls whether tombstoned rows appear.",
         "operationId": "get_candidates_api_admin_candidates_get",
         "parameters": [
           {

@@ -8,7 +8,7 @@ import { UserRole } from "@/types/enums";
 
 /**
  * Wrapper component that redirects to /login if the user is not authenticated.
- * Passes the current path as `state.from` so LoginPage can redirect back after login.
+ * Passes the current path and query as `state.from` so LoginPage can redirect back after login.
  */
 export default function ProtectedRoute({ children }: { children: ReactNode }) {
   const { user, isAuthenticated, isInitializing, isLoggingOut } = useAuth();
@@ -16,7 +16,8 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (isLoggingOut || isInitializing) return null;
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    // Keep the query string: LoginPage returns to the whole URL.
+    return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
   }
   // The admin dashboard calls admin endpoints: send an unenrolled admin to
   // set up MFA first, as AdminRoute does.

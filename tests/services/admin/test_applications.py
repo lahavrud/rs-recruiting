@@ -241,6 +241,29 @@ async def test_list_applications_search_by_candidate_name(
 
 
 @pytest.mark.asyncio
+async def test_list_applications_search_by_phone_digits(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """`q` matches the candidate's phone on digits, with +972 equal to 0."""
+    c1 = CandidateProfile(
+        full_name="Dina Cohen", email="dina@test.com", phone="+972 50-111-1111"
+    )
+    c2 = CandidateProfile(
+        full_name="Yossi Levi", email="yossi@test.com", phone="050-2222222"
+    )
+    session.add_all([c1, c2])
+    await session.flush()
+    await _make_application(session, company_with_user, c1)
+    await _make_application(session, company_with_user, c2)
+
+    for q, name in [("0501111111", "Dina Cohen"), ("+972 50 222 2222", "Yossi Levi")]:
+        page = await list_applications(session, q=q)
+        assert [a.candidate.full_name for a in page.items] == [name], q
+    # Three digits: no phone search (both numbers start with 050).
+    assert (await list_applications(session, q="050")).items == []
+
+
+@pytest.mark.asyncio
 async def test_list_applications_search_by_email(
     session: AsyncSession, company_with_user: CompanyProfile
 ):
