@@ -77,6 +77,30 @@ async def test_create_invite_duplicate_pending_raises(session: AsyncSession):
 
 
 @pytest.mark.asyncio
+async def test_create_invite_again_after_the_old_one_expired(session: AsyncSession):
+    """An expired invite no longer blocks a new one, even before a listing sweeps it."""
+    admin_id = await _make_admin(session)
+    data = _invite_data("expired@example.com")
+    _exp = datetime(2099, 1, 1, tzinfo=timezone.utc)
+    with patch(
+        "rs_shared.services.admin.invites.generate_invite_token",
+        new_callable=AsyncMock,
+        side_effect=[("old-raw", "old-hash", _exp), ("new-raw", "new-hash", _exp)],
+    ):
+        first = await create_invite(admin_user_id=admin_id, data=data, session=session)
+        old = await session.get(InviteToken, first.id)
+        assert old is not None
+        old.expires_at = datetime(2020, 1, 1, tzinfo=timezone.utc)
+        await session.commit()
+
+        second = await create_invite(admin_user_id=admin_id, data=data, session=session)
+        await session.commit()
+
+    assert second.id != first.id
+    assert second.status == InviteTokenStatus.PENDING
+
+
+@pytest.mark.asyncio
 async def test_create_invite_existing_user_raises(session: AsyncSession):
     admin_id = await _make_admin(session)
     user = User(

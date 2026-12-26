@@ -79,11 +79,17 @@ async def create_invite(
     if existing_user.scalar_one_or_none() is not None:
         raise EmailAlreadyExistsError(normalized_email)
 
+    # Only a live invite blocks a new one. An expired invite stays PENDING until a
+    # listing sweeps it, so the status alone refused to re-invite an address whose
+    # link had run out.
     pending_invite = await session.execute(
-        select(InviteToken).where(
+        select(InviteToken)
+        .where(
             InviteToken.email == data.email,
             InviteToken.status == InviteTokenStatus.PENDING,  # type: ignore[arg-type]  # SQLAlchemy column comparison; stubs incomplete
+            InviteToken.expires_at > datetime.now(timezone.utc),  # pyright: ignore[reportArgumentType]
         )
+        .limit(1)
     )
     if pending_invite.scalar_one_or_none() is not None:
         raise InvitePendingForEmailError(data.email)
