@@ -36,7 +36,10 @@ from rs_shared.models import (
     DataExportRequest,
     User,
 )
-from rs_shared.services.candidate.export_payload import serialize_export
+from rs_shared.services.candidate.export_payload import (
+    build_export_readme,
+    serialize_export,
+)
 from rs_shared.services.utils.audit import record_audit_event
 
 logger = logging.getLogger(__name__)
@@ -84,6 +87,7 @@ async def _gather_candidate_data(
     if profile is not None and profile.id is not None:
         apps_row = await session.execute(
             select(Application)
+            .options(selectinload(Application.job))  # the export's job_title
             .where(Application.candidate_id == profile.id)  # pyright: ignore[reportArgumentType]
             .order_by(Application.created_at.desc())
         )
@@ -109,14 +113,15 @@ async def _build_zip_bytes(
 ) -> bytes:
     """Assemble the ZIP in memory.
 
-    ``data.json`` at the top, then one ``resumes/<filename>`` per
-    application that has a resume snapshot. Best-effort on
-    individual resume fetches — a storage outage on one resume
-    shouldn't deny the whole export.
+    ``data.json`` and its Hebrew ``README.txt`` at the top, then one
+    ``resumes/<filename>`` per application that has a resume snapshot.
+    Best-effort on individual resume fetches — a storage outage on one
+    resume shouldn't deny the whole export.
     """
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("data.json", json.dumps(payload, ensure_ascii=False, indent=2))
+        zf.writestr("README.txt", build_export_readme())
 
         for app in applications:
             if not app.resume_path:

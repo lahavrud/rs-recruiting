@@ -27,6 +27,7 @@ from rs_shared.services.candidate.data_export import (
     has_pending_export,
     mark_export_downloaded,
 )
+from rs_shared.services.candidate.export_payload import build_export_readme
 from tests.conftest import CANDIDATE_STATE_BY_STATUS, audit_rows
 
 
@@ -210,12 +211,16 @@ async def test_build_and_persist_export_assembles_zip_and_persists_row(
         assert "data.json" in names
         assert any(n.startswith("resumes/") for n in names)
         payload = json.loads(zf.read("data.json"))
+        readme = zf.read("README.txt").decode("utf-8")
+    assert readme == build_export_readme()
 
     assert payload["schema_version"] == "2.0"
     assert payload["user"]["email"] == "build@test.com"
     assert payload["profile"]["full_name"] == "Export Me"
     assert len(payload["applications"]) == 1
     assert payload["applications"][0]["service_concept"] == "my service concept"
+    # Loaded through the export's own query, not set by hand.
+    assert payload["applications"][0]["job_title"] == "Senior Eng"
     assert any(e["action"] == "candidate_activated" for e in payload["audit_log"])
 
     # DataExportRequest row exists with the expected TTL.
@@ -330,6 +335,7 @@ async def test_export_carries_coarse_state_never_internal_status(
     assert (entry["state"], entry["state_label"]) == (state, label)
     assert "status" not in entry
     assert "updated_at" not in entry
+    assert entry["job_title"] == job.title
     # No internal status name anywhere in the file, not just this field.
     for internal in ApplicationStatus:
         assert internal.value not in raw
