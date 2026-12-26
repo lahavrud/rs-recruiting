@@ -7,8 +7,6 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_api.infrastructure.dependencies import get_current_user
-from rs_api.main import app
 from rs_shared.enums import UserRole
 from rs_shared.models import AuditLog, CandidateProfile, User
 
@@ -400,7 +398,6 @@ async def test_list_candidates_has_account_filter(
 ):
     """``has_account=false`` returns only anonymous leads."""
     from rs_shared.core.infrastructure.security import get_password_hash
-    from rs_shared.enums import UserRole
 
     user = User(
         email="linked@test.com",
@@ -495,19 +492,10 @@ async def test_search_candidates_forbids_a_company(company_role_client: AsyncCli
 
 
 @pytest.mark.asyncio
-async def test_search_candidates_forbids_a_candidate(public_client: AsyncClient):
-    candidate = User(
-        email="cand@test.com",
-        hashed_password="x",
-        role=UserRole.CANDIDATE,
-        is_active=True,
-    )
-
-    async def _current_user(credentials=None, session=None):  # noqa: ARG001
-        return candidate
-
-    app.dependency_overrides[get_current_user] = _current_user
-    response = await public_client.get(
+async def test_search_candidates_forbids_a_candidate(
+    candidate_role_client: AsyncClient,
+):
+    response = await candidate_role_client.get(
         "/api/admin/candidates/search", params={"q": "נועה"}
     )
     assert response.status_code == 403
