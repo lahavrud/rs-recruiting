@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 
 import { UP_STATE } from "@/components/layout/routeDirection";
 import CompanyName from "@/components/ui/CompanyName";
-import Icon from "@/components/ui/Icon";
+import DisclosureChevron from "@/components/ui/DisclosureChevron";
 import { buttonClass, interactiveRow } from "@/components/ui/interaction";
 import Skeleton from "@/components/ui/Skeleton";
 import type { JobApplicationCounts } from "@/types/jobs";
@@ -51,7 +51,7 @@ export default function JobHeader({ jobId, title, company, location, jobs, onEdi
           ) : (
             <Skeleton as="span" shape="line" className="h-6 w-40" />
           )}
-          <Icon name="chevron-down" size="sm" className="text-fg-muted" />
+          <DisclosureChevron open={switcher} className="text-fg-muted" />
         </button>
         {switcher && <JobSwitcher jobs={jobs} currentId={jobId} anchorRef={anchor} onClose={() => setSwitcher(false)} />}
       </div>
