@@ -1,7 +1,8 @@
-import { useRef, useState, type ReactNode, type Ref } from "react";
+import { useRef, useState, type Ref } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import Icon from "@/components/ui/Icon";
 import { buttonClass } from "@/components/ui/interaction";
 import { formatDate } from "@/utils/formatDate";
 
@@ -10,22 +11,10 @@ import { Tip } from "./ContactIcons";
 import NoteComposer from "./NoteComposer";
 import NoteFailure from "./NoteFailure";
 
-const ICONS = {
-  edit: (
-    <>
-      <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
-      <path d="m13 7 4 4" />
-    </>
-  ),
-  delete: <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" />,
-} satisfies Record<string, ReactNode>;
-
-function IconAction({ kind, label, onClick, ref }: { kind: keyof typeof ICONS; label: string; onClick: () => void; ref?: Ref<HTMLButtonElement> }) {
+function IconAction({ kind, label, onClick, ref }: { kind: "edit" | "delete"; label: string; onClick: () => void; ref?: Ref<HTMLButtonElement> }) {
   return (
     <button ref={ref} type="button" aria-label={label} onClick={onClick} className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative`}>
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-[18px] fill-none stroke-current stroke-[1.6]" strokeLinecap="round" strokeLinejoin="round">
-        {ICONS[kind]}
-      </svg>
+      <Icon name={kind} className="size-[18px]" />
       <Tip label={label} />
     </button>
   );
@@ -70,19 +59,24 @@ export default function NoteItem({ note, mine, changeable, failure, onEdit, onAs
     <article
       ref={card}
       aria-busy={note.pending || undefined}
-      className={`scroll-mb-6 rounded-container bg-admin-row px-4 max-wide:scroll-mb-28 pt-2 pb-3 transition-opacity duration-100 ${note.pending ? "opacity-60" : ""}`}
+      className={`scroll-mb-6 rounded-container bg-surface-row px-4 max-wide:scroll-mb-28 pt-2 pb-3 transition-opacity duration-100 ${note.pending ? "opacity-60" : ""}`}
     >
-      <div className="flex min-h-10 flex-wrap items-center gap-x-3 text-[14px] text-admin-muted">
+      <div className="flex min-h-10 flex-wrap items-center gap-x-3 text-small text-fg-muted">
         {author && (
-          <span className="font-medium text-admin-text" title={note.author_email ?? undefined}>
+          <span className="group relative font-medium text-fg">
             {author}
+            {note.author_email && <Tip label={note.author_email} align="start" />}
           </span>
         )}
-        <time dateTime={note.created_at} title={formatDate(note.created_at)}>
+        <time dateTime={note.created_at} className="group relative">
           {noteWhen(note.created_at)}
+          <Tip label={formatDate(note.created_at)} />
         </time>
         {note.edited_at && (
-          <span title={formatDate(note.edited_at)}>{t("admin:jobPage.notes.edited")}</span>
+          <span className="group relative">
+            {t("admin:jobPage.notes.edited")}
+            <Tip label={formatDate(note.edited_at)} />
+          </span>
         )}
         {note.is_legacy && <span>{t("admin:jobPage.notes.legacy")}</span>}
         {changeable && !editing && (
@@ -95,7 +89,7 @@ export default function NoteItem({ note, mine, changeable, failure, onEdit, onAs
       {editing ? (
         <NoteComposer initial={note.body} requireChange onSave={onEdit} onDone={closeEdit} onCancel={closeEdit} />
       ) : (
-        <p dir="auto" className="whitespace-pre-wrap break-words text-[15.5px] leading-relaxed text-admin-text">
+        <p dir="auto" className="whitespace-pre-wrap break-words max-w-[70ch] text-body leading-relaxed text-fg">
           {note.body}
         </p>
       )}

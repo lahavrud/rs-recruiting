@@ -99,7 +99,7 @@ export default function NoteComposer({ id, initial = "", requireChange = false, 
           {t("admin:jobPage.notes.cancel")}
         </Button>
         {showCount && (
-          <span aria-live="polite" className={`ms-auto text-[14px] ${tooLong ? "text-danger" : "text-admin-muted"}`}>
+          <span aria-live="polite" className={`ms-auto text-small ${tooLong ? "text-destructive" : "text-fg-muted"}`}>
             {t(tooLong ? "admin:jobPage.notes.tooLong" : "admin:jobPage.notes.count", {
               used: used.toLocaleString("he-IL"),
               max: NOTE_MAX_LENGTH.toLocaleString("he-IL"),
