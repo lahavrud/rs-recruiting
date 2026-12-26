@@ -10,6 +10,11 @@ describe("SearchInput", () => {
     expect(screen.getByRole("searchbox").getAttribute("dir")).toBe("auto");
   });
 
+  it("leaves an empty box's direction to the page, so the placeholder stays right", () => {
+    render(<SearchInput value="" onChange={() => {}} />);
+    expect(screen.getByRole("searchbox").hasAttribute("dir")).toBe(false);
+  });
+
   it("stays right-aligned whatever the text's direction, so typing a digit doesn't move it", () => {
     render(<SearchInput value="050" onChange={() => {}} />);
     expect(screen.getByRole("searchbox").className).toContain("text-right");

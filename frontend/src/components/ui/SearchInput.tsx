@@ -90,8 +90,9 @@ export default function SearchInput({
     "[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none";
 
   // dir="auto": the typed text sets the direction, so "+972 50 123 4567" reads
-  // left to right instead of "4567 123 50 972+". Empty, it follows the page.
-  // dir also sets the alignment, so text-right pins the text where typing
+  // left to right instead of "4567 123 50 972+". Only with text: an empty
+  // dir="auto" input resolves to LTR (Chromium and Firefox), which would put
+  // the Hebrew placeholder on the left. dir also sets the alignment, so text-right pins the text where typing
   // began (a first digit would otherwise throw it across the field), and the
   // clear button's room is on the physical left: the app is RTL-only
   // (index.html), so neither may follow the input's own start/end.
@@ -99,7 +100,7 @@ export default function SearchInput({
     <input
       ref={inputRef}
       type="search"
-      dir="auto"
+      dir={value ? "auto" : undefined}
       value={value}
       onChange={(e) => {
         const next = e.target.value;
