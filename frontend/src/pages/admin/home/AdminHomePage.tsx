@@ -44,7 +44,7 @@ export default function AdminHomePage() {
   }, []);
 
   const newJobButton = (
-    <Button variant="secondary" size="md" className="h-9 gap-2 py-0" onClick={() => setIsCreating(true)}>
+    <Button variant="secondary" size="control-sm" className="gap-2" onClick={() => setIsCreating(true)}>
       <Icon name="add" size="sm" />
       {t("admin:home.newJob")}
     </Button>

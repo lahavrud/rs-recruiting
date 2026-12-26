@@ -38,7 +38,7 @@ export default function ApplicationAnswerFields({ app }: { app: ApplicationWithD
           <p className="text-xs font-medium uppercase tracking-wider text-fg-muted">
             {entry.label}
           </p>
-          <p className="mt-1 max-w-[70ch] text-body leading-relaxed whitespace-pre-wrap text-fg">
+          <p className="mt-1 max-w-[62ch] text-body leading-relaxed whitespace-pre-wrap text-fg">
             {entry.value}
           </p>
         </div>

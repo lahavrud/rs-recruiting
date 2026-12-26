@@ -129,7 +129,7 @@ export default function Verdict({ app, bar = false, inert = false, onMove, onSet
       <div className={bar ? "" : "flex flex-wrap items-center gap-x-4 gap-y-3"}>
         {!bar && (
           <div className="grid min-w-0 gap-px">
-            <span className={`relative inline-grid h-5 overflow-hidden text-meta font-medium ${hue.text}`}>
+            <span className={`relative inline-grid h-lh overflow-hidden text-small font-medium ${hue.text}`}>
               <AnimatePresence initial={false} mode="popLayout">
                 <motion.span
                   key={shown}

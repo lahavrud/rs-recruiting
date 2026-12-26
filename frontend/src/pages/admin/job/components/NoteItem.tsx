@@ -89,7 +89,7 @@ export default function NoteItem({ note, mine, changeable, failure, onEdit, onAs
       {editing ? (
         <NoteComposer initial={note.body} requireChange onSave={onEdit} onDone={closeEdit} onCancel={closeEdit} />
       ) : (
-        <p dir="auto" className="whitespace-pre-wrap break-words max-w-[70ch] text-body leading-relaxed text-fg">
+        <p dir="auto" className="whitespace-pre-wrap break-words max-w-[62ch] text-body leading-relaxed text-fg">
           {note.body}
         </p>
       )}

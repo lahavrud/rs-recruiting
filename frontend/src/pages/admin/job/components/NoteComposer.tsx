@@ -67,7 +67,7 @@ export default function NoteComposer({ id, initial = "", requireChange = false, 
   }
 
   return (
-    <div ref={root} id={id} className="scroll-mb-6 pt-2 max-wide:scroll-mb-28">
+    <div ref={root} id={id} className="max-w-[62ch] scroll-mb-6 pt-2 max-wide:scroll-mb-28">
       <textarea
         ref={field}
         dir="auto"
