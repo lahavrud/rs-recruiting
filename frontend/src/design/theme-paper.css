@@ -6,6 +6,8 @@
 [data-theme="paper"] {
   --color-surface: var(--color-paper);
   --color-surface-raised: var(--color-paper-raised);
+  /* Below the sheet: the gap between a CV's pages. */
+  --color-surface-sunken: var(--color-paper-dark);
   --color-fg: var(--color-paper-ink);
   --color-fg-muted: var(--color-paper-ink-2);
   --color-placeholder: var(--color-paper-ink-3);

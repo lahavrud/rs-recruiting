@@ -31,6 +31,7 @@ import {
   MapPin,
   Maximize2,
   Menu,
+  Minus,
   Monitor,
   PanelLeftClose,
   PanelLeftOpen,
@@ -89,6 +90,8 @@ export const REGISTRY = {
   "panel-open": { glyph: PanelLeftOpen, mirror: true },
   external: { glyph: ExternalLink, mirror: true },
   expand: { glyph: Maximize2 },
+  "zoom-in": { glyph: Plus },
+  "zoom-out": { glyph: Minus },
   // Contact
   phone: { glyph: Phone },
   mail: { glyph: Mail },
