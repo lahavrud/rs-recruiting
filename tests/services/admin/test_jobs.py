@@ -973,10 +973,7 @@ async def test_reopening_restarts_published_at(
     job.published_at = long_ago  # status unchanged: the value lands as written
     await session.commit()
 
-    with (
-        patch(_PATCH_EMAIL, new_callable=AsyncMock),
-        patch(_PATCH_EMBED),
-    ):
+    with patch(_PATCH_EMAIL, new_callable=AsyncMock):
         await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)
         await session.commit()
         await session.refresh(job)
@@ -1001,13 +998,12 @@ async def test_editing_published_job_does_not_move_published_at(
     assert job is not None
     published_at = job.published_at
 
-    with patch(_PATCH_EMBED):
-        await update_job(
-            job_id,
-            JobAdminUpdate(title="Corrected Title", status=JobStatus.PUBLISHED),
-            session,
-        )
-        await session.commit()
+    await update_job(
+        job_id,
+        JobAdminUpdate(title="Corrected Title", status=JobStatus.PUBLISHED),
+        session,
+    )
+    await session.commit()
 
     await session.refresh(job)
     assert job.title == "Corrected Title"
