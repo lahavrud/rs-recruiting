@@ -155,7 +155,7 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: Ses
                     {parseDevice(s.user_agent, unknownDevice)}
                   </p>
                   {s.is_current && (
-                    <span className="shrink-0 text-(length:--fs-label) text-fg-muted">
+                    <span className="shrink-0 text-(length:--fs-label) font-medium text-fg">
                       {t("ui:sessions.currentDevice")}
                     </span>
                   )}
@@ -190,8 +190,10 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: Ses
           )}
         </div>
         {hasOthers && (
+          // Secondary, not destructive: it loses no data and the dialog confirms it (the dialog's
+          // button stays destructive). Red here read like account deletion, and failed AA on the site.
           <Button
-            variant="destructive"
+            variant="secondary"
             size="control-sm"
             disabled={busy}
             onClick={() => setPending({ kind: "others" })}
