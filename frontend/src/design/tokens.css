@@ -159,8 +159,9 @@
   --overlay-blur: var(--blur-sm);
 
   /* Form parts (the site look; the admin maps them to its quiet focus). */
-  --field-label: rgb(255 255 255 / 0.55);
-  --field-hint: rgb(255 255 255 / 0.3);
+  /* Written as Tailwind writes `text-white/55`, so the site computes the same value. */
+  --field-label: color-mix(in oklab, #fff 55%, transparent);
+  --field-hint: color-mix(in oklab, #fff 30%, transparent);
   --input-border: rgb(255 255 255 / 0.1);
   --input-focus-border: rgb(184 115 51 / 0.5);
   --input-focus-ring: rgb(184 115 51 / 0.2);
