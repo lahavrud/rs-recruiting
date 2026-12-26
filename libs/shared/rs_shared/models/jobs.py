@@ -82,6 +82,16 @@ class Job(SQLModel, table=True):
         default=None,
         sa_column=Column(DateTime(timezone=True), nullable=True),
     )
+    # When the job last entered PUBLISHED: admin create-as-published, approval,
+    # or a reopen / re-publish by an admin edit. The admin home measures a job's
+    # staleness from it (services/admin/job_application_counts.py), because
+    # ``created_at`` misses every job that was approved late or reopened.
+    # Maintained exactly like ``closed_at`` (see the invariant below): stamped on
+    # the way in, NULL while the job is not published.
+    published_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc),
         sa_column=Column(DateTime(timezone=True), nullable=False, index=True),
@@ -188,36 +198,94 @@ event.listen(Job.__table__, "after_create", _STAMP_CLOSED_AT_FN)
 event.listen(Job.__table__, "after_create", _STAMP_CLOSED_AT_TRIGGER)
 
 
+# ── published_at: the same invariant for PUBLISHED ────────────────────────────
+#
+# ``published_at`` anchors the admin home's stale-job flag. It is kept by the
+# same two layers as ``closed_at``, for the same reasons, plus one that matters
+# at deploy time: the migrate gate runs before the rolling deploy replaces the
+# old tasks, and those keep approving and reopening jobs without knowing the
+# column exists. The trigger stamps their writes too. A setter in the services
+# would leave every such job NULL, which the flag reads as "published when
+# created": the bug this column exists to fix.
+#
+# Its own function and trigger rather than a second branch in the closed_at
+# one: that function's text is frozen in its migration, and folding this in
+# would re-issue it under a new revision for no change in behaviour. The same
+# duplication rule applies: the strings are copied verbatim into the migration
+# that installs them (alembic/versions/a14dfbfa70c9_*), and
+# ``tests/test_migrations.py`` fails if the copies diverge.
+#
+# Only fills a NULL on the way in, so an explicitly supplied value survives
+# (backdated fixtures, a data correction). Clears on the way out, so a reopen
+# stamps a fresh value instead of keeping the first publish's.
+PUBLISHED_AT_FUNCTION_SQL = """
+CREATE OR REPLACE FUNCTION job_stamp_published_at() RETURNS trigger AS $$
+BEGIN
+    IF NEW.status = 'PUBLISHED'
+       AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'PUBLISHED') THEN
+        IF NEW.published_at IS NULL THEN
+            NEW.published_at := now();
+        END IF;
+    ELSIF NEW.status <> 'PUBLISHED' THEN
+        NEW.published_at := NULL;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+"""
+
+# ``UPDATE OF status``, as for closed_at: an edit that leaves the status alone
+# never moves the value, and a backfill's ``UPDATE job SET published_at = ...``
+# lands as written.
+PUBLISHED_AT_TRIGGER_SQL = """
+CREATE TRIGGER job_published_at_stamp
+BEFORE INSERT OR UPDATE OF status ON job
+FOR EACH ROW EXECUTE FUNCTION job_stamp_published_at()
+"""
+
+event.listen(Job.__table__, "after_create", DDL(PUBLISHED_AT_FUNCTION_SQL))
+event.listen(Job.__table__, "after_create", DDL(PUBLISHED_AT_TRIGGER_SQL))
+
+
 # The mirror. Both listeners are mapper-level rather than session-level, so
 # SQLAlchemy dispatches them per Job actually being flushed — a request that
 # loads a hundred rows and touches no job pays nothing, where a session-wide
 # hook would walk the identity map on every flush in both services.
 #
-# Each mirrors one branch of the trigger exactly, including only ever filling a
+# Each mirrors one branch of the triggers exactly, including only ever filling a
 # NULL anchor: a caller that supplies its own ``closed_at`` while closing (a
 # data correction replaying a historical close) keeps it, rather than having the
 # ORM overwrite what the trigger would have preserved. ``tests/models/
-# test_job.py`` asserts the two layers agree on every branch.
+# test_jobs.py`` asserts the two layers agree on every branch.
+
+# Each status that has an anchor, and the column recording entry into it. One
+# row per trigger above; the hooks apply the same rule to every row.
+_STATUS_ANCHORS: tuple[tuple[JobStatus, str], ...] = (
+    (JobStatus.CLOSED, "closed_at"),
+    (JobStatus.PUBLISHED, "published_at"),
+)
 
 
 @event.listens_for(Job, "before_insert")
-def _stamp_closed_at_on_insert(mapper: object, connection: object, target: Job) -> None:
-    """Mirror the trigger's INSERT branch onto the in-memory object."""
-    if target.status == JobStatus.CLOSED and target.closed_at is None:
-        target.closed_at = datetime.now(timezone.utc)
+def _stamp_anchors_on_insert(mapper: object, connection: object, target: Job) -> None:
+    """Mirror the triggers' INSERT branch onto the in-memory object."""
+    for status, anchor in _STATUS_ANCHORS:
+        if target.status == status and getattr(target, anchor) is None:
+            setattr(target, anchor, datetime.now(timezone.utc))
 
 
 @event.listens_for(Job, "before_update")
-def _stamp_closed_at_on_update(mapper: object, connection: object, target: Job) -> None:
-    """Mirror the trigger's UPDATE branch onto the in-memory object."""
-    # Matches the trigger's ``UPDATE OF status`` scoping: an edit that leaves
-    # the status alone must not move the anchor. SQLAlchemy reports no history
+def _stamp_anchors_on_update(mapper: object, connection: object, target: Job) -> None:
+    """Mirror the triggers' UPDATE branch onto the in-memory object."""
+    # Matches the triggers' ``UPDATE OF status`` scoping: an edit that leaves
+    # the status alone must not move an anchor. SQLAlchemy reports no history
     # when a value is re-set to itself, so a re-close is a no-op here just as
     # ``OLD.status IS DISTINCT FROM 'CLOSED'`` makes it one in the trigger.
     if not inspect(target).attrs.status.history.has_changes():
         return
-    if target.status == JobStatus.CLOSED:
-        if target.closed_at is None:
-            target.closed_at = datetime.now(timezone.utc)
-    elif target.closed_at is not None:
-        target.closed_at = None
+    for status, anchor in _STATUS_ANCHORS:
+        if target.status == status:
+            if getattr(target, anchor) is None:
+                setattr(target, anchor, datetime.now(timezone.utc))
+        elif getattr(target, anchor) is not None:
+            setattr(target, anchor, None)

@@ -32,9 +32,9 @@ fails on the second case. When you add a table, add both.
 The same applies to any schema object that is not a table — indexes are handled
 by SQLModel, but triggers and functions are not. Attach them to the table's
 `after_create` event so `create_all` installs them, *and* emit them from the
-migration for production. `Job.closed_at`'s trigger (`models/jobs.py`) is the
-worked example, and `tests/test_migrations.py` asserts the two copies have not
-drifted.
+migration for production. The triggers that keep `Job.closed_at` and
+`Job.published_at` (`models/jobs.py`) are the worked examples, and
+`tests/test_migrations.py` asserts each pair of copies has not drifted.
 
 **`create_all` only creates what is missing — it never alters what exists.** So
 pulling a branch that adds a column or a trigger does nothing to a database you

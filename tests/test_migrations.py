@@ -947,3 +947,188 @@ def test_application_notes_render_offline():
 
     down = render("downgrade", f"{_NOTES_REVISION}:{_STAGES_REVISION}")
     assert "DO $$" in down and "RAISE WARNING" in down
+
+
+# ---------------------------------------------------------------------------
+# Job.published_at (a14dfbfa70c9): trigger parity and the backfill
+# ---------------------------------------------------------------------------
+
+_PUBLISHED_AT_REVISION = "a14dfbfa70c9"
+_P0 = datetime(2026, 6, 1, 9, 0, tzinfo=timezone.utc)
+
+
+def test_published_at_trigger_ddl_matches_the_migration_that_installs_it():
+    """Same contract as the closed_at check above, for the second trigger."""
+    from rs_shared.models import jobs as model
+
+    migration = _newest_migration_defining(
+        "PUBLISHED_AT_FUNCTION_SQL", "PUBLISHED_AT_TRIGGER_SQL"
+    )
+
+    assert _sql_equal(
+        migration.PUBLISHED_AT_FUNCTION_SQL, model.PUBLISHED_AT_FUNCTION_SQL
+    )
+    assert _sql_equal(
+        migration.PUBLISHED_AT_TRIGGER_SQL, model.PUBLISHED_AT_TRIGGER_SQL
+    )
+
+
+async def _pre_migration_job(
+    session: AsyncSession,
+    make_job: Callable[..., Job],
+    company_id: int,
+    label: str,
+    status: JobStatus = JobStatus.PUBLISHED,
+) -> Job:
+    """A job as the migration finds it: no published_at, old timestamps.
+
+    The trigger stamps the insert, so the value is cleared afterwards with a
+    write that leaves the status alone (which the trigger ignores).
+    """
+    job = make_job(
+        company_id,
+        status,
+        title=label,
+        created_at=_P0,
+        updated_at=_P0 + timedelta(days=50),
+    )
+    session.add(job)
+    await session.flush()
+    await session.execute(
+        text("UPDATE job SET published_at = NULL WHERE id = :id"), {"id": job.id}
+    )
+    return job
+
+
+def _job_audit(job: Job, action: str, detail: str | None, days: int) -> AuditLog:
+    assert job.id is not None
+    return AuditLog(
+        actor_user_id=1,
+        action=action,
+        target_type="job",
+        target_id=job.id,
+        detail=detail,
+        created_at=_P0 + timedelta(days=days),
+    )
+
+
+async def _seed_published_at_scenario(
+    session: AsyncSession, make_job: Callable[..., Job], company_id: int
+) -> dict[str, Job]:
+    jobs: dict[str, Job] = {}
+    for label in ("reopened", "created", "unaudited", "preset"):
+        jobs[label] = await _pre_migration_job(session, make_job, company_id, label)
+    jobs["closed"] = await _pre_migration_job(
+        session, make_job, company_id, "closed", JobStatus.CLOSED
+    )
+    await session.execute(
+        text("UPDATE job SET published_at = :at WHERE id = :id"),
+        {"at": _P0 + timedelta(days=7), "id": jobs["preset"].id},
+    )
+    session.add_all(
+        [
+            # Approved, then closed and reopened by an admin edit: the newest
+            # status change is the reopen.
+            _job_audit(jobs["reopened"], "job_approved", "title", 3),
+            _job_audit(jobs["reopened"], "job.update", "fields=status", 20),
+            _job_audit(
+                jobs["reopened"], "job.update", "fields=description,status,title", 30
+            ),
+            # Later edits that leave the status alone do not count.
+            _job_audit(jobs["reopened"], "job.update", "fields=salary_max,title", 40),
+            # Admin-created as published; an edit without status after it.
+            _job_audit(
+                jobs["created"], "job.create", "source=admin,status=PUBLISHED", 5
+            ),
+            _job_audit(jobs["created"], "job.update", "fields=title", 9),
+            # Nothing that says it went live: a company create (no detail), an
+            # admin create in another status, a row about another target type.
+            _job_audit(jobs["unaudited"], "job.create", None, 1),
+            _job_audit(
+                jobs["unaudited"], "job.create", "source=admin,status=CLOSED", 2
+            ),
+            _job_audit(jobs["closed"], "job_approved", "title", 4),
+        ]
+    )
+    assert jobs["unaudited"].id is not None
+    session.add(
+        AuditLog(
+            actor_user_id=1,
+            action="job_approved",
+            target_type="user",
+            target_id=jobs["unaudited"].id,
+            created_at=_P0 + timedelta(days=45),
+        )
+    )
+    await session.commit()
+    return jobs
+
+
+async def _published_and_updated(session: AsyncSession) -> dict[str, tuple]:
+    rows = await session.execute(
+        text("SELECT title, published_at, updated_at FROM job")
+    )
+    return {title: (published, updated) for title, published, updated in rows.all()}
+
+
+@pytest.mark.asyncio
+async def test_published_at_backfill_uses_the_best_signal(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    migration = _load_migration(_PUBLISHED_AT_REVISION)
+    assert company_with_user.id is not None
+    await _seed_published_at_scenario(session, make_job, company_with_user.id)
+    before = await _published_and_updated(session)
+
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+    after = await _published_and_updated(session)
+
+    published = {title: values[0] for title, values in after.items()}
+    assert published["reopened"] == _P0 + timedelta(days=30)  # newest status change
+    assert published["created"] == _P0 + timedelta(days=5)  # admin create, live
+    assert published["unaudited"] == _P0 + timedelta(days=50)  # updated_at
+    assert published["closed"] is None  # not published: left as the trigger would
+    assert published["preset"] == _P0 + timedelta(days=7)  # never overwritten
+    # Plain SQL that only sets published_at: updated_at is untouched.
+    assert {t: v[1] for t, v in after.items()} == {t: v[1] for t, v in before.items()}
+
+
+@pytest.mark.asyncio
+async def test_published_at_backfill_is_idempotent(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    migration = _load_migration(_PUBLISHED_AT_REVISION)
+    assert company_with_user.id is not None
+    await _seed_published_at_scenario(session, make_job, company_with_user.id)
+
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+    first = await _published_and_updated(session)
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+
+    assert await _published_and_updated(session) == first
+
+
+def test_published_at_migration_renders_offline():
+    """The repo's review step is ``alembic upgrade --sql``: it must render."""
+    root = Path(__file__).resolve().parents[1]
+    migration = _load_migration(_PUBLISHED_AT_REVISION)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "alembic",
+            "upgrade",
+            "--sql",
+            f"{migration.down_revision}:{_PUBLISHED_AT_REVISION}",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "ADD COLUMN published_at TIMESTAMP WITH TIME ZONE" in result.stdout
+    assert "CREATE TRIGGER job_published_at_stamp" in result.stdout

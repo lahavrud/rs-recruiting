@@ -407,3 +407,158 @@ async def test_explicit_closed_at_survives_when_status_unchanged(
     await session.refresh(job)
     assert job.closed_at is not None
     assert (job.closed_at - backdated).total_seconds() < 1
+
+
+# ── published_at: when the job last went live ─────────────────────────────────
+#
+# Same two layers as closed_at (trigger + mapper mirror). ORM writes exercise
+# both; Core-level UPDATEs leave only the trigger, which is also what covers
+# the old tasks still running during a rolling deploy.
+
+
+@pytest.mark.asyncio
+async def test_published_at_stamped_when_created_published(
+    session: AsyncSession,
+    company_with_user: CompanyProfile,
+    make_job,
+):
+    job = make_job(company_with_user.id, JobStatus.PUBLISHED)
+    session.add(job)
+    await session.commit()
+    assert job.published_at is not None  # the mirror, no refresh
+
+    await session.refresh(job)
+    assert job.published_at is not None
+
+
+@pytest.mark.asyncio
+async def test_published_at_null_until_published_then_stamped(
+    session: AsyncSession,
+    company_with_user: CompanyProfile,
+    make_job,
+):
+    """Approval is a raw status assignment as far as the model is concerned."""
+    job = make_job(company_with_user.id, JobStatus.PENDING_APPROVAL)
+    session.add(job)
+    await session.commit()
+    await session.refresh(job)
+    assert job.published_at is None
+
+    job.status = JobStatus.PUBLISHED
+    await session.commit()
+    assert job.published_at is not None  # deliberately no refresh
+
+    await session.refresh(job)
+    assert job.published_at is not None
+
+
+@pytest.mark.asyncio
+async def test_published_at_cleared_on_close_and_restamped_on_reopen(
+    session: AsyncSession,
+    company_with_user: CompanyProfile,
+    make_job,
+):
+    """A reopen starts a fresh clock instead of keeping the first publish's."""
+    first = datetime.now(timezone.utc) - timedelta(days=90)
+    job = make_job(company_with_user.id, JobStatus.PUBLISHED, published_at=first)
+    session.add(job)
+    await session.commit()
+    await session.refresh(job)
+    assert job.published_at == first  # a supplied value survives the insert
+
+    job.status = JobStatus.CLOSED
+    await session.commit()
+    assert job.published_at is None
+    await session.refresh(job)
+    assert job.published_at is None
+
+    job.status = JobStatus.PUBLISHED
+    await session.commit()
+    await session.refresh(job)
+    assert job.published_at is not None
+    assert job.published_at > first + timedelta(days=89)
+
+
+@pytest.mark.asyncio
+async def test_published_at_untouched_by_unrelated_edit_or_republish(
+    session: AsyncSession,
+    company_with_user: CompanyProfile,
+    make_job,
+):
+    """Neither an edit nor re-setting PUBLISHED moves it, via the ORM or not."""
+    job = make_job(company_with_user.id, JobStatus.PUBLISHED)
+    session.add(job)
+    await session.commit()
+    await session.refresh(job)
+    anchor = job.published_at
+
+    job.title = "Renamed"
+    job.status = JobStatus.PUBLISHED
+    await session.commit()
+    await session.refresh(job)
+    assert job.published_at == anchor
+
+    await session.execute(
+        update(Job).where(Job.id == job.id).values(status=JobStatus.PUBLISHED)  # pyright: ignore[reportArgumentType]
+    )
+    await session.commit()
+    await session.refresh(job)
+    assert job.published_at == anchor
+
+
+@pytest.mark.asyncio
+async def test_published_at_maintained_by_bulk_updates_bypassing_the_orm(
+    session: AsyncSession,
+    company_with_user: CompanyProfile,
+    make_job,
+):
+    """The trigger is the guarantee: no mapper hook runs for a Core UPDATE."""
+    job = make_job(company_with_user.id, JobStatus.PENDING_APPROVAL)
+    session.add(job)
+    await session.commit()
+
+    await session.execute(
+        update(Job).where(Job.id == job.id).values(status=JobStatus.PUBLISHED)  # pyright: ignore[reportArgumentType]
+    )
+    await session.commit()
+    await session.refresh(job)
+    assert job.published_at is not None
+
+    await session.execute(
+        update(Job).where(Job.id == job.id).values(status=JobStatus.CLOSED)  # pyright: ignore[reportArgumentType]
+    )
+    await session.commit()
+    await session.refresh(job)
+    assert job.published_at is None
+    assert job.closed_at is not None  # the two triggers coexist
+
+
+@pytest.mark.asyncio
+async def test_orm_and_trigger_agree_on_a_caller_supplied_published_at(
+    session: AsyncSession,
+    company_with_user: CompanyProfile,
+    make_job,
+):
+    """Publishing with an explicit value keeps it, whichever layer handles it."""
+    backdated = datetime.now(timezone.utc) - timedelta(days=200)
+
+    via_orm = make_job(company_with_user.id, JobStatus.PENDING_APPROVAL)
+    via_bulk = make_job(company_with_user.id, JobStatus.PENDING_APPROVAL)
+    session.add_all([via_orm, via_bulk])
+    await session.commit()
+
+    via_orm.status = JobStatus.PUBLISHED
+    via_orm.published_at = backdated
+    await session.commit()
+
+    await session.execute(
+        update(Job)
+        .where(Job.id == via_bulk.id)  # pyright: ignore[reportArgumentType]
+        .values(status=JobStatus.PUBLISHED, published_at=backdated)
+    )
+    await session.commit()
+
+    await session.refresh(via_orm)
+    await session.refresh(via_bulk)
+    assert via_orm.published_at == backdated
+    assert via_bulk.published_at == backdated

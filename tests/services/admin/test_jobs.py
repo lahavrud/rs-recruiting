@@ -1003,3 +1003,86 @@ async def test_get_admin_job_company_without_account(session: AsyncSession, make
 async def test_get_admin_job_not_found(session: AsyncSession):
     with pytest.raises(JobNotFoundError):
         await get_admin_job(99999, session)
+
+
+# ── published_at: when the job last went live ─────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_admin_create_job_as_published_stamps_published_at(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    created = await admin_create_job(_payload(company_with_user.id), session)
+    await session.commit()
+
+    job = await session.get(Job, created.id)
+    assert job is not None
+    assert job.published_at is not None
+
+
+@pytest.mark.asyncio
+async def test_admin_create_job_not_published_leaves_published_at_null(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    payload = _payload(company_with_user.id)
+    payload.status = JobStatus.PENDING_APPROVAL
+    created = await admin_create_job(payload, session)
+    await session.commit()
+
+    job = await session.get(Job, created.id)
+    assert job is not None
+    assert job.published_at is None
+
+
+@pytest.mark.asyncio
+async def test_reopening_restarts_published_at(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """A reopened job is live from the reopen, not from its first publish."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    await session.commit()
+    job = await session.get(Job, job_id)
+    assert job is not None
+    long_ago = datetime.now(timezone.utc) - timedelta(days=200)
+    job.published_at = long_ago  # status unchanged: the value lands as written
+    await session.commit()
+
+    with (
+        patch(_PATCH_EMAIL, new_callable=AsyncMock),
+        patch(_PATCH_EMBED),
+    ):
+        await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)
+        await session.commit()
+        await session.refresh(job)
+        assert job.published_at is None  # not live while closed
+
+        await update_job(job_id, JobAdminUpdate(status=JobStatus.PUBLISHED), session)
+        await session.commit()
+
+    await session.refresh(job)
+    assert job.published_at is not None
+    assert job.published_at > long_ago + timedelta(days=199)
+
+
+@pytest.mark.asyncio
+async def test_editing_published_job_does_not_move_published_at(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """An edit is not a re-publish: only a status change into PUBLISHED is."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    await session.commit()
+    job = await session.get(Job, job_id)
+    assert job is not None
+    published_at = job.published_at
+
+    with patch(_PATCH_EMBED):
+        await update_job(
+            job_id,
+            JobAdminUpdate(title="Corrected Title", status=JobStatus.PUBLISHED),
+            session,
+        )
+        await session.commit()
+
+    await session.refresh(job)
+    assert job.title == "Corrected Title"
+    assert job.published_at == published_at
