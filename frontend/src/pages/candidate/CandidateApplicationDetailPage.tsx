@@ -20,6 +20,7 @@ import {
   type CandidateApplicationMyAnswers,
 } from "@/services/candidate";
 import { TEXTAREA_CLS } from "@/styles/forms";
+import { CandidateApplicationState } from "@/types/enums";
 
 export default function CandidateApplicationDetailPage() {
   const { t } = useTranslation("candidate");
@@ -230,7 +231,8 @@ export default function CandidateApplicationDetailPage() {
         <Eyebrow>{t("candidate:applications.detail.jobSection")}</Eyebrow>
         <div className="mt-3 flex flex-wrap items-baseline gap-3">
           <h3 className="text-xl text-white/90">{data.job.title}</h3>
-          {data.job.closed && (
+          {/* Beside "נבחרת לתפקיד" the job-closed pill reads oddly, so hired hides it. */}
+          {data.job.closed && data.state !== CandidateApplicationState.HIRED && (
             <span className="rounded-sm border border-white/15 px-2 py-0.5 text-[10px] uppercase tracking-widest text-white/50">
               {t("candidate:applications.closedPill")}
             </span>

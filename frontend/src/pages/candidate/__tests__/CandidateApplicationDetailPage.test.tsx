@@ -60,4 +60,27 @@ describe("CandidateApplicationDetailPage state", () => {
       ).toBeInTheDocument();
     },
   );
+
+  it("hides the job-closed pill when the candidate was hired", async () => {
+    vi.mocked(getMyApplication).mockResolvedValueOnce({
+      ...DETAIL,
+      state: CandidateApplicationState.HIRED,
+      job: { ...DETAIL.job, closed: true },
+    });
+    renderPage();
+
+    expect(await screen.findByText(t("candidate:applications.state.hired.label"))).toBeInTheDocument();
+    expect(screen.queryByText(t("candidate:applications.closedPill"))).not.toBeInTheDocument();
+  });
+
+  it("keeps the job-closed pill when the process ended", async () => {
+    vi.mocked(getMyApplication).mockResolvedValueOnce({
+      ...DETAIL,
+      state: CandidateApplicationState.CLOSED,
+      job: { ...DETAIL.job, closed: true },
+    });
+    renderPage();
+
+    expect(await screen.findByText(t("candidate:applications.closedPill"))).toBeInTheDocument();
+  });
 });
