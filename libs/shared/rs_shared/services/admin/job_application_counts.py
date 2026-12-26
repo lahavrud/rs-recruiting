@@ -1,23 +1,32 @@
 """Per-job application counts for the admin home page.
 
 Two queries regardless of the number of jobs (see ``.claude/rules/migrations.md``,
-N+1 prevention): one grouped aggregate over jobs, one for the pending
-candidates' names. Both ride ``ix_application_job_status``.
+N+1 prevention): one grouped aggregate over jobs (with each job's newest
+application as a correlated subquery), one for the pending candidates' names.
+All ride ``ix_application_job_status``.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.enums import ACTIVE_APPLICATION_STATUSES, ApplicationStatus
+from rs_shared.enums import ACTIVE_APPLICATION_STATUSES, ApplicationStatus, JobStatus
 from rs_shared.models import Application, CandidateProfile, CompanyProfile, Job
 from rs_shared.schemas.admin_job_counts import JobApplicationCounts, NewCandidate
 from rs_shared.services.admin._filters import candidate_not_deleted
 
+# A published job with no application for longer than this is "stale": the home
+# suggests closing it. The job has no publish date, so one that never had an
+# application counts from its creation (for a company-posted job that is a few
+# days before its approval, so it can be flagged that much early).
+STALE_JOB_AFTER_DAYS = 60
+
 
 async def get_job_application_counts(
     session: AsyncSession,
+    *,
+    now: datetime | None = None,
 ) -> list[JobApplicationCounts]:
     """Pipeline counts for every job, whatever its status.
 
@@ -26,7 +35,12 @@ async def get_job_application_counts(
     Jobs with pending candidates come first (oldest pending application first),
     then the rest by title. Tombstoned candidates are excluded from counts and
     names, matching the admin inbox queries.
+
+    ``now`` is the clock for ``stale`` (tests pin it); defaults to the current time.
     """
+    stale_before = (now or datetime.now(timezone.utc)) - timedelta(
+        days=STALE_JOB_AFTER_DAYS
+    )
     new_by_job = await _new_candidates_by_job(session)
 
     # Active applications of live candidates; the join sits inside the
@@ -46,12 +60,22 @@ async def get_job_application_counts(
         func.count(active.c.id).filter(active.c.status == s).label(s.value)
         for s in ACTIVE_APPLICATION_STATUSES
     ]
+    # Every application counts here, whatever its status or candidate: the
+    # question is whether the job still draws applicants, not who is in play.
+    last_application_at = (
+        select(func.max(Application.created_at))
+        .where(Application.job_id == Job.id)  # pyright: ignore[reportArgumentType]
+        .correlate(Job)
+        .scalar_subquery()
+    )
     stmt = (
         select(
             Job.id,
             Job.title,
             Job.status,
             CompanyProfile.name,
+            Job.created_at,
+            last_application_at.label("last_application_at"),
             *per_status,
             func.count(active.c.id).label("_total"),
         )
@@ -63,7 +87,7 @@ async def get_job_application_counts(
 
     items: list[JobApplicationCounts] = []
     for row in rows:
-        job_id, title, job_status, company_name, *rest = row
+        job_id, title, job_status, company_name, created_at, last_at, *rest = row
         items.append(
             JobApplicationCounts(
                 job_id=job_id,
@@ -72,6 +96,9 @@ async def get_job_application_counts(
                 company_name=company_name,
                 counts=dict(zip(ACTIVE_APPLICATION_STATUSES, rest[:-1], strict=True)),
                 new_candidates=new_by_job.get(job_id, []),
+                last_application_at=last_at,
+                stale=job_status == JobStatus.PUBLISHED
+                and (last_at or created_at) < stale_before,
             )
         )
     items.sort(key=_sort_key)

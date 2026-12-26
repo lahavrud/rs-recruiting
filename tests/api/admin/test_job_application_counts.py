@@ -86,3 +86,6 @@ async def test_admin_gets_counts_shape(
     [new] = item["new_candidates"]
     assert new["full_name"] == "Dana Levi"
     assert set(new) == {"application_id", "candidate_id", "full_name", "applied_at"}
+    # Just applied: the job still draws applicants.
+    assert item["last_application_at"] == new["applied_at"]
+    assert item["stale"] is False
