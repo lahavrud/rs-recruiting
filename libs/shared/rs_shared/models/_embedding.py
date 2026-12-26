@@ -1,8 +1,8 @@
-"""Embedding vector width for the resume-matching engine.
+"""Embedding vector width for the retired resume-matching engine.
 
-Fixed at the DB-column level by the migration — keep in lockstep with
-``settings.embedding_dim`` and the embedding model's output dimension (see
-core/services/embeddings.py). Defined once here and shared by the ``Job`` and
+Nothing writes or reads these columns any more; they are dropped in a later
+migration. Fixed at the DB-column level by the migration — keep in lockstep
+with ``settings.embedding_dim``. Defined once here and shared by the ``Job`` and
 ``CandidateProfile`` ``Vector`` columns so the width can't drift between them.
 """
 

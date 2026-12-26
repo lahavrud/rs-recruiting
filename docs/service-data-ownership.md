@@ -47,8 +47,8 @@ calling each other's code. The message wire format is defined once in
 `rs_shared/core/task_contract.py` (`TaskName` + `build_*_message` /
 `decode_message`) and shared by both, so the two sides cannot drift. Tasks:
 `send_outbox_email`, `sweep_email_outbox`, `build_data_export`,
-`purge_expired_candidates`, `send_admin_digest`, `embed_job`,
-`match_candidate`.
+`purge_expired_candidates`, `send_admin_digest`, `embed_job` (retired: acks
+leftover messages only), `match_candidate` (the CV summary).
 
 ## Service-domain independence (within the api)
 
@@ -68,7 +68,7 @@ contract keeps the kernel from importing back into any domain.
 - `email_quota` is already worker-owned and self-contained — the cleanest first
   candidate to move to a worker-local store.
 - The worker's writes to `candidateprofile` / `job` are narrow column updates
-  (embeddings, parsed text, summary); these would become api-mediated writes or
-  a dedicated matching store if those tables move api-side.
+  (parsed text, summary); these would become api-mediated writes if those
+  tables move api-side.
 - `data_export_request` is co-written; a split would make the worker write via an
   api endpoint or its own table.

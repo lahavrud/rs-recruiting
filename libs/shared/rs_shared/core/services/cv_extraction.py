@@ -1,4 +1,4 @@
-"""CV text extraction + job text rendering for the resume-matching engine.
+"""CV text extraction, for the CV summary.
 
 Pure functions over bytes/models — no storage or network access (the task
 layer fetches resume bytes via the storage provider and passes them in here),
@@ -6,8 +6,7 @@ mirroring the bytes-in style of ``file_validation.py``.
 
 Language note: extraction preserves text verbatim (Hebrew, English, or mixed)
 and only normalizes whitespace. Do NOT add language-specific cleaning — the
-embedding model is multilingual and matches across languages (see
-``embeddings.py``).
+summary model is multilingual (see ``generation.py``).
 """
 
 from __future__ import annotations
@@ -15,18 +14,14 @@ from __future__ import annotations
 import io
 import logging
 import re
-from typing import TYPE_CHECKING
 
 from docx import Document
 from pypdf import PdfReader
 
-if TYPE_CHECKING:
-    from rs_shared.models import Job
-
 logger = logging.getLogger(__name__)
 
-# Embedding APIs cap input length; resumes well under this are the norm. Cap
-# defensively so a pathological file can't blow the request size.
+# Resumes are well under this; cap defensively so a pathological file can't
+# bloat parsed_text (the summary prompt takes only its first 3,000 chars).
 _MAX_TEXT_CHARS = 50_000
 _WHITESPACE_RE = re.compile(r"\s+")
 
@@ -81,21 +76,3 @@ def extract_text(content: bytes, ext: str) -> str:
         )
         return ""
     return _normalize(raw)
-
-
-def job_embedding_text(job: Job) -> str:
-    """Render a Job into a single text blob for embedding.
-
-    Concatenates every signal a match should consider: title, both
-    descriptions, each requirement bullet, tags, and location.
-    """
-    parts: list[str] = [job.title, job.short_description, job.description]
-    parts.extend(
-        req["text"]
-        for req in job.requirements
-        if isinstance(req, dict) and req.get("text")
-    )
-    parts.extend(job.tags)
-    if job.location:
-        parts.append(job.location)
-    return _normalize("\n".join(p for p in parts if p))

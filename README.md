@@ -21,7 +21,7 @@ Four actors, one pipeline.
 - **Admins** approve invites and job postings, move applications through their lifecycle, browse the candidate directory, and see every action they take written to an append-only audit log.
 - **The public** browses an SEO-indexed job board — server-prerendered Open Graph pages and JSON-LD `JobPosting` data so a job link unfurls and ranks like a real page, not a blank SPA shell.
 
-Under the hood, a **résumé-matching engine** embeds jobs and résumés (Cohere multilingual, strong on Hebrew) into pgvector and ranks candidate–job fit by cosine similarity — computed off the request path by the background worker.
+Under the hood, the background worker extracts each uploaded résumé's text and has Cohere (multilingual, strong on Hebrew) write a one-line summary for the recruiter, off the request path.
 
 ### Feature map
 
@@ -41,9 +41,9 @@ Under the hood, a **résumé-matching engine** embeds jobs and résumés (Cohere
 |---|---|
 | Frontend | React 19 · TypeScript (strict) · Vite · Tailwind CSS v4 · React Router v7 |
 | Backend | FastAPI · SQLModel (SQLAlchemy + Pydantic) async · Alembic · Python 3.12 |
-| Database | PostgreSQL 16 · asyncpg (warm pool + pre-ping) · pgvector for match embeddings |
+| Database | PostgreSQL 16 · asyncpg (warm pool + pre-ping) |
 | Background jobs | AWS SQS + a bespoke Python worker service · EventBridge Scheduler (nightly retention purge) |
-| Matching | Cohere multilingual embeddings · pgvector cosine similarity |
+| CV summaries | Cohere chat (multilingual) |
 | Storage / Email | S3 (prod) & local FS (dev) · Resend over SMTP (prod) & Mailpit (dev) — both behind provider factories · 18 transactional HTML templates |
 | Auth | PyJWT · bcrypt · HttpOnly refresh cookie · slowapi rate limiting |
 | Observability | Sentry (backend + frontend source maps) · Grafana Cloud (Loki / Tempo / Mimir, alerting + uptime checks) |
@@ -123,9 +123,9 @@ The choices worth explaining — the *why*, not the *what*.
 
 **Stateless JWT, short access tokens, no blacklist.** Access tokens live 10 minutes; refresh tokens are single-use and deleted on logout or rotation. The short TTL *is* the post-logout tolerance window, so there's no revocation list to maintain. Replaying a consumed refresh token nukes the whole family. Failed logins are throttled per (email, client IP) in their own `login_throttle` table, never as a per-account lock, so an attacker who knows an email can't lock its owner out.
 
-**Everything external is a provider abstraction.** Storage, email, and embeddings each sit behind an ABC + factory chosen by config. One env var flips storage between local disk and S3, or email between Mailpit and Resend — no code change. Local dev needs zero cloud accounts.
+**Everything external is a provider abstraction.** Storage, email, and the CV summary each sit behind an ABC + factory chosen by config. One env var flips storage between local disk and S3, or email between Mailpit and Resend — no code change. Local dev needs zero cloud accounts.
 
-**Work leaves the request path.** Sending mail or computing embeddings inline invites timeouts and provider throttling. Instead, tasks are pushed to SQS and run by the worker; a `defer_after_commit` hook enqueues them *only after* the originating transaction commits, so a rollback can't leave a phantom message. SQS is at-least-once, so every task is idempotent by construction.
+**Work leaves the request path.** Sending mail or summarizing CVs inline invites timeouts and provider throttling. Instead, tasks are pushed to SQS and run by the worker; a `defer_after_commit` hook enqueues them *only after* the originating transaction commits, so a rollback can't leave a phantom message. SQS is at-least-once, so every task is idempotent by construction.
 
 **OIDC continuous delivery with change detection.** GitHub Actions authenticates to AWS via OIDC — no stored keys anywhere in the repo. A `detect-changes` job skips work a diff doesn't touch (a docs-only PR never builds Docker). Each commit that lands on `main` green is built once (tagged by SHA, pushed to the ops-account ECR) and promoted to prod behind a manual approval (a `production` Environment reviewer). Prod runs a gated migration first, then rolls with the deployment circuit breaker armed.
 
@@ -149,7 +149,7 @@ tests/
 │   └── infrastructure/      # web plumbing: deps, error mapping, limiter, middleware
 ├── templates/               # Email template rendering
 └── core/
-    ├── services/            # email, storage, file validation, embeddings, cv extraction
+    ├── services/            # email, storage, file validation, generation, cv extraction
     └── infrastructure/      # DB, config, security, transactions, request context
 ```
 
@@ -217,7 +217,7 @@ rs-recruiting/
 │       ├── tasks.py  task_contract.py  matching.py   # SQS task queue + résumé matching
 │       ├── email_tasks.py  scheduled_tasks.py        # task implementations
 │       ├── infrastructure/    # config, database, security, pagination, telemetry
-│       └── services/          # provider ABCs: email, storage, embeddings, cv_extraction
+│       └── services/          # provider ABCs: email, storage, generation, cv_extraction
 ├── services/api/rs_api/       # FastAPI service
 │   ├── main.py
 │   ├── api/                   # routers: auth/ admin/ company/ candidate/ public/ seo/
