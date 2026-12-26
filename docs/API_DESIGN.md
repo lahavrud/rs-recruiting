@@ -114,7 +114,7 @@ Activate a user account via the one-time activation token. Used by both flows:
 
 ### `POST /api/auth/candidate/register`
 Candidate self-registration (Sprint 11 / #605). Creates an `is_active=False`
-user and emails a 2-hour activation link; the `CandidateProfile` is created
+user and emails a 24-hour activation link; the `CandidateProfile` is created
 later at activation time.
 * **Auth Required:** No
 * **Rate Limit:** 3/hour per IP (slowapi)
@@ -469,7 +469,7 @@ adds three dispatched behaviors on the same endpoint:
 1. **Anonymous apply** — no auth, no `password` → existing behavior.
 2. **Anonymous claim** — no auth, `password` + `password_confirm` supplied
    → application is still created, AND a pending candidate `User` +
-   2-hour `ActivationToken` are minted (reuses the #605 helpers). The
+   24-hour `ActivationToken` are minted (reuses the #605 helpers). The
    activation email goes to the candidate's email.
 3. **Logged-in candidate apply** — request bears a candidate JWT. The
    form's `email` field is ignored (the session email wins). Consent

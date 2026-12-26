@@ -6,6 +6,7 @@ import pytest
 
 from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.services.email import (
+    SendResult,
     SESEmailProvider,
     SMTPEmailProvider,
     get_email_provider,
@@ -37,7 +38,7 @@ class TestSMTPEmailProvider:
             body="Test Body",
         )
 
-        assert result is True
+        assert result == SendResult(sent=True)
         mock_send.assert_awaited_once()
         kwargs = mock_send.await_args.kwargs
         assert kwargs["hostname"] == "localhost"
@@ -59,7 +60,7 @@ class TestSMTPEmailProvider:
             body="Test Body",
         )
 
-        assert result is True
+        assert result == SendResult(sent=True)
         mock_send.assert_awaited_once()
         msg = mock_send.await_args.args[0]
         assert "recipient1@example.com" in msg["To"]
@@ -82,7 +83,7 @@ class TestSMTPEmailProvider:
             body="Test Body",
         )
 
-        assert result is True
+        assert result == SendResult(sent=True)
         kwargs = mock_send.await_args.kwargs
         assert kwargs["username"] is None
         assert kwargs["password"] is None
@@ -99,7 +100,7 @@ class TestSMTPEmailProvider:
             body="Test Body",
         )
 
-        assert result is False
+        assert result == SendResult(sent=False)
 
     @pytest.mark.asyncio
     async def test_send_email_no_sender(self):
@@ -145,7 +146,7 @@ class TestSESEmailProvider:
                 body="Test Body",
             )
 
-            assert result is True
+            assert result == SendResult(sent=True)
             mock_ses.send_email.assert_called_once()
             call_args = mock_ses.send_email.call_args[1]
             assert call_args["Source"] == "sender@example.com"
@@ -166,7 +167,7 @@ class TestSESEmailProvider:
                 body="Test Body",
             )
 
-            assert result is True
+            assert result == SendResult(sent=True)
             call_args = mock_ses.send_email.call_args[1]
             assert len(call_args["Destination"]["ToAddresses"]) == 2
 
@@ -185,9 +186,45 @@ class TestSESEmailProvider:
                 from_email="custom@example.com",
             )
 
-            assert result is True
+            assert result == SendResult(sent=True)
             call_args = mock_ses.send_email.call_args[1]
             assert call_args["Source"] == "custom@example.com"
+
+    @pytest.mark.asyncio
+    async def test_send_email_returns_the_ses_message_id(
+        self, provider: SESEmailProvider
+    ):
+        """The id SES gives the message comes back, so the outbox can keep it."""
+        with patch.object(provider.session, "client") as mock_client:
+            mock_ses = AsyncMock()
+            mock_ses.send_email = AsyncMock(return_value={"MessageId": "0100-abc"})
+            mock_client.return_value.__aenter__.return_value = mock_ses
+
+            result = await provider.send_email(
+                to="recipient@example.com", subject="Subject", body="Body"
+            )
+
+            assert result == SendResult(sent=True, message_id="0100-abc")
+
+    @pytest.mark.asyncio
+    async def test_raw_send_returns_the_ses_message_id(
+        self, provider: SESEmailProvider
+    ):
+        """HTML mail goes through send_raw_email, which returns an id too."""
+        with patch.object(provider.session, "client") as mock_client:
+            mock_ses = AsyncMock()
+            mock_ses.send_raw_email = AsyncMock(return_value={"MessageId": "0100-raw"})
+            mock_client.return_value.__aenter__.return_value = mock_ses
+
+            result = await provider.send_email(
+                to="recipient@example.com",
+                subject="Subject",
+                body="Body",
+                html_body="<p>Body</p>",
+            )
+
+            assert result == SendResult(sent=True, message_id="0100-raw")
+            mock_ses.send_raw_email.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_send_email_failure(self, provider: SESEmailProvider):
@@ -208,7 +245,7 @@ class TestSESEmailProvider:
                 body="Test Body",
             )
 
-            assert result is False
+            assert result == SendResult(sent=False)
 
 
 class TestEmailProviderFactory:
