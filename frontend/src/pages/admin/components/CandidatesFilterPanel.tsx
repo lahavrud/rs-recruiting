@@ -6,6 +6,7 @@ import ActiveFilterChip from "@/components/admin/ActiveFilterChip";
 import FilterPanelShell from "@/components/admin/FilterPanelShell";
 import CheckboxField from "@/components/ui/CheckboxField";
 import Eyebrow from "@/components/ui/Eyebrow";
+import { queryDir } from "@/utils/phoneSearch";
 
 export interface CandidatesFilterPanelProps {
   isFilterOpen: boolean;
@@ -33,7 +34,9 @@ export default function CandidatesFilterPanel({
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {query.trim() && (
             <ActiveFilterChip
-              label={`${t("common:search")}: "${query.trim()}"`}
+              label={`${t("common:search")}:`}
+              value={`"${query.trim()}"`}
+              valueDir={queryDir(query)}
               onRemove={() => setQuery("")}
             />
           )}

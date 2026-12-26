@@ -89,10 +89,15 @@ export default function SearchInput({
   const noNativeClear =
     "[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none";
 
+  // dir="auto": the typed text sets the direction, so "+972 50 123 4567" reads
+  // left to right instead of "4567 123 50 972+". Empty, it follows the page.
+  // The input's own start/end then flip with its text, so the clear button's
+  // room is on the physical left: the app is RTL-only (index.html).
   const input = (
     <input
       ref={inputRef}
       type="search"
+      dir="auto"
       value={value}
       onChange={(e) => {
         const next = e.target.value;
@@ -104,7 +109,7 @@ export default function SearchInput({
       }}
       placeholder={placeholder ?? t("common:searchPlaceholder")}
       aria-label={ariaLabel ?? t("common:search")}
-      className={`${INPUT_CLS} ${noNativeClear} ${isShowingClear ? "pe-9" : ""} ${className}`}
+      className={`${INPUT_CLS} ${noNativeClear} ${isShowingClear ? "pl-9" : ""} ${className}`}
     />
   );
 
@@ -119,7 +124,7 @@ export default function SearchInput({
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleClear}
           aria-label={t("common:clear")}
-          className="absolute inset-y-0 end-2 my-auto inline-flex size-6 items-center justify-center rounded-full text-white/45 transition hover:bg-white/8 hover:text-white/85"
+          className="absolute inset-y-0 left-2 my-auto inline-flex size-6 items-center justify-center rounded-full text-white/45 transition hover:bg-white/8 hover:text-white/85"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
