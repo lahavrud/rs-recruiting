@@ -12,6 +12,13 @@ const { mockLogout, mockRefreshTokens } = vi.hoisted(() => ({
   mockLogout: vi.fn(),
   mockRefreshTokens: vi.fn(),
 }));
+const { mockResetJobCounts, mockResetPendingCompanies } = vi.hoisted(() => ({
+  mockResetJobCounts: vi.fn(),
+  mockResetPendingCompanies: vi.fn(),
+}));
+vi.mock("@/hooks/useJobCounts", () => ({ resetJobCountsCache: mockResetJobCounts }));
+vi.mock("@/hooks/usePendingCompanies", () => ({ resetPendingCompaniesCache: mockResetPendingCompanies }));
+
 vi.mock("@/services/auth", () => ({
   login: vi.fn(),
   logout: mockLogout,
@@ -159,5 +166,27 @@ describe("AuthContext initial state", () => {
       expect(screen.getByTestId("isInitializing").textContent).toBe("false"),
     );
     expect(mockLogout).not.toHaveBeenCalled();
+  });
+});
+
+describe("AuthContext logout", () => {
+  function LogoutButton() {
+    const ctx = useContext(AuthContext);
+    return (
+      <button type="button" onClick={() => ctx?.logout()}>
+        out
+      </button>
+    );
+  }
+
+  it("forgets the admin's shared counts (the nav badges), so the next user never sees them", () => {
+    render(
+      <AuthProvider>
+        <LogoutButton />
+      </AuthProvider>,
+    );
+    screen.getByRole("button", { name: "out" }).click();
+    expect(mockResetJobCounts).toHaveBeenCalledTimes(1);
+    expect(mockResetPendingCompanies).toHaveBeenCalledTimes(1);
   });
 });

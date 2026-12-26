@@ -18,6 +18,7 @@ import NoResults from "@/components/ui/NoResults";
 import StatusBadge from "@/components/ui/StatusBadge";
 import TableSkeleton from "@/components/ui/TableSkeleton";
 import { useInfiniteList, type CursorPage } from "@/hooks/useInfiniteList";
+import { reloadPendingCompanies } from "@/hooks/usePendingCompanies";
 import { useToast } from "@/hooks/useToast";
 import {
   approveCompany,
@@ -87,6 +88,8 @@ export default function CompanyPendingTab({ query }: { query: string }) {
     try {
       await approveCompany(row.user.id);
       setApprovedIds((prev) => new Set(prev).add(row.user.id));
+      // Approved: it now waits on the company, so the nav badge and the home drop it.
+      reloadPendingCompanies();
       toast.success(
         t(
           alreadySent
@@ -108,6 +111,7 @@ export default function CompanyPendingTab({ query }: { query: string }) {
     try {
       await rejectCompany(rejectPending.user.id);
       removeItem((c) => c.user.id === rejectPending.user.id);
+      reloadPendingCompanies();
       toast.success(t("admin:companies.rejectedToast"));
       setRejectPending(null);
     } catch {

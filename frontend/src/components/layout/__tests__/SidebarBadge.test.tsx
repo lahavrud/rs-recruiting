@@ -7,10 +7,12 @@ import { LONG_WAIT_DAYS } from "@/components/admin/workspace/jobCounts";
 import Sidebar from "@/components/layout/Sidebar";
 import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
 import { reloadJobCounts, resetJobCountsCache } from "@/hooks/useJobCounts";
+import { reloadPendingCompanies, resetPendingCompaniesCache } from "@/hooks/usePendingCompanies";
 import { UserRole } from "@/types/enums";
 
-const { mockCounts } = vi.hoisted(() => ({ mockCounts: vi.fn() }));
+const { mockCounts, mockCompanies } = vi.hoisted(() => ({ mockCounts: vi.fn(), mockCompanies: vi.fn() }));
 vi.mock("@/services/adminJobs", () => ({ getJobApplicationCounts: mockCounts }));
+vi.mock("@/services/adminCompanies", () => ({ getPendingCompanyCount: mockCompanies }));
 
 const DAY_MS = 86_400_000;
 const isoDaysAgo = (d: number) => new Date(Date.now() - d * DAY_MS).toISOString();
@@ -31,7 +33,7 @@ const jobs = (...ages: number[]) => [
   },
 ];
 
-function renderSidebar() {
+function renderSidebar(path = "/admin") {
   const ctx = {
     user: { id: 1, email: "a@b.c", role: UserRole.ADMIN, mfaEnabled: true },
     isAuthenticated: true,
@@ -40,7 +42,7 @@ function renderSidebar() {
     logout: vi.fn(),
   } as unknown as AuthContextType;
   return render(
-    <MemoryRouter initialEntries={["/admin"]}>
+    <MemoryRouter initialEntries={[path]}>
       <AuthContext.Provider value={ctx}>
         <Sidebar isOpen={false} onClose={vi.fn()} />
       </AuthContext.Provider>
@@ -51,7 +53,9 @@ function renderSidebar() {
 describe("Sidebar badge (real counts store)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCompanies.mockResolvedValue(0);
     resetJobCountsCache();
+    resetPendingCompaniesCache();
   });
 
   it("shows the new numbers after reloadJobCounts()", async () => {
@@ -67,5 +71,37 @@ describe("Sidebar badge (real counts store)", () => {
     mockCounts.mockResolvedValueOnce(jobs(LONG_WAIT_DAYS - 1, LONG_WAIT_DAYS, 151));
     renderSidebar();
     expect(await screen.findByRole("link", { name: "משרות, 1" })).toBeInTheDocument();
+  });
+
+  it("badges the companies item with the companies waiting for approval, and refreshes it", async () => {
+    mockCounts.mockResolvedValue(jobs());
+    mockCompanies.mockResolvedValueOnce(2).mockResolvedValueOnce(1);
+    renderSidebar();
+    const companies = await screen.findByRole("link", { name: "חברות, 2" });
+    // The same badge as the jobs item: the count beside the label.
+    expect(companies).toHaveTextContent("חברות2");
+    // Approving one reloads the store.
+    await act(async () => reloadPendingCompanies());
+    expect(await screen.findByRole("link", { name: "חברות, 1" })).toBeInTheDocument();
+  });
+
+  it("hides the companies badge at 0, and when the store is reset (logout)", async () => {
+    mockCounts.mockResolvedValue(jobs());
+    mockCompanies.mockResolvedValueOnce(3).mockResolvedValueOnce(0);
+    renderSidebar();
+    await screen.findByRole("link", { name: "חברות, 3" });
+    act(() => resetPendingCompaniesCache());
+    expect(screen.getByRole("link", { name: "חברות" })).toBeInTheDocument();
+    await act(async () => reloadPendingCompanies());
+    expect(screen.getByRole("link", { name: "חברות" })).toBeInTheDocument();
+    expect(mockCompanies).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a dot on the companies icon in the job page's icon rail", async () => {
+    mockCounts.mockResolvedValue(jobs());
+    mockCompanies.mockResolvedValue(1);
+    renderSidebar("/admin/jobs/1");
+    const companies = await screen.findByRole("link", { name: "חברות, 1" });
+    expect(companies.querySelector("span.rounded-full")).not.toBeNull();
   });
 });
