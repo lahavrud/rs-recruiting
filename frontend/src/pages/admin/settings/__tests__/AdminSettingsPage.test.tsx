@@ -77,6 +77,8 @@ describe("AdminSettingsPage", () => {
     expect(within(nav).getByRole("link", { name: "סיסמה" })).toHaveAttribute("aria-current", "location");
     expect(document.getElementById("password")?.scrollIntoView).toHaveBeenCalled();
     expect(window.location.hash).toBe("#password");
+    // Focus moves into the section, so the next Tab continues there and not back at the top.
+    expect(document.activeElement).toBe(document.getElementById("password"));
     await screen.findByText("admin@rs.co");
   });
 

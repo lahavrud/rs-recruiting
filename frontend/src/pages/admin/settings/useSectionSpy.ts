@@ -48,7 +48,11 @@ export function useSectionSpy(ids: readonly string[]) {
       setActive(id);
       // The address names the section, so a reload or a shared link opens there.
       window.history.replaceState(window.history.state, "", `#${id}`);
-      document.getElementById(id)?.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+      const section = document.getElementById(id);
+      section?.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+      // The index link's own anchor move is cancelled (to scroll smoothly), so move focus here:
+      // the next Tab then starts inside the chosen section, not back at the top of the page.
+      section?.focus({ preventScroll: true });
     },
     [reduced],
   );

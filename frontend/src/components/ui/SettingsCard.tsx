@@ -17,8 +17,10 @@ export default function SettingsCard({ icon, title, children, id, headingLevel =
   return (
     <section
       id={id}
+      // An index can send focus here (then Tab continues inside the card); never a Tab stop itself.
+      tabIndex={id ? -1 : undefined}
       aria-labelledby={headingId}
-      className="flex scroll-mt-6 flex-col rounded-container border border-line bg-surface-panel p-5"
+      className="flex scroll-mt-6 flex-col rounded-container border border-line bg-surface-panel p-5 focus:outline-none"
     >
       <header className="mb-3 flex items-center gap-2.5">
         <span className="flex size-7 shrink-0 items-center justify-center rounded-control bg-wash-subtle text-fg-muted">
