@@ -63,6 +63,7 @@ export default function CvZoomBar({
         size="icon"
         onClick={onZoomOut}
         aria-disabled={!canZoomOut}
+        data-limit={!canZoomOut || undefined}
         aria-label={t("admin:jobPage.cv.zoom.out")}
         title={t("admin:jobPage.cv.zoom.out")}
       >
@@ -81,6 +82,7 @@ export default function CvZoomBar({
         size="icon"
         onClick={onZoomIn}
         aria-disabled={!canZoomIn}
+        data-limit={!canZoomIn || undefined}
         aria-label={t("admin:jobPage.cv.zoom.in")}
         title={t("admin:jobPage.cv.zoom.in")}
       >
@@ -101,6 +103,7 @@ export default function CvZoomBar({
           size="control-sm"
           onClick={onFit}
           aria-disabled={!canZoomOut}
+          data-limit={!canZoomOut || undefined}
         >
           {t("admin:jobPage.cv.zoom.fit")}
         </Button>

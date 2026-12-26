@@ -365,6 +365,18 @@ describe("CvPane: focus, render lifecycle and pinch", () => {
     expect(level()).toHaveTextContent("125%");
   });
 
+  it("marks only the buttons at their limit with data-limit, the opt-in for the quiet at-limit look", async () => {
+    fakePdf();
+    renderPane();
+    const button = (name: string) => screen.getByRole("button", { name });
+    expect(button("התאמה לרוחב")).toHaveAttribute("data-limit");
+    expect(button("הקטנה")).toHaveAttribute("data-limit");
+    expect(button("הגדלה")).not.toHaveAttribute("data-limit");
+    fireEvent.click(button("הגדלה"));
+    expect(button("התאמה לרוחב")).not.toHaveAttribute("data-limit");
+    expect(button("הגדלה")).not.toHaveAttribute("data-limit");
+  });
+
   it("never swaps in a stale render that finishes after a newer one, and frees its bitmap", async () => {
     const renders = fakePdf({ instant: false, cooperativeCancel: true });
     renderPane();
