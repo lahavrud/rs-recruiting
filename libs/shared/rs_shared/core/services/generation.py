@@ -1,9 +1,9 @@
 """LLM generation service for resume summarisation.
 
-Mirrors ``embeddings.py``: an ABC, a concrete Cohere provider, a fake for
-dev/test, and a ``get_generation_provider()`` factory selected by ``settings``.
-Reuses ``embedding_api_key`` — the same Cohere API key covers both embed and
-generate endpoints.
+An ABC, a concrete Cohere provider, a fake for dev/test, and a
+``get_generation_provider()`` factory selected by ``settings``. Reads the
+``embedding_provider``/``embedding_api_key`` settings, named for the job and CV
+embeddings this key used to serve too.
 """
 
 import logging
@@ -77,9 +77,8 @@ def get_generation_provider() -> GenerationProvider:
     """Factory: select the generation provider from configuration.
 
     Falls back to ``FakeGenerationProvider`` when no real provider is configured
-    so that tests and local dev work without an API key. Unlike the embedding
-    provider, a missing key here is non-fatal — a NULL ``resume_summary`` is
-    acceptable; a missing embedding would break matching entirely.
+    so that tests and local dev work without an API key: a missing summary is
+    acceptable.
     """
     if settings.embedding_provider == "cohere" and settings.embedding_api_key:
         return CohereGenerationProvider(api_key=settings.embedding_api_key)

@@ -301,9 +301,9 @@ async def create_candidate_profile(
     # stop. Only the SQS nudge is deferred, from inside queue_email.
     await send_application_emails(candidate, job, session)
 
-    # Score this candidate against all jobs off the resume they applied with
-    # (only if one is on file; the task no-ops otherwise). After commit so the
-    # worker reads the persisted profile. This one is a pure SQS enqueue with
+    # Extract and summarize the resume they applied with (only if one is on
+    # file; the task no-ops otherwise). After commit so the worker reads the
+    # persisted profile. This one is a pure SQS enqueue with
     # no session write, so deferring it is still correct.
     if candidate.resume_path and candidate.id is not None:
         _match_candidate_id = candidate.id

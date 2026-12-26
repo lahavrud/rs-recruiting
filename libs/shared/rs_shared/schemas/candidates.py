@@ -156,7 +156,6 @@ class CandidateProfileRead(BaseModel):
     tos_accepted_at: datetime | None
     tos_version: str | None
     created_at: datetime
-    ai_score: float | None = None
     user_id: int | None = Field(default=None, exclude=True)
     deleted_at: datetime | None = Field(default=None, exclude=True)
 
@@ -201,7 +200,6 @@ class CandidateAdminRead(BaseModel):
     tos_version: str | None
     created_at: datetime
     deleted_at: datetime | None = None
-    ai_score: float | None = None
 
     # Derived flags
     has_account: bool
@@ -402,7 +400,6 @@ class ApplicationWithDetails(BaseModel):
     updated_at: datetime
     job: JobRead
     candidate: CandidateProfileRead
-    ai_score: float | None = None
 
 
 # --------------------------------------------------------------------------

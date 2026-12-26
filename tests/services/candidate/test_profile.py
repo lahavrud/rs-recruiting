@@ -273,6 +273,58 @@ async def test_remove_resume_clears_path_and_deletes_file():
     storage.delete_file.assert_awaited_once_with("resumes/keep.pdf")
 
 
+@pytest.mark.asyncio
+async def test_replace_resume_drops_the_old_cvs_text_and_summary():
+    """The summary describes the CV on file: none shows until the new one is
+    summarized, even if that never happens (no text, or a failed call)."""
+    profile = _make_profile(
+        resume_path="resumes/old.pdf",
+        parsed_text="old cv text",
+        resume_summary="סיכום של קורות החיים הקודמים",
+    )
+    storage = AsyncMock()
+    storage.upload_file = AsyncMock(return_value="resumes/new.pdf")
+
+    await replace_resume(
+        profile, _PDF_BYTES, "new.pdf", "application/pdf", storage, _make_session()
+    )
+
+    assert profile.parsed_text is None
+    assert profile.resume_summary is None
+    assert profile.embedding is None
+
+
+@pytest.mark.asyncio
+async def test_replace_resume_rejected_keeps_the_current_summary():
+    """A rejected upload changes nothing, so the summary still fits the CV."""
+    profile = _make_profile(
+        resume_path="resumes/old.pdf", resume_summary="סיכום קיים", parsed_text="t"
+    )
+
+    with pytest.raises(ValueError):
+        await replace_resume(
+            profile, _PDF_BYTES, "file.txt", "text/plain", AsyncMock(), _make_session()
+        )
+
+    assert profile.resume_summary == "סיכום קיים"
+    assert profile.parsed_text == "t"
+
+
+@pytest.mark.asyncio
+async def test_remove_resume_drops_its_text_and_summary():
+    profile = _make_profile(
+        resume_path="resumes/keep.pdf",
+        parsed_text="cv text",
+        resume_summary="סיכום קורות החיים",
+    )
+
+    await remove_resume(profile, AsyncMock(), _make_session())
+
+    assert profile.parsed_text is None
+    assert profile.resume_summary is None
+    assert profile.embedding is None
+
+
 def _audit_rows_added(session: AsyncMock) -> list:
     from rs_shared.models import AuditLog
 

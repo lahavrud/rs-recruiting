@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api/candidates", tags=["candidates"])
 jobs_apply_router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 # Unauthenticated, and each submission sends an email, stores a file and runs
-# resume embedding/summary, so throttle per client IP. Both paths share one
+# a CV summary (an LLM call), so throttle per client IP. Both paths share one
 # bucket; a real candidate applies to a handful of jobs at most.
 _APPLY_RATE = "10/hour"
 _APPLY_SCOPE = "public_apply"

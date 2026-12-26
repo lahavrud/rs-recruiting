@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_shared.core.utils import as_utc
 from rs_shared.enums import ACTIVE_APPLICATION_STATUSES, ApplicationStatus, JobStatus
 from rs_shared.models import Application, CandidateProfile, CompanyProfile, Job
 from rs_shared.schemas.admin_job_counts import JobApplicationCounts, NewCandidate
@@ -99,13 +100,25 @@ async def get_job_application_counts(
                 company_name=company_name,
                 counts=dict(zip(ACTIVE_APPLICATION_STATUSES, rest[:-1], strict=True)),
                 new_candidates=new_by_job.get(job_id, []),
-                last_application_at=last_at,
-                stale=job_status == JobStatus.PUBLISHED
-                and (last_at or created_at) < stale_before,
+                last_application_at=as_utc(last_at) if last_at else None,
+                stale=_is_stale(job_status, last_at, created_at, stale_before),
             )
         )
     items.sort(key=_sort_key)
     return items
+
+
+def _is_stale(
+    status: JobStatus,
+    last_at: datetime | None,
+    created_at: datetime,
+    stale_before: datetime,
+) -> bool:
+    """A published job with no application since ``stale_before`` (counting from
+    its creation when it never had one). A naive timestamp is read as UTC."""
+    return (
+        status == JobStatus.PUBLISHED and as_utc(last_at or created_at) < stale_before
+    )
 
 
 def _sort_key(item: JobApplicationCounts) -> tuple[int, datetime | str, str]:
@@ -141,7 +154,7 @@ async def _new_candidates_by_job(
                 application_id=app_id,
                 candidate_id=cand_id,
                 full_name=full_name,
-                applied_at=created_at,
+                applied_at=as_utc(created_at),
             )
         )
     return grouped

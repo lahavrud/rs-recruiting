@@ -41,9 +41,11 @@ def scrub_candidate_pii(profile: CandidateProfile) -> None:
 
 
 def clear_derived_resume_data(profile: CandidateProfile) -> None:
-    """Drop what was derived from the CV on file (its text, its summary and
-    any embedding) when that CV is replaced, so a summary never outlives its
-    CV. ``match_candidate_task`` derives them again from the new file."""
+    """Drop what was derived from the CV on file: its text, its summary, and
+    any embedding left from the retired matching (dropped in a later
+    migration). Called whenever a profile's CV is replaced, so a summary never
+    outlives its CV; ``match_candidate_task`` derives them again from the new
+    file. Shared by the candidate's own replace and the admin's."""
     profile.parsed_text = None
     profile.resume_summary = None
     profile.embedding = None

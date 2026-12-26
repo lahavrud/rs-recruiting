@@ -11,6 +11,7 @@ from rs_shared.enums import ACTIVE_APPLICATION_STATUSES, ApplicationStatus, JobS
 from rs_shared.models import Application, CandidateProfile, CompanyProfile, Job
 from rs_shared.services.admin.job_application_counts import (
     STALE_JOB_AFTER_DAYS,
+    _is_stale,
     get_job_application_counts,
 )
 
@@ -331,3 +332,34 @@ async def test_statement_count_independent_of_job_count(
     five_jobs = await measure()
 
     assert one_job == five_jobs == 2
+
+
+# ==================== naive timestamps (prod 500, 2026-12-26) ====================
+# Prod's driver handed back a naive created_at / last_application_at for a
+# published job; comparing it with the aware cutoff raised TypeError and the
+# whole counts endpoint answered 500. A naive value is UTC.
+
+_CUTOFF = BASE - timedelta(days=STALE_JOB_AFTER_DAYS)
+
+
+def test_is_stale_with_naive_created_at_and_no_application() -> None:
+    old = (_CUTOFF - timedelta(days=1)).replace(tzinfo=None)
+    recent = (_CUTOFF + timedelta(days=1)).replace(tzinfo=None)
+    assert _is_stale(JobStatus.PUBLISHED, None, old, _CUTOFF) is True
+    assert _is_stale(JobStatus.PUBLISHED, None, recent, _CUTOFF) is False
+
+
+def test_is_stale_with_naive_last_application_at() -> None:
+    created = BASE - timedelta(days=365)
+    old = (_CUTOFF - timedelta(days=1)).replace(tzinfo=None)
+    recent = (_CUTOFF + timedelta(days=1)).replace(tzinfo=None)
+    assert _is_stale(JobStatus.PUBLISHED, old, created, _CUTOFF) is True
+    assert _is_stale(JobStatus.PUBLISHED, recent, created, _CUTOFF) is False
+
+
+def test_naive_is_read_as_utc_not_local_time() -> None:
+    """An hour either side of the cutoff decides it: a naive value must not shift."""
+    just_after = (_CUTOFF + timedelta(hours=1)).replace(tzinfo=None)
+    just_before = (_CUTOFF - timedelta(hours=1)).replace(tzinfo=None)
+    assert _is_stale(JobStatus.PUBLISHED, None, just_after, _CUTOFF) is False
+    assert _is_stale(JobStatus.PUBLISHED, None, just_before, _CUTOFF) is True

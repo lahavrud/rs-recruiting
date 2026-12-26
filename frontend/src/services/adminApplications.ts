@@ -15,7 +15,7 @@ export interface ApplicationListParams {
   q?: string;
   cursor?: string | null;
   limit?: number;
-  sort?: "name" | "created_at" | "status" | "score";
+  sort?: "name" | "created_at" | "status";
   order?: "asc" | "desc";
   sort2?: "name" | "created_at" | "status";
   order2?: "asc" | "desc";

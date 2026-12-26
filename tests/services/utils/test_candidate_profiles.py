@@ -8,6 +8,7 @@ from rs_shared.schemas import CandidateProfileCreate
 from rs_shared.services.utils.candidate_profiles import (
     clear_derived_resume_data,
     find_candidate_by_email,
+    scrub_candidate_pii,
     update_candidate_profile,
 )
 
@@ -107,3 +108,23 @@ def test_clear_derived_resume_data_drops_text_summary_and_embedding():
     assert profile.resume_summary is None
     assert profile.embedding is None
     assert profile.resume_path == "resumes/a.pdf"
+
+
+def test_scrub_candidate_pii_drops_the_cvs_text_and_summary():
+    """Both deletion paths (admin tombstone, self-service) scrub through here,
+    so the CV-derived text and summary go with the CV."""
+    profile = CandidateProfile(
+        id=7,
+        full_name="Dana",
+        email="dana@example.com",
+        resume_path="resumes/dana.pdf",
+        parsed_text="cv text",
+        resume_summary="סיכום קורות החיים",
+    )
+
+    scrub_candidate_pii(profile)
+
+    assert profile.resume_path is None
+    assert profile.parsed_text is None
+    assert profile.resume_summary is None
+    assert profile.embedding is None

@@ -31,7 +31,6 @@ export interface CandidateAdminRead {
   linkedin_url: string | null;
   created_at: string;
   deleted_at: string | null;
-  ai_score: number | null;
   has_account: boolean;
   is_deleted: boolean;
   user_email: string | null;
