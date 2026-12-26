@@ -171,6 +171,41 @@ async def test_request_deletion_sends_email_for_known_email(session):
 
 
 @pytest.mark.asyncio
+async def test_request_deletion_finds_a_profile_typed_in_another_case(session):
+    """The request is lowercased; an older profile kept its typed case."""
+    await _make_profile(session, email="Mixed.Case@test.com")
+    await session.flush()
+
+    with patch(
+        "rs_shared.services.candidate.account_deletion.queue_email",
+        new_callable=AsyncMock,
+    ) as mock_queue:
+        await request_account_deletion("mixed.case@test.com", session)
+
+    mock_queue.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_request_deletion_targets_the_account_profile_of_a_case_pair(session):
+    """A guest profile kept the typed case and has the applications; the
+    account's own profile is lowercase. The request is for the account."""
+    guest = await _make_profile(session, email="Pair.Del@test.com")
+    user = await _make_user(session, email="pair.del@test.com")
+    linked = await _make_profile(session, user=user, email="pair.del@test.com")
+    await session.flush()
+
+    with patch(
+        "rs_shared.services.candidate.account_deletion.queue_email",
+        new_callable=AsyncMock,
+    ):
+        await request_account_deletion("pair.del@test.com", session)
+
+    token = (await session.execute(select(AccountDeletionToken))).scalars().one()
+    assert token.candidate_profile_id == linked.id
+    assert token.candidate_profile_id != guest.id
+
+
+@pytest.mark.asyncio
 async def test_request_deletion_silent_for_unknown_email(session):
     with patch(
         "rs_shared.services.candidate.account_deletion.queue_email",
@@ -427,6 +462,54 @@ async def test_confirm_deletion_writes_audit_event(session):
     )
     assert len(audit_rows) == 1
     assert audit_rows[0].target_type == "CandidateProfile"
+
+
+@pytest.mark.asyncio
+async def test_confirm_deletion_tombstones_every_case_variant(
+    session, company_with_user
+):
+    """One request deletes everything held under the address: the account's
+    profile and an older guest profile in another case, with its
+    application, each scrubbed and audited."""
+    guest = await _make_profile(session, email="Pair.Gone@test.com")
+    job = await _make_job(session, company_with_user)
+    guest_app = await _make_application(
+        session, profile=guest, job=job, resume_path="resumes/guest.pdf"
+    )
+    user = await _make_user(session, email="pair.gone@test.com")
+    linked = await _make_profile(session, user=user, email="pair.gone@test.com")
+    other = await _make_profile(session, email="someone.else@test.com")
+    ids = (guest.id, linked.id, other.id, guest_app.id)
+    raw, rec = _make_deletion_token_row(linked)
+    session.add(rec)
+    await session.flush()
+
+    await confirm_deletion(raw, session, storage=_mock_storage())
+
+    guest_id, linked_id, other_id, app_id = ids
+    for pid in (guest_id, linked_id):
+        gone = await session.get(CandidateProfile, pid)
+        assert gone is not None
+        assert gone.deleted_at is not None
+        assert gone.email == f"deleted-{pid}@deleted"
+    kept = await session.get(CandidateProfile, other_id)
+    assert kept is not None
+    assert kept.deleted_at is None
+    app = await session.get(Application, app_id)
+    assert app is not None
+    assert app.resume_path is None
+    audited = (
+        (
+            await session.execute(
+                select(AuditLog.target_id).where(
+                    AuditLog.action == "account_deleted"  # type: ignore[arg-type]
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert sorted(audited) == sorted([guest_id, linked_id])
 
 
 @pytest.mark.asyncio
