@@ -35,8 +35,9 @@ def _patch_email():
 
 
 @pytest.mark.asyncio
-async def test_register_candidate_mints_2h_token(session: AsyncSession, _patch_email):
-    """Token TTL is exactly the documented 2-hour candidate window."""
+async def test_register_candidate_mints_24h_token(session: AsyncSession, _patch_email):
+    """Token TTL is exactly the documented 24-hour candidate window."""
+    assert _CANDIDATE_ACTIVATION_TTL_HOURS == 24
     await register_candidate(
         "ttl-check@test.com",
         "SecurePass1!",  # pragma: allowlist secret
@@ -67,6 +68,27 @@ async def test_register_candidate_mints_2h_token(session: AsyncSession, _patch_e
     # Sprint 11 / candidate-activation-followups: the supplied name is
     # snapshotted on the token so activation can prefill CandidateProfile.
     assert token.full_name == "TTL Check"
+
+
+@pytest.mark.asyncio
+async def test_activation_email_states_the_token_ttl(
+    session: AsyncSession, _patch_email
+):
+    """Both bodies tell the candidate the same window the token gets, so the
+    copy can't drift from the constant again (it said "two hours" in text)."""
+    await register_candidate(
+        "ttl-copy@test.com",
+        "SecurePass1!",  # pragma: allowlist secret
+        "TTL Copy",
+        privacy_accepted=True,
+        terms_accepted=True,
+        session=session,
+    )
+
+    kwargs = _patch_email.await_args.kwargs
+    assert f"בתוך {_CANDIDATE_ACTIVATION_TTL_HOURS} שעות" in kwargs["body"]
+    assert "שעתיים" not in kwargs["body"]
+    assert f"תקף ל-{_CANDIDATE_ACTIVATION_TTL_HOURS} שעות" in kwargs["html_body"]
 
 
 @pytest.mark.asyncio
