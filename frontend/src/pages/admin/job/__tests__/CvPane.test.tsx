@@ -13,6 +13,8 @@ const PANE_PX = 600;
 // (`anchorScroll` itself is unit-tested in cvZoomUtils.test.ts); the horizontal half is pinned in
 // "a zoomed CV starts where its lines begin", through a mocked scrollWidth.
 
+type TextItems = { str: string; dir: string }[];
+
 interface Render {
   scale: number;
   canvas: HTMLCanvasElement;
@@ -30,12 +32,18 @@ function fakePdf({
   pages = 1,
   cooperativeCancel = false,
   text,
-}: { instant?: boolean; pages?: number; cooperativeCancel?: boolean; text?: { str: string; dir: string }[] } = {}) {
+}: {
+  instant?: boolean;
+  pages?: number;
+  cooperativeCancel?: boolean;
+  /** The text layer, or a promise of it: a test can hold the text read open. */
+  text?: TextItems | Promise<TextItems>;
+} = {}) {
   const renders: Render[] = [];
   const page = {
     getViewport: ({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale }),
     // Without `text`, no text layer at all (as the older tests): read as rtl, like a scanned CV.
-    ...(text ? { getTextContent: () => Promise.resolve({ items: text }) } : {}),
+    ...(text ? { getTextContent: () => Promise.resolve(text).then((items) => ({ items })) } : {}),
     render: ({ canvas, viewport }: { canvas: HTMLCanvasElement; viewport: { width: number } }) => {
       let finish!: () => void;
       let fail!: (e: Error) => void;
@@ -532,5 +540,74 @@ describe("CvPane: a zoomed CV starts where its lines begin (RTL app)", () => {
     touch("touchend", null);
     expect(level()).toHaveTextContent("200%");
     expect(doc.scrollLeft).toBe(-300); // the centre, where the fingers were scaling about; not the edge (-600)
+  });
+
+  describe("while the text is read (fake timers)", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** A text read the test finishes by hand. */
+    function heldText() {
+      let finish!: (items: TextItems) => void;
+      const read = new Promise<TextItems>((resolve) => (finish = resolve));
+      return { read, finish };
+    }
+    const host = () => screen.getByRole("document").firstElementChild;
+    /** Moves the fake clock, and lets React render what that changed. */
+    const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    /** Lets the loading's promise chain run without moving the clock. */
+    const settle = () =>
+      act(async () => {
+        for (let i = 0; i < 20; i++) await Promise.resolve();
+      });
+
+    it("shows a CV opened zoomed after at most 300ms, at the right edge, and does not move it when the text comes late", async () => {
+      const text = heldText();
+      localStorage.setItem("rs:admin:cv-zoom", "2");
+      const renders = fakePdf({ text: text.read });
+      renderPane();
+      await settle();
+      expect(renders).toHaveLength(1); // page 1 drawn, and the wait begun, at 0ms
+      await tick(299);
+      expect(host()).toHaveClass("opacity-0"); // still waiting for the text
+      await tick(1);
+      expect(host()).toHaveClass("opacity-100"); // the cap: shown without it
+      const doc = screen.getByRole("document");
+      expect(doc.scrollLeft).toBe(0); // the right edge, the default
+      await act(async () => text.finish(ENGLISH));
+      expect(doc.scrollLeft).toBe(0); // no late jump to the left edge
+    });
+
+    it("keeps a sideways scroll the reader made before the text was read", async () => {
+      const text = heldText();
+      localStorage.setItem("rs:admin:cv-zoom", "2");
+      fakePdf({ text: text.read });
+      renderPane();
+      await tick(100);
+      const doc = screen.getByRole("document");
+      doc.scrollLeft = -200;
+      fireEvent.scroll(doc);
+      await act(async () => text.finish(ENGLISH));
+      await tick(0);
+      expect(host()).toHaveClass("opacity-100");
+      expect(doc.scrollLeft).toBe(-200); // not moved to the left edge (-600)
+    });
+
+    it("does nothing more when unmounted during the wait", async () => {
+      const text = heldText();
+      localStorage.setItem("rs:admin:cv-zoom", "2");
+      fakePdf({ text: text.read });
+      const onReady = vi.fn();
+      const { unmount } = render(<CvPane blob={new Blob(["%PDF"])} title="cv" onFail={() => undefined} onReady={onReady} />);
+      await tick(100);
+      unmount(); // the admin moved to the next candidate
+      await tick(400);
+      await act(async () => text.finish(ENGLISH));
+      expect(onReady).not.toHaveBeenCalled();
+    });
   });
 });
