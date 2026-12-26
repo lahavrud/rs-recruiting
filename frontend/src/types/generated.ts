@@ -1782,7 +1782,8 @@ export interface components {
          * @description A partial update: only the fields sent change; null or blank clears one.
          *
          *     The name is trimmed. The phone is an Israeli mobile (05X-XXXXXXX), the
-         *     same rule as a candidate's.
+         *     same rule as a candidate's. Any other key is a 422: the email and the
+         *     account are not editable here, and a client sending them should hear so.
          */
         AdminProfileUpdate: {
             /** Full Name */

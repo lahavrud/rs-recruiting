@@ -167,7 +167,8 @@
         "type": "object"
       },
       "AdminProfileUpdate": {
-        "description": "A partial update: only the fields sent change; null or blank clears one.\n\nThe name is trimmed. The phone is an Israeli mobile (05X-XXXXXXX), the\nsame rule as a candidate's.",
+        "additionalProperties": false,
+        "description": "A partial update: only the fields sent change; null or blank clears one.\n\nThe name is trimmed. The phone is an Israeli mobile (05X-XXXXXXX), the\nsame rule as a candidate's. Any other key is a 422: the email and the\naccount are not editable here, and a client sending them should hear so.",
         "properties": {
           "full_name": {
             "anyOf": [
