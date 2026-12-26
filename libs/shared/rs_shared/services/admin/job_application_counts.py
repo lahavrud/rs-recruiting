@@ -21,9 +21,11 @@ from rs_shared.schemas.admin_job_counts import JobApplicationCounts, NewCandidat
 from rs_shared.services.admin._filters import candidate_not_deleted
 
 # A published job with no application for longer than this is "stale": the home
-# suggests closing it. The job has no publish date, so one that never had an
-# application counts from its creation (for a company-posted job that is a few
-# days before its approval, so it can be flagged that much early).
+# suggests closing it. The clock starts at the later of its newest application
+# and the moment it was last published (``Job.published_at``: approval, admin
+# create-as-published, reopen), so a job approved late or reopened today starts
+# fresh. ``created_at`` stands in only when ``published_at`` is NULL, which the
+# migration's backfill and the trigger leave no published job with.
 STALE_JOB_AFTER_DAYS = 60
 
 
@@ -78,6 +80,7 @@ async def get_job_application_counts(
             Job.title,
             Job.status,
             CompanyProfile.name,
+            Job.published_at,
             Job.created_at,
             last_application_at.label("last_application_at"),
             *per_status,
@@ -91,7 +94,16 @@ async def get_job_application_counts(
 
     items: list[JobApplicationCounts] = []
     for row in rows:
-        job_id, title, job_status, company_name, created_at, last_at, *rest = row
+        (
+            job_id,
+            title,
+            job_status,
+            company_name,
+            published_at,
+            created_at,
+            last_at,
+            *rest,
+        ) = row
         items.append(
             JobApplicationCounts(
                 job_id=job_id,
@@ -101,7 +113,9 @@ async def get_job_application_counts(
                 counts=dict(zip(ACTIVE_APPLICATION_STATUSES, rest[:-1], strict=True)),
                 new_candidates=new_by_job.get(job_id, []),
                 last_application_at=as_utc(last_at) if last_at else None,
-                stale=_is_stale(job_status, last_at, created_at, stale_before),
+                stale=_is_stale(
+                    job_status, last_at, published_at or created_at, stale_before
+                ),
             )
         )
     items.sort(key=_sort_key)
@@ -111,14 +125,19 @@ async def get_job_application_counts(
 def _is_stale(
     status: JobStatus,
     last_at: datetime | None,
-    created_at: datetime,
+    live_since: datetime,
     stale_before: datetime,
 ) -> bool:
-    """A published job with no application since ``stale_before`` (counting from
-    its creation when it never had one). A naive timestamp is read as UTC."""
-    return (
-        status == JobStatus.PUBLISHED and as_utc(last_at or created_at) < stale_before
-    )
+    """A published job with no application since ``stale_before``, counting from
+    when it went live if that is later than its newest application (a job
+    reopened today is fresh whatever its history). A naive timestamp is read as
+    UTC."""
+    if status != JobStatus.PUBLISHED:
+        return False
+    since = as_utc(live_since)
+    if last_at is not None:
+        since = max(since, as_utc(last_at))
+    return since < stale_before
 
 
 def _sort_key(item: JobApplicationCounts) -> tuple[int, datetime | str, str]:
