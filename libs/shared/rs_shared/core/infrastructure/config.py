@@ -173,8 +173,6 @@ class Settings(BaseSettings):
     embedding_model: str = "embed-v4.0"
     embedding_api_key: Optional[str] = None
     embedding_dim: int = 1536
-    # How many top jobs to persist per candidate match run.
-    embedding_top_matches: int = 20
 
     # Frontend
     frontend_base_url: str = "http://localhost:3000"

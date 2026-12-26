@@ -52,11 +52,7 @@ function maxLengthOf(schemaName: string, field: string): number | undefined {
 
 describe("enum parity with OpenAPI spec", () => {
   // FE const-object → backend schema name. Only enums that surface as a named
-  // schema in the spec can be guarded here. `MatchSuggestionStatus` is
-  // deliberately absent: it never appears on the OpenAPI surface (the match
-  // endpoints take/return it inline as an action, not as a named schema), so
-  // there is nothing in the spec to compare against — its backend↔FE parity is
-  // the concern of the backend enum tests, not this contract gate.
+  // schema in the spec can be guarded here.
   const cases: Array<[string, Record<string, string>]> = [
     ["ApplicationStatus", ApplicationStatus],
     ["CandidateApplicationState", CandidateApplicationState],

@@ -43,13 +43,6 @@ export const InviteTokenStatus = {
 export type InviteTokenStatus =
   (typeof InviteTokenStatus)[keyof typeof InviteTokenStatus];
 
-export const MatchSuggestionStatus = {
-  DISMISSED: "DISMISSED",
-  PUSHED: "PUSHED",
-} as const;
-export type MatchSuggestionStatus =
-  (typeof MatchSuggestionStatus)[keyof typeof MatchSuggestionStatus];
-
 /** The coarse application state the candidate API sends (`state`); the
  *  internal `ApplicationStatus` never reaches the candidate. */
 export const CandidateApplicationState = {
