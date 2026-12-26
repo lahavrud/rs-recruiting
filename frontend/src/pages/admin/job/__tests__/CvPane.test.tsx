@@ -216,9 +216,33 @@ describe("CvPane zoom", () => {
     const renders = fakePdf();
     renderPane();
     await waitFor(() => expect(scales(renders)).toEqual([1]));
+    await act(async () => new Promise((r) => setTimeout(r, 200))); // past the mount's own debounced redraw
+    expect(scales(renders)).toEqual([1]);
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(PANE_PX * 1.25);
     act(() => resized.forEach((cb) => cb([], {} as ResizeObserver)));
     await waitFor(() => expect(scales(renders)).toEqual([1, 1.25]));
+  });
+
+  it("draws the pages again, sharp, when the device pixel ratio changes (another monitor, browser zoom)", async () => {
+    const queries: { query: string; onChange?: () => void }[] = [];
+    vi.stubGlobal("matchMedia", (query: string) => {
+      const q: { query: string; onChange?: () => void } = { query };
+      queries.push(q);
+      return {
+        addEventListener: (_: string, fn: () => void) => (q.onChange = fn),
+        removeEventListener: () => (q.onChange = undefined),
+      };
+    });
+    const renders = fakePdf();
+    renderPane();
+    await waitFor(() => expect(scales(renders)).toEqual([1]));
+    expect(queries.at(-1)?.query).toBe("(resolution: 1dppx)");
+    await act(async () => new Promise((r) => setTimeout(r, 200))); // past the mount's own debounced redraw
+    expect(scales(renders)).toEqual([1]);
+    vi.stubGlobal("devicePixelRatio", 2);
+    act(() => queries.at(-1)?.onChange?.());
+    await waitFor(() => expect(scales(renders)).toEqual([1, 2]));
+    expect(queries.at(-1)?.query).toBe("(resolution: 2dppx)"); // armed again at the new ratio
   });
 
   it("zooms on Ctrl+= and Ctrl+− while the CV has focus", async () => {
