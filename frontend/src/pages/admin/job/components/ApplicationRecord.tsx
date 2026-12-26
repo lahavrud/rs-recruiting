@@ -8,18 +8,21 @@ import { buttonClass } from "@/components/ui/interaction";
 import ApplicationActivityPanel from "@/pages/admin/components/ApplicationActivityPanel";
 import type { ApplicationWithDetails } from "@/types/candidates";
 
+import ApplicationNotes from "./ApplicationNotes";
+
 /**
- * The application's record, below the answers and independent of them: today
- * the history of actions behind one toggle. Seam for a later PR: the notes
- * composer and list mount here, above the history. Until then the admin notes
- * live only on the old application record, so one quiet link leads there.
+ * The application's record, below the CV and independent of the answers: the
+ * admin's notes (`ApplicationNotes`), then the history of actions behind one
+ * toggle. The notes live here now; the quiet link to the old application
+ * record stays only until that page is removed (PR 5b).
  */
 export default function ApplicationRecord({ app }: { app: ApplicationWithDetails }) {
   const { t } = useTranslation("admin");
   const [history, setHistory] = useState(false);
   return (
-    <section aria-label={t("admin:jobPage.record.label")} className="mt-1">
-      <div className="-mx-3 flex flex-wrap items-center gap-x-1">
+    <section aria-label={t("admin:jobPage.record.label")} className="mt-6">
+      <ApplicationNotes appId={app.id} />
+      <div className="-mx-3 mt-4 flex flex-wrap items-center gap-x-1">
         <Button
           type="button"
           variant="quiet"

@@ -27,13 +27,24 @@ export function ContactItem({ kind, href, label, name }: { kind: keyof typeof IC
       className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative`}
     >
       <Icon name={ICONS[kind]} />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-full z-20 mt-1 whitespace-nowrap rounded-sm bg-surface-row px-2 py-1 text-meta text-fg opacity-0 shadow-admin-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-      >
-        {label}
-      </span>
+      <Tip label={label} />
     </a>
+  );
+}
+
+/**
+ * The tooltip of an icon control, under it on hover and keyboard focus. The
+ * control carries the name (`aria-label`) and the classes `group relative`.
+ */
+export function Tip({ label, align }: { label: string; align?: "start" }) {
+  return (
+    <span
+      aria-hidden="true"
+      // `start`: for a control at the content edge, so the tip opens inward instead of past the screen.
+      className={`${align === "start" ? "start-0 " : ""}pointer-events-none absolute top-full z-20 mt-1 whitespace-nowrap rounded-sm bg-surface-row px-2 py-1 text-meta text-fg opacity-0 shadow-admin-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100`}
+    >
+      {label}
+    </span>
   );
 }
 

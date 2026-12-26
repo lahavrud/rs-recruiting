@@ -11,6 +11,7 @@ import {
 import * as Sentry from "@sentry/react";
 
 import { resetJobCountsCache } from "@/hooks/useJobCounts";
+import { resetApplicationNotesCache } from "@/pages/admin/job/useApplicationNotes";
 import {
   login as loginService,
   logout as logoutService,
@@ -196,6 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoggingOut(true);
     logoutService();
     resetJobCountsCache();
+    resetApplicationNotesCache();
     setUser(null);
     window.location.replace("/");
     // Safety valve: if navigation is blocked (e.g. browser extension), reset

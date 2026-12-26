@@ -10,6 +10,8 @@ export type ApplicationRead = Schemas["ApplicationRead"];
 /** Public apply response — intentionally carries no profile data. */
 export type ApplicationSubmitted = Schemas["ApplicationSubmitted"];
 export type ApplicationWithDetails = Schemas["ApplicationWithDetails"];
+/** An admin's note on an application; `author_email` is null once the author is deleted. */
+export type ApplicationNoteRead = Schemas["ApplicationNoteRead"];
 
 export interface ApplicationStatusUpdate {
   status: ApplicationStatus;

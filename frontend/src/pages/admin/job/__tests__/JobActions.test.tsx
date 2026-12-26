@@ -19,7 +19,9 @@ vi.mock("@/services/adminApplications", () => ({
   getApplication: vi.fn(),
   updateApplicationStatus: vi.fn(),
   getApplicationActivity: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+  getApplicationNotes: vi.fn().mockResolvedValue([]),
 }));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "1", email: "admin@example.com", role: "ADMIN" } }) }));
 vi.mock("@/services/adminJobs", () => ({
   getJob: mockGetJob,
   getJobApplicationCounts: mockCounts,
