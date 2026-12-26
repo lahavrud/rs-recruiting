@@ -156,7 +156,7 @@
   --radius-control: var(--radius-sm);
 
   /* Shadow of a raised container, and the blur behind a modal. */
-  /* Written as Tailwind writes `shadow-black/60`, so the site computes the same value. */
+  /* Written as Tailwind writes `shadow-black/60`, so the site paints the same as before. */
   --shadow-container: 0 25px 50px -12px color-mix(in oklab, #000 60%, transparent);
   --overlay-blur: var(--blur-sm);
 
