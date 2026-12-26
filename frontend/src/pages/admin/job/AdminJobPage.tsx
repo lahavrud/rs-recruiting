@@ -33,7 +33,7 @@ import { stageCountsOfRow } from "./jobStages";
 import { useJob } from "./useJob";
 import { useJobApplications } from "./useJobApplications";
 import { useJobRoute } from "./useJobRoute";
-import { useStageFlow } from "./useStageFlow";
+import { useStageFlow, type MoveOptions } from "./useStageFlow";
 
 /** Keeps the page's toasts above the phone's action bar. */
 const TOAST_ABOVE_BAR = "6.25rem";
@@ -132,7 +132,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   function resetScroll() {
     if (deskRef.current) deskRef.current.scrollTop = 0;
   }
-  const move = (app: NonNullable<typeof openApp>) => (to: ApplicationStatus) => flow.move(app, to);
+  const move = (app: NonNullable<typeof openApp>) => (to: ApplicationStatus, options?: MoveOptions) =>
+    flow.move(app, to, options);
   // The phone bar keeps the leaving candidate's confirmation until the next card is fully in: name it
   // here, because no card animation has run yet when the first candidate was opened from the list.
   const settle = (app: NonNullable<typeof openApp>) => {

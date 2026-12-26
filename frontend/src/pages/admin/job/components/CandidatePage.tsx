@@ -18,6 +18,8 @@ import OtherApplications from "./OtherApplications";
 import ResumePaper from "./ResumePaper";
 import Verdict from "./Verdict";
 
+import type { MoveOptions } from "../useStageFlow";
+
 interface Props {
   app: ApplicationWithDetails;
   isWide: boolean;
@@ -27,7 +29,7 @@ interface Props {
   onBack: () => void;
   /** A declined candidate can be reopened (the job still takes candidates). */
   canReopen: boolean;
-  onMove: (to: ApplicationStatus) => Promise<void>;
+  onMove: (to: ApplicationStatus, options?: MoveOptions) => Promise<void>;
   onSettled: () => boolean;
 }
 
