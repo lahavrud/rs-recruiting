@@ -16,7 +16,7 @@ import ApplicationLink from "./ApplicationLink";
 
 /**
  * A person, from the search: how to reach them, every application they made (each opens
- * its job page on them), their CV, and the GDPR delete. `onBusy` tells the dialog around it
+ * its job page on them), their CV, and the privacy delete. `onBusy` tells the dialog around it
  * that a layer of its own (the CV viewer, the delete confirmation) is open over it.
  */
 export default function PersonCard({
@@ -114,7 +114,7 @@ export default function PersonCard({
       </section>
 
       <footer className="border-t border-line pt-4">
-        <Button variant="destructive" size="control-sm" onClick={() => confirm(true)}>
+        <Button variant="destructive-quiet" size="control-sm" onClick={() => confirm(true)} className="-ms-3">
           {t("admin:search.person.delete")}
         </Button>
         <p className="mt-2 max-w-[62ch] text-small text-fg-muted">{t("admin:search.person.deleteNote")}</p>

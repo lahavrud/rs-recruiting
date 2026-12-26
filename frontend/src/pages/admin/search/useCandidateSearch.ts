@@ -61,7 +61,7 @@ export function useCandidateSearch(raw: string): {
   };
 }
 
-/** GDPR delete: the existing tombstone endpoint (scrubs PII, deletes the CV and the account, keeps the applications). */
+/** The privacy delete: the existing tombstone endpoint (scrubs PII, deletes the CV and the account, keeps the applications). */
 export async function erasePerson(id: number): Promise<"deleted" | "alreadyDeleted"> {
   try {
     await deleteCandidate(id);

@@ -8,6 +8,8 @@ export type ButtonVariant =
   | "link"
   | "confirmed"
   | "destructive"
+  /** A rare destructive act that a confirmation guards: quiet at rest, destructive red on hover. */
+  | "destructive-quiet"
   /** A shared dialog's cancel: the legacy ghost on the site, `quiet` under the admin theme (design/tokens.css). */
   | "dismiss"
   /** @deprecated The site look of `secondary`; use `secondary`. */
@@ -33,6 +35,9 @@ const variantCls: Record<ButtonVariant, string> = {
   destructive:
     // No hover wash: any wash under the text drops it below 4.5:1 on the dialog surface (4.12 at /10, 4.37 at /6).
     "border border-destructive/40 text-destructive hover:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
+  // No wash either, for the same reason as `destructive`.
+  "destructive-quiet":
+    "text-fg-muted hover:text-destructive active:text-destructive focus-visible:text-destructive disabled:cursor-not-allowed disabled:opacity-50",
   dismiss:
     "border border-(--dismiss-border) text-(--dismiss-fg) hover:border-(--dismiss-border-hover) hover:bg-(--dismiss-wash-hover) hover:text-(--dismiss-fg-hover) active:bg-(--dismiss-wash-active) disabled:cursor-not-allowed disabled:opacity-60",
   // Legacy, painted with raw values. Each keeps its own class string (not an alias of its
