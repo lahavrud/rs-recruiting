@@ -347,4 +347,32 @@ describe("CvPane: focus, render lifecycle and pinch", () => {
     expect(renders[1].canvas.width).toBe(0);
     expect(shown.width).toBe(0);
   });
+
+  it("scales the drawn pages while two fingers pinch, and lands on a 5% level when they lift", async () => {
+    const renders = fakePdf();
+    renderPane();
+    await waitFor(() => expect(renders).toHaveLength(1));
+    const doc = screen.getByRole("document");
+    const host = doc.firstElementChild as HTMLElement;
+    const touch = (type: string, spread: number | null) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      const touches = spread === null ? [] : [{ clientX: 100, clientY: 100 }, { clientX: 100 + spread, clientY: 100 }];
+      Object.defineProperty(e, "touches", { value: touches });
+      act(() => {
+        doc.dispatchEvent(e);
+      });
+      return e;
+    };
+    touch("touchstart", 100);
+    const move = touch("touchmove", 200);
+    expect(move.defaultPrevented).toBe(true); // the browser's own pinch stays out
+    expect(host.style.transform).toBe("scale(2)");
+    expect(level()).toHaveTextContent("100%"); // the level is set when the fingers lift
+    touch("touchmove", 137);
+    expect(host.style.transform).toBe("scale(1.37)");
+    touch("touchend", null);
+    expect(level()).toHaveTextContent("135%");
+    expect(host.style.transform).toBe("");
+    await waitFor(() => expect(scales(renders)).toContain(1.35));
+  });
 });
