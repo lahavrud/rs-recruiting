@@ -9,4 +9,9 @@ describe("SearchInput", () => {
     render(<SearchInput value="+972 50 123 4567" onChange={() => {}} isClearable />);
     expect(screen.getByRole("searchbox").getAttribute("dir")).toBe("auto");
   });
+
+  it("stays right-aligned whatever the text's direction, so typing a digit doesn't move it", () => {
+    render(<SearchInput value="050" onChange={() => {}} />);
+    expect(screen.getByRole("searchbox").className).toContain("text-right");
+  });
 });

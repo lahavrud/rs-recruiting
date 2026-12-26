@@ -91,8 +91,10 @@ export default function SearchInput({
 
   // dir="auto": the typed text sets the direction, so "+972 50 123 4567" reads
   // left to right instead of "4567 123 50 972+". Empty, it follows the page.
-  // The input's own start/end then flip with its text, so the clear button's
-  // room is on the physical left: the app is RTL-only (index.html).
+  // dir also sets the alignment, so text-right pins the text where typing
+  // began (a first digit would otherwise throw it across the field), and the
+  // clear button's room is on the physical left: the app is RTL-only
+  // (index.html), so neither may follow the input's own start/end.
   const input = (
     <input
       ref={inputRef}
@@ -109,7 +111,7 @@ export default function SearchInput({
       }}
       placeholder={placeholder ?? t("common:searchPlaceholder")}
       aria-label={ariaLabel ?? t("common:search")}
-      className={`${INPUT_CLS} ${noNativeClear} ${isShowingClear ? "pl-9" : ""} ${className}`}
+      className={`${INPUT_CLS} text-right ${noNativeClear} ${isShowingClear ? "pl-9" : ""} ${className}`}
     />
   );
 
