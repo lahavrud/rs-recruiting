@@ -83,6 +83,9 @@ async def insert_email(
     sent), or every recipient is suppressed. A suppressed email still gets a
     row, in SUPPRESSED, so the skipped send is on record next to its payload;
     suppressed addresses are dropped from a row that has other recipients.
+    A SUPPRESSED row holds no ``dedup_key``: once the address is unsuppressed,
+    repeating the action must queue the email afresh (some keys, such as
+    ``job_closed:<application>``, are used once ever).
 
     Uses ``ON CONFLICT DO NOTHING`` rather than catching IntegrityError: a
     constraint violation would poison the caller's transaction and roll back
@@ -98,7 +101,7 @@ async def insert_email(
     stmt = (
         pg_insert(EmailOutbox.__table__)
         .values(
-            dedup_key=dedup_key,
+            dedup_key=dedup_key if status == EmailStatus.PENDING else None,
             to_addrs=to_addrs or suppressed,
             subject=subject,
             body=body,
@@ -136,8 +139,9 @@ async def claim_for_send(session: AsyncSession, outbox_id: int) -> EmailOutbox |
     * SENT / FAILED / SUPPRESSED — terminal; a redelivered message lands
       here and no-ops.
     * every recipient was suppressed since the row was queued — the row
-      moves to SUPPRESSED instead of SENDING. Some suppressed: they are
-      dropped from ``to_addrs`` and the rest are sent.
+      moves to SUPPRESSED instead of SENDING and gives up its ``dedup_key``
+      (see ``insert_email``). Some suppressed: they are dropped from
+      ``to_addrs`` and the rest are sent.
     * SENDING — a previous attempt reached this point and did not finish. It
       may or may not have hit the provider, so resending risks a duplicate.
       We refuse and let ``sweep_email_outbox_task`` surface it for a human.
@@ -183,6 +187,7 @@ async def claim_for_send(session: AsyncSession, outbox_id: int) -> EmailOutbox |
     if not to_addrs:
         row.status = EmailStatus.SUPPRESSED
         row.last_error = _SUPPRESSED_ERROR
+        row.dedup_key = None
         row.updated_at = _now()
         logger.warning(
             "email_skipped_suppressed",
