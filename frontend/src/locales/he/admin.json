@@ -126,7 +126,7 @@
     "deleteAction": "מחיקה",
     "approveAction": "אישור",
     "approvingButton": "מאשר…",
-    "resendApprovalAction": "שלח מייל אישור חדש",
+    "resendApprovalAction": "שליחת מייל אישור חדש",
     "invitationSentBadge": "אישור נשלח",
     "rejectAction": "דחייה",
     "revokeAction": "ביטול הזמנה",
@@ -815,5 +815,36 @@
     "headline": "הדף לא נמצא",
     "description": "ייתכן שהקישור ישן או שהוקלד לא נכון.",
     "back": "חזרה למשרות"
+  },
+  "companiesList": {
+    "summary_one": "חברה פעילה אחת",
+    "summary_two": "{{count}} חברות פעילות",
+    "summary_other": "{{count}} חברות פעילות",
+    "searchLabel": "חיפוש חברה",
+    "inviteCompany": "הזמנת חברה",
+    "loading": "הרשימה נטענת…",
+    "noMatch": "אין תוצאות לחיפוש הזה.",
+    "columns": {
+      "company": "חברה",
+      "openJobs": "משרות פתוחות",
+      "contact": "יצירת קשר"
+    },
+    "contactLabel": "יצירת קשר עם {{name}}",
+    "noContact": "ללא איש קשר",
+    "noOpenJobs": "אין משרות פתוחות",
+    "openJobs_one": "משרה פתוחה אחת",
+    "openJobs_two": "{{count}} משרות פתוחות",
+    "openJobs_other": "{{count}} משרות פתוחות",
+    "newCount_one": "חדש אחד",
+    "newCount_two": "{{count}} חדשים",
+    "newCount_other": "{{count}} חדשים",
+    "moreJobs": "ועוד {{count}}",
+    "registered": "נרשמה ב־{{date}}",
+    "moreFor": "פעולות נוספות: {{name}}",
+    "invitesTitle": "הזמנות שנשלחו",
+    "invitesPending_one": "אחת ממתינה",
+    "invitesPending_two": "{{count}} ממתינות",
+    "invitesPending_other": "{{count}} ממתינות",
+    "inviteDates": "נשלחה ב־{{sent}} · בתוקף עד {{expires}}"
   }
 }

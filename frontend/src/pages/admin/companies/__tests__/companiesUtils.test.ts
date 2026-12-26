@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+
+import type { JobApplicationCounts } from "@/types/jobs";
+
+import { matchesQuery, openJobsByCompany } from "../companiesUtils";
+
+function job(over: Partial<JobApplicationCounts>): JobApplicationCounts {
+  return {
+    job_id: 1,
+    title: "משרה",
+    job_status: "PUBLISHED",
+    company_id: 1,
+    company_name: "חברה",
+    counts: {},
+    new_candidates: [],
+    last_application_at: null,
+    stale: false,
+    ...over,
+  };
+}
+
+
+describe("openJobsByCompany", () => {
+  it("groups published jobs by company, most new candidates first, then by title", () => {
+    const byCompany = openJobsByCompany([
+      job({ job_id: 1, title: "ב", company_id: 1 }),
+      job({ job_id: 2, title: "א", company_id: 1 }),
+      job({ job_id: 3, title: "ג", company_id: 1, counts: { PENDING_ADMIN_REVIEW: 2 } }),
+      job({ job_id: 4, company_id: 2 }),
+      job({ job_id: 5, company_id: 2, job_status: "CLOSED" }),
+      job({ job_id: 6, company_id: 3, job_status: "PENDING_APPROVAL" }),
+    ]);
+    expect(byCompany.get(1)?.map((j) => j.job_id)).toEqual([3, 2, 1]);
+    expect(byCompany.get(2)?.map((j) => j.job_id)).toEqual([4]);
+    expect(byCompany.has(3)).toBe(false);
+  });
+});
+
+describe("matchesQuery", () => {
+  it("matches text case-insensitively, and everything for an empty query", () => {
+    expect(matchesQuery("", ["x"])).toBe(true);
+    expect(matchesQuery("SHIR", ["shira@test.com"])).toBe(true);
+    expect(matchesQuery("אבטחה", ["מגן אבטחה"])).toBe(true);
+    expect(matchesQuery("ניקיון", ["מגן אבטחה"])).toBe(false);
+  });
+
+  it("matches phones by digits, +972 as a leading 0, from four digits", () => {
+    expect(matchesQuery("+972 54-123", [], ["054-1234567"])).toBe(true);
+    expect(matchesQuery("0541234", [], ["+972 54 123 4567"])).toBe(true);
+    expect(matchesQuery("054", [], ["054-1234567"])).toBe(false);
+  });
+});

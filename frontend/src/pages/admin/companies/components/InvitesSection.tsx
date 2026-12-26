@@ -1,0 +1,208 @@
+import { useRef, useState } from "react";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useTranslation } from "react-i18next";
+
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import DisclosureChevron from "@/components/ui/DisclosureChevron";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/DropdownMenu";
+import ErrorState from "@/components/ui/ErrorState";
+import Skeleton from "@/components/ui/Skeleton";
+import { interactive } from "@/design/interactive";
+import { useMotion } from "@/design/motion";
+import { InviteTokenStatus } from "@/types/enums";
+import type { InviteTokenRead } from "@/types/invites";
+import { formatDateLong } from "@/utils/formatDate";
+
+import { matchesQuery } from "../companiesUtils";
+import RowMenu from "./RowMenu";
+
+type Invites = Omit<ReturnType<typeof useInvites>, "loadMoreAt">;
+
+import type { useInvites } from "../useInvites";
+
+
+/** A status's text colour: only a live (pending) invite is coloured; the rest are history. */
+function statusCls(status: string): string {
+  return status === InviteTokenStatus.PENDING ? "text-fg" : "text-fg-muted";
+}
+
+/** One invite: whom, its status, when it was sent and until when the link works, and its actions. */
+function InviteRow({
+  invite,
+  invites,
+  onRevoke,
+  onDelete,
+}: {
+  invite: InviteTokenRead;
+  invites: Invites;
+  onRevoke: (i: InviteTokenRead) => void;
+  onDelete: (i: InviteTokenRead) => void;
+}) {
+  const { t } = useTranslation("admin");
+  const isPending = invite.status === InviteTokenStatus.PENDING;
+  const canResend = invite.status !== InviteTokenStatus.USED;
+  const who = [invite.company_name, [invite.contact_first_name, invite.contact_last_name].filter(Boolean).join(" ")]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line py-3 wide:grid-cols-[minmax(0,1fr)_7rem_minmax(0,20rem)_auto]">
+      <div className="min-w-0">
+        <p className="truncate text-body text-fg">
+          <bdi dir="ltr">{invite.email}</bdi>
+        </p>
+        {who && <p className="truncate text-small text-fg-muted">{who}</p>}
+      </div>
+      <p className={`col-start-1 row-start-2 text-small wide:col-start-auto wide:row-start-auto ${statusCls(invite.status)}`}>
+        {t(`admin:companies.inviteStatusLabels.${invite.status}`)}
+      </p>
+      <p className="col-start-1 text-meta text-fg-muted wide:col-start-auto">
+        {t("admin:companiesList.inviteDates", {
+          sent: formatDateLong(invite.created_at),
+          expires: formatDateLong(invite.expires_at),
+        })}
+      </p>
+      <div className="col-start-2 row-span-3 row-start-1 wide:col-start-auto wide:row-span-1 wide:row-start-auto">
+        <RowMenu label={t("admin:companiesList.moreFor", { name: invite.email })}>
+          {canResend && (
+            <DropdownMenuItem onSelect={() => void invites.resend(invite)} disabled={invites.resendingId !== null}>
+              {t(isPending ? "admin:companies.resendAction" : "admin:companies.reactivateAction")}
+            </DropdownMenuItem>
+          )}
+          {isPending && (
+            <DropdownMenuItem variant="danger" onSelect={() => onRevoke(invite)}>
+              {t("admin:companies.revokeAction")}
+            </DropdownMenuItem>
+          )}
+          {canResend && <DropdownMenuSeparator />}
+          <DropdownMenuItem variant="danger" onSelect={() => onDelete(invite)}>
+            {t("admin:companies.deleteInviteAction")}
+          </DropdownMenuItem>
+        </RowMenu>
+      </div>
+    </li>
+  );
+}
+
+/**
+ * "הזמנות שנשלחו", collapsed at the bottom of the list: the invites are history more than work.
+ * Opening it loads them; an invite sent from the page header opens it.
+ */
+export default function InvitesSection({
+  open,
+  onOpenChange,
+  count,
+  invites,
+  loadMoreAt,
+  query,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** Invites still pending (the overview's count); null while it loads. */
+  count: number | null;
+  invites: Invites;
+  /** The list's load-more sentinel. */
+  loadMoreAt: (node: HTMLElement | null) => void;
+  query: string;
+}) {
+  const { t } = useTranslation("admin");
+  const { t: motionT, reduced } = useMotion();
+  const [confirm, setConfirm] = useState<{ kind: "revoke" | "delete"; invite: InviteTokenRead } | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const shown = invites.invites.filter((i) =>
+    matchesQuery(query, [i.email, i.company_name, i.contact_first_name, i.contact_last_name]),
+  );
+
+  let body;
+  if (invites.isLoading) {
+    body = (
+      <div role="status" className="space-y-3 py-3">
+        <span className="sr-only">{t("admin:companiesList.loading")}</span>
+        <Skeleton className="h-5 w-64" />
+        <Skeleton className="h-5 w-56" />
+      </div>
+    );
+  } else if (invites.error) {
+    body = <ErrorState variant="plain" message={t("admin:companies.inviteList.loadError")} onRetry={invites.reload} />;
+  } else if (invites.invites.length === 0) {
+    body = <p className="py-3 text-small text-fg-muted">{t("admin:companies.inviteList.empty")}</p>;
+  } else if (shown.length === 0) {
+    body = <p className="py-3 text-small text-fg-muted">{t("admin:companiesList.noMatch")}</p>;
+  } else {
+    body = (
+      <ul className="border-t border-line">
+        {shown.map((invite) => (
+          <InviteRow
+            key={invite.id}
+            invite={invite}
+            invites={invites}
+            onRevoke={(i) => setConfirm({ kind: "revoke", invite: i })}
+            onDelete={(i) => setConfirm({ kind: "delete", invite: i })}
+          />
+        ))}
+        <li ref={loadMoreAt} aria-hidden="true" />
+      </ul>
+    );
+  }
+
+  return (
+    <section aria-labelledby="sent-invites" className="mt-12">
+      <h2 id="sent-invites">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="sent-invites-body"
+          onClick={() => onOpenChange(!open)}
+          className={`${interactive.item} -mx-2 flex min-h-10 items-center gap-2.5 rounded-control px-2 text-body font-medium text-fg-muted`}
+        >
+          {t("admin:companiesList.invitesTitle")}
+          {count != null && count > 0 && (
+            <span className="text-small tabular-nums">{t("admin:companiesList.invitesPending", { count })}</span>
+          )}
+          <DisclosureChevron open={open} />
+        </button>
+      </h2>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            id="sent-invites-body"
+            key="body"
+            initial={reduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            animate={reduced ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+            exit={reduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
+            transition={motionT("open")}
+            // The section sits at the page's end: once open, bring its rows into view.
+            onAnimationComplete={(def) => {
+              if (def === "exit" || typeof def !== "object" || !("opacity" in def) || def.opacity !== 1) return;
+              bodyRef.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+            }}
+            ref={bodyRef}
+            className="overflow-hidden"
+          >
+            <div className="pt-2">{body}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <ConfirmDialog
+        open={confirm != null}
+        onOpenChange={(o) => {
+          if (!o && !isBusy) setConfirm(null);
+        }}
+        title={t(confirm?.kind === "revoke" ? "admin:companies.revokeConfirmTitle" : "admin:companies.deleteInviteConfirmTitle")}
+        message={t(confirm?.kind === "revoke" ? "admin:companies.inviteList.revokeConfirm" : "admin:companies.inviteList.deleteConfirm")}
+        confirmLabel={t(confirm?.kind === "revoke" ? "admin:companies.revokeAction" : "admin:companies.deleteInviteAction")}
+        variant="destructive"
+        isPending={isBusy}
+        onConfirm={async () => {
+          if (!confirm) return;
+          setIsBusy(true);
+          const done = await (confirm.kind === "revoke" ? invites.revoke(confirm.invite) : invites.remove(confirm.invite));
+          setIsBusy(false);
+          if (done) setConfirm(null);
+        }}
+      />
+    </section>
+  );
+}

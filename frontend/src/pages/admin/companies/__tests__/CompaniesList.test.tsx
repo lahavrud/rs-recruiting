@@ -1,0 +1,182 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@/i18n";
+import { resetAdminOverviewShared } from "@/hooks/useAdminOverview";
+import { resetJobCountsCache } from "@/hooks/useJobCounts";
+import { approveCompany, getActiveCompanies, getPendingCompanies } from "@/services/adminCompanies";
+import { getInvites } from "@/services/adminInvites";
+import { getJobApplicationCounts } from "@/services/adminJobs";
+import { getAdminOverview } from "@/services/adminOverview";
+import type { ActiveCompanyRead, PendingCompanyRead } from "@/types/companies";
+import type { JobApplicationCounts } from "@/types/jobs";
+
+import CompaniesList from "../CompaniesList";
+
+vi.mock("@/services/adminCompanies", () => ({
+  getActiveCompanies: vi.fn(),
+  getPendingCompanies: vi.fn(),
+  approveCompany: vi.fn(),
+  rejectCompany: vi.fn(),
+  adminCreateCompany: vi.fn(),
+}));
+vi.mock("@/services/adminInvites", () => ({
+  getInvites: vi.fn(),
+  createInvite: vi.fn(),
+  resendInvite: vi.fn(),
+  revokeInvite: vi.fn(),
+  deleteInvite: vi.fn(),
+}));
+vi.mock("@/services/adminJobs", () => ({ getJobApplicationCounts: vi.fn() }));
+vi.mock("@/services/adminOverview", () => ({ getAdminOverview: vi.fn() }));
+vi.mock("@/hooks/useToast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+
+function profile(id: number, name: string, over: Record<string, unknown> = {}) {
+  return {
+    id,
+    name,
+    user_id: id + 100,
+    contact_first_name: "שירה",
+    contact_last_name: "נחום",
+    contact_mobile_phone: "054-1234567",
+    contact_landline_phone: null,
+    contact_email: `c${id}@test.com`,
+    ...over,
+  } as unknown as ActiveCompanyRead["company_profile"];
+}
+
+const ACTIVE: ActiveCompanyRead[] = [
+  { user: null, company_profile: profile(1, "מגן אבטחה") },
+  { user: null, company_profile: profile(2, "ניקיון פלוס", { contact_first_name: "יוסי", contact_last_name: "ממן" }) },
+];
+
+const PENDING = [
+  {
+    user: { id: 501, email: "new@test.com", created_at: "2026-12-20T10:00:00Z" },
+    company_profile: profile(9, "אופק שירותים", { contact_first_name: "עידו", contact_last_name: "ברק" }),
+    invitation_sent: false,
+  },
+] as unknown as PendingCompanyRead[];
+
+function job(over: Partial<JobApplicationCounts>): JobApplicationCounts {
+  return {
+    job_id: 1,
+    title: "משרה",
+    job_status: "PUBLISHED",
+    company_id: 1,
+    company_name: "מגן אבטחה",
+    counts: {},
+    new_candidates: [],
+    last_application_at: null,
+    stale: false,
+    ...over,
+  };
+}
+
+const page = <T,>(items: T[]) => ({ items, next_cursor: null });
+
+function renderList(path = "/admin/companies") {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <CompaniesList />
+    </MemoryRouter>,
+  );
+}
+
+describe("CompaniesList", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetJobCountsCache();
+    resetAdminOverviewShared();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+        unobserve() {}
+      },
+    );
+    vi.mocked(getActiveCompanies).mockResolvedValue(page(ACTIVE));
+    vi.mocked(getPendingCompanies).mockResolvedValue(page(PENDING));
+    vi.mocked(getInvites).mockResolvedValue(page([]));
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([
+      job({ job_id: 7, title: "מאבטח", counts: { PENDING_ADMIN_REVIEW: 3 } }),
+      job({ job_id: 8, title: "סייר" }),
+      job({ job_id: 9, title: "משרה סגורה", job_status: "CLOSED" }),
+    ]);
+    vi.mocked(getAdminOverview).mockResolvedValue({
+      inbox: { pending_companies: 1, pending_invites: 2 },
+      stats: { active_companies: 2 },
+    } as never);
+  });
+
+  it("puts the companies waiting for approval on top, with approve", async () => {
+    vi.mocked(approveCompany).mockResolvedValue({} as never);
+    renderList();
+    const pending = await screen.findByRole("region", { name: /ממתינות לאישור/ });
+    expect(within(pending).getByText("אופק שירותים")).toBeInTheDocument();
+    fireEvent.click(within(pending).getByRole("button", { name: "אישור" }));
+    await waitFor(() => expect(approveCompany).toHaveBeenCalledWith(501));
+  });
+
+  it("shows no pending section when none wait", async () => {
+    vi.mocked(getPendingCompanies).mockResolvedValue(page([]));
+    renderList();
+    await screen.findByRole("link", { name: "מגן אבטחה" });
+    expect(screen.queryByRole("region", { name: /ממתינות לאישור/ })).not.toBeInTheDocument();
+  });
+
+  it("lists each company with its open jobs and contact, linking to its page", async () => {
+    renderList();
+    expect(await screen.findByRole("link", { name: "מגן אבטחה" })).toHaveAttribute("href", "/admin/companies/1");
+    expect(await screen.findByRole("link", { name: /מאבטח/ })).toHaveAttribute("href", "/admin/jobs/7");
+    expect(screen.getByText("2 משרות פתוחות")).toBeInTheDocument();
+    expect(screen.getByText("3 חדשים")).toBeInTheDocument();
+    expect(screen.queryByText("משרה סגורה")).not.toBeInTheDocument();
+    expect(screen.getByText("אין משרות פתוחות")).toBeInTheDocument();
+    const contact = screen.getByRole("group", { name: "יצירת קשר עם מגן אבטחה" });
+    expect(within(contact).getByRole("link", { name: /וואטסאפ|WhatsApp/i })).toHaveAttribute(
+      "href",
+      expect.stringContaining("wa.me/972541234567"),
+    );
+  });
+
+  it("filters the loaded companies by name and contact", async () => {
+    renderList();
+    await screen.findByRole("link", { name: "מגן אבטחה" });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "יוסי" } });
+    await waitFor(() => expect(screen.queryByRole("link", { name: "מגן אבטחה" })).not.toBeInTheDocument());
+    expect(screen.getByRole("link", { name: "ניקיון פלוס" })).toBeInTheDocument();
+  });
+
+  it("keeps the sent invites collapsed until opened", async () => {
+    vi.mocked(getInvites).mockResolvedValue(
+      page([
+        {
+          id: 1,
+          email: "hr@keshet.example.com",
+          company_name: "קשת אבטחה",
+          contact_first_name: null,
+          contact_last_name: null,
+          status: "PENDING",
+          created_at: "2026-12-20T10:00:00Z",
+          expires_at: "2026-12-27T10:00:00Z",
+          created_by_admin_id: 1,
+        },
+      ] as never),
+    );
+    renderList();
+    const toggle = await screen.findByRole("button", { name: /הזמנות שנשלחו/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("hr@keshet.example.com")).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(await screen.findByText("hr@keshet.example.com")).toBeInTheDocument();
+  });
+
+  it("opens the invites for ?view=invites", async () => {
+    renderList("/admin/companies?view=invites");
+    expect(await screen.findByRole("button", { name: /הזמנות שנשלחו/ })).toHaveAttribute("aria-expanded", "true");
+  });
+});
