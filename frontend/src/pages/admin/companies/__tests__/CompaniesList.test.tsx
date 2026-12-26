@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
@@ -37,7 +37,8 @@ vi.mock("@/services/adminInvites", () => ({
 }));
 vi.mock("@/services/adminJobs", () => ({ getJobApplicationCounts: vi.fn() }));
 vi.mock("@/services/adminOverview", () => ({ getAdminOverview: vi.fn() }));
-vi.mock("@/hooks/useToast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("@/hooks/useToast", () => ({ useToast: () => toast }));
 
 function profile(id: number, name: string, over: Record<string, unknown> = {}) {
   return {
@@ -83,13 +84,31 @@ function job(over: Partial<JobApplicationCounts>): JobApplicationCounts {
 
 const page = <T,>(items: T[]) => ({ items, next_cursor: null });
 
+function Search() {
+  const { search } = useLocation();
+  return <output data-testid="search">{search}</output>;
+}
+
 function renderList(path = "/admin/companies") {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <CompaniesList />
+      <Search />
     </MemoryRouter>,
   );
 }
+
+const INVITE = {
+  id: 1,
+  email: "hr@keshet.example.com",
+  company_name: "קשת אבטחה",
+  contact_first_name: null,
+  contact_last_name: null,
+  status: "PENDING",
+  created_at: "2026-12-20T10:00:00Z",
+  expires_at: "2026-12-27T10:00:00Z",
+  created_by_admin_id: 1,
+};
 
 describe("CompaniesList", () => {
   beforeEach(() => {
@@ -160,22 +179,45 @@ describe("CompaniesList", () => {
     expect(screen.getByRole("link", { name: "ניקיון פלוס" })).toBeInTheDocument();
   });
 
-  it("keeps the sent invites collapsed until opened", async () => {
-    vi.mocked(getInvites).mockResolvedValue(
+  it("counts the approved rows whose link is out apart, quietly", async () => {
+    vi.mocked(getPendingCompanies).mockResolvedValue(
       page([
+        ...PENDING,
         {
-          id: 1,
-          email: "hr@keshet.example.com",
-          company_name: "קשת אבטחה",
-          contact_first_name: null,
-          contact_last_name: null,
-          status: "PENDING",
-          created_at: "2026-12-20T10:00:00Z",
-          expires_at: "2026-12-27T10:00:00Z",
-          created_by_admin_id: 1,
+          user: { id: 502, email: "sent@test.com", created_at: "2026-12-19T10:00:00Z" },
+          company_profile: profile(10, "קו ישר"),
+          invitation_sent: true,
         },
-      ] as never),
+      ] as unknown as PendingCompanyRead[]),
     );
+    renderList();
+    const pending = await screen.findByRole("region", { name: /ממתינות לאישור/ });
+    expect(await within(pending).findByText("אישור אחד נשלח")).toBeInTheDocument();
+    // Only "אישור" is filled: the re-send is the quiet button.
+    expect(within(pending).getByRole("button", { name: "שליחת מייל אישור חדש" }).className).not.toBe(
+      within(pending).getByRole("button", { name: "אישור" }).className,
+    );
+  });
+
+  it("says no results once, and hides the pending section, when nothing matches", async () => {
+    renderList();
+    await screen.findByRole("region", { name: /ממתינות לאישור/ });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "אין כזה" } });
+    await waitFor(() => expect(screen.queryByRole("region", { name: /ממתינות לאישור/ })).not.toBeInTheDocument());
+    expect(screen.getAllByText("אין תוצאות לחיפוש הזה.")).toHaveLength(1);
+  });
+
+  it("shows no 'no results' under a pending match", async () => {
+    renderList();
+    await screen.findByRole("link", { name: "מגן אבטחה" });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "אופק" } });
+    await waitFor(() => expect(screen.queryByRole("link", { name: "מגן אבטחה" })).not.toBeInTheDocument());
+    expect(screen.getByRole("region", { name: /ממתינות לאישור/ })).toBeInTheDocument();
+    expect(screen.queryByText("אין תוצאות לחיפוש הזה.")).not.toBeInTheDocument();
+  });
+
+  it("keeps the sent invites collapsed until opened", async () => {
+    vi.mocked(getInvites).mockResolvedValue(page([INVITE] as never));
     renderList();
     const toggle = await screen.findByRole("button", { name: /הזמנות שנשלחו/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -188,5 +230,41 @@ describe("CompaniesList", () => {
   it("opens the invites for ?view=invites", async () => {
     renderList("/admin/companies?view=invites");
     expect(await screen.findByRole("button", { name: /הזמנות שנשלחו/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("drops ?view= and ?action= from the address once read, so a reload doesn't reopen the form", async () => {
+    renderList("/admin/companies?view=invites&action=invite");
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent(/^$/));
+  });
+
+  it("finds an invite through the page's search: the section opens and counts the matches", async () => {
+    vi.mocked(getInvites).mockResolvedValue(page([INVITE] as never));
+    renderList();
+    const toggle = await screen.findByRole("button", { name: /הזמנות שנשלחו/ });
+    await screen.findByRole("link", { name: "מגן אבטחה" });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "קשת" } });
+    expect(await screen.findByText("hr@keshet.example.com")).toBeInTheDocument();
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveTextContent("אחת תואמת לחיפוש");
+    // The hit is below; the list above doesn't also say "no results".
+    expect(screen.queryByText("אין תוצאות לחיפוש הזה.")).not.toBeInTheDocument();
+
+    // Folded by hand, it stays folded for that query.
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("re-sends an expired approval link from the pending section", async () => {
+    vi.mocked(getPendingCompanies).mockResolvedValue(
+      page([{ ...PENDING[0], invitation_sent: false, link_expired: true }] as unknown as PendingCompanyRead[]),
+    );
+    vi.mocked(approveCompany).mockResolvedValue({} as never);
+    renderList();
+    const pending = await screen.findByRole("region", { name: /ממתינות לאישור/ });
+    expect(within(pending).getByText("הקישור פג תוקף")).toBeInTheDocument();
+    fireEvent.click(within(pending).getByRole("button", { name: "שליחת מייל אישור חדש" }));
+    await waitFor(() => expect(approveCompany).toHaveBeenCalledWith(501));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("מייל האישור נשלח מחדש"));
   });
 });

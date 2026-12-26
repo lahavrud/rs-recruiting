@@ -849,6 +849,12 @@
     "invitesPending_one": "אחת ממתינה",
     "invitesPending_two": "{{count}} ממתינות",
     "invitesPending_other": "{{count}} ממתינות",
-    "inviteDates": "נשלחה ב־{{sent}} · בתוקף עד {{expires}}"
+    "invitesMatching_one": "אחת תואמת לחיפוש",
+    "invitesMatching_two": "{{count}} תואמות לחיפוש",
+    "invitesMatching_other": "{{count}} תואמות לחיפוש",
+    "inviteDates": "נשלחה ב־{{sent}} · בתוקף עד {{expires}}",
+    "approvalSent_one": "אישור אחד נשלח",
+    "approvalSent_two": "{{count}} אישורים נשלחו",
+    "approvalSent_other": "{{count}} אישורים נשלחו"
   }
 }

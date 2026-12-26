@@ -14,7 +14,7 @@ import { InviteTokenStatus } from "@/types/enums";
 import type { InviteTokenRead } from "@/types/invites";
 import { formatDateLong } from "@/utils/formatDate";
 
-import { matchesQuery } from "../companiesUtils";
+import { inviteExpiryLabel, matchesInvite } from "../companiesUtils";
 import RowMenu from "./RowMenu";
 
 type Invites = Omit<ReturnType<typeof useInvites>, "loadMoreAt">;
@@ -59,7 +59,7 @@ function InviteRow({
       <p className="col-start-1 text-meta text-fg-muted wide:col-start-auto wide:whitespace-nowrap">
         {t("admin:companiesList.inviteDates", {
           sent: formatDateLong(invite.created_at),
-          expires: formatDateLong(invite.expires_at),
+          expires: inviteExpiryLabel(invite.expires_at),
         })}
       </p>
       <div className="col-start-2 row-span-3 row-start-1 wide:col-start-auto wide:row-span-1 wide:row-start-auto">
@@ -110,9 +110,21 @@ export default function InvitesSection({
   const [confirm, setConfirm] = useState<{ kind: "revoke" | "delete"; invite: InviteTokenRead } | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const shown = invites.invites.filter((i) =>
-    matchesQuery(query, [i.email, i.company_name, i.contact_first_name, i.contact_last_name]),
-  );
+  const shown = invites.invites.filter((i) => matchesInvite(i, query));
+  // The page's search reaches the invites too: a query they match opens the section (until the
+  // admin folds it for that query), and the header counts the matches instead of the pending.
+  const searching = query.trim() !== "";
+  const [foldedFor, setFoldedFor] = useState<string | null>(null);
+  const isOpen = open || (searching && shown.length > 0 && foldedFor !== query);
+  function toggle() {
+    if (isOpen) {
+      onOpenChange(false);
+      setFoldedFor(searching ? query : null);
+    } else {
+      onOpenChange(true);
+      setFoldedFor(null);
+    }
+  }
 
   let body;
   if (invites.isLoading) {
@@ -151,20 +163,23 @@ export default function InvitesSection({
       <h2 id="sent-invites">
         <button
           type="button"
-          aria-expanded={open}
+          aria-expanded={isOpen}
           aria-controls="sent-invites-body"
-          onClick={() => onOpenChange(!open)}
+          onClick={toggle}
           className={`${interactive.item} -mx-2 flex min-h-10 items-center gap-2.5 rounded-control px-2 text-body font-medium text-fg-muted`}
         >
           {t("admin:companiesList.invitesTitle")}
-          {count != null && count > 0 && (
-            <span className="text-small tabular-nums">{t("admin:companiesList.invitesPending", { count })}</span>
-          )}
+          {searching
+            ? shown.length > 0 && (
+                <span className="text-small tabular-nums">{t("admin:companiesList.invitesMatching", { count: shown.length })}</span>
+              )
+            : count != null &&
+              count > 0 && <span className="text-small tabular-nums">{t("admin:companiesList.invitesPending", { count })}</span>}
           <DisclosureChevron open={open} />
         </button>
       </h2>
       <AnimatePresence initial={false}>
-        {open && (
+        {isOpen && (
           <motion.div
             id="sent-invites-body"
             key="body"
@@ -172,9 +187,10 @@ export default function InvitesSection({
             animate={reduced ? { opacity: 1 } : { height: "auto", opacity: 1 }}
             exit={reduced ? { opacity: 0 } : { height: 0, opacity: 0 }}
             transition={motionT("open")}
-            // The section sits at the page's end: once open, bring its rows into view.
+            // The section sits at the page's end: once opened, bring its rows into view (not when a
+            // search opened it: the admin is still typing at the top).
             onAnimationComplete={(def) => {
-              if (def === "exit" || typeof def !== "object" || !("opacity" in def) || def.opacity !== 1) return;
+              if (!open || def === "exit" || typeof def !== "object" || !("opacity" in def) || def.opacity !== 1) return;
               bodyRef.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
             }}
             ref={bodyRef}

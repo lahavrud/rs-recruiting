@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { JobApplicationCounts } from "@/types/jobs";
 
-import { matchesQuery, openJobsByCompany } from "../companiesUtils";
+import { inviteExpiryLabel, matchesQuery, openJobsByCompany } from "../companiesUtils";
 
 function job(over: Partial<JobApplicationCounts>): JobApplicationCounts {
   return {
@@ -48,5 +48,24 @@ describe("matchesQuery", () => {
     expect(matchesQuery("+972 54-123", [], ["054-1234567"])).toBe(true);
     expect(matchesQuery("0541234", [], ["+972 54 123 4567"])).toBe(true);
     expect(matchesQuery("054", [], ["054-1234567"])).toBe(false);
+  });
+});
+
+// Invite links last two hours, so "בתוקף עד 27 בדצמבר 2026" said little.
+describe("inviteExpiryLabel", () => {
+  // Local times: the label is in the browser's zone.
+  const now = new Date(2026, 11, 27, 1, 0);
+  const at = (d: number, h: number, m: number) => new Date(2026, 11, d, h, m).toISOString();
+
+  it("is the time for a link that expires today", () => {
+    expect(inviteExpiryLabel(at(27, 2, 53), now)).toBe("02:53");
+  });
+
+  it("is the date and the time for one still ahead on another day", () => {
+    expect(inviteExpiryLabel(at(28, 0, 30), now)).toMatch(/^28 בדצמבר 2026, 00:30$/);
+  });
+
+  it("is the date alone for one long past", () => {
+    expect(inviteExpiryLabel(at(20, 9, 0), now)).toBe("20 בדצמבר 2026");
   });
 });

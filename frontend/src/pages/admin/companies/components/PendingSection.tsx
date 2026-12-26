@@ -14,7 +14,7 @@ import type { PendingCompanyRead } from "@/types/companies";
 import { formatDateLong } from "@/utils/formatDate";
 
 import CompanyDetailDialog from "../../components/CompanyDetailDialog";
-import { matchesQuery } from "../companiesUtils";
+import { matchesPendingCompany } from "../companiesUtils";
 import CompanyContact from "./CompanyContact";
 import RowMenu from "./RowMenu";
 
@@ -62,26 +62,33 @@ export default function PendingSection({
       </div>
     );
   }
-  if (rows.length === 0) return null;
+  const shown = rows.filter((row) => matchesPendingCompany(row, query));
+  // Searching hides a section with no match: the list below says "no results" once for both.
+  if (shown.length === 0) return null;
 
-  const shown = rows.filter((row) => {
-    const p = row.company_profile;
-    return matchesQuery(query, [p.name, p.contact_first_name, p.contact_last_name, row.user.email], [p.contact_mobile_phone]);
-  });
+  const isSent = (row: PendingCompanyRead) => pending.isInvitationSent(row) && !pending.isLinkExpired(row);
+  // The heading counts what waits on the admin (the nav badge's number), and, quieter, what waits
+  // on the company: approved, link out. Searching, both follow the rows shown.
+  const searching = query.trim() !== "";
+  const awaiting = searching ? shown.filter((row) => !isSent(row)).length : pending.awaiting;
+  const sentCount = (searching ? shown : rows).filter(isSent).length;
 
   return (
     <section aria-labelledby="pending-companies" className="mb-12">
       <h2 id="pending-companies" className="flex items-baseline gap-2.5 text-title font-bold text-fg">
         <span aria-hidden="true" className={`size-2 shrink-0 self-center rounded-full ${WAITING_HUE.bar}`} />
         {t("admin:companies.tabs.pending")}
-        {pending.awaiting != null && pending.awaiting > 0 && (
-          <span className={`text-body font-medium tabular-nums ${WAITING_HUE.text}`}>{pending.awaiting}</span>
+        {awaiting != null && awaiting > 0 && (
+          <span className={`text-body font-medium tabular-nums ${WAITING_HUE.text}`}>{awaiting}</span>
+        )}
+        {sentCount > 0 && (
+          <span className="text-small font-normal text-fg-muted">
+            <span aria-hidden="true" className="me-2">·</span>
+            {t("admin:companiesList.approvalSent", { count: sentCount })}
+          </span>
         )}
       </h2>
-      {shown.length === 0 ? (
-        <p className="mt-3 text-small text-fg-muted">{t("admin:companiesList.noMatch")}</p>
-      ) : (
-        <ul className="mt-3 border-t border-line">
+      <ul className="mt-3 border-t border-line">
           {shown.map((row) => {
             const p = row.company_profile;
             const person = `${p.contact_first_name} ${p.contact_last_name}`.trim();
@@ -108,7 +115,7 @@ export default function PendingSection({
                 </div>
                 <div className="flex items-center gap-2 wide:justify-end">
                   <Button
-                    variant={sent && !expired ? "secondary" : "primary"}
+                    variant={sent || expired ? "secondary" : "primary"}
                     size="control-sm"
                     pending={busy}
                     disabled={pending.approvingId !== null && !busy}
@@ -130,7 +137,6 @@ export default function PendingSection({
           })}
           <li ref={loadMoreAt} aria-hidden="true" />
         </ul>
-      )}
 
       <ConfirmDialog
         open={rejecting != null}

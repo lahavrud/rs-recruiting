@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -14,7 +14,7 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 
 import CreateCompanyDialog from "../components/CreateCompanyDialog";
 import InviteFormDialog from "../components/InviteFormDialog";
-import { matchesQuery } from "./companiesUtils";
+import { matchesInvite, matchesPendingCompany, matchesQuery } from "./companiesUtils";
 import CompanyRow, { COMPANY_COLS } from "./components/CompanyRow";
 import InvitesSection from "./components/InvitesSection";
 import PendingSection from "./components/PendingSection";
@@ -37,7 +37,7 @@ export default function CompaniesList() {
   const { t } = useTranslation(["admin", "common"]);
   usePageTitle(t("admin:companies.title"));
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState("");
   const q = useDebounce(query, SEARCH_DEBOUNCE_MS);
   const [isCreating, setIsCreating] = useState(false);
@@ -45,6 +45,21 @@ export default function CompaniesList() {
   const [invitesOpen, setInvitesOpen] = useState(
     () => params.get("view") === "invites" || params.get("action") === "invite",
   );
+
+  // `?view=` and `?action=` are read once (above): drop them, so a reload or Back doesn't
+  // reopen the invite form.
+  useEffect(() => {
+    if (!params.has("view") && !params.has("action")) return;
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("view");
+        next.delete("action");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [params, setParams]);
 
   // The infinite lists' sentinels are taken apart: the hooks lint reads any object holding one as a ref.
   const { loadMoreAt, ...companies } = useCompanies();
@@ -84,7 +99,10 @@ export default function CompaniesList() {
   } else if (companies.companies.length === 0) {
     list = <EmptyState variant="plain" headline={t("admin:companies.active.empty")} />;
   } else if (shown.length === 0) {
-    list = <p className="py-6 text-small text-fg-muted">{t("admin:companiesList.noMatch")}</p>;
+    // One "no results" for the page: none while the pending section or the invites have a match.
+    const elsewhere =
+      pending.rows.some((row) => matchesPendingCompany(row, q)) || invites.invites.some((i) => matchesInvite(i, q));
+    list = elsewhere ? null : <p className="py-6 text-small text-fg-muted">{t("admin:companiesList.noMatch")}</p>;
   } else {
     list = (
       <>

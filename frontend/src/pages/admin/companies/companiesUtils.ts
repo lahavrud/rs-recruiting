@@ -1,5 +1,8 @@
 import { isOpenJob, newCount } from "@/components/admin/workspace/jobCounts";
+import type { PendingCompanyRead } from "@/types/companies";
+import type { InviteTokenRead } from "@/types/invites";
 import type { JobApplicationCounts } from "@/types/jobs";
+import { formatDateLong } from "@/utils/formatDate";
 import { phoneDigitTerms } from "@/utils/phoneSearch";
 
 // +972 or 00972 stands for the leading 0 (`_IL_PREFIX` in services/admin/_filters.py).
@@ -45,4 +48,29 @@ export function matchesQuery(
     const local = digits.replace(IL_PREFIX, "0");
     return digits !== "" && terms.some((term) => digits.includes(term) || local.includes(term));
   });
+}
+
+/** The pending section's search: the company, its contact person, the account email and mobile. */
+export function matchesPendingCompany(row: PendingCompanyRead, query: string): boolean {
+  const p = row.company_profile;
+  return matchesQuery(query, [p.name, p.contact_first_name, p.contact_last_name, row.user.email], [p.contact_mobile_phone]);
+}
+
+/** The invites section's search: the invited address, the company and its contact person. */
+export function matchesInvite(invite: InviteTokenRead, query: string): boolean {
+  return matchesQuery(query, [invite.email, invite.company_name, invite.contact_first_name, invite.contact_last_name]);
+}
+
+const timeOf = (d: Date) => d.toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+
+/**
+ * When an invite's link expires. Links last two hours, so a date alone says little: today it is
+ * the time ("02:53"), still ahead on another day the date and time, long past just the date.
+ */
+export function inviteExpiryLabel(iso: string, now: Date = new Date()): string {
+  const at = new Date(iso);
+  if (sameDay(at, now)) return timeOf(at);
+  if (at > now) return `${formatDateLong(iso)}, ${timeOf(at)}`;
+  return formatDateLong(iso);
 }
