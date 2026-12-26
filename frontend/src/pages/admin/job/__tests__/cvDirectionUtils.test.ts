@@ -2,37 +2,74 @@ import { describe, expect, it } from "vitest";
 
 import { dominantDirection, readDirection } from "../cvDirectionUtils";
 
-const en = (str: string) => ({ str, dir: "ltr" });
-const he = (str: string) => ({ str, dir: "rtl" });
+/** pdf.js text items as `getTextContent()` gives them; `dir` is pdf.js's own guess, which the rule ignores. */
+const items = (...lines: string[]) => lines.map((str) => ({ str, dir: "ltr" }));
+
+/**
+ * The reviewer's Hebrew CV (visual review of #1272, "Delta"), written like this audience's: a long
+ * email and LinkedIn header, then Hebrew prose full of English product names. pdf.js marked it
+ * ltr 439 to rtl 362, so it opened on the left; it has 357 Hebrew letters to 243 Latin outside addresses.
+ */
+const MIXED_HEBREW_CV = items(
+  "אלכסנדר קונסטנטינובסקי-בן דוד",
+  "alexander.konstantinovsky.bendavid@company-mail-services.co.il · 050-1234567 · https://www.linkedin.com/in/alexander-konstantinovsky-ben-david",
+  "תקציר",
+  "מנהל מבצעי ביטחון ותפעול עם 12 שנות ניסיון בקמפוסים של חברות high-tech, ניהול צוותים של 40+ מאבטחים, הטמעת מערכות Access Control (Lenel OnGuard, Genetec Security Center), CCTV ו-VMS, עבודה מול קב\"ט משרד הביטחון וכתיבת נהלי ISO 27001/ISO 45001.",
+  "ניסיון תעסוקתי",
+  "Check Point Software Technologies, מנהל ביטחון ותפעול, 2019–היום: ניהול משמרות 24/7 בקמפוס של 3,500 עובדים, בניית סידור העבודה ב-Excel/Power BI, הטמעת Milestone XProtect, הורדת זמן התגובה לאירוע מ-7 דקות ל-90 שניות.",
+  "Intel Israel, אחראי מערכות מבנה, 2014–2019: BMS (Honeywell, Siemens Desigo CC), HVAC, PLC, Modbus, BACnet, KNX, DALI, תחזוקה מונעת ושוטפת, ניהול קבלני משנה ותקציב שנתי.",
+  "השכלה והסמכות",
+  "B.Sc. בהנדסת חשמל, הטכניון. PMP, CISSP, ITIL v4 Foundation, קורס קב\"ט מוסדות חינוך.",
+);
+
+const ENGLISH_CV = items(
+  "Richard Williams",
+  "3665 Margaret Street, Houston, TX 47587 · RichardWilliams@gmail.com · (770) 625-9669",
+  "Financial Advisor with 7+ years of experience delivering financial/investment advisory services to high value clients.",
+  "Senior Financial Advisor, WELLS FARGO ADVISORS, Houston, TX, August 2020–Present",
+  "Deliver financial advice to clients, proposing strategies to achieve short- and long-term objectives.",
+);
 
 describe("dominantDirection", () => {
   it("reads an English CV as ltr", () => {
-    expect(dominantDirection([en("Richard Williams"), en("Financial Advisor"), en("2014-2017")])).toBe("ltr");
+    expect(dominantDirection(ENGLISH_CV)).toBe("ltr");
   });
 
-  it("reads a Hebrew CV as rtl, though its phone, email and dates are ltr", () => {
+  it("reads an English CV with only its candidate's Hebrew name as ltr", () => {
+    expect(dominantDirection([...items("ישראל ישראלי"), ...ENGLISH_CV])).toBe("ltr");
+  });
+
+  it("reads a plain Hebrew CV as rtl, though its phone, email and dates are Latin or digits", () => {
     expect(
-      dominantDirection([he("ישראל ישראלי"), en("054-1234567"), he("מנהל מוצר בחברת תוכנה גדולה"), en("2019"), he("ניסיון")]),
+      dominantDirection(items("נועה כהן", "noa.cohen@example.com · 050-1234567", "מנהלת מוצר בחברת תוכנה גדולה", "2019 – היום")),
     ).toBe("rtl");
   });
 
-  it("goes by the majority of the text in a mixed CV, weighted by length", () => {
-    // Three Hebrew items, but most of the text is English.
-    const mixed = [he("קורות חיים"), he("שם"), he("טל"), en("Senior backend engineer, distributed systems and data pipelines")];
-    expect(dominantDirection(mixed)).toBe("ltr");
-    expect(dominantDirection([en("CV"), he("מהנדסת תוכנה בכירה בצוות התשתיות")])).toBe("rtl");
+  it("reads a Hebrew CV dense with English product names and a long email and URL header as rtl", () => {
+    expect(dominantDirection(MIXED_HEBREW_CV)).toBe("rtl");
   });
 
-  it("reads no text (a scanned CV) as rtl, the site's language", () => {
+  it("ignores emails, URLs and bare domains: a Hebrew CV whose only Latin is its addresses stays rtl", () => {
+    const header = "very.long.firstname.lastname.for.testing@a-really-long-company-domain.co.il https://www.linkedin.com/in/firstname-lastname-0123456789 github.com/firstname-lastname";
+    expect(dominantDirection(items(header, "מפתח"))).toBe("rtl");
+  });
+
+  it("opens on the right from a quarter Hebrew letters up", () => {
+    expect(dominantDirection(items("אבג", "abcdefghi"))).toBe("rtl"); // 3 of 12: 25%
+    expect(dominantDirection(items("אבג", "abcdefghij"))).toBe("ltr"); // 3 of 13: 23%
+  });
+
+  it("counts letters only: digits, punctuation and Hebrew vowel points say nothing", () => {
+    expect(dominantDirection(items("2019–2024 · 050-1234567 · (+972) · 100%", "שָׁלוֹם", "ab"))).toBe("rtl"); // 4 Hebrew letters to 2 Latin
+  });
+
+  it("reads no letters at all (a scanned CV) as rtl, the site's language", () => {
     expect(dominantDirection([])).toBe("rtl");
+    expect(dominantDirection(items("   ", "2024", "—"))).toBe("rtl");
   });
 
-  it("counts neither whitespace, vertical text nor marked-content entries", () => {
-    expect(dominantDirection([en("          "), { str: "AAAAAAAAAA", dir: "ttb" }, { type: "beginMarkedContent" }, he("אב")])).toBe("rtl");
-  });
-
-  it("reads a tie as rtl", () => {
-    expect(dominantDirection([en("ab"), he("אב")])).toBe("rtl");
+  it("skips marked-content entries, which have no text", () => {
+    expect(dominantDirection([{ type: "beginMarkedContent" }, ...items("Experience")])).toBe("ltr");
   });
 });
 
@@ -43,12 +80,12 @@ describe("readDirection", () => {
   });
 
   it("reads page 1", async () => {
-    expect(await readDirection(docOf([[en("Richard Williams")], [he("עמוד שני ארוך בעברית בלבד")]]))).toBe("ltr");
+    expect(await readDirection(docOf([items("Richard Williams"), items("עמוד שני ארוך בעברית בלבד")]))).toBe("ltr");
   });
 
-  it("reads the other pages when page 1 has no text (a scanned cover page)", async () => {
-    expect(await readDirection(docOf([[], [en("Experience")], [en("Education")]]))).toBe("ltr");
-    expect(await readDirection(docOf([[en("   ")], [he("ניסיון")]]))).toBe("rtl");
+  it("reads the other pages when page 1 has no letters (a scanned cover page)", async () => {
+    expect(await readDirection(docOf([[], items("Experience"), items("Education")]))).toBe("ltr");
+    expect(await readDirection(docOf([items("   ", "2024"), items("ניסיון")]))).toBe("rtl");
   });
 
   it("reads rtl when there is no text at all, or the text cannot be read", async () => {
