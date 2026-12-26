@@ -8,19 +8,32 @@ import Sidebar from "@/components/layout/Sidebar";
 import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/enums";
 
-vi.mock("@/hooks/useJobCounts", () => ({
+vi.mock("@/hooks/useJobCounts", () => {
+  // `n` candidates who applied today.
+  const fresh = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      application_id: i + 1,
+      candidate_id: i + 1,
+      full_name: `c${i}`,
+      applied_at: new Date().toISOString(),
+    }));
   // Two open jobs (new: 3 + 2) and a closed one whose new candidates must not count.
-  useJobCounts: () => ({
-    data: [
-      { job_id: 1, title: "a", job_status: "PUBLISHED", counts: { PENDING_ADMIN_REVIEW: 3 } },
-      { job_id: 2, title: "b", job_status: "PUBLISHED", counts: { PENDING_ADMIN_REVIEW: 2 } },
-      { job_id: 3, title: "c", job_status: "closed", counts: { PENDING_ADMIN_REVIEW: 9 } },
-    ],
-    loading: false,
-    error: null,
-    reload: () => undefined,
-  }),
-}));
+  const job = (job_id: number, job_status: string, n: number) => ({
+    job_id,
+    title: String(job_id),
+    job_status,
+    counts: { PENDING_ADMIN_REVIEW: n },
+    new_candidates: fresh(n),
+  });
+  return {
+    useJobCounts: () => ({
+      data: [job(1, "PUBLISHED", 3), job(2, "PUBLISHED", 2), job(3, "closed", 9)],
+      loading: false,
+      error: null,
+      reload: () => undefined,
+    }),
+  };
+});
 
 function renderWith(role: string, path: string, ui = <Sidebar isOpen={false} onClose={vi.fn()} />) {
   const ctx = {
