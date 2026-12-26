@@ -73,7 +73,7 @@ export default function InviteFormDialog({
       size="md"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="quiet" onClick={onClose} disabled={isSubmitting}>
             {t("admin:companies.inviteForm.cancelButton")}
           </Button>
           <Button onClick={handleSubmit} disabled={isSubmitting || !form.email}>

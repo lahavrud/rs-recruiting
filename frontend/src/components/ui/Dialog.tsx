@@ -94,11 +94,11 @@ export default function Dialog({
               </>
             ) : (
               <div className="min-w-0">
-                <RadixDialog.Title className="text-lg font-semibold text-white sm:text-xl">
+                <RadixDialog.Title className="text-lg font-semibold text-(--dialog-title) sm:text-xl">
                   {title}
                 </RadixDialog.Title>
                 {description && (
-                  <RadixDialog.Description className="mt-1 text-sm text-white/60">
+                  <RadixDialog.Description className="mt-1 text-sm text-(--dialog-description)">
                     {description}
                   </RadixDialog.Description>
                 )}
@@ -106,7 +106,7 @@ export default function Dialog({
             )}
             <RadixDialog.Close
               aria-label={t("common:close")}
-              className="shrink-0 rounded-sm p-1 text-white/30 transition hover:bg-white/8 hover:text-white/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30"
+              className="shrink-0 rounded-sm p-1 text-(--dialog-close) transition hover:bg-white/8 hover:text-(--dialog-close-hover) focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30"
             >
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="size-4" aria-hidden="true">
                 <path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z" />

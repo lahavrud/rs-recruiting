@@ -51,6 +51,17 @@
   --input-focus-border: var(--color-focus);
   --input-focus-ring: transparent;
 
+  --dialog-title: var(--color-fg);
+  --dialog-description: var(--color-fg-muted);
+  --dialog-close: var(--color-fg-muted); /* 7.4:1 on the dialog surface; a control icon needs 3:1 */
+  --dialog-close-hover: var(--color-fg);
+  --dismiss-border: transparent;
+  --dismiss-border-hover: transparent;
+  --dismiss-fg: var(--color-fg-muted);
+  --dismiss-fg-hover: var(--color-fg);
+  --dismiss-wash-hover: var(--color-wash-hover);
+  --dismiss-wash-active: var(--color-wash-selected);
+
   /* Stage hues: admin only (tokens.css points the stage utilities here). */
   --stage-new: #c9a84c;
   --stage-new-text: #e3c875;

@@ -8,6 +8,8 @@ export type ButtonVariant =
   | "link"
   | "confirmed"
   | "destructive"
+  /** A shared dialog's cancel: the legacy ghost on the site, `quiet` under the admin theme (design/tokens.css). */
+  | "dismiss"
   /** @deprecated The site look of `secondary`; use `secondary`. */
   | "ghost"
   /** @deprecated */
@@ -30,6 +32,8 @@ const variantCls: Record<ButtonVariant, string> = {
     "border border-line-strong text-fg-muted hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-60",
   destructive:
     "border border-destructive/40 text-destructive hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-50",
+  dismiss:
+    "border border-(--dismiss-border) text-(--dismiss-fg) hover:border-(--dismiss-border-hover) hover:bg-(--dismiss-wash-hover) hover:text-(--dismiss-fg-hover) active:bg-(--dismiss-wash-active) disabled:cursor-not-allowed disabled:opacity-60",
   // Legacy, painted with raw values. Each keeps its own class string (not an alias of its
   // role) until its last site caller moves, so the public pages render byte-for-byte the same.
   ghost:

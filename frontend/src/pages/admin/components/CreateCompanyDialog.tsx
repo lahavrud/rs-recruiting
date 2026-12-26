@@ -111,7 +111,7 @@ export default function CreateCompanyDialog({ open, onClose, onCreated }: Create
         size="lg"
         footer={
           <>
-            <Button variant="ghost" onClick={requestClose} disabled={isSaving}>
+            <Button variant="quiet" onClick={requestClose} disabled={isSaving}>
               {t("common:cancel")}
             </Button>
             <Button onClick={requestSave} disabled={isSaving} className="active:scale-95">

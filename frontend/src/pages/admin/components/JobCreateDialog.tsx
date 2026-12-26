@@ -146,7 +146,7 @@ export default function JobCreateDialog({
   const footer = (
     <div className="flex w-full items-center gap-2">
       <span className="flex-1" aria-hidden="true" />
-      <Button variant="ghost" onClick={onClose} disabled={isSaving}>
+      <Button variant="quiet" onClick={onClose} disabled={isSaving}>
         {t("common:cancel")}
       </Button>
       <Button onClick={() => void save()} disabled={isSaving}>
