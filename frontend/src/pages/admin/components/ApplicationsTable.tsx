@@ -48,7 +48,7 @@ export default function ApplicationsTable({
   return (
     <div className="hidden overflow-x-auto rounded-xl border border-white/8 bg-card md:block">
       <table className="min-w-full divide-y divide-white/6 text-sm">
-        <thead className="bg-well text-xs font-medium uppercase tracking-wide text-white/35">
+        <thead className="bg-well text-xs font-medium uppercase tracking-wide text-fg-muted">
           <tr>
             <th className="px-4 py-3 text-start" aria-sort={ariaSortAttr("name")}>
               <SortableColumnHeader
@@ -92,14 +92,14 @@ export default function ApplicationsTable({
                     />
                   )}
                   {app.pushed_by_admin_id != null && (
-                    <span className="rounded-full bg-copper/10 px-2 py-0.5 text-xs font-semibold text-copper">
+                    <span className="rounded-full bg-copper/10 px-2 py-0.5 text-xs font-semibold text-copper-light">
                       {t("applications.pushedByAdmin")}
                     </span>
                   )}
                 </div>
                 {/* The stored address is the synthetic deleted-<id>@deleted — not
                     something an admin should read as a real contact. */}
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-fg-muted">
                   {app.candidate.is_deleted
                     ? t("admin:candidates.deletedSubtitle")
                     : app.candidate.email}
@@ -107,7 +107,7 @@ export default function ApplicationsTable({
               </td>
               <td className="px-4 py-3">
                 <p className="text-white/80">{app.job.title}</p>
-                <p className="text-xs text-white/40">{app.job.location}</p>
+                <p className="text-xs text-fg-muted">{app.job.location}</p>
               </td>
               <td className="px-4 py-3">
                 <StatusBadge

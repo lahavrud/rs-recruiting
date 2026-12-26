@@ -66,7 +66,7 @@ export default function CandidateApplicationsPanel({ candidateId }: Props) {
       <div className="flex items-center justify-between gap-2">
         <Eyebrow>{t("admin:candidates.applicationsSection")}</Eyebrow>
         {applications && applications.length > 0 && (
-          <span className="text-xs text-white/40">
+          <span className="text-xs text-fg-muted">
             {t("admin:candidates.applicationsCount", { count: applications.length })}
           </span>
         )}
@@ -94,7 +94,7 @@ export default function CandidateApplicationsPanel({ candidateId }: Props) {
           ))}
         </ul>
       ) : applications.length === 0 ? (
-        <p className="mt-3 text-xs text-white/35">
+        <p className="mt-3 text-xs text-fg-muted">
           {t("admin:candidates.noApplications")}
         </p>
       ) : (
@@ -108,10 +108,10 @@ export default function CandidateApplicationsPanel({ candidateId }: Props) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-base font-medium text-white/90">{a.job.title}</p>
-                    <p className="mt-1 text-xs text-white/40">
+                    <p className="mt-1 text-xs text-fg-muted">
                       {formatDate(a.created_at)}
                     </p>
-                    <p className="mt-0.5 text-xs text-white/30">
+                    <p className="mt-0.5 text-xs text-fg-muted">
                       {companyNameById.get(a.job.company_id) ?? "—"}
                     </p>
                   </div>

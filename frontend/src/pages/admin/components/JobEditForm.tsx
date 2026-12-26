@@ -28,7 +28,7 @@ interface JobEditFormProps {
 }
 
 const subLabelCls =
-  "mb-1 block text-xs font-medium uppercase tracking-wider text-white/35";
+  "mb-1 block text-xs font-medium uppercase tracking-wider text-fg-muted";
 
 export default function JobEditForm({
   job,
@@ -103,7 +103,7 @@ export default function JobEditForm({
               clipRule="evenodd"
             />
           </svg>
-          <span className="shrink-0 text-xs text-white/30">
+          <span className="shrink-0 text-xs text-fg-muted">
             {t("admin:jobs.fields.location")}
           </span>
           <input
@@ -190,7 +190,7 @@ export default function JobEditForm({
             placeholder={t("admin:jobs.placeholders.shortDescription")}
             className={ghostInputCls}
           />
-          <p className="mt-1 text-xs text-white/35">
+          <p className="mt-1 text-xs text-fg-muted">
             <bdi>
               {(form.short_description ?? "").length} / {JOB_SHORT_DESC_MAX}
             </bdi>{" "}

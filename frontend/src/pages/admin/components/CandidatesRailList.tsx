@@ -90,16 +90,16 @@ export default function CandidatesRailList({
               {/* A tombstone has no summary, so the fallback would otherwise always
                   surface the synthetic deleted-<id>@deleted as the row's only line. */}
               {c.is_deleted ? (
-                <p className="truncate text-xs text-white/40">
+                <p className="truncate text-xs text-fg-muted">
                   {t("admin:candidates.deletedSubtitle")}
                 </p>
               ) : c.resume_summary ? (
-                <p className="truncate text-xs text-white/45">{c.resume_summary}</p>
+                <p className="truncate text-xs text-fg-muted">{c.resume_summary}</p>
               ) : (
-                <p className="truncate text-xs text-white/40">{c.email}</p>
+                <p className="truncate text-xs text-fg-muted">{c.email}</p>
               )}
             </div>
-            <span className="shrink-0 text-xs text-white/40">
+            <span className="shrink-0 text-xs text-fg-muted">
               {formatDate(c.created_at)}
             </span>
           </RailRow>
