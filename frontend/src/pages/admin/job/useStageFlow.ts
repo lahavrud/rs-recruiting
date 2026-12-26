@@ -133,6 +133,8 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
       reloadCounts();
     } catch (err) {
       const conflict = axios.isAxiosError(err) && err.response?.status === 409;
+      // Changed since the move it would undo: show what it is now.
+      if (conflict) void refreshOne(u.appId);
       reloadCounts();
       if (conflict) toast.info(t("admin:jobPage.undo.conflict"));
       else toast.error(t("admin:jobPage.undo.failed"));

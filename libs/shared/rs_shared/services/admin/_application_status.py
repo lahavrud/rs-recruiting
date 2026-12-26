@@ -51,8 +51,10 @@ async def update_application_status(
             application is still in this status
         notify_candidate: False sends the candidate nothing, for a move
             that takes an earlier one back (an undo). Honoured only together
-            with ``expected_status`` (every undo sends it), so a bare silent
-            decline is not possible; a skipped email is noted in the audit.
+            with ``expected_status`` (every undo sends it). That narrows it but
+            does not prevent a silent decline: an admin client can send the
+            current status as ``expected_status``. The endpoint is admin-only,
+            and every skipped email is audited as "(no email)".
 
     Returns:
         Tuple of (updated ApplicationRead, list of email payload dicts).

@@ -170,6 +170,18 @@ describe("reopening a declined candidate on the job page", () => {
     await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("stage=closed"));
   });
 
+  it("an undo refused with a 409 reads the application again", async () => {
+    renderAt(RS_DECLINED);
+    const page = await screen.findByRole("article", { name: "נועה חמש" });
+    press(await within(page).findByRole("button", { name: "פתיחה מחדש" }));
+    await waitFor(() => expect(mockToast.info).toHaveBeenCalled());
+    mockUpdateStatus.mockRejectedValueOnce(conflict());
+    mockGetApplication.mockResolvedValueOnce(app(RS_DECLINED, "נועה חמש", ApplicationStatus.PENDING_CONTACT));
+    await mockToast.info.mock.calls[0][2].onClick();
+    await waitFor(() => expect(mockGetApplication).toHaveBeenCalledWith(RS_DECLINED));
+    expect(mockToast.info).toHaveBeenLastCalledWith("המועמדות כבר השתנתה, אין מה לבטל.");
+  });
+
   it("says quietly that the candidate changed meanwhile (409), with no retry and no toast", async () => {
     mockUpdateStatus.mockRejectedValueOnce(conflict());
     renderAt(RS_DECLINED);
