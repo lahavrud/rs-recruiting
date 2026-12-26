@@ -143,6 +143,9 @@ export default function PdfSheet({
       slot.wanted = null;
       if (scale === slot.scale) return;
       const viewport = page.getViewport({ scale });
+      // Drawn while detached (then swapped into the LTR host): a detached canvas resolves its text
+      // direction to ltr, like the host. Never draw through an OffscreenCanvas: it resolves to rtl
+      // here, which shifts fillText glyphs (see the host's dir below).
       const canvas = document.createElement("canvas");
       canvas.style.cssText = CANVAS_CSS;
       canvas.width = Math.floor(viewport.width);
@@ -317,8 +320,12 @@ export default function PdfSheet({
         role="document"
         aria-label={title}
       >
+        {/* LTR: a canvas's text direction inherits the page's RTL, and pdf.js draws some glyphs with
+          fillText (fonts not embedded in the PDF, or any font when FontFace is on). In RTL each such
+          glyph is right-aligned at its x and lands one glyph-width left: overlapping, garbled lines. */}
         <div
           ref={pages}
+          dir="ltr"
           style={{ width: `${zoom * 100}%`, transitionDuration: `${FADE_MS}ms` }}
           // Pages apart on a darker ground, each with an edge: the next page's top shows where one ends.
           className={`space-y-3 bg-canvas-dark *:bg-canvas *:ring-1 *:ring-ink/15 transition-opacity ${ready ? "opacity-100" : "opacity-0"}`}
