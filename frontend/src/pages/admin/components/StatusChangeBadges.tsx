@@ -34,7 +34,7 @@ export default function StatusChangeBadges({ detail }: Props) {
       {statusFrom !== null && (
         <>
           {badge(statusFrom)}
-          <span className="text-white/30" aria-hidden>
+          <span className="text-white/50" aria-hidden>
             ←
           </span>
         </>

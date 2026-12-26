@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 
 type Size = "sm" | "md";
-type Color = "copper" | "gold" | "nickel" | "danger";
+/** `copper-light`: on a raised surface, where 10px copper falls just under 4.5:1. */
+type Color = "copper" | "copper-light" | "gold" | "nickel" | "danger";
 
 const sizeCls: Record<Size, string> = {
   sm: "text-(length:--fs-tag)",
@@ -10,6 +11,7 @@ const sizeCls: Record<Size, string> = {
 
 const colorMap: Record<Color, string> = {
   copper: "text-copper",
+  "copper-light": "text-copper-light",
   gold: "text-gold",
   nickel: "text-nickel",
   danger: "text-danger",
@@ -36,7 +38,8 @@ export default function Eyebrow({
   style?: CSSProperties;
 }) {
   const base = colorMap[color];
-  const colorCls = isDim ? `${base}/60` : base;
+  // Dim is the muted text colour, not the hue at 60%: copper/60 read 2.5:1 (WCAG 1.4.3).
+  const colorCls = isDim ? "text-fg-muted" : base;
   const cls = `${sizeCls[size]} font-semibold uppercase tracking-widest ${colorCls}${className ? ` ${className}` : ""}`;
   if (Tag === "label") {
     return <label htmlFor={htmlFor} className={cls} style={style}>{children}</label>;

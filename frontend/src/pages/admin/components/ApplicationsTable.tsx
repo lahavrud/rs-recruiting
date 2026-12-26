@@ -115,7 +115,7 @@ export default function ApplicationsTable({
                   colorCls={statusBadgeCls(app.status)}
                 />
               </td>
-              <td className="px-4 py-3 text-white/40">{formatDate(app.created_at)}</td>
+              <td className="px-4 py-3 text-white/50">{formatDate(app.created_at)}</td>
               <td
                 className="px-4 py-3 text-end"
                 onClick={(e) => e.stopPropagation()}

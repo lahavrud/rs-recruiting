@@ -63,7 +63,7 @@ function buildOrder(
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const AVATAR_PALETTE = [
-  "bg-copper/20 text-copper",
+  "bg-copper/20 text-copper-light",
   "bg-info/20 text-info",
   "bg-hired/20 text-hired",
   "bg-warning/20 text-warning",
@@ -106,17 +106,17 @@ function Card({ app, floating }: { app: CompanyApplicationRead; floating?: boole
           <p className="truncate text-[13px] font-semibold text-white/90">
             {app.candidate.full_name}
           </p>
-          <p className="truncate text-[11px] text-white/40">{app.candidate.email}</p>
+          <p className="truncate text-[11px] text-white/50">{app.candidate.email}</p>
         </div>
       </div>
 
       {app.ai_review && (
-        <p className="line-clamp-2 text-[11px] leading-relaxed text-white/45 italic">
+        <p className="line-clamp-2 text-[11px] leading-relaxed text-white/50 italic">
           {app.ai_review}
         </p>
       )}
 
-      <p className="text-[10px] text-white/20">
+      <p className="text-[10px] text-white/50">
         {t("company:jobs.kanban.appliedOn")}
         {formatDate(app.created_at)}
       </p>
@@ -418,7 +418,7 @@ export default function JobKanban({ jobId }: { jobId: number }) {
     <h2 className="mb-3 text-base font-semibold text-white/90">
       {t("company:jobs.kanban.title")}
       {applications && applications.length > 0 && (
-        <span className="font-normal text-white/45"> · {applications.length}</span>
+        <span className="font-normal text-white/50"> · {applications.length}</span>
       )}
     </h2>
   );
@@ -467,7 +467,7 @@ export default function JobKanban({ jobId }: { jobId: number }) {
     return (
       <>
         {heading}
-        <div className="rounded-xl border border-dashed border-white/8 py-16 text-center text-sm text-white/25">
+        <div className="rounded-xl border border-dashed border-white/8 py-16 text-center text-sm text-white/50">
           {t("company:jobs.kanban.empty")}
         </div>
       </>
@@ -533,7 +533,7 @@ export default function JobKanban({ jobId }: { jobId: number }) {
                     className={`min-w-5 rounded-full px-1.5 py-px text-center text-[11px] font-bold tabular-nums ${
                       cards.length > 0
                         ? `${col.headerBg} ${col.textCls}`
-                        : "text-white/20"
+                        : "text-white/50"
                     }`}
                   >
                     {cards.length}
@@ -573,7 +573,7 @@ export default function JobKanban({ jobId }: { jobId: number }) {
 
                   {cards.length === 0 && !isDragging && (
                     <div className="flex flex-1 items-center justify-center py-8">
-                      <span className="text-[11px] text-white/15">—</span>
+                      <span className="text-[11px] text-white/50">—</span>
                     </div>
                   )}
 
@@ -584,7 +584,7 @@ export default function JobKanban({ jobId }: { jobId: number }) {
                         className={`flex-1 rounded-lg border-2 border-dashed py-6 text-center text-[11px] transition-colors ${
                           isOver
                             ? `border-current ${col.textCls} bg-white/3`
-                            : "border-white/10 text-white/20"
+                            : "border-white/10 text-white/50"
                         }`}
                       >
                         {isOver ? t("company:jobs.kanban.dropHere") : ""}

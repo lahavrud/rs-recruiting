@@ -65,8 +65,8 @@ export default function CandidateRecordPane({ candidateId, candidate, onDeleted 
                 className={[
                   "flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-semibold @sm:size-14 @sm:text-xl",
                   c.is_deleted
-                    ? "bg-white/5 text-white/30"
-                    : "bg-copper/10 text-copper",
+                    ? "bg-white/5 text-white/50"
+                    : "bg-copper/10 text-copper-light",
                 ].join(" ")}
               >
                 {/* charAt(0) of the "[מחוק]" tombstone marker is a bare "[". */}
@@ -91,13 +91,13 @@ export default function CandidateRecordPane({ candidateId, candidate, onDeleted 
                   ) : (
                     <StatusBadge
                       label={t("admin:candidates.statusLead")}
-                      colorCls="bg-white/8 text-white/45"
+                      colorCls="bg-white/8 text-white/50"
                     />
                   )}
                 </div>
                 {c.has_account && c.user_email && !c.is_deleted && (
-                  <p className="mt-1 text-xs text-white/40">
-                    <span className="text-white/25">{t("admin:candidates.userEmailLabel")}:</span>{" "}
+                  <p className="mt-1 text-xs text-white/50">
+                    <span className="text-white/50">{t("admin:candidates.userEmailLabel")}:</span>{" "}
                     {c.user_email}
                   </p>
                 )}
@@ -119,7 +119,7 @@ export default function CandidateRecordPane({ candidateId, candidate, onDeleted 
                   onClick={() => setDeleteOpen(true)}
                   aria-label={t("admin:candidates.deleteAction")}
                   title={t("admin:candidates.deleteAction")}
-                  className="group inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-danger/30 text-danger/70 transition hover:border-danger/50 hover:bg-danger/10 hover:text-danger"
+                  className="group inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-danger/30 text-danger transition hover:border-danger/50 hover:bg-danger/10 hover:text-danger"
                 >
                   <TrashIcon className="size-4" />
                 </button>

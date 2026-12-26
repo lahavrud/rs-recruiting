@@ -81,7 +81,7 @@ export function InlineEditor({
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={isSubmitting}
-          className="rounded-sm bg-copper px-3 py-1 text-xs font-medium text-white transition hover:bg-gold disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-sm bg-action px-3 py-1 text-xs font-medium text-on-action transition hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isSubmitting
             ? t("common:submitting")
@@ -90,7 +90,7 @@ export function InlineEditor({
         <button
           type="button"
           onClick={onCancel}
-          className="text-[11px] text-white/45 transition hover:text-white/70"
+          className="text-[11px] text-white/50 transition hover:text-white/70"
         >
           {t("common:cancel")}
         </button>
@@ -134,14 +134,14 @@ export function InlineEditor({
         type="button"
         onClick={handleSave}
         disabled={isSubmitting || !value.trim()}
-        className="rounded-sm bg-copper px-3 py-1.5 text-xs font-medium text-white transition hover:bg-gold disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-sm bg-action px-3 py-1.5 text-xs font-medium text-on-action transition hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {isSubmitting ? t("common:submitting") : t("common:save")}
       </button>
       <button
         type="button"
         onClick={onCancel}
-        className="text-[11px] text-white/45 transition hover:text-white/70"
+        className="text-[11px] text-white/50 transition hover:text-white/70"
       >
         {t("common:cancel")}
       </button>
@@ -150,7 +150,7 @@ export function InlineEditor({
           placeholder and let `me` hint at their existing value if they
           previously typed one in. */}
       {field === "linkedin" && me.linkedin_url === null && !value && (
-        <p className="basis-full text-[11px] text-white/40">
+        <p className="basis-full text-[11px] text-white/50">
           {t("dashboard:candidate.profileCompletion.inline.linkedinHint")}
         </p>
       )}

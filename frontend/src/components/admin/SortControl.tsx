@@ -50,7 +50,7 @@ export default function SortControl({
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 16 16"
             fill="currentColor"
-            className="size-3.5 shrink-0 text-white/40"
+            className="size-3.5 shrink-0 text-white/50"
             aria-hidden="true"
           >
             <path
