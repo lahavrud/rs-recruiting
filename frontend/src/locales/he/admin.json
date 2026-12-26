@@ -617,6 +617,7 @@
     "contact": {
       "linkedin": "LinkedIn",
       "email": "מייל",
+      "emailSuppressed": "לא נשלחים מיילים לכתובת הזו",
       "whatsapp": "וואטסאפ",
       "phone": "שיחת טלפון",
       "label": "יצירת קשר עם {{name}}"

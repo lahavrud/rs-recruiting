@@ -47,6 +47,8 @@ Deletes CANDIDATE `User` rows that were registered but never activated within th
 
 The `User` hard-delete cascades to `RefreshToken`, `PasswordResetToken`, `ActivationToken`, `DataExportRequest`, `AccountDeletionToken`. The FK on `CandidateProfile.user_id` is SET NULL, preserving the profile as an anonymous lead.
 
+No purge or erasure touches `email_suppression`: an address SES reported as bouncing or complaining stays suppressed after its owner's data is deleted, so it is never emailed again. See `docs/runbooks/email-suppression.md`.
+
 ---
 
 ### 3. `purge_expired_data_export_zips` (GDPR export cleanup)
