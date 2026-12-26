@@ -1,0 +1,182 @@
+/*
+ * Layer 1: tokens. The raw palette (`@theme`) and the semantic tokens primitives
+ * paint with (`@theme static`). The defaults are the site's look; a theme scope
+ * (`theme-admin.css`, `theme-paper.css`) remaps the semantic ones. Raw values are
+ * for this folder and the stage map only (eslint.layers.js); everything else paints
+ * with the semantic names.
+ */
+
+@theme {
+  --animate-cookie-up: cookie-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-cookie-down: cookie-down 0.25s ease-in both;
+
+  /* Display face — landing page identity (Hebrew-first). Body stays Inter
+     app-wide; the landing leads the brand, the app follows gradually. */
+  --font-display: "Heebo", "Inter", system-ui, sans-serif;
+
+  /* Paper: the light palette of a sheet on the desk (the CV). Painted through
+     `data-theme="paper"` (theme-paper.css), not by utility. */
+  --color-paper: #f7f5f1;
+  --color-paper-raised: #fdfcfa;
+  --color-paper-subtle: #efebe4;
+  --color-paper-ink: #1c1917;
+  --color-paper-ink-2: #57534e;
+  --color-paper-ink-3: #a8a29e;
+  --color-paper-line: #e7e2da;
+  --color-paper-line-2: #cec6bb;
+  --color-paper-dark: #ddd5c8;
+  --color-paper-raised-dark: #e6dfd5;
+
+  /* Brand */
+  --color-copper: #b87333;
+  --color-copper-dark: #8b5a1e;
+  --color-copper-light: #c98544; /* hover of the copper action on admin surfaces; gold means "new" there */
+  --color-gold: #c9a84c;
+  --color-gold-light: #ddbf72;
+  --color-nickel: #727472;
+
+  /* Warm-sunset accents — used only by the landing hero's silk backdrop
+     (LandingSilk reads them at runtime) to give it chromatic hue travel
+     (plum → wine → copper → gold) without introducing cold or candy-pink
+     colors. Not for UI surfaces or text. */
+  --color-plum: #5a2a4a;
+  --color-wine: #8c4a55;
+
+  /* Dark mode surfaces — ordered deepest → most elevated */
+  --color-void: #0d0b09; /* header, nav, auth page backgrounds */
+  --color-page: #121110; /* main app / content area background */
+  --color-well: #141210; /* form inputs, table headers */
+  --color-section: #181614; /* dark section backgrounds */
+  --color-card: #1a1816; /* card and panel surfaces */
+  --color-card-raised: #1e1c1a; /* elevated cards, modals, hover states */
+
+  /* Status */
+  --color-success: #2d7d46;
+  --color-warning: #b8860b;
+  --color-danger: #c72a2a;
+  --color-info: #3b6b9a;
+  --color-hired: #7c3aed;
+
+  /* Where a screen goes from one column to two side by side, site-wide. Use
+     `wide:`/`max-wide:` for that, not md/lg. */
+  --breakpoint-wide: 900px;
+  /* Where the desk has a margin beside the CV sheet for its expand button. */
+  --breakpoint-xwide: 1360px;
+
+  /* Admin workspace: warm browns instead of near-black. Read through the
+     semantic tokens (theme-admin.css), not by utility. */
+  --color-admin-page: #16120e;
+  --color-admin-row: #1f1a15;
+  --color-admin-text: #f3ebdf; /* body and headings */
+  --color-admin-muted: #bcae9c; /* secondary text, AA on page and row */
+  --color-admin-panel: #1b1612; /* the job page's stage column, one step above the page */
+  --color-admin-lift: #272019; /* a row lifted above its neighbours while it moves */
+  --color-admin-lift-clear: rgb(39 32 25 / 0);
+  --shadow-admin-lift: 0 10px 28px rgb(0 0 0 / 0.5);
+  --shadow-admin-lift-clear: 0 10px 28px rgb(0 0 0 / 0);
+  --shadow-admin-pop: 0 16px 40px -12px rgb(0 0 0 / 0.8); /* popovers, toasts */
+  --shadow-admin-bar: 0 -12px 30px -10px rgb(0 0 0 / 0.6); /* the phone action bar */
+  --shadow-paper: 0 24px 50px -18px rgb(0 0 0 / 0.7); /* the CV sheet */
+
+  /* Stage hues: ring + label/count text (lightened for AA) + soft tint fill.
+     The values live in theme-admin.css only, so outside the admin these paint
+     nothing. Mapped per stage in components/admin/workspace/workspaceStages.ts. */
+  --color-stage-new: var(--stage-new);
+  --color-stage-new-text: var(--stage-new-text);
+  --color-stage-new-tint: var(--stage-new-tint);
+  --color-stage-contact: var(--stage-contact);
+  --color-stage-contact-text: var(--stage-contact-text);
+  --color-stage-contact-tint: var(--stage-contact-tint);
+  --color-stage-review: var(--stage-review);
+  --color-stage-review-text: var(--stage-review-text);
+  --color-stage-review-tint: var(--stage-review-tint);
+  --color-stage-sent: var(--stage-sent);
+  --color-stage-sent-text: var(--stage-sent-text);
+  --color-stage-sent-tint: var(--stage-sent-tint);
+
+  /* Control heights: `h-control`, `size-control-sm`, `min-h-control`. */
+  --spacing-control: 2.875rem;
+  --spacing-control-sm: 2.5rem;
+
+  /* Type scale: `text-meta` … `text-display`, each with its line height. */
+  --text-meta: 13px;
+  --text-meta--line-height: 1.45;
+  --text-small: 14px;
+  --text-small--line-height: 1.5;
+  --text-body: 15px;
+  --text-body--line-height: 1.6;
+  --text-lead: 17px;
+  --text-lead--line-height: 1.5;
+  --text-title: 19px;
+  --text-title--line-height: 1.35;
+  --text-headline: 29px;
+  --text-headline--line-height: 1.2;
+  --text-display: 40px;
+  --text-display--line-height: 1.1;
+}
+
+/* Semantic tokens: what primitives paint with. The defaults are the site's look
+   (copper on near-black); a theme scope remaps them. `static` so they are
+   always emitted, since a theme scope remaps them by name. */
+@theme static {
+  --color-action: var(--color-copper);
+  --color-action-hover: var(--color-gold);
+  --color-on-action: #fff;
+  /* The action while disabled: neutral in every theme, so a disabled button never looks pressable. */
+  --color-action-disabled: rgb(255 255 255 / 0.1);
+  --color-on-action-disabled: rgb(255 255 255 / 0.55);
+  --color-fg: rgb(255 255 255 / 0.9);
+  --color-fg-muted: rgb(255 255 255 / 0.6);
+  --color-placeholder: rgb(255 255 255 / 0.2);
+  --color-wash-hover: rgb(255 255 255 / 0.06);
+  --color-wash-selected: rgb(255 255 255 / 0.1);
+  /* A static tint (a resting state), as opposed to the hover wash. */
+  --color-wash-subtle: rgb(255 255 255 / 0.06);
+
+  /* Surfaces by role, deepest first. */
+  --color-surface: var(--color-page);
+  --color-surface-sunken: var(--color-well);
+  --color-surface-panel: var(--color-card);
+  --color-surface-row: var(--color-card);
+  /* Dialogs, popovers, menus, toasts. */
+  --color-surface-raised: var(--color-card-raised);
+  /* A row in motion, lifted above its neighbours. */
+  --color-surface-lift: var(--color-card-raised);
+
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-line-strong: rgb(255 255 255 / 0.2);
+  --color-skeleton: rgb(255 255 255 / 0.06);
+  --color-focus: rgb(184 115 51 / 0.5);
+  --color-destructive: var(--color-danger);
+  --color-on-destructive: #fff;
+
+  /* Corner radii by role: containers (dialogs, panels) and controls (buttons,
+     inputs). The site values are legacy, kept until the site redesign. */
+  --radius-container: 0.75rem;
+  --radius-control: var(--radius-sm);
+
+  /* Shadow of a raised container, and the blur behind a modal. */
+  /* Written as Tailwind writes `shadow-black/60`, so the site paints the same as before. */
+  --shadow-container: 0 25px 50px -12px color-mix(in oklab, #000 60%, transparent);
+  --overlay-blur: var(--blur-sm);
+
+  /* Form parts (the site look; the admin maps them to its quiet focus). */
+  --field-label: rgb(255 255 255 / 0.55);
+  --field-hint: rgb(255 255 255 / 0.3);
+  --input-border: rgb(255 255 255 / 0.1);
+  --input-focus-border: rgb(184 115 51 / 0.5);
+  --input-focus-ring: rgb(184 115 51 / 0.2);
+
+  /* The one easing of interaction feedback (press, wash): quick out, no bounce. */
+  --ease-calm: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Durations, used as `duration-(--duration-quick)`. Spring timings live in design/motion.ts. */
+  --duration-quick: 120ms;
+  --duration-base: 200ms;
+  --duration-calm: 280ms;
+
+  /* Interaction feedback (design/interactive.ts): the press give and the hover wash. */
+  --press-scale: 0.98;
+  --press-sink: 1px;
+  --duration-press: 100ms;
+  --duration-hover: 120ms;
+}

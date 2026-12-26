@@ -68,7 +68,7 @@ export default function PdfSheet({ blob, title, onFail, onReady }: { blob: Blob;
         for (let n = 1; n <= doc.numPages; n++) {
           const el = document.createElement("div");
           el.style.aspectRatio = aspect;
-          el.className = "border-b border-ink/10 last:border-b-0";
+          el.className = "border-b border-fg/10 last:border-b-0";
           const canvas = document.createElement("canvas");
           canvas.style.cssText = "display:block;width:100%;height:100%";
           el.append(canvas);
