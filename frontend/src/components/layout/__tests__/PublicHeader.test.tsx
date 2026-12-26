@@ -1,6 +1,6 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import { PublicHeader } from "@/components/layout/AppShell";
@@ -36,5 +36,55 @@ describe("PublicHeader inline styles", () => {
 
   it("keeps a valid hairline when transparent and not scrolled", () => {
     expect(renderHeader(true).style.borderBottom).toBe("1px solid rgba(255, 255, 255, 0.08)");
+  });
+});
+
+// Audit P5: the phone menu left focus on its button, let Tab walk the page behind, ignored
+// Escape, and its links were Tab stops while closed.
+describe("PublicHeader phone menu", () => {
+  // A phone: below sm, where the menu exists (jsdom's own window is 1024px wide).
+  beforeEach(() =>
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} })),
+  );
+  afterEach(() => vi.unstubAllGlobals());
+
+  const menuButton = () => screen.getByRole("button", { name: "תפריט" });
+  const overlay = () => document.getElementById(menuButton().getAttribute("aria-controls") ?? "");
+
+  it("is inert while closed", () => {
+    renderHeader();
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    expect(overlay()).toHaveAttribute("inert");
+  });
+
+  it("opens modal, with focus on its first link and the page behind inert", () => {
+    renderHeader();
+    menuButton().focus();
+    fireEvent.click(menuButton());
+    expect(overlay()).not.toHaveAttribute("inert");
+    const firstLink = overlay()?.querySelector("nav a");
+    expect(document.activeElement).toBe(firstLink);
+    // The page behind, the header and its menu button included, is inert; the menu has its own close.
+    expect(menuButton().closest("[inert]")).not.toBeNull();
+    expect(overlay()?.querySelector('button[aria-label="סגירת תפריט ניווט"]')).not.toBeNull();
+  });
+
+  it("closes on Escape and gives focus back to the button", () => {
+    renderHeader();
+    menuButton().focus();
+    fireEvent.click(menuButton());
+    fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+    expect(overlay()).toHaveAttribute("inert");
+    expect(document.activeElement).toBe(menuButton());
+  });
+
+  it("closes from its own close button and gives focus back", () => {
+    renderHeader();
+    menuButton().focus();
+    fireEvent.click(menuButton());
+    const close = overlay()?.querySelector<HTMLButtonElement>('button[aria-label="סגירת תפריט ניווט"]');
+    fireEvent.click(close as HTMLButtonElement);
+    expect(overlay()).toHaveAttribute("inert");
+    expect(document.activeElement).toBe(menuButton());
   });
 });

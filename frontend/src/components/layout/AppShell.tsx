@@ -1,14 +1,16 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 
+import Icon from "@/components/ui/Icon";
 import Logo from "@/components/ui/Logo";
 import Toaster from "@/components/ui/Toaster";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { useThemeScope } from "@/design/useThemeScope";
 import { useAuth } from "@/hooks/useAuth";
+import { firstFocusable, useModalFocus } from "@/hooks/useModalFocus";
 import { MFA_SETUP_PATH } from "@/services/api";
 
 import AdminRouteTransition from "./AdminRouteTransition";
@@ -60,11 +62,27 @@ export function PublicFooter() {
 }
 
 /* ── Public header ───────────────────────────────────────────────────────── */
+/** The phone menu overlay's id, named by its button's `aria-controls`. */
+const PUBLIC_MENU_ID = "public-menu";
+
 export function PublicHeader({ isTransparent = false }: { isTransparent?: boolean }) {
   const { t } = useTranslation(["auth", "common", "http", "landing", "nav"]);
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // The phone menu is a full-screen overlay: while open it is modal, focus starts on its first
+  // link, Escape or its own close button closes it, and focus goes back to the menu button.
+  // Closed, it is inert. (The menu button can't serve as the close: the header is its own
+  // stacking context under the overlay, so the overlay covers it.)
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuNavRef = useRef<HTMLElement>(null);
+  useModalFocus({
+    open: isMenuOpen,
+    onClose: () => setIsMenuOpen(false),
+    keep: [menuRef],
+    initialFocus: () => firstFocusable(menuNavRef.current),
+    closeWhen: "(min-width: 40rem)", // `sm`, where the button is hidden
+  });
   // When isTransparent=true, track scroll to solidify the bar
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -171,9 +189,11 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
 
           {/* Mobile hamburger — morphs into an × when the menu is isMenuOpen */}
           <button
+            type="button"
             onClick={() => setIsMenuOpen((o) => !o)}
             aria-label={t("nav:menu")}
             aria-expanded={isMenuOpen}
+            aria-controls={PUBLIC_MENU_ID}
             className="relative z-[60] flex size-9 flex-col items-center justify-center gap-[5px] sm:hidden"
           >
             <span
@@ -200,6 +220,12 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
       {/* ── Mobile overlay — portal to document.body so it's never clipped ── */}
       {createPortal(
         <div
+          ref={menuRef}
+          id={PUBLIC_MENU_ID}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("nav:menu")}
+          inert={!isMenuOpen}
           className="fixed inset-0 z-50 flex flex-col bg-void"
           style={{
             opacity: isMenuOpen ? 1 : 0,
@@ -211,7 +237,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
           }}
         >
           {/* Top bar */}
-          <div className="flex items-center border-b border-white/8 px-5 py-3.5">
+          <div className="flex items-center justify-between border-b border-white/8 px-5 py-3.5">
             <Link
               to="/"
               onClick={() => setIsMenuOpen(false)}
@@ -222,10 +248,18 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
                 RS Recruiting
               </span>
             </Link>
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen(false)}
+              aria-label={t("nav:closeNavigation")}
+              className="-me-1.5 flex size-9 items-center justify-center rounded-sm text-white/55 transition-colors hover:text-white"
+            >
+              <Icon name="close" />
+            </button>
           </div>
 
           {/* Links */}
-          <nav className="flex flex-1 flex-col justify-center px-7">
+          <nav ref={menuNavRef} className="flex flex-1 flex-col justify-center px-7">
             {links.map((l, i) => {
               const isActive = isLinkActive(l.to);
               return (
@@ -399,7 +433,7 @@ function ShellContent({ children }: Props) {
             under the sheet. */}
         <div className="flex h-[calc(100vh-var(--cookie-sheet-h,0px))] flex-col">
           {!isAdminPath && <SkipLink />}
-          <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} />
+          <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} isMenuOpen={isSidebarOpen} />
           <div className="flex flex-1 overflow-hidden">
             <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
             <main

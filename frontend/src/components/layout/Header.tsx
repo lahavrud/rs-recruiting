@@ -5,11 +5,15 @@ import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { UserRole } from "@/types/enums";
 
+import { SIDEBAR_ID } from "./sidebarId";
+
 interface HeaderProps {
   onMenuToggle: () => void;
+  /** The phone's off-canvas sidebar is open (the menu button's `aria-expanded`). */
+  isMenuOpen?: boolean;
 }
 
-export default function Header({ onMenuToggle }: HeaderProps) {
+export default function Header({ onMenuToggle, isMenuOpen = false }: HeaderProps) {
   const { t } = useTranslation(['auth', 'nav', 'ui']);
   const { user, logout } = useAuth();
 
@@ -28,6 +32,8 @@ export default function Header({ onMenuToggle }: HeaderProps) {
           onClick={onMenuToggle}
           className="rounded-sm p-1.5 text-white/30 transition hover:bg-white/5 hover:text-white/60 md:hidden"
           aria-label={t("nav:toggleNavigation")}
+          aria-expanded={isMenuOpen}
+          aria-controls={SIDEBAR_ID}
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
