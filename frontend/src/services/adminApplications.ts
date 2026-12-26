@@ -1,7 +1,12 @@
 import type { CursorPage } from "@/hooks/useInfiniteList";
 import api from "@/services/api";
 import type { AuditLogRead } from "@/types/audit";
-import type { ApplicationRead, ApplicationStatusUpdate, ApplicationWithDetails } from "@/types/candidates";
+import type {
+  ApplicationNoteRead,
+  ApplicationRead,
+  ApplicationStatusUpdate,
+  ApplicationWithDetails,
+} from "@/types/candidates";
 import type { ApplicationStatus } from "@/types/enums";
 export interface ApplicationListParams {
   status?: ApplicationStatus;
@@ -78,6 +83,44 @@ export async function updateApplicationNotes(
     admin_notes: adminNotes,
   });
   return res.data;
+}
+
+/** The application's notes, newest first. */
+export async function getApplicationNotes(
+  appId: number,
+  signal?: AbortSignal,
+): Promise<ApplicationNoteRead[]> {
+  const res = await api.get<ApplicationNoteRead[]>(`/api/admin/applications/${appId}/notes`, {
+    signal,
+  });
+  return res.data;
+}
+
+/** Add a note by the calling admin. The server strips the body (at most 4000 characters). */
+export async function createApplicationNote(
+  appId: number,
+  body: string,
+): Promise<ApplicationNoteRead> {
+  const res = await api.post<ApplicationNoteRead>(`/api/admin/applications/${appId}/notes`, {
+    body,
+  });
+  return res.data;
+}
+
+export async function updateApplicationNote(
+  appId: number,
+  noteId: number,
+  body: string,
+): Promise<ApplicationNoteRead> {
+  const res = await api.patch<ApplicationNoteRead>(
+    `/api/admin/applications/${appId}/notes/${noteId}`,
+    { body },
+  );
+  return res.data;
+}
+
+export async function deleteApplicationNote(appId: number, noteId: number): Promise<void> {
+  await api.delete(`/api/admin/applications/${appId}/notes/${noteId}`);
 }
 
 export async function updateApplicationStatus(
