@@ -46,7 +46,7 @@ function InviteRow({
     .filter(Boolean)
     .join(" · ");
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line py-3 wide:grid-cols-[minmax(0,1fr)_7rem_minmax(0,20rem)_auto]">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line py-3 wide:grid-cols-[minmax(0,1fr)_7rem_auto_auto]">
       <div className="min-w-0">
         <p className="truncate text-body text-fg">
           <bdi dir="ltr">{invite.email}</bdi>
@@ -56,7 +56,7 @@ function InviteRow({
       <p className={`col-start-1 row-start-2 text-small wide:col-start-auto wide:row-start-auto ${statusCls(invite.status)}`}>
         {t(`admin:companies.inviteStatusLabels.${invite.status}`)}
       </p>
-      <p className="col-start-1 text-meta text-fg-muted wide:col-start-auto">
+      <p className="col-start-1 text-meta text-fg-muted wide:col-start-auto wide:whitespace-nowrap">
         {t("admin:companiesList.inviteDates", {
           sent: formatDateLong(invite.created_at),
           expires: formatDateLong(invite.expires_at),
