@@ -27,6 +27,8 @@ interface Props {
   /** Changes when focus should move to this candidate's name (after an action advanced the page). */
   focusNonce: number;
   onBack: () => void;
+  /** A declined candidate can be reopened (the job still takes candidates). */
+  canReopen: boolean;
   /** The admin replaced the CV: the updated application. */
   onReplaced: (app: ApplicationWithDetails) => void;
   onMove: (to: ApplicationStatus) => Promise<void>;
@@ -40,7 +42,7 @@ interface Props {
  * the job page, so it does not fade with this page. A page that is fading out
  * is inert and keeps what it showed.
  */
-export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, onReplaced, onMove, onSettled }: Props) {
+export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, canReopen, onReplaced, onMove, onSettled }: Props) {
   const { t } = useTranslation("admin");
   const present = useIsPresent();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -84,7 +86,7 @@ export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, 
         </div>
       </header>
 
-      {isWide && <Verdict app={app} onMove={onMove} onSettled={onSettled} />}
+      {isWide && <Verdict app={app} canReopen={canReopen} onMove={onMove} onSettled={onSettled} />}
       <div className="empty:hidden">{offer && <NextOffer target={offer} />}</div>
 
       <AnswersLine app={app} />
