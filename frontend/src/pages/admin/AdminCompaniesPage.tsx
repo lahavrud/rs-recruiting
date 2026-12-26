@@ -16,6 +16,7 @@ import { reloadPendingCompanies, usePendingCompanies } from "@/hooks/usePendingC
 import { useToast } from "@/hooks/useToast";
 import { deleteCompany, deleteOrphanCompany } from "@/services/adminCompanies";
 import type { CompanyProfileRead } from "@/types/auth";
+import { queryDir } from "@/utils/phoneSearch";
 
 import CompanyActiveTab from "./components/CompanyActiveTab";
 import CompanyInvitesTab from "./components/CompanyInvitesTab";
@@ -181,7 +182,9 @@ export default function AdminCompaniesPage() {
   const filterChips = query.trim() ? (
     <div className="mb-3 flex flex-wrap items-center gap-2">
       <ActiveFilterChip
-        label={`${t("common:search")}: "${query.trim()}"`}
+        label={`${t("common:search")}:`}
+        value={`"${query.trim()}"`}
+        valueDir={queryDir(query)}
         onRemove={() => setQuery("")}
       />
     </div>
