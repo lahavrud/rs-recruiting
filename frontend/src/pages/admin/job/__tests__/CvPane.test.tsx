@@ -9,6 +9,9 @@ vi.mock("../pdfjsLoader", () => ({ getDocument: mockGetDocument }));
 
 /** The pane is 600px wide and the page 600pt wide, so "fit" is scale 1 (jsdom's devicePixelRatio is 1). */
 const PANE_PX = 600;
+// jsdom has no layout, so the vertical half of the scroll anchoring on a zoom is untested here
+// (`anchorScroll` itself is unit-tested in cvZoomUtils.test.ts); the horizontal half is pinned in
+// "a zoomed CV starts where its lines begin", through a mocked scrollWidth.
 
 interface Render {
   scale: number;
@@ -371,6 +374,25 @@ describe("CvPane: focus, render lifecycle and pinch", () => {
     fireEvent.click(button("הגדלה"));
     expect(button("התאמה לרוחב")).not.toHaveAttribute("data-limit");
     expect(button("הגדלה")).not.toHaveAttribute("data-limit");
+  });
+
+  it("stops watching the pane's size and pixel ratio when it unmounts", async () => {
+    const disconnect = vi.fn();
+    const removeEventListener = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    vi.stubGlobal("matchMedia", () => ({ addEventListener: () => undefined, removeEventListener }));
+    fakePdf();
+    const { unmount } = renderPane();
+    expect(disconnect).not.toHaveBeenCalled();
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+    expect(removeEventListener).toHaveBeenCalledWith("change", expect.any(Function));
   });
 
   it("never swaps in a stale render that finishes after a newer one, and frees its bitmap", async () => {
