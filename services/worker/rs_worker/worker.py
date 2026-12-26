@@ -6,6 +6,11 @@ Entry point:
 Message format (JSON):
     {"task": "<registry_key>", ...kwargs}
 
+A second loop polls the SES events queue (``SES_EVENTS_QUEUE_URL``) when it is
+set: SES bounce and complaint events, in SES's own JSON, handled by
+``core/ses_events.py``. They never go through the task dispatcher, which would
+fail every one of them (no ``"task"`` key) and loop it into the DLQ.
+
 The worker handles SIGTERM gracefully: it finishes the current batch then exits.
 Visibility timeout matches the maximum task duration (300 s) so a task that is
 still running when its visibility expires gets redelivered to the DLQ rather
@@ -33,6 +38,7 @@ from rs_shared.core.infrastructure.telemetry import (
     configure_telemetry,
     shutdown_telemetry,
 )
+from rs_shared.core.ses_events import handle_ses_event_message
 from rs_shared.core.task_contract import TaskName, decode_message
 from rs_shared.core.tasks import TASK_REGISTRY
 
@@ -41,6 +47,8 @@ logger = logging.getLogger(__name__)
 _VISIBILITY_TIMEOUT = 300  # seconds — must match job_timeout in infra config
 _LONG_POLL_SECONDS = 20
 _MAX_MESSAGES = 10
+# An SES event is one small insert; a minute is ample before SQS redelivers it.
+_SES_EVENTS_VISIBILITY_TIMEOUT = 60
 
 # Tasks that hit the email provider, and so must be paced by
 # settings.email_send_delay_seconds. Missing SEND_OUTBOX_EMAIL would leave the
@@ -101,6 +109,41 @@ async def _process_message(raw_body: str) -> str:
     return task_name
 
 
+async def _process_ses_event(raw_body: str) -> None:
+    with _tracer.start_as_current_span("worker.ses_event") as span:
+        try:
+            added = await handle_ses_event_message(raw_body)
+            logger.info("ses_event_done", extra={"suppressed": added})
+        except Exception as exc:
+            span.record_exception(exc)
+            span.set_status(otel_trace.StatusCode.ERROR, str(exc))
+            raise
+
+
+async def _poll_ses_events(sqs, queue_url: str, stop_event: asyncio.Event) -> None:
+    """Consume SES bounce/complaint events until ``stop_event`` is set.
+
+    Delete on success only, like the task loop: a failed or unreadable event is
+    redelivered and lands in the events DLQ, never silently dropped.
+    """
+    while not stop_event.is_set():
+        resp = await sqs.receive_message(
+            QueueUrl=queue_url,
+            MaxNumberOfMessages=_MAX_MESSAGES,
+            WaitTimeSeconds=_LONG_POLL_SECONDS,
+            VisibilityTimeout=_SES_EVENTS_VISIBILITY_TIMEOUT,
+        )
+        for msg in resp.get("Messages", []):
+            receipt = msg["ReceiptHandle"]
+            try:
+                await _process_ses_event(msg["Body"])
+                await sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=receipt)
+            except Exception:
+                logger.exception(
+                    "ses_event_failed", extra={"receipt_prefix": receipt[:20]}
+                )
+
+
 async def run(stop_event: asyncio.Event) -> None:
     if not settings.sqs_queue_url:
         logger.error("SQS_QUEUE_URL is not configured — worker cannot start")
@@ -114,40 +157,54 @@ async def run(stop_event: asyncio.Event) -> None:
         region_name=settings.aws_region,
         endpoint_url=settings.sqs_endpoint_url,
     ) as sqs:
-        while not stop_event.is_set():
-            resp = await sqs.receive_message(
-                QueueUrl=settings.sqs_queue_url,
-                MaxNumberOfMessages=_MAX_MESSAGES,
-                WaitTimeSeconds=_LONG_POLL_SECONDS,
-                VisibilityTimeout=_VISIBILITY_TIMEOUT,
-            )
-            for msg in resp.get("Messages", []):
-                receipt = msg["ReceiptHandle"]
-                try:
-                    task_name = await _process_message(msg["Body"])
-                    await sqs.delete_message(
-                        QueueUrl=settings.sqs_queue_url,
-                        ReceiptHandle=receipt,
-                    )
-                    delay = settings.email_send_delay_seconds
-                    if task_name in _EMAIL_TASKS and delay > 0:
-                        await asyncio.sleep(delay)
-                except UnknownTaskError as exc:
-                    # Expected mid-deploy, so no traceback. Not deleted: see
-                    # UnknownTaskError.
-                    logger.warning(
-                        "unknown_task_left_for_redelivery",
-                        extra={"task": str(exc), "receipt_prefix": receipt[:20]},
-                    )
-                except Exception:
-                    logger.exception(
-                        "task_failed",
-                        extra={"receipt_prefix": receipt[:20]},
-                    )
-                    # Do NOT delete — SQS redelivers after visibility timeout.
-                    # The DLQ captures messages that exceed max receive count.
+        # A TaskGroup, so a crash in either loop cancels the other and the
+        # process exits for ECS to restart, as a task-loop crash always did.
+        async with asyncio.TaskGroup() as loops:
+            loops.create_task(_poll_tasks(sqs, stop_event))
+            if settings.ses_events_queue_url:
+                loops.create_task(
+                    _poll_ses_events(sqs, settings.ses_events_queue_url, stop_event)
+                )
+            else:
+                logger.info("ses_events_queue_not_configured")
 
     logger.info("worker_stopped")
+
+
+async def _poll_tasks(sqs, stop_event: asyncio.Event) -> None:
+    """Consume the task queue until ``stop_event`` is set."""
+    while not stop_event.is_set():
+        resp = await sqs.receive_message(
+            QueueUrl=settings.sqs_queue_url,
+            MaxNumberOfMessages=_MAX_MESSAGES,
+            WaitTimeSeconds=_LONG_POLL_SECONDS,
+            VisibilityTimeout=_VISIBILITY_TIMEOUT,
+        )
+        for msg in resp.get("Messages", []):
+            receipt = msg["ReceiptHandle"]
+            try:
+                task_name = await _process_message(msg["Body"])
+                await sqs.delete_message(
+                    QueueUrl=settings.sqs_queue_url,
+                    ReceiptHandle=receipt,
+                )
+                delay = settings.email_send_delay_seconds
+                if task_name in _EMAIL_TASKS and delay > 0:
+                    await asyncio.sleep(delay)
+            except UnknownTaskError as exc:
+                # Expected mid-deploy, so no traceback. Not deleted: see
+                # UnknownTaskError.
+                logger.warning(
+                    "unknown_task_left_for_redelivery",
+                    extra={"task": str(exc), "receipt_prefix": receipt[:20]},
+                )
+            except Exception:
+                logger.exception(
+                    "task_failed",
+                    extra={"receipt_prefix": receipt[:20]},
+                )
+                # Do NOT delete — SQS redelivers after visibility timeout.
+                # The DLQ captures messages that exceed max receive count.
 
 
 def main() -> None:

@@ -9,8 +9,13 @@ avoids a cycle and keeps the state machine testable without a queue.
 State machine (see ``enums.EmailStatus``)::
 
     PENDING ──claim_for_send──► SENDING ──mark_sent───────► SENT
-                                        ├─mark_for_retry──► PENDING
-                                        └─mark_failed─────► FAILED
+       │                                ├─mark_for_retry──► PENDING
+       │                                └─mark_failed─────► FAILED
+       └─insert_email / claim_for_send─► SUPPRESSED  (no sendable recipient)
+
+Suppressed addresses (``email_suppression``, fed by SES bounce and complaint
+events) are dropped from a row twice: when it is inserted, and again when it is
+claimed, so an address that bounced after the email was queued is still skipped.
 
 ``claim_for_send`` is the idempotency guard. SQS is at-least-once, so the same
 ``outbox_id`` can arrive more than once; only a row in PENDING is claimable,
@@ -26,7 +31,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.services.email_quota import increment_and_alert
+from rs_shared.core.services.email_suppression import split_suppressed
 from rs_shared.core.task_contract import Attachment, encode_attachments
+from rs_shared.core.utils import mask_email
 from rs_shared.enums import EmailStatus
 from rs_shared.models import EmailOutbox
 
@@ -36,6 +43,9 @@ logger = logging.getLogger(__name__)
 # forever. SQS's maxReceiveCount would eventually DLQ it anyway; parking it
 # here keeps the reason queryable next to the payload.
 MAX_SEND_ATTEMPTS = 5
+
+# ``last_error`` of a row that was never sent because its recipients are suppressed.
+_SUPPRESSED_ERROR = "recipient suppressed (SES bounce or complaint)"
 
 
 def _now() -> datetime:
@@ -68,8 +78,11 @@ async def insert_email(
 ) -> int | None:
     """Insert a PENDING outbox row in the caller's transaction.
 
-    Returns the new row id, or ``None`` when ``dedup_key`` collided with an
-    existing row (the email is already queued or sent — nothing to do).
+    Returns the new row id, or ``None`` when there is nothing to send: either
+    ``dedup_key`` collided with an existing row (the email is already queued or
+    sent), or every recipient is suppressed. A suppressed email still gets a
+    row, in SUPPRESSED, so the skipped send is on record next to its payload;
+    suppressed addresses are dropped from a row that has other recipients.
 
     Uses ``ON CONFLICT DO NOTHING`` rather than catching IntegrityError: a
     constraint violation would poison the caller's transaction and roll back
@@ -78,17 +91,22 @@ async def insert_email(
     default.
     """
     now = _now()
+    to_addrs, suppressed = await split_suppressed(
+        session, [to] if isinstance(to, str) else list(to)
+    )
+    status = EmailStatus.PENDING if to_addrs else EmailStatus.SUPPRESSED
     stmt = (
         pg_insert(EmailOutbox.__table__)
         .values(
             dedup_key=dedup_key,
-            to_addrs=[to] if isinstance(to, str) else list(to),
+            to_addrs=to_addrs or suppressed,
             subject=subject,
             body=body,
             html_body=html_body,
             attachments=encode_attachments(attachments),
             from_email=from_email,
-            status=EmailStatus.PENDING.value,
+            status=status.value,
+            last_error=_SUPPRESSED_ERROR if status == EmailStatus.SUPPRESSED else None,
             attempts=0,
             created_at=now,
             updated_at=now,
@@ -99,6 +117,13 @@ async def insert_email(
     outbox_id = (await session.execute(stmt)).scalar_one_or_none()
     if outbox_id is None:
         logger.info("email_deduped", extra={"dedup_key": dedup_key})
+        return None
+    if status == EmailStatus.SUPPRESSED:
+        logger.warning(
+            "email_skipped_suppressed",
+            extra={"outbox_id": outbox_id, "to": mask_email(suppressed)},
+        )
+        return None
     return outbox_id
 
 
@@ -108,7 +133,11 @@ async def claim_for_send(session: AsyncSession, outbox_id: int) -> EmailOutbox |
     Returns the row when the caller now owns the send, or ``None`` when it
     must not send. ``None`` covers every not-our-turn case:
 
-    * SENT / FAILED — terminal; a redelivered message lands here and no-ops.
+    * SENT / FAILED / SUPPRESSED — terminal; a redelivered message lands
+      here and no-ops.
+    * every recipient was suppressed since the row was queued — the row
+      moves to SUPPRESSED instead of SENDING. Some suppressed: they are
+      dropped from ``to_addrs`` and the rest are sent.
     * SENDING — a previous attempt reached this point and did not finish. It
       may or may not have hit the provider, so resending risks a duplicate.
       We refuse and let ``sweep_email_outbox_task`` surface it for a human.
@@ -131,7 +160,7 @@ async def claim_for_send(session: AsyncSession, outbox_id: int) -> EmailOutbox |
     if row is None:
         logger.warning("outbox_row_missing", extra={"outbox_id": outbox_id})
         return None
-    if row.status in (EmailStatus.SENT, EmailStatus.FAILED):
+    if row.status in (EmailStatus.SENT, EmailStatus.FAILED, EmailStatus.SUPPRESSED):
         logger.info(
             "outbox_send_skipped_terminal",
             extra={"outbox_id": outbox_id, "status": row.status},
@@ -149,6 +178,19 @@ async def claim_for_send(session: AsyncSession, outbox_id: int) -> EmailOutbox |
                 extra={"outbox_id": outbox_id, "attempts": row.attempts},
             )
         return None
+
+    to_addrs, suppressed = await split_suppressed(session, list(row.to_addrs))
+    if not to_addrs:
+        row.status = EmailStatus.SUPPRESSED
+        row.last_error = _SUPPRESSED_ERROR
+        row.updated_at = _now()
+        logger.warning(
+            "email_skipped_suppressed",
+            extra={"outbox_id": outbox_id, "to": mask_email(suppressed)},
+        )
+        return None
+    if suppressed:
+        row.to_addrs = to_addrs
 
     row.status = EmailStatus.SENDING
     row.attempts += 1

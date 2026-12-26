@@ -581,7 +581,9 @@ async def _reload(session: AsyncSession, row_id: int) -> EmailOutbox | None:
     return await session.get(EmailOutbox, row_id)
 
 
-@pytest.mark.parametrize("status", [EmailStatus.SENT, EmailStatus.FAILED])
+@pytest.mark.parametrize(
+    "status", [EmailStatus.SENT, EmailStatus.FAILED, EmailStatus.SUPPRESSED]
+)
 async def test_redact_outbox_clears_content_of_old_terminal_rows(session, status):
     row = await _make_outbox_row(session, status=status, age_days=31)
     row_id, created, updated = row.id, row.created_at, row.updated_at
@@ -623,7 +625,9 @@ async def test_redact_outbox_is_idempotent(session):
     assert await redact_expired_email_outbox(session) == 0
 
 
-@pytest.mark.parametrize("status", [EmailStatus.SENT, EmailStatus.FAILED])
+@pytest.mark.parametrize(
+    "status", [EmailStatus.SENT, EmailStatus.FAILED, EmailStatus.SUPPRESSED]
+)
 async def test_purge_outbox_deletes_old_terminal_rows(session, status):
     row = await _make_outbox_row(session, status=status, age_days=91)
 

@@ -14,6 +14,10 @@ from rs_shared.core.infrastructure.pagination import (
     build_cursor_page,
     clamp_limit,
 )
+from rs_shared.core.services.email_suppression import (
+    normalize_email,
+    suppressed_reasons,
+)
 from rs_shared.enums import ApplicationStatus
 from rs_shared.models import Application, CandidateProfile, Job
 from rs_shared.schemas import ApplicationWithDetails, AuditLogRead
@@ -46,6 +50,17 @@ def _sort_column(column: ApplicationSortColumn) -> Any:
             else_=len(_STATUS_PRIORITY),
         )
     return Application.created_at
+
+
+async def _flag_suppressed(
+    session: AsyncSession, items: list[ApplicationWithDetails]
+) -> None:
+    """Set ``candidate_email_suppressed`` on each item, in one query for the page."""
+    suppressed = await suppressed_reasons(session, (a.candidate.email for a in items))
+    for item in items:
+        item.candidate_email_suppressed = (
+            normalize_email(item.candidate.email) in suppressed
+        )
 
 
 def _sort_value(application: Application, column: ApplicationSortColumn) -> SortValue:
@@ -147,13 +162,15 @@ async def list_applications(
             return _sort_value(a, sort), _sort_value(a, sort2), a.id
         return _sort_value(a, sort), a.id
 
-    return build_cursor_page(
+    page = build_cursor_page(
         rows,
         serializer=ApplicationWithDetails.model_validate,
         cursor_key=_cursor_key,
         limit=page_size,
         sort_key=sort_key,
     )
+    await _flag_suppressed(session, page.items)
+    return page
 
 
 async def get_application(
@@ -169,7 +186,9 @@ async def get_application(
             selectinload(Application.candidate),  # pyright: ignore[reportArgumentType]
         ],
     )
-    return ApplicationWithDetails.model_validate(application)
+    result = ApplicationWithDetails.model_validate(application)
+    await _flag_suppressed(session, [result])
+    return result
 
 
 async def get_application_activity(

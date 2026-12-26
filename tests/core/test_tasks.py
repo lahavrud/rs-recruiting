@@ -7,6 +7,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from sqlalchemy import select
 
+from rs_shared.core.infrastructure.transactions import transactional
+from rs_shared.core.services.email_suppression import Suppression, suppress
 from rs_shared.core.tasks import (
     TASK_REGISTRY,
     build_data_export_task,
@@ -14,9 +16,10 @@ from rs_shared.core.tasks import (
     enqueue_data_export_task,
     match_candidate_task,
     nightly_cleanup_task,
+    queue_email,
     send_admin_digest_task,
 )
-from rs_shared.enums import EmailStatus, UserRole
+from rs_shared.enums import EmailStatus, EmailSuppressionReason, UserRole
 from rs_shared.models import (
     CandidateProfile,
     DataExportRequest,
@@ -304,3 +307,25 @@ def test_task_registry_contains_expected_tasks():
 def test_matching_tasks_registered():
     assert TASK_REGISTRY["embed_job"] is embed_job_task
     assert TASK_REGISTRY["match_candidate"] is match_candidate_task
+
+
+@pytest.mark.asyncio
+async def test_queue_email_to_a_suppressed_address_records_it_and_never_nudges(
+    session,
+):
+    """#1286: the row is kept as SUPPRESSED, and no send is enqueued for it."""
+    await suppress(session, Suppression("gone@test.com", EmailSuppressionReason.BOUNCE))
+    await session.commit()
+
+    with patch(
+        "rs_shared.core.tasks.enqueue_send_outbox_email_task", new_callable=AsyncMock
+    ) as nudge:
+        async with transactional(session):
+            outbox_id = await queue_email(
+                session, to="gone@test.com", subject="s", body="b"
+            )
+
+    assert outbox_id is None
+    nudge.assert_not_awaited()
+    row = (await session.execute(select(EmailOutbox))).scalar_one()
+    assert row.status == EmailStatus.SUPPRESSED

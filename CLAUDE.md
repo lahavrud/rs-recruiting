@@ -121,6 +121,13 @@ The sweeper runs every 5 minutes on an EventBridge schedule that lives in
 nightly purge), so a PENDING row whose nudge was lost goes out within ~20
 minutes (15-minute staleness threshold + one tick).
 
+Addresses SES hard-bounced or that complained are in `email_suppression`:
+`insert_email` and `claim_for_send` drop them, and a row with no recipient left
+ends `SUPPRESSED`, never sent. SES events reach the worker on their own queue
+(`SES_EVENTS_QUEUE_URL`, a second poll loop), never the task queue, whose
+dispatcher can't read them. Unsuppressing is manual:
+`docs/runbooks/email-suppression.md`.
+
 ## Frontend architecture
 
 Routing, shells, guards and the frontend invariants are in

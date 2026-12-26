@@ -613,6 +613,7 @@
     "contact": {
       "linkedin": "LinkedIn",
       "email": "מייל",
+      "emailSuppressed": "כתובת המייל לא תקינה",
       "whatsapp": "וואטסאפ",
       "phone": "שיחת טלפון",
       "label": "יצירת קשר עם {{name}}"

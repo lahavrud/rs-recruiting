@@ -12,6 +12,7 @@ import { telHref, whatsappNumber } from "../jobPageUtils";
 const ICONS = {
   linkedin: "linkedin",
   email: "mail",
+  emailSuppressed: "mail-undeliverable",
   whatsapp: "whatsapp",
   phone: "phone",
 } as const satisfies Record<string, IconName>;
@@ -41,7 +42,7 @@ export function ContactItem({
       aria-label={`${label}: ${name}`}
       className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative`}
     >
-      <Icon name={ICONS[kind]} />
+      <Icon name={ICONS[kind]} className={kind === "emailSuppressed" ? "text-destructive" : undefined} />
       <Tip label={label} align={tipAlign} />
     </a>
   );
@@ -79,7 +80,14 @@ export default function ContactIcons({ app }: { app: ApplicationWithDetails }): 
   return (
     <div role="group" aria-label={t("admin:jobPage.contact.label", { name: c.full_name })} className="flex items-center gap-0.5">
       {c.linkedin_url && <ContactItem kind="linkedin" href={c.linkedin_url} label={t("admin:jobPage.contact.linkedin")} name={c.full_name} />}
-      <ContactItem kind="email" href={`mailto:${c.email}`} label={t("admin:jobPage.contact.email")} name={c.full_name} tipAlign={last === "email" ? "end" : undefined} />
+      {/* SES bounced it hard or the candidate complained: the app no longer emails it (#1286). */}
+      <ContactItem
+        kind={app.candidate_email_suppressed ? "emailSuppressed" : "email"}
+        href={`mailto:${c.email}`}
+        label={t(app.candidate_email_suppressed ? "admin:jobPage.contact.emailSuppressed" : "admin:jobPage.contact.email")}
+        name={c.full_name}
+        tipAlign={last === "email" ? "end" : undefined}
+      />
       {wa && <ContactItem kind="whatsapp" href={`https://wa.me/${wa}`} label={t("admin:jobPage.contact.whatsapp")} name={c.full_name} tipAlign={last === "whatsapp" ? "end" : undefined} />}
       {tel && <ContactItem kind="phone" href={tel} label={t("admin:jobPage.contact.phone")} name={c.full_name} tipAlign="end" />}
     </div>
