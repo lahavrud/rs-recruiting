@@ -9,6 +9,8 @@ import { getJobApplicationCounts } from "@/services/adminJobs";
 import type { JobApplicationCounts } from "@/types/jobs";
 import { formatDateLong } from "@/utils/formatDate";
 
+import { MAX_NAMES } from "../homeUtils";
+
 vi.mock("@/services/adminJobs", () => ({ getJobApplicationCounts: vi.fn() }));
 vi.mock("@/hooks/useToast", () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn() }),
@@ -186,8 +188,27 @@ describe("AdminHomePage", () => {
 
     // The status line counts only the recent one as new and names the others apart.
     expect(screen.getByRole("banner")).toHaveTextContent(
-      /מועמדות חדשה אחת מחכה לטיפול במשרה אחת\. שתי מועמדויות ממתינות כבר יותר מחודש\.$/,
+      /מועמדות חדשה אחת מחכה לטיפול במשרה אחת\. שתי מועמדויות ממתינות כבר חודש או יותר\.$/,
     );
+  });
+
+  it("caps the long-waiting line like the new one, with 'and N more'", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([
+      job({
+        job_id: 29,
+        counts: { PENDING_ADMIN_REVIEW: 6 },
+        new_candidates: [40, 50, 60, 70, 80, 90].map((d, i) => ({
+          application_id: i + 1,
+          candidate_id: i + 1,
+          full_name: `ממתין ${i + 1}`,
+          applied_at: isoDaysAgo(d),
+        })),
+      }),
+    ]);
+    renderPage();
+    const longLine = (await screen.findByText("ממתינים זמן רב:")).closest("ul")!;
+    expect(within(longLine).getAllByRole("link")).toHaveLength(MAX_NAMES);
+    expect(longLine).toHaveTextContent("ועוד שניים");
   });
 
   it("says no candidate is new when only long-waiting ones remain", async () => {
@@ -201,9 +222,10 @@ describe("AdminHomePage", () => {
       }),
     ]);
     renderPage();
-    expect(
-      await screen.findByText("אין מועמדויות חדשות. מועמדות אחת ממתינה כבר יותר מחודש."),
-    ).toBeInTheDocument();
+    const line = await screen.findByText("מועמדות אחת ממתינה כבר חודש או יותר.");
+    // Its own line, after the first sentence (so that one never wraps mid-phrase for it).
+    expect(line).toHaveClass("block");
+    expect(line.closest("p")).toHaveTextContent("אין מועמדויות חדשות. מועמדות אחת ממתינה כבר חודש או יותר.");
     expect(screen.queryByText("חדשים:")).not.toBeInTheDocument();
   });
 
@@ -222,7 +244,7 @@ describe("AdminHomePage", () => {
     renderPage();
     const link = await screen.findByRole("link", { name: "ומשרה אחת ממתינה לאישור" });
     expect(link.closest("p")).toHaveTextContent(
-      "אין מועמדויות חדשות, ומשרה אחת ממתינה לאישור. 3 מועמדויות ממתינות כבר יותר מחודש.",
+      "אין מועמדויות חדשות, ומשרה אחת ממתינה לאישור. 3 מועמדויות ממתינות כבר חודש או יותר.",
     );
   });
 

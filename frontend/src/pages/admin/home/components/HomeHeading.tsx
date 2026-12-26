@@ -3,16 +3,17 @@ import { useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import type { NewTotals } from "@/components/admin/workspace/jobCounts";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
 
-import { dayPart, type HomeTotals } from "../homeUtils";
+import { dayPart } from "../homeUtils";
 
 const MAX_NUMBER_WORD = 10;
 
 interface Props {
   /** null while loading: the block keeps its height so nothing shifts. */
-  totals: HomeTotals | null;
+  totals: NewTotals | null;
   /** Jobs waiting for approval. They sit in the non-open tab, so the status line points at them. */
   pendingIds?: number[];
   /** The load failed: stop the placeholder pulsing. */
@@ -42,9 +43,15 @@ export default function HomeHeading({ totals, pendingIds = [], failed = false }:
       </Link>
     );
 
-  // Candidates waiting a month or more are not "new": a sentence of their own, after the rest.
+  // Candidates waiting a month or more are not "new": a sentence of their own, on its own
+  // line, so the first sentence never wraps mid-phrase to make room for it.
   const long =
-    totals && totals.longWaiting > 0 ? <> {t("admin:home.status.long", { count: totals.longWaiting })}</> : null;
+    totals && totals.longWaiting > 0 ? (
+      <>
+        {" "}
+        <span className="block">{t("admin:home.status.long", { count: totals.longWaiting })}</span>
+      </>
+    ) : null;
 
   let status: ReactNode = null;
   if (totals) {

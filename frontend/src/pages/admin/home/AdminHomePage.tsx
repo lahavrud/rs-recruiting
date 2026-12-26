@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
-import { isPendingApproval, splitJobs } from "@/components/admin/workspace/jobCounts";
+import { isPendingApproval, splitJobs, totalNew } from "@/components/admin/workspace/jobCounts";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
@@ -16,7 +16,8 @@ import JobCreateDialog from "../components/JobCreateDialog";
 import HomeHeading from "./components/HomeHeading";
 import JobLedger, { LedgerTabs } from "./components/JobLedger";
 import LedgerSkeleton from "./components/LedgerSkeleton";
-import { homeTotals, type LedgerTab } from "./homeUtils";
+
+import type { LedgerTab } from "./homeUtils";
 
 /**
  * Admin home: the jobs, ordered by what needs attention, each with its stage
@@ -32,11 +33,12 @@ export default function AdminHomePage() {
   const tab: LedgerTab = params.get("tab") === "closed" ? "closed" : "open";
   const setTab = (next: LedgerTab) => setParams(next === "closed" ? { tab: "closed" } : {}, { replace: true });
   const [isCreating, setIsCreating] = useState(false);
-  // Read the clock once per mount: it splits new candidates from long-waiting ones.
-  const [now] = useState(() => new Date());
 
   const { data, loading, error, reload } = useJobCounts();
-  const parts = data ? splitJobs(data) : null;
+  // One clock per render, for everything that splits new candidates from long-waiting
+  // ones (the status line, the order and the rows), so they can never disagree.
+  const now = new Date();
+  const parts = data ? splitJobs(data, now) : null;
 
   // Warm the job page chunk, so opening a job shows the page, not a fallback.
   useEffect(() => {
@@ -81,13 +83,13 @@ export default function AdminHomePage() {
       />
     );
   } else {
-    body = <JobLedger tab={tab} {...parts} />;
+    body = <JobLedger tab={tab} now={now} {...parts} />;
   }
 
   return (
     <div className="mx-auto max-w-[1180px] pb-16 pt-2 sm:pt-6">
       <HomeHeading
-        totals={data ? homeTotals(data, now) : null}
+        totals={data ? totalNew(data, now) : null}
         pendingIds={data ? data.filter(isPendingApproval).map((j) => j.job_id) : []}
         failed={error != null}
       />

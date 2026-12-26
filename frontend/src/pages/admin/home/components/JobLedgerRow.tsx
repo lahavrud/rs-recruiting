@@ -5,9 +5,9 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/components/admin/workspace/adminMotion";
-import { isPendingApproval } from "@/components/admin/workspace/jobCounts";
+import { daysSince, isPendingApproval, splitWaiting } from "@/components/admin/workspace/jobCounts";
 import StagePipeline from "@/components/admin/workspace/StagePipeline";
-import { jobPath, stageByKey } from "@/components/admin/workspace/workspaceStages";
+import { jobPath } from "@/components/admin/workspace/workspaceStages";
 import CompanyName from "@/components/ui/CompanyName";
 import { interactiveOverlay, pressGive } from "@/components/ui/interaction";
 import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
@@ -15,7 +15,7 @@ import { ApplicationStatus } from "@/types/enums";
 import type { JobApplicationCounts, NewCandidate } from "@/types/jobs";
 import { formatDateLong } from "@/utils/formatDate";
 
-import { daysSince, LATE_AFTER_DAYS, MAX_NAMES, splitWaiting } from "../homeUtils";
+import { LATE_AFTER_DAYS, MAX_NAMES } from "../homeUtils";
 
 /** Column layout shared by the section headers and the rows, so they align. */
 export const LEDGER_COLS =
@@ -41,14 +41,14 @@ function PendingLabel() {
 
 /**
  * A published job that has stopped drawing applications: a quiet note that nudges toward
- * closing it. It wears the "closed" stage's muted hue; on the phone it takes its own line.
+ * closing it. Muted, not a stage hue (it is a fact about the job, not a stage); on the
+ * phone it takes its own line.
  */
 function StaleLabel({ job }: { job: JobApplicationCounts }) {
   const { t } = useTranslation("admin");
-  const hue = stageByKey("closed").hue;
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[13px] ${hue.text} max-wide:basis-full`}>
-      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${hue.bar}`} />
+    <span className="inline-flex items-center gap-1.5 text-[13px] text-admin-muted max-wide:basis-full">
+      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-admin-muted" />
       {job.last_application_at
         ? t("admin:home.stale.since", { date: formatDateLong(job.last_application_at) })
         : t("admin:home.stale.never")}
@@ -131,8 +131,7 @@ function NameLine({
 }
 
 /** The job's pending candidates: the new ones, then (quieter) the ones waiting LONG_WAIT_DAYS or more. */
-function WaitingNames({ job }: { job: JobApplicationCounts }) {
-  const now = new Date();
+function WaitingNames({ job, now }: { job: JobApplicationCounts; now: Date }) {
   const { recent, long } = splitWaiting(job.new_candidates, now);
   return (
     <>
@@ -151,10 +150,13 @@ export default function JobLedgerRow({
   job,
   variant,
   index,
+  now,
 }: {
   index: number;
   job: JobApplicationCounts;
   variant: "tall" | "slim";
+  /** The page's clock, shared with the status line. */
+  now: Date;
 }) {
   const tall = variant === "tall";
   const to = jobPath(job.job_id);
@@ -216,7 +218,7 @@ export default function JobLedgerRow({
             <CompanyName name={job.company_name} className="text-[15px]" />
             {job.stale && <StaleLabel job={job} />}
           </p>
-          <WaitingNames job={job} />
+          <WaitingNames job={job} now={now} />
         </div>
         <StagePipeline jobId={job.job_id} counts={job.counts} variant="tall" />
       </motion.li>

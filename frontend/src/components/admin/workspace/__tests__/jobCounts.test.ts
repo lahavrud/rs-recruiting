@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { homeTotals, LONG_WAIT_DAYS, splitWaiting } from "@/pages/admin/home/homeUtils";
+import { LONG_WAIT_DAYS, splitJobs, splitWaiting, totalNew } from "@/components/admin/workspace/jobCounts";
 import type { JobApplicationCounts, NewCandidate } from "@/types/jobs";
 
 // Local noon, so calendar-day arithmetic is not at the mercy of the test's time zone.
@@ -38,9 +38,27 @@ describe("splitWaiting", () => {
   });
 });
 
-describe("homeTotals", () => {
+describe("splitJobs", () => {
+  it("leads 'waiting' with jobs that have new candidates, by the oldest new one; backlog-only jobs follow", () => {
+    // The API's order: oldest pending candidate first, then jobs with none pending.
+    const pending = (n: number) => ({ PENDING_ADMIN_REVIEW: n });
+    const backlog = job({ job_id: 1, counts: pending(1), new_candidates: [cand(1, 151)] });
+    const older = job({ job_id: 2, counts: pending(2), new_candidates: [cand(2, 120), cand(3, 6)] });
+    const newer = job({ job_id: 3, counts: pending(1), new_candidates: [cand(4, 2)] });
+    const calls = job({ job_id: 4, counts: { PENDING_CONTACT: 1 } });
+    const quiet = job({ job_id: 5, counts: { INTERVIEWING: 1 } });
+
+    const { waiting, quiet: rest } = splitJobs([backlog, older, newer, calls, quiet], NOW);
+
+    // "older" leads on its 6-day candidate (its 120-day one is backlog), then "newer".
+    expect(waiting.map((j) => j.job_id)).toEqual([2, 3, 1, 4]);
+    expect(rest.map((j) => j.job_id)).toEqual([5]);
+  });
+});
+
+describe("totalNew", () => {
   it("counts recent candidates as new, the jobs they are on, and long-waiting ones apart", () => {
-    const totals = homeTotals(
+    const totals = totalNew(
       [
         job({ job_id: 1, new_candidates: [cand(1, 151), cand(2, 3), cand(3, 0)] }),
         job({ job_id: 2, new_candidates: [cand(4, 40), cand(5, 37)] }),
