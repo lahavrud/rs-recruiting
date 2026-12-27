@@ -1207,3 +1207,39 @@ async def company_role_client(
     app.dependency_overrides[get_current_user] = _current_user
     async for client in _make_client():
         yield client
+
+
+# --- DOCX samples for the upload guard (``core/services/docx_guard.py``) ----
+
+
+def make_docx(text: str = "Dana Cohen, product manager") -> bytes:
+    """A real Word document (python-docx), the kind a candidate uploads."""
+    import io
+
+    from docx import Document
+
+    document = Document()
+    document.add_paragraph(text)
+    buf = io.BytesIO()
+    document.save(buf)
+    return buf.getvalue()
+
+
+def make_docx_bomb(inflated_mb: int = 64) -> bytes:
+    """A structurally valid DOCX whose ``word/document.xml`` inflates to
+    ``inflated_mb`` MB from a few hundred KB: the shape that OOM-killed the
+    worker. Streamed, so building it costs no memory."""
+    import io
+    import zipfile
+
+    source = zipfile.ZipFile(io.BytesIO(make_docx()))
+    out = io.BytesIO()
+    chunk = b"<w:p><w:r><w:t>a</w:t></w:r></w:p>" * 30_000  # ~1 MB
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as bomb:
+        for info in source.infolist():
+            if info.filename != "word/document.xml":
+                bomb.writestr(info.filename, source.read(info.filename))
+        with bomb.open("word/document.xml", "w", force_zip64=True) as member:
+            for _ in range(inflated_mb):
+                member.write(chunk)
+    return out.getvalue()

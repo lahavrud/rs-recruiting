@@ -47,6 +47,8 @@ describe("removed admin routes redirect to their new home", () => {
     ["/admin/review?tab=companies", "/admin/companies?view=pending"],
     // the old admin dashboard
     ["/dashboard", "/admin"],
+    // the old account page
+    ["/admin/profile", "/admin/settings"],
   ])("%s -> %s", async (from, to) => {
     renderAt(from);
     expect(await screen.findByTestId("landed")).toHaveTextContent(to);
