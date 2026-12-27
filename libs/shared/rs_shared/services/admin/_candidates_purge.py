@@ -18,6 +18,7 @@ from rs_shared.enums import (
 )
 from rs_shared.models import Application, CandidateProfile, Job, User
 from rs_shared.services.utils.audit import record_audit_event
+from rs_shared.services.utils.candidate_profiles import lock_candidate_profile
 from rs_shared.services.utils.resume_upload import (
     candidate_resume_keys,
     discard_resume_files,
@@ -79,15 +80,16 @@ async def purge_expired_candidates(session: AsyncSession) -> int:
         & (Job.closed_at < cutoff)
     )
 
-    preserved_ids_subq = (
-        select(Application.candidate_id)
-        .join(Job, Job.id == Application.job_id)  # pyright: ignore[reportArgumentType]
-        .where(
-            ~job_window_expired
-            | (Application.status == ApplicationStatus.HIRED)
-            | (Application.status.in_(ACTIVE_APPLICATION_STATUSES))  # type: ignore[arg-type]
-        )
-    ).subquery()
+    preserves = (
+        ~job_window_expired
+        | (Application.status == ApplicationStatus.HIRED)
+        | (Application.status.in_(ACTIVE_APPLICATION_STATUSES))  # type: ignore[arg-type]
+    )
+    preserved_apps = select(Application.candidate_id).join(
+        Job,
+        Job.id == Application.job_id,  # pyright: ignore[reportArgumentType]
+    )
+    preserved_ids_subq = preserved_apps.where(preserves).subquery()
 
     # Eligible: candidates with at least one application AND zero
     # preserve-flagging applications. Tombstoned profiles are excluded —
@@ -100,6 +102,8 @@ async def purge_expired_candidates(session: AsyncSession) -> int:
             CandidateProfile.deleted_at.is_(None),
         )
         .distinct()
+        # One lock order for any two purges (SQS can deliver the task twice).
+        .order_by(CandidateProfile.id)
     )
 
     candidates = list((await session.execute(eligible_query)).scalars().all())
@@ -108,6 +112,22 @@ async def purge_expired_candidates(session: AsyncSession) -> int:
     purged = 0
     for candidate in candidates:
         candidate_id = candidate.id
+        # The profile's lock first, like every CV flow (``lock_candidate_profile``):
+        # a CV upload in flight commits before the keys below are read, so no
+        # file is left behind. Then re-checked under it: an apply that got there
+        # first gave the candidate an active application, which preserves them,
+        # and an erase that got there first already removed what was theirs.
+        locked = await lock_candidate_profile(session, profile_id=candidate_id)
+        if locked is None or locked.deleted_at is not None:
+            continue
+        still_preserved = await session.execute(
+            preserved_apps.where(
+                Application.candidate_id == candidate_id,  # pyright: ignore[reportArgumentType]
+                preserves,
+            ).limit(1)
+        )
+        if still_preserved.first() is not None:
+            continue
         resume_keys = await candidate_resume_keys(
             candidate_id,  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
             candidate.resume_path,

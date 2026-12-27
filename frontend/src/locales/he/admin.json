@@ -243,6 +243,7 @@
       "link_expired": "אושרה, אבל הקישור להפעלת החשבון פג תוקפו",
       "invited": "אושרה. ממתינה להפעלת החשבון",
       "active": "חשבון פעיל",
+      "joined": "הצטרפה ב־{{date}}",
       "approve": "אישור החברה",
       "resend": "שליחת קישור חדש",
       "reject": "דחייה",
@@ -966,6 +967,15 @@
     "newCount_other": "{{count}} חדשים",
     "moreJobs": "ועוד {{count}}",
     "registered": "נרשמה ב־{{date}}",
+    "joined": "הצטרפה ב־{{date}}",
+    "added": "נוספה ב־{{date}}",
+    "sort": {
+      "label": "מיון",
+      "nameAsc": "שם (א-ת)",
+      "nameDesc": "שם (ת-א)",
+      "joinedDesc": "הצטרפות: מהחדשה לישנה",
+      "joinedAsc": "הצטרפות: מהישנה לחדשה"
+    },
     "moreFor": "פעולות נוספות: {{name}}",
     "invitesTitle": "הזמנות שנשלחו",
     "invitesPending_one": "אחת ממתינה",
