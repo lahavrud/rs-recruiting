@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 
 import { statusHue } from "@/components/admin/workspace/workspaceStages";
 import Button from "@/components/ui/Button";
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { calm, FADE, SETTLE } from "@/design/motion";
 import type { ApplicationWithDetails } from "@/types/candidates";
 import { ApplicationStatus } from "@/types/enums";
@@ -13,6 +12,9 @@ import { ApplicationStatus } from "@/types/enums";
 import { useAnnounce } from "../announce";
 import { actionsFor, askKeyFor, errorKeyFor, firstName, isRetryable, type StatusAction } from "../jobPageUtils";
 import ActionButton, { type ActionButtonHandle } from "./ActionButton";
+import DeclineDialog from "./DeclineDialog";
+
+import type { MoveOptions } from "../useStageFlow";
 
 interface Props {
   app: ApplicationWithDetails;
@@ -23,7 +25,7 @@ interface Props {
   /** A declined candidate can be reopened (the job still takes candidates). */
   canReopen?: boolean;
   /** Resolves when the server accepted the move; rejects otherwise. */
-  onMove: (to: ApplicationStatus) => Promise<void>;
+  onMove: (to: ApplicationStatus, options?: MoveOptions) => Promise<void>;
   /**
    * Called once the confirmation has been shown. Returns true when the page is
    * moving on to another candidate, so this one keeps showing the confirmation
@@ -42,8 +44,8 @@ interface Failure {
  * stands, the question, one primary action (same colour at every stage) and a
  * quiet one. A press confirms on the button itself (and in a live region); a
  * failure is said right under it, and "try again" re-runs the action that
- * failed. Seam for PR 4: the call and opening-message actions join this row;
- * for PR 5: the decline reason picker replaces the dialog.
+ * failed. Seam for PR 4: the call and opening-message actions join this row.
+ * Decline opens `DeclineDialog`, where the admin sends the decline email or not.
  */
 export default function Verdict({ app, bar = false, inert = false, canReopen = false, onMove, onSettled }: Props) {
   const { t } = useTranslation("admin");
@@ -83,18 +85,19 @@ export default function Verdict({ app, bar = false, inert = false, canReopen = f
     setGen((n) => n + 1);
   }
 
-  async function confirmDecline() {
+  async function confirmDecline(notify: boolean) {
     setDeclinePending(true);
     announce("");
     setFailure(null);
     try {
-      await onMove(ApplicationStatus.REJECTED_BY_ADMIN);
+      await onMove(ApplicationStatus.REJECTED_BY_ADMIN, { notify });
       setDeclineOpen(false);
       announce(t("admin:jobPage.actions.declineDone"));
       onSettled();
     } catch (err) {
       setDeclineOpen(false);
-      setFailure({ code: errorKeyFor(err), retry: () => void confirmDecline() });
+      // "Try again" repeats the admin's choice: a decline without the email stays without it.
+      setFailure({ code: errorKeyFor(err), retry: () => void confirmDecline(notify) });
     } finally {
       setDeclinePending(false);
     }
@@ -188,16 +191,12 @@ export default function Verdict({ app, bar = false, inert = false, canReopen = f
           </motion.div>
         )}
       </AnimatePresence>
-      <ConfirmDialog
+      <DeclineDialog
+        app={app}
         open={declineOpen}
         onOpenChange={(o) => !declinePending && setDeclineOpen(o)}
-        title={t("admin:jobPage.decline.title")}
-        message={t("admin:jobPage.decline.message", { name: app.candidate.full_name })}
-        confirmLabel={t("admin:jobPage.decline.confirm")}
-        cancelLabel={t("admin:jobPage.decline.cancel")}
-        variant="destructive"
-        isPending={declinePending}
-        onConfirm={confirmDecline}
+        pending={declinePending}
+        onConfirm={(notify) => void confirmDecline(notify)}
       />
     </div>
   );

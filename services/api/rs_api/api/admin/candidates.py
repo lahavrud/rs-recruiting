@@ -19,7 +19,9 @@ from rs_shared.models import User
 from rs_shared.schemas import (
     CandidateActivityEvent,
     CandidateAdminRead,
+    CandidateSearchHit,
 )
+from rs_shared.services.admin.candidate_search import search_candidates
 from rs_shared.services.admin.candidates import (
     admin_tombstone_candidate,
     get_candidate,
@@ -67,6 +69,22 @@ async def get_candidates(
         )
     except InvalidCursorError as exc:
         raise service_exception_to_http(exc) from exc
+
+
+# Declared before /candidates/{candidate_id}, which would otherwise take "search".
+@router.get("/candidates/search", response_model=list[CandidateSearchHit])
+async def search_candidates_endpoint(
+    q: str = Query(min_length=2, max_length=100),
+    current_admin: User = Depends(get_current_admin),
+    session: AsyncSession = Depends(get_session),
+) -> list[CandidateSearchHit]:
+    """Find people by name or phone for the admin's search, with their applications.
+
+    The same match as `GET /candidates?q=`: name/email as a case-insensitive
+    substring, the phone on digits only (+972 equal to a leading 0, at least 4
+    digits). At most 10 people, by name; deleted candidates are never returned.
+    """
+    return await search_candidates(session, q)
 
 
 @router.get("/candidates/{candidate_id}", response_model=CandidateAdminRead)

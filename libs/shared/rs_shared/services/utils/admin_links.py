@@ -20,7 +20,8 @@ def admin_login_url(base: str, path: str) -> str:
 def pending_companies_login_url(base: str) -> str:
     """Login link to the companies waiting for approval.
 
-    ``view=pending`` is read by ``AdminCompaniesPage``; without it the page
-    opens the active tab, where a company waiting for approval isn't listed.
+    The companies page lists those waiting for approval on top, so
+    ``view=pending`` is only a hint kept for the links already sent: the page
+    needs no parameter to show them.
     """
     return admin_login_url(base, "/admin/companies?view=pending")

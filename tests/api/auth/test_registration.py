@@ -318,6 +318,28 @@ async def test_register_with_pending_invite_consumes_it(
 
 @pytest.mark.asyncio
 @pytest.mark.real_invite_tokens
+async def test_register_accepts_an_invite_stored_in_mixed_case(
+    client: AsyncClient, make_invite
+):
+    """An invite's stored case doesn't matter: registration finds it by token,
+    not by email, so a mixed-case row is consumed all the same, and the user is
+    stored lowercased."""
+    await make_invite("mixed-case-invite", email="Dana.Levi@Example.com")
+
+    response = await client.post(
+        "/auth/register",
+        params={"token": "mixed-case-invite"},
+        data=_reg_data(email="DANA.Levi@example.COM"),
+        files={"logo": FAKE_LOGO_FILE},
+    )
+
+    assert response.status_code == 201
+    assert await _invite_status("mixed-case-invite") == InviteTokenStatus.USED
+    assert await _user_count("dana.levi@example.com") == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.real_invite_tokens
 @pytest.mark.parametrize(
     "fields",
     [

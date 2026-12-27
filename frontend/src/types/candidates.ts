@@ -10,15 +10,23 @@ export type ApplicationRead = Schemas["ApplicationRead"];
 /** Public apply response — intentionally carries no profile data. */
 export type ApplicationSubmitted = Schemas["ApplicationSubmitted"];
 export type ApplicationWithDetails = Schemas["ApplicationWithDetails"];
+/** RS's decline email for one application, rendered as it would be sent now. */
+export type DeclineEmailPreview = Schemas["DeclineEmailPreview"];
 /** An admin's note on an application; `author_email` is null once the author is deleted. */
 export type ApplicationNoteRead = Schemas["ApplicationNoteRead"];
+/** A person found by the admin's search, with every application (newest first). */
+export type CandidateSearchHit = Schemas["CandidateSearchHit"];
+export type CandidateSearchApplication = Schemas["CandidateSearchApplication"];
 
 export interface ApplicationStatusUpdate {
   status: ApplicationStatus;
   admin_notes?: string | null;
   /** Apply only while the application is still in this status, else 409 (a safe undo). */
   expected_status?: ApplicationStatus | null;
-  /** False for a move that takes an earlier one back (an undo): nothing is sent to the candidate. */
+  /**
+   * False sends the candidate nothing: the admin chose "no email" when declining, or the move
+   * takes an earlier one back (an undo). Honoured only with `expected_status`.
+   */
   notify_candidate?: boolean;
 }
 

@@ -13,6 +13,7 @@ import { useModalFocus } from "@/hooks/useModalFocus";
 import { usePendingCompanies } from "@/hooks/usePendingCompanies";
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminSettingsPage } from "@/pages/admin/adminNavRoutes";
 import { isOldRecordState, isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
+import CandidateSearchTrigger from "@/pages/admin/search/CandidateSearchTrigger";
 import { UserRole } from "@/types/enums";
 import { preloadOnIdle } from "@/utils/lazyWithRetry";
 
@@ -260,6 +261,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       {user?.role === UserRole.ADMIN ? (
         <>
           <ul className="space-y-0.5">
+            <li className="pb-2">
+              <CandidateSearchTrigger variant="nav" isCollapsed={isCollapsed} onOpen={onClose} />
+            </li>
             {ADMIN_NAV.map((item) => (
               <li key={item.to}>
                 <AdminNavRow

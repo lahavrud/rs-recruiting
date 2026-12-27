@@ -78,6 +78,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/applications/{application_id}/decline-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Decline Email Preview
+         * @description The decline email this candidate would get now, rendered from the real
+         *     template, and when they last got one for this application. Sends nothing.
+         */
+        get: operations["get_decline_email_preview_api_admin_applications__application_id__decline_email_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/applications/{application_id}/notes": {
         parameters: {
             query?: never;
@@ -166,7 +187,11 @@ export interface paths {
         get?: never;
         /**
          * Update Application Status Endpoint
-         * @description Update application status. Emails (if any) queued in the same transaction.
+         * @description Update application status.
+         *
+         *     A fresh RS decline (to REJECTED_BY_ADMIN) emails the candidate, queued in
+         *     the same transaction. With `expected_status`, `notify_candidate: false`
+         *     sends nothing (audited as "(no email)").
          */
         put: operations["update_application_status_endpoint_api_admin_applications__application_id__status_put"];
         post?: never;
@@ -193,6 +218,30 @@ export interface paths {
          *     `include_deleted` (default false) controls whether tombstoned rows appear.
          */
         get: operations["get_candidates_api_admin_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/candidates/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Candidates Endpoint
+         * @description Find people by name or phone for the admin's search, with their applications.
+         *
+         *     The same match as `GET /candidates?q=`: name/email as a case-insensitive
+         *     substring, the phone on digits only (+972 equal to a leading 0, at least 4
+         *     digits). At most 10 people, by name; deleted candidates are never returned.
+         */
+        get: operations["search_candidates_endpoint_api_admin_candidates_search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1917,6 +1966,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Decline Emailed At */
+            decline_emailed_at?: string | null;
             /** Growth Area */
             growth_area: string | null;
             /** Id */
@@ -2027,6 +2078,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Decline Emailed At */
+            decline_emailed_at?: string | null;
             /** Growth Area */
             growth_area: string | null;
             /** Id */
@@ -2485,6 +2538,39 @@ export interface components {
             terms_accepted: boolean;
         };
         /**
+         * CandidateSearchApplication
+         * @description One application of a search hit: enough to show it as a job chip.
+         */
+        CandidateSearchApplication: {
+            /** Id */
+            id: number;
+            /** Job Id */
+            job_id: number;
+            /** Job Title */
+            job_title: string;
+            status: components["schemas"]["ApplicationStatus"];
+        };
+        /**
+         * CandidateSearchHit
+         * @description A person found by the admin's search: who, how to reach, where they applied.
+         */
+        CandidateSearchHit: {
+            /** Applications */
+            applications: components["schemas"]["CandidateSearchApplication"][];
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Id */
+            id: number;
+            /** Linkedin Url */
+            linkedin_url: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Resume Path */
+            resume_path: string | null;
+        };
+        /**
          * ChangePasswordRequest
          * @description Authenticated in-session password change.
          *
@@ -2783,6 +2869,20 @@ export interface components {
             next_cursor?: string | null;
         };
         /**
+         * DeclineEmailPreview
+         * @description RS's decline email for one application, as it would be sent now.
+         */
+        DeclineEmailPreview: {
+            /** Decline Emailed At */
+            decline_emailed_at: string | null;
+            /** Html Body */
+            html_body: string;
+            /** Subject */
+            subject: string;
+            /** To */
+            to: string;
+        };
+        /**
          * ForgotPasswordRequest
          * @description Schema for requesting a password reset email.
          *
@@ -2972,6 +3072,8 @@ export interface components {
          * @description One job's active-pipeline counts plus its pending candidates.
          */
         JobApplicationCounts: {
+            /** Company Id */
+            company_id: number;
             /** Company Name */
             company_name: string;
             /** Counts */
@@ -3608,6 +3710,37 @@ export interface operations {
             };
         };
     };
+    get_decline_email_preview_api_admin_applications__application_id__decline_email_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeclineEmailPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_application_notes_endpoint_api_admin_applications__application_id__notes_get: {
         parameters: {
             query?: never;
@@ -3869,6 +4002,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CursorPage_CandidateAdminRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_candidates_endpoint_api_admin_candidates_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateSearchHit"][];
                 };
             };
             /** @description Validation Error */

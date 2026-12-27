@@ -7,8 +7,8 @@ import zipfile
 
 import pytest
 
-from rs_shared.core.services import docx_guard
-from rs_shared.core.services.docx_guard import docx_problem
+from rs_shared.extraction import docx_guard
+from rs_shared.extraction.docx_guard import docx_problem
 from tests.conftest import make_docx, make_docx_bomb
 
 
