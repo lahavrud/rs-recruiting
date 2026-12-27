@@ -93,4 +93,10 @@ html[data-theme="admin"] body {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
+  /* The page heading usePageTitle focuses on load, so a screen reader starts there. It is no
+     control and no Tab stop, but focus on load counts as keyboard focus, so it drew the ring:
+     a box around the page title on every admin page. */
+  :where([data-theme="admin"]) [data-page-heading]:focus-visible {
+    outline: none;
+  }
 }
