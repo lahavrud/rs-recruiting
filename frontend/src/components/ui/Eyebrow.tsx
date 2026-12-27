@@ -33,7 +33,7 @@ export default function Eyebrow({
   size?: Size;
   color?: Color;
   isDim?: boolean;
-  /** "h1": the eyebrow is the page title (PageHeader `isPageTitle`); same look. */
+  /** "h1": the eyebrow is the page title (PageHeader `isPageTitle`); "h2": a section's title. Same look. */
   as?: "p" | "label" | "h1" | "h2";
   htmlFor?: string;
   id?: string;

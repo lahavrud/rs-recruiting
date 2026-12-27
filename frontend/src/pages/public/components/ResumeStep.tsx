@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { fieldErrorId, fieldHintId, joinDescribedBy } from "@/components/ui/fieldA11y";
 import FieldError from "@/components/ui/FieldError";
-import { RESUME_MAX_FILE_SIZE_MB } from "@/utils/resume";
+import { RESUME_ACCEPT, RESUME_MAX_FILE_SIZE_MB } from "@/utils/resume";
 
 const FIELD = "resume";
 
@@ -184,7 +184,7 @@ export default function ResumeStep({
         id="resume"
         name="resume"
         type="file"
-        accept=".pdf,.doc,.docx"
+        accept={RESUME_ACCEPT}
         onChange={onPick}
         // The named button above is the control; this input is only its
         // file picker, so it is neither a second Tab stop nor announced.

@@ -91,6 +91,8 @@ export default function CandidateActivityPanel({ candidateId }: Props) {
           : t("admin:candidates.activity.actions.applicationCreated");
       case "application.edit":
         return t("admin:candidates.activity.actions.applicationEdited");
+      case "application.resume_replace":
+        return t("admin:candidates.activity.actions.applicationResumeReplaced");
       case "application.delete":
         return t("admin:candidates.activity.actions.applicationDeleted");
       case "application.notes_update":

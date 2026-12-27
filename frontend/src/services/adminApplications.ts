@@ -6,6 +6,7 @@ import type {
   ApplicationRead,
   ApplicationStatusUpdate,
   ApplicationWithDetails,
+  DeclineEmailPreview,
 } from "@/types/candidates";
 import type { ApplicationStatus } from "@/types/enums";
 export interface ApplicationListParams {
@@ -131,6 +132,28 @@ export async function updateApplicationStatus(
     `/api/admin/applications/${appId}/status`,
     body,
   );
+  return res.data;
+}
+
+/** The decline email this candidate would get now, from the real template. Sends nothing. */
+export async function getDeclineEmailPreview(
+  appId: number,
+  signal?: AbortSignal,
+): Promise<DeclineEmailPreview> {
+  const res = await api.get<DeclineEmailPreview>(
+    `/api/admin/applications/${appId}/decline-email`,
+    { signal },
+  );
+  return res.data;
+}
+
+/** Replaces the application's CV (and the profile's, when it was the same file). Answers with the application. */
+export async function replaceApplicationResume(appId: number, file: File): Promise<ApplicationWithDetails> {
+  const data = new FormData();
+  data.append("resume", file, file.name);
+  const res = await api.put<ApplicationWithDetails>(`/api/admin/applications/${appId}/resume`, data, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return res.data;
 }
 

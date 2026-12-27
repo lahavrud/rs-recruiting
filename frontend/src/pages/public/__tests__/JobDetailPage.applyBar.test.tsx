@@ -45,3 +45,26 @@ describe("the phone apply bar", () => {
     expect(bar.querySelector("a[href='/jobs/7/apply']")).not.toBeNull();
   });
 });
+
+// Accessibility audit P6: "על התפקיד" and "דרישות" were paragraphs, and the side card repeated
+// the job title as a second heading.
+describe("the job page outline", () => {
+  it("is the job's h1 with its two sections as h2, and no repeated title heading", async () => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={["/jobs/7"]}>
+          <Routes>
+            <Route path="/jobs/:id" element={<JobDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+
+    expect(await screen.findByRole("heading", { level: 1, name: "מנהל אחזקה" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading").map((h) => `${h.tagName} ${h.textContent}`)).toEqual([
+      "H1 מנהל אחזקה",
+      `H2 ${i18n.t("publicJobs:detail.aboutRole")}`,
+      `H2 ${i18n.t("publicJobs:detail.requirements")}`,
+    ]);
+  });
+});

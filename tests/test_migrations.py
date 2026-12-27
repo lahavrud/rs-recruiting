@@ -1267,3 +1267,337 @@ def test_email_suppression_renders_offline():
 
     down = render("downgrade", f"{_SUPPRESSION_REVISION}:{_PUBLISHED_AT_REVISION}")
     assert "DO $$" in down and "RAISE WARNING" in down
+
+
+# Application.decline_emailed_at (5127c2188b13): the backfill
+# ---------------------------------------------------------------------------
+
+_DECLINE_EMAILED_REVISION = "5127c2188b13"
+_DECLINE_PARENT_REVISION = "181d577a29ac"  # the admin-profile table (#1301)
+_D0 = datetime(2026, 5, 20, 9, 0, tzinfo=timezone.utc)
+
+
+def _status_audit(app: Application, detail: str, days: int) -> AuditLog:
+    assert app.id is not None
+    return AuditLog(
+        actor_user_id=1,
+        action="application.status_change",
+        target_type="Application",
+        target_id=app.id,
+        detail=detail,
+        created_at=_D0 + timedelta(days=days),
+    )
+
+
+async def _seed_decline_scenario(
+    session: AsyncSession, job_id: int
+) -> dict[str, Application]:
+    cases = {
+        # Declined, reopened, declined again: the newest decline wins.
+        "redeclined_reopened": ApplicationStatus.PENDING_ADMIN_REVIEW,
+        # Declined before the status split ("REJECTED"), reopened since.
+        "legacy_reopened": ApplicationStatus.PENDING_CONTACT,
+        # Declined without the email, then nothing else.
+        "skipped": ApplicationStatus.REJECTED_BY_ADMIN,
+        # Declined before the audit log existed: updated_at.
+        "unaudited": ApplicationStatus.REJECTED_BY_ADMIN,
+        # The company's decline is not RS's email.
+        "company": ApplicationStatus.REJECTED_BY_COMPANY,
+        "never": ApplicationStatus.IN_ADMIN_REVIEW,
+        "preset": ApplicationStatus.REJECTED_BY_ADMIN,
+    }
+    apps: dict[str, Application] = {}
+    for i, (label, status) in enumerate(cases.items()):
+        apps[label] = await _app_with_notes(
+            session, job_id, 100 + i, None, status, _D0 + timedelta(days=60 + i)
+        )
+    await session.execute(
+        text("UPDATE application SET decline_emailed_at = :at WHERE id = :id"),
+        {"at": _D0 + timedelta(days=1), "id": apps["preset"].id},
+    )
+    session.add_all(
+        [
+            _status_audit(
+                apps["redeclined_reopened"],
+                "PENDING_ADMIN_REVIEW->REJECTED_BY_ADMIN",
+                3,
+            ),
+            _status_audit(
+                apps["redeclined_reopened"],
+                "REJECTED_BY_ADMIN->PENDING_ADMIN_REVIEW",
+                4,
+            ),
+            _status_audit(
+                apps["redeclined_reopened"],
+                "PENDING_ADMIN_REVIEW->REJECTED_BY_ADMIN",
+                10,
+            ),
+            _status_audit(
+                apps["redeclined_reopened"],
+                "REJECTED_BY_ADMIN->PENDING_ADMIN_REVIEW",
+                11,
+            ),
+            _status_audit(apps["legacy_reopened"], "NEW->REJECTED", 2),
+            _status_audit(apps["legacy_reopened"], "REJECTED->PENDING_CONTACT", 5),
+            _status_audit(
+                apps["skipped"], "PENDING_CONTACT->REJECTED_BY_ADMIN (no email)", 6
+            ),
+            _status_audit(apps["company"], "APPROVED_BY_ADMIN->REJECTED_BY_COMPANY", 7),
+            _status_audit(apps["never"], "PENDING_CONTACT->IN_ADMIN_REVIEW", 8),
+            _status_audit(apps["preset"], "PENDING_CONTACT->REJECTED_BY_ADMIN", 9),
+        ]
+    )
+    await session.commit()
+    return apps
+
+
+async def _decline_stamps(session: AsyncSession) -> dict[int, tuple]:
+    rows = await session.execute(
+        text("SELECT id, decline_emailed_at, updated_at FROM application")
+    )
+    return {i: (stamp, updated) for i, stamp, updated in rows.all()}
+
+
+@pytest.mark.asyncio
+async def test_decline_emailed_backfill_uses_the_best_signal(
+    session: AsyncSession, published_job: Job
+):
+    migration = _load_migration(_DECLINE_EMAILED_REVISION)
+    apps = await _seed_decline_scenario(session, published_job.id)
+    ids = {label: a.id for label, a in apps.items()}
+    before = await _decline_stamps(session)
+
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+    after = await _decline_stamps(session)
+
+    stamp = {label: after[i][0] for label, i in ids.items()}
+    assert stamp["redeclined_reopened"] == _D0 + timedelta(days=10)
+    assert stamp["legacy_reopened"] == _D0 + timedelta(days=2)
+    # The "(no email)" row itself never counts; the application is still
+    # declined, so the updated_at fallback applies. Before this release such a
+    # row came only from undoing a reopen, after an emailed first decline.
+    assert stamp["skipped"] == before[ids["skipped"]][1]
+    assert stamp["unaudited"] == before[ids["unaudited"]][1]
+    assert stamp["company"] is None
+    assert stamp["never"] is None
+    assert stamp["preset"] == _D0 + timedelta(days=1)  # never overwritten
+    # Plain SQL that only sets the new column: updated_at is untouched.
+    assert {i: v[1] for i, v in after.items()} == {i: v[1] for i, v in before.items()}
+
+
+@pytest.mark.asyncio
+async def test_decline_emailed_backfill_is_idempotent(
+    session: AsyncSession, published_job: Job
+):
+    migration = _load_migration(_DECLINE_EMAILED_REVISION)
+    await _seed_decline_scenario(session, published_job.id)
+
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+    first = await _decline_stamps(session)
+    await session.execute(text(migration.BACKFILL_SQL))
+    await session.commit()
+
+    assert await _decline_stamps(session) == first
+
+
+def test_decline_emailed_renders_offline():
+    """``upgrade --sql`` prints the column, the lock timeout and the backfill."""
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "alembic",
+            "upgrade",
+            f"{_DECLINE_PARENT_REVISION}:{_DECLINE_EMAILED_REVISION}",
+            "--sql",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "SET LOCAL lock_timeout = '5s'" in result.stdout
+    assert "ADD COLUMN decline_emailed_at TIMESTAMP WITH TIME ZONE" in result.stdout
+    assert "UPDATE application" in result.stdout
+
+
+# ── 48a1f1562519: the seven columns prod holds naive become timestamptz ───────
+#
+# Prod's naive values are UTC; the conversion must keep every instant whatever
+# the session's TimeZone, touch only listed columns that are naive, and be a
+# no-op where the chain (or create_all) already made them timestamptz.
+
+_TSTZ_REVISION = "48a1f1562519"
+_TSTZ_SCRATCH = "scratch_tstz_mig"
+_NAIVE = "2026-05-01 10:00:00"
+_NAIVE_INSTANT = datetime(2026, 5, 1, 10, 0, tzinfo=timezone.utc)
+
+
+def _run_tstz_migration(sync_conn, fn_name: str) -> None:
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    migration = _load_migration(_TSTZ_REVISION)
+    ctx = MigrationContext.configure(sync_conn)
+    with Operations.context(ctx):
+        getattr(migration, fn_name)()
+
+
+async def _column_types(session: AsyncSession) -> dict[str, str]:
+    rows = await session.execute(
+        text(
+            "SELECT table_name || '.' || column_name, data_type "
+            "FROM information_schema.columns "
+            "WHERE table_schema = :s AND data_type LIKE 'timestamp%'"
+        ),
+        {"s": _TSTZ_SCRATCH},
+    )
+    return {name: kind for name, kind in rows.all()}
+
+
+@pytest.mark.asyncio
+async def test_tstz_upgrade_converts_only_naive_listed_columns_as_utc(
+    session: AsyncSession,
+):
+    naive, aware = "timestamp without time zone", "timestamp with time zone"
+    await session.execute(text(f"CREATE SCHEMA {_TSTZ_SCRATCH}"))
+    try:
+        await session.execute(text(f"SET LOCAL search_path TO {_TSTZ_SCRATCH}"))
+        # A non-UTC session: the stored instants must not move with it.
+        await session.execute(text("SET LOCAL TimeZone = 'Asia/Jerusalem'"))
+        for stub in (
+            # Prod's shape: the listed columns naive. `other_at` is naive but
+            # not listed, and must stay as it is.
+            "CREATE TABLE application (id serial PRIMARY KEY, "
+            "created_at timestamp NOT NULL, updated_at timestamp NOT NULL, "
+            "other_at timestamp)",
+            "CREATE INDEX ix_app_created ON application (created_at)",
+            "CREATE TABLE candidateprofile (id serial PRIMARY KEY, "
+            "created_at timestamp NOT NULL)",
+            # Already timestamptz (as on a chain-built database): untouched.
+            "CREATE TABLE companyprofile (id serial PRIMARY KEY, "
+            "created_at timestamptz NOT NULL)",
+            "CREATE TABLE job (id serial PRIMARY KEY, "
+            "created_at timestamp NOT NULL, updated_at timestamptz NOT NULL)",
+            'CREATE TABLE "user" (id serial PRIMARY KEY, '
+            "created_at timestamp NOT NULL)",
+            f"INSERT INTO application (created_at, updated_at, other_at) "
+            f"VALUES ('{_NAIVE}', '{_NAIVE}', '{_NAIVE}')",
+            f"INSERT INTO candidateprofile (created_at) VALUES ('{_NAIVE}')",
+            f"INSERT INTO companyprofile (created_at) VALUES ('{_NAIVE}+00')",
+            f"INSERT INTO job (created_at, updated_at) "
+            f"VALUES ('{_NAIVE}', '{_NAIVE}+00')",
+            f"INSERT INTO \"user\" (created_at) VALUES ('{_NAIVE}')",
+        ):
+            await session.execute(text(stub))
+        conn = await session.connection()
+
+        await conn.run_sync(_run_tstz_migration, "upgrade")
+        await conn.run_sync(_run_tstz_migration, "upgrade")  # a no-op now
+
+        assert await _column_types(session) == {
+            "application.created_at": aware,
+            "application.updated_at": aware,
+            "application.other_at": naive,
+            "candidateprofile.created_at": aware,
+            "companyprofile.created_at": aware,
+            "job.created_at": aware,
+            "job.updated_at": aware,
+            "user.created_at": aware,
+        }
+        for column in (
+            "application.created_at",
+            "application.updated_at",
+            "candidateprofile.created_at",
+            "companyprofile.created_at",
+            "job.created_at",
+            "job.updated_at",
+            '"user".created_at',
+        ):
+            table, col = column.rsplit(".", 1)
+            value = (
+                await session.execute(text(f"SELECT {col} FROM {table}"))
+            ).scalar_one()
+            assert value == _NAIVE_INSTANT, column
+        # The index came through the rewrite.
+        indexes = (
+            await session.execute(
+                text(
+                    "SELECT indexname FROM pg_indexes "
+                    "WHERE schemaname = :s AND tablename = 'application'"
+                ),
+                {"s": _TSTZ_SCRATCH},
+            )
+        ).scalars()
+        assert "ix_app_created" in set(indexes)
+
+        # Downgrade warns and keeps the columns as they are.
+        await conn.run_sync(_run_tstz_migration, "downgrade")
+        assert (await _column_types(session))["job.created_at"] == aware
+    finally:
+        await session.rollback()
+        await session.execute(text(f"DROP SCHEMA IF EXISTS {_TSTZ_SCRATCH} CASCADE"))
+        await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_tstz_upgrade_is_a_no_op_on_the_model_schema(session: AsyncSession):
+    """The test database is built by create_all: every column is already aware."""
+    before = await session.execute(
+        text(
+            "SELECT table_name, column_name, data_type "
+            "FROM information_schema.columns "
+            "WHERE table_schema = current_schema() AND data_type LIKE 'timestamp%' "
+            "ORDER BY 1, 2"
+        )
+    )
+    snapshot = before.all()
+    assert snapshot and all(r[2] == "timestamp with time zone" for r in snapshot)
+    conn = await session.connection()
+    await conn.run_sync(_run_tstz_migration, "upgrade")
+    after = await session.execute(
+        text(
+            "SELECT table_name, column_name, data_type "
+            "FROM information_schema.columns "
+            "WHERE table_schema = current_schema() AND data_type LIKE 'timestamp%' "
+            "ORDER BY 1, 2"
+        )
+    )
+    assert after.all() == snapshot
+    await session.rollback()
+
+
+def test_tstz_migration_renders_offline():
+    """``upgrade --sql`` prints the guarded conversion after the lock timeout."""
+    root = Path(__file__).resolve().parents[1]
+    migration = _load_migration(_TSTZ_REVISION)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "alembic",
+            "upgrade",
+            "--sql",
+            f"{migration.down_revision}:{_TSTZ_REVISION}",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    up = result.stdout
+    assert up.index("SET LOCAL lock_timeout = '5s'") < up.index("DO $$")
+    assert "AT TIME ZONE ''UTC''" in up
+    assert "data_type = 'timestamp without time zone'" in up
+
+
+def test_tstz_downgrade_warns_and_does_not_raise(caplog):
+    migration = _load_migration(_TSTZ_REVISION)
+    with caplog.at_level("WARNING", logger="alembic.runtime.migration"):
+        migration.downgrade()
+    assert "no-op" in caplog.text

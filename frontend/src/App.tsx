@@ -15,7 +15,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 // Eager — entry funnels Google + direct visits land on most often. Keeping
 // these in the main bundle is critical for LCP / Core Web Vitals on the
 // pages that receive organic search traffic.
-import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
+import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminSettingsPage } from "@/pages/admin/adminNavRoutes";
 import { AdminJobRoute } from "@/pages/admin/job/preloadJobPage";
 import LegacyRedirect from "@/pages/admin/LegacyRedirect";
 import { LEGACY_ADMIN_ROUTES } from "@/pages/admin/legacyRoutes";
@@ -23,6 +23,7 @@ import LoginPage from "@/pages/LoginPage";
 import JobBoardPage from "@/pages/public/JobBoardPage";
 import JobDetailPage from "@/pages/public/JobDetailPage";
 import LandingPage from "@/pages/public/LandingPage";
+import { analyticsAllowed } from "@/utils/consent";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Lazy — secondary public pages + every behind-auth screen. Chunked out so
@@ -89,12 +90,14 @@ function ScrollToTop() {
 /** Push a page_view event to GTM's dataLayer on every SPA route change.
  *  GTM only fires once on initial load by default — without this, every
  *  client-side navigation would be invisible to GA4 / Tag Manager.
- *  No-ops when dataLayer isn't present (dev build with no VITE_GTM_ID). */
+ *  No-ops when dataLayer isn't present (dev build with no VITE_GTM_ID) or
+ *  without analytics consent. */
 function GtmPageView() {
   const { pathname } = useLocation();
   useEffect(() => {
     const dl = (window as unknown as { dataLayer?: unknown[] }).dataLayer;
-    if (Array.isArray(dl)) {
+    // Queued page views would reach Google once GTM loads: none from before consent.
+    if (Array.isArray(dl) && analyticsAllowed()) {
       dl.push({ event: "page_view", page_path: pathname });
     }
   }, [pathname]);
@@ -125,7 +128,6 @@ export default function App() {
       <BrowserRouter>
         <ScrollToTop />
         <GtmPageView />
-        <CookieConsent />
         <AuthProvider>
           <AppShell>
             <Suspense fallback={<RouteFallback />}>
@@ -273,10 +275,12 @@ export default function App() {
                   }
                 />
                 <Route
-                  path="/admin/profile"
+                  path="/admin/settings"
                   element={
                     <AdminRoute>
-                      <AdminProfilePage />
+                      <RouteErrorBoundary>
+                        <AdminSettingsPage />
+                      </RouteErrorBoundary>
                     </AdminRoute>
                   }
                 />
@@ -401,6 +405,9 @@ export default function App() {
             </Suspense>
           </AppShell>
         </AuthProvider>
+        {/* After the page in the DOM, so the skip link is the first Tab stop; it is fixed,
+            so where it shows doesn't change. */}
+        <CookieConsent />
       </BrowserRouter>
     </HelmetProvider>
   );

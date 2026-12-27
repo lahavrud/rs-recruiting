@@ -7,6 +7,7 @@ import { Link, Navigate, useSearchParams } from "react-router-dom";
 import Logo from "@/components/ui/Logo";
 import { type SignatureCanvasRef } from "@/components/ui/SignatureCanvas";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { getInviteMetadata, register } from "@/services/auth";
 import { errorAlertCls } from "@/styles/forms";
 import { apiErrorKey, validationErrorFields } from "@/utils/apiError";
@@ -144,6 +145,12 @@ const EMPTY: FormState = {
   contactLandlinePhone: "",
 };
 
+/** The tab title follows the page's heading: no invite, done, or the form. */
+function registerTitleKey(isNoToken: boolean, isSuccess: boolean): string {
+  if (isNoToken) return "auth:register.noToken.title";
+  return isSuccess ? "auth:register.success.title" : "auth:register.title";
+}
+
 export default function RegisterPage() {
   const { t } = useTranslation(['auth', 'common']);
   const val = useValidation();
@@ -206,6 +213,8 @@ export default function RegisterPage() {
       document.body.style.overflow = "";
     };
   }, [isContractOpen, isTermsOpen, isPrivacyOpen]);
+
+  usePageTitle(t(registerTitleKey(!inviteToken || isTokenInvalid, isSuccess)));
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 

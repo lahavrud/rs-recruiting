@@ -2,7 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 
 import axios from "axios";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import Button from "@/components/ui/Button";
 import Eyebrow from "@/components/ui/Eyebrow";
@@ -11,6 +11,7 @@ import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
 import FieldError from "@/components/ui/FieldError";
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { registerCandidate } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { apiErrorKey, validationErrorFields } from "@/utils/apiError";
@@ -64,9 +65,12 @@ const PASSWORD_RE = {
 export default function RegisterCandidatePage() {
   const { t } = useTranslation(['auth', 'common', 'http', 'legal']);
   const { isAuthenticated } = useAuth();
+  // `?email=` comes from the already-applied screen: an account opened with
+  // the address on the application is linked to it at activation.
+  const [searchParams] = useSearchParams();
   const [form, setForm] = useState({
     fullName: "",
-    email: "",
+    email: searchParams.get("email")?.trim() ?? "",
     password: "",
     passwordConfirm: "",
   });
@@ -88,6 +92,8 @@ export default function RegisterCandidatePage() {
       document.body.style.overflow = "";
     };
   }, [isTermsOpen, isPrivacyOpen]);
+
+  usePageTitle(t(isSubmitted ? "auth:registerCandidate.success.title" : "auth:registerCandidate.subtitle"));
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 

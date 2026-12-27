@@ -3,13 +3,18 @@ import { Link } from "react-router-dom";
 
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
+import CandidateSearchTrigger from "@/pages/admin/search/CandidateSearchTrigger";
 import { UserRole } from "@/types/enums";
+
+import { SIDEBAR_ID } from "./sidebarId";
 
 interface HeaderProps {
   onMenuToggle: () => void;
+  /** The phone's off-canvas sidebar is open (the menu button's `aria-expanded`). */
+  isMenuOpen?: boolean;
 }
 
-export default function Header({ onMenuToggle }: HeaderProps) {
+export default function Header({ onMenuToggle, isMenuOpen = false }: HeaderProps) {
   const { t } = useTranslation(['auth', 'nav', 'ui']);
   const { user, logout } = useAuth();
 
@@ -28,6 +33,8 @@ export default function Header({ onMenuToggle }: HeaderProps) {
           onClick={onMenuToggle}
           className="rounded-sm p-1.5 text-white/50 transition hover:bg-white/5 hover:text-white/60 md:hidden"
           aria-label={t("nav:toggleNavigation")}
+          aria-expanded={isMenuOpen}
+          aria-controls={SIDEBAR_ID}
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -40,6 +47,12 @@ export default function Header({ onMenuToggle }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-3 sm:gap-4">
+        {/* The phone has no sidebar on screen: the person search sits in the top bar. */}
+        {user?.role === UserRole.ADMIN && (
+          <div className="md:hidden">
+            <CandidateSearchTrigger variant="icon" />
+          </div>
+        )}
         <span className="hidden max-w-[160px] truncate text-sm text-white/50 sm:block">
           {user?.email}
         </span>

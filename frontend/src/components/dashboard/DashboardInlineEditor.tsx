@@ -8,6 +8,7 @@ import {
   type CandidateMeRead,
 } from "@/services/candidate";
 import { INPUT_CLS } from "@/styles/forms";
+import { RESUME_ACCEPT } from "@/utils/resume";
 
 export type MissingKey = "phone" | "linkedin" | "resume";
 
@@ -97,7 +98,7 @@ export function InlineEditor({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.doc,.docx"
+          accept={RESUME_ACCEPT}
           className="sr-only"
           onChange={handleResumePick}
         />

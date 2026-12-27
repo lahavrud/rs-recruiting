@@ -25,11 +25,24 @@ export function saveConsent(choices: ConsentChoices): void {
   localStorage.setItem(KEY, JSON.stringify(choices));
 }
 
+/** The visitor granted analytics (nothing is stored before the banner's choice). */
+export function analyticsAllowed(): boolean {
+  return getConsent()?.analytics === true;
+}
+
+type GtmWindow = { gtag?: (...args: unknown[]) => void; __rsLoadGtm?: () => void };
+
+/**
+ * Applies the banner's choice to Google Tag Manager. GTM is loaded only once analytics is
+ * granted (vite.config.ts injects `__rsLoadGtm`, and calls it at page load only for a stored
+ * grant), so nothing reaches Google before consent.
+ */
 export function applyGtmConsent(analytics: boolean): void {
-  const gtag = (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag;
-  if (typeof gtag === "function") {
-    gtag("consent", "update", {
+  const w = window as unknown as GtmWindow;
+  if (typeof w.gtag === "function") {
+    w.gtag("consent", "update", {
       analytics_storage: analytics ? "granted" : "denied",
     });
   }
+  if (analytics) w.__rsLoadGtm?.();
 }

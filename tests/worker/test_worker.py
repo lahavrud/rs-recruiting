@@ -2,12 +2,17 @@
 
 import asyncio
 import json
+import sys
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from rs_shared.core.task_contract import TaskName
+from rs_shared.core.services import cv_extraction
+from rs_shared.core.task_contract import TaskName, build_match_candidate_message
 from rs_shared.core.tasks import TASK_REGISTRY
+from rs_shared.models import CandidateProfile
 from rs_worker import worker
+from tests.conftest import TestSessionLocal
 
 
 async def test_unknown_task_raises_so_message_is_not_deleted():
@@ -208,3 +213,83 @@ async def test_the_back_off_ends_early_on_shutdown():
     stop = asyncio.Event()
     stop.set()
     await asyncio.wait_for(worker._sleep_unless_stopped(stop, 60), timeout=1)
+
+
+# ---------------------------------------------------------------------------
+# CV extraction runs in a child process: its failure must still ack the task
+# ---------------------------------------------------------------------------
+
+
+async def _poll_one_match_task(test_db, monkeypatch, child_code):
+    """Run one match_candidate message, whose CV extraction child is a stub
+    running ``child_code``. Returns (sqs, candidate_id)."""
+    monkeypatch.setattr(
+        cv_extraction, "_CHILD_COMMAND", (sys.executable, "-I", "-c", child_code)
+    )
+    monkeypatch.setattr(cv_extraction, "_TIMEOUT_SECONDS", 1.0)
+    async with TestSessionLocal() as s:
+        c = CandidateProfile(
+            full_name="Dana",
+            email="dana@example.com",
+            resume_path="uploads/resumes/dana.pdf",
+            resume_filename="dana.pdf",
+            parsed_text="from an earlier CV",
+        )
+        s.add(c)
+        await s.commit()
+        await s.refresh(c)
+        candidate_id = c.id
+
+    storage = MagicMock()
+    storage.download_file = AsyncMock(return_value=b"%PDF-1.4 anything")
+    monkeypatch.setattr(worker.settings, "sqs_queue_url", "tasks-url")
+    stop = asyncio.Event()
+    body = json.dumps(build_match_candidate_message(candidate_id))
+    sqs = _FakeSqs(stop, {"tasks-url": [body]})
+
+    with (
+        patch("rs_shared.core.matching.async_session", TestSessionLocal),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider", return_value=storage
+        ),
+    ):
+        await worker._poll_tasks(sqs, stop)
+    return sqs, candidate_id
+
+
+@pytest.mark.parametrize(
+    "child_code",
+    [
+        "import sys;sys.exit(3)",  # the child's memory-limit exit
+        "import time;time.sleep(60)",  # runs past the timeout
+        "import os,signal;os.kill(os.getpid(),signal.SIGSEGV)",  # crashed on the file
+    ],
+)
+async def test_a_cv_that_fails_extraction_is_acked_not_redelivered(
+    test_db, monkeypatch, child_code
+):
+    sqs, candidate_id = await _poll_one_match_task(test_db, monkeypatch, child_code)
+
+    assert sqs.deleted == [("tasks-url", "receipt-0")]  # acked
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.parsed_text is None  # no text: the match_skipped path
+        assert candidate.resume_summary is None
+
+
+@pytest.mark.parametrize(
+    "child_code",
+    [
+        "import os,signal;os.kill(os.getpid(),signal.SIGKILL)",  # not our kill
+        "import not_installed_module",  # the child can't start
+    ],
+)
+async def test_a_broken_extraction_child_leaves_the_message_for_redelivery(
+    test_db, monkeypatch, child_code
+):
+    sqs, candidate_id = await _poll_one_match_task(test_db, monkeypatch, child_code)
+
+    assert sqs.deleted == []  # SQS redelivers it; the DLQ catches a persistent fault
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.parsed_text == "from an earlier CV"  # rolled back

@@ -7,11 +7,15 @@ import { defineConfig, type Plugin } from "vite";
 import fs from "fs";
 import path from "path";
 
-/** Injects the Google Tag Manager <head> snippet + <noscript> fallback into
- *  index.html at build time. Conditional on VITE_GTM_ID so dev builds and
- *  feature branches don't pollute the prod GTM container with junk events.
- *  A GTM Consent Mode v2 block is injected before the GTM snippet so that
- *  analytics cookies are withheld until the user grants consent. */
+/** Injects Google Tag Manager into index.html at build time. Conditional on
+ *  VITE_GTM_ID so dev builds and feature branches don't pollute the prod GTM
+ *  container with junk events.
+ *
+ *  GTM itself loads only with analytics consent, as the privacy policy says
+ *  (section 12): at page load if `cookie_consent` already grants it, otherwise
+ *  when the banner's choice grants it (`applyGtmConsent` calls
+ *  `window.__rsLoadGtm`). Consent Mode v2 defaults stay in front of it. There is
+ *  no <noscript> iframe: without script no consent can be given. */
 function gtmPlugin(containerId: string): Plugin {
   const consentInit = `<script>
     window.dataLayer = window.dataLayer || [];
@@ -26,30 +30,27 @@ function gtmPlugin(containerId: string): Plugin {
         ad_user_data: 'denied',
         ad_personalization: 'denied'
       };
-      if (!c) { d.wait_for_update = 2000; }
       gtag('consent', 'default', d);
+      // Google Tag Manager, loaded once and only with consent.
+      window.__rsLoadGtm = function () {
+        if (window.__rsGtmLoaded) return;
+        window.__rsGtmLoaded = true;
+        (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+        new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+        'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+        })(window,document,'script','dataLayer','${containerId}');
+      };
+      if (granted) window.__rsLoadGtm();
     })();
   </script>`;
-  const headSnippet = `${consentInit}
-    <!-- Google Tag Manager -->
-    <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-    new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-    j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-    'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-    })(window,document,'script','dataLayer','${containerId}');</script>
-    <!-- End Google Tag Manager -->`;
-  const bodySnippet = `<!-- Google Tag Manager (noscript) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${containerId}"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    <!-- End Google Tag Manager (noscript) -->`;
+  const headSnippet = consentInit;
   return {
     name: "gtm-inject",
     transformIndexHtml: {
       order: "pre",
       handler(html) {
-        return html
-          .replace("<head>", `<head>\n    ${headSnippet}`)
-          .replace("<body>", `<body>\n    ${bodySnippet}`);
+        return html.replace("<head>", `<head>\n    ${headSnippet}`);
       },
     },
   };

@@ -16,6 +16,7 @@ export default function AdminNotFoundPage() {
   usePageTitle(t("admin:notFound.title"));
   return (
     <EmptyState
+      isPageTitle
       variant="plain"
       headline={t("admin:notFound.headline")}
       description={t("admin:notFound.description")}

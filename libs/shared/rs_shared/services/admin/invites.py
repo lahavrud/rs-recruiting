@@ -79,14 +79,19 @@ async def create_invite(
     if existing_user.scalar_one_or_none() is not None:
         raise EmailAlreadyExistsError(normalized_email)
 
-    # Ignoring case: the stored address is as typed, so "Dana@X.com" and
-    # "dana@x.com" were two pending invites for one inbox. first(), since
-    # such pairs can already exist.
+    # Only a live invite blocks a new one, matched ignoring case. Older rows hold
+    # the address as typed (new rows store it lowercased), so "Dana@X.com" and
+    # "dana@x.com" are one inbox. An expired invite stays PENDING until a listing
+    # sweeps it, so the status alone refused to re-invite an address whose link
+    # had run out. first(), since case-variant pairs can already exist.
     pending_invite = await session.execute(
-        select(InviteToken).where(
+        select(InviteToken)
+        .where(
             func.lower(InviteToken.email) == normalized_email,  # pyright: ignore[reportArgumentType]
             InviteToken.status == InviteTokenStatus.PENDING,  # type: ignore[arg-type]  # SQLAlchemy column comparison; stubs incomplete
+            InviteToken.expires_at > datetime.now(timezone.utc),  # pyright: ignore[reportArgumentType]
         )
+        .limit(1)
     )
     if pending_invite.scalars().first() is not None:
         raise InvitePendingForEmailError(data.email)
@@ -95,7 +100,7 @@ async def create_invite(
 
     record = InviteToken(
         token_hash=token_hash,
-        email=data.email,
+        email=normalized_email,
         status=InviteTokenStatus.PENDING,
         created_by_admin_id=admin_user_id,
         expires_at=expires_at,

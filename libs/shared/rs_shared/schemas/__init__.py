@@ -10,6 +10,7 @@ through this barrel.
 """
 
 from rs_shared.schemas.admin_job_counts import JobApplicationCounts, NewCandidate
+from rs_shared.schemas.admin_profile import AdminProfileRead, AdminProfileUpdate
 from rs_shared.schemas.application_notes import (
     NOTE_MAX_LENGTH,
     ApplicationNoteBody,
@@ -49,6 +50,9 @@ from rs_shared.schemas.candidates import (
     CandidateMeUpdate,
     CandidateProfileCreate,
     CandidateProfileRead,
+    CandidateSearchApplication,
+    CandidateSearchHit,
+    DeclineEmailPreview,
 )
 from rs_shared.schemas.companies import (
     ActiveCompanyRead,
@@ -92,6 +96,8 @@ from rs_shared.schemas.jobs import (
 )
 
 __all__ = [
+    "AdminProfileRead",
+    "AdminProfileUpdate",
     # admin job counts
     "JobApplicationCounts",
     "NewCandidate",
@@ -152,6 +158,7 @@ __all__ = [
     "ApplicationSubmitted",
     "ApplicationUpdate",
     "ApplicationWithDetails",
+    "DeclineEmailPreview",
     "CandidateApplicationDetail",
     "CandidateApplicationJobDetail",
     "CandidateApplicationJobSummary",
@@ -163,6 +170,8 @@ __all__ = [
     "CandidateMeUpdate",
     "CandidateProfileCreate",
     "CandidateProfileRead",
+    "CandidateSearchApplication",
+    "CandidateSearchHit",
     # invites
     "InviteMetadataPublic",
     "InviteTokenCreate",

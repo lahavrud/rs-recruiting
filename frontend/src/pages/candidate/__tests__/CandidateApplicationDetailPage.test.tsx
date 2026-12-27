@@ -1,11 +1,15 @@
 /** The detail page shows the application's coarse state with its explanation. */
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/i18n";
 import CandidateApplicationDetailPage from "@/pages/candidate/CandidateApplicationDetailPage";
-import { getMyApplication, type CandidateApplicationDetail } from "@/services/candidate";
+import {
+  fetchApplicationResumeBlob,
+  getMyApplication,
+  type CandidateApplicationDetail,
+} from "@/services/candidate";
 import { CandidateApplicationState } from "@/types/enums";
 
 vi.mock("@/services/candidate", () => ({
@@ -82,5 +86,74 @@ describe("CandidateApplicationDetailPage state", () => {
     renderPage();
 
     expect(await screen.findByText(t("candidate:applications.closedPill"))).toBeInTheDocument();
+  });
+});
+
+describe("CandidateApplicationDetailPage resume download", () => {
+  const WITH_FILE = { ...DETAIL, resume: { filename: "cv.pdf", snapshot_present: true } };
+  const httpError = (status: number) =>
+    Object.assign(new Error(`HTTP ${status}`), { isAxiosError: true, response: { status } });
+
+  beforeEach(() => vi.mocked(fetchApplicationResumeBlob).mockReset());
+
+  async function clickDownload() {
+    fireEvent.click(
+      await screen.findByRole("button", { name: t("candidate:applications.detail.resumeDownload") }),
+    );
+  }
+
+  it("says under the file that it is missing, and keeps the page, when the file is gone", async () => {
+    vi.mocked(getMyApplication).mockResolvedValueOnce(WITH_FILE);
+    vi.mocked(fetchApplicationResumeBlob).mockRejectedValueOnce(httpError(404));
+    renderPage();
+    await clickDownload();
+
+    expect(await screen.findByText(t("candidate:applications.detail.resumeMissing"))).toBeInTheDocument();
+    // the page is still there: the job, the answers and the way to replace the file
+    expect(screen.getByText(WITH_FILE.job.title, { selector: "h3" })).toBeInTheDocument();
+    expect(screen.queryByText(t("candidate:applications.errors.generic"))).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: t("candidate:applications.detail.resumeMissingUpload") }),
+    );
+    expect(
+      await screen.findByRole("button", { name: t("candidate:applications.edit.resumeReplace") }),
+    ).toBeInTheDocument();
+  });
+
+  it("offers a mail to support for a missing file once the application is locked", async () => {
+    vi.mocked(getMyApplication).mockResolvedValueOnce({ ...WITH_FILE, editable: false });
+    vi.mocked(fetchApplicationResumeBlob).mockRejectedValueOnce(httpError(404));
+    renderPage();
+    await clickDownload();
+
+    expect(
+      await screen.findByText(t("candidate:applications.detail.resumeMissingLocked"), { exact: false }),
+    ).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: "support@rs-recruiting.com" });
+    expect(link.getAttribute("href")).toMatch(/^mailto:support@rs-recruiting\.com\?subject=/);
+    expect(
+      screen.queryByRole("button", { name: t("candidate:applications.detail.resumeMissingUpload") }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the page on any other failed download, and says so under the file", async () => {
+    vi.mocked(getMyApplication).mockResolvedValueOnce(WITH_FILE);
+    vi.mocked(fetchApplicationResumeBlob).mockRejectedValueOnce(httpError(500));
+    renderPage();
+    await clickDownload();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(t("candidate:applications.errors.generic"));
+    expect(screen.getByText(WITH_FILE.job.title, { selector: "h3" })).toBeInTheDocument();
+    expect(screen.queryByText(t("candidate:applications.detail.resumeMissing"))).not.toBeInTheDocument();
+  });
+});
+
+describe("CandidateApplicationDetailPage title", () => {
+  it("names the tab after the job, so several open applications are told apart", async () => {
+    vi.mocked(getMyApplication).mockResolvedValueOnce(DETAIL);
+    renderPage();
+    await screen.findByRole("heading", { level: 1 });
+    await waitFor(() => expect(document.title).toContain("מנהל פעילות ניקיון"));
+    expect(document.title).toBe("הגשת מועמדות: מנהל פעילות ניקיון — RS Recruiting");
   });
 });
