@@ -23,10 +23,11 @@ export default function SettingsRow({ label, hint, htmlFor, error, children }: S
         ) : (
           <p className="text-(length:--text-small) font-medium text-fg">{label}</p>
         )}
-        {hint && <p className="mt-0.5 text-(length:--text-small) text-fg-muted">{hint}</p>}
       </div>
       <div className="min-w-0">
         {children}
+        {/* Under the control, where it has the column's width: in the label column a sentence wrapped to three lines. */}
+        {hint && <p className="mt-1.5 text-(length:--text-small) text-fg-muted">{hint}</p>}
         {error && (
           <p id={htmlFor ? `${htmlFor}-error` : undefined} className="mt-1.5 text-(length:--text-small) text-destructive">
             {error}

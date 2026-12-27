@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -96,6 +96,20 @@ describe("AdminSettingsPage", () => {
     it("opens the tab the address names", async () => {
       renderPage("/admin/settings?tab=security");
       expect(tab("אבטחה")).toHaveAttribute("aria-selected", "true");
+      await screen.findByText("נותרו 8 קודים");
+    });
+
+    it("takes the next tab from the focused one when keys arrive before a re-render", async () => {
+      renderPage("/admin/settings?tab=security");
+      const security = tab("אבטחה");
+      security.focus();
+      // Two presses with no re-render in between: right goes back to profile, left returns to security.
+      act(() => {
+        fireEvent.keyDown(security, { key: "ArrowRight" });
+        fireEvent.keyDown(security, { key: "ArrowLeft" });
+      });
+      expect(tab("אבטחה")).toHaveAttribute("aria-selected", "true");
+      expect(tab("אבטחה")).toHaveFocus();
       await screen.findByText("נותרו 8 קודים");
     });
 

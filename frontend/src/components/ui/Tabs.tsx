@@ -32,7 +32,9 @@ export default function Tabs({ idBase, label, tabs, value, onChange }: TabsProps
   const list = useRef<HTMLDivElement>(null);
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    const index = tabs.findIndex((tab) => tab.id === value);
+    // From the tab that has focus, not from `value`: a second key can arrive before the first one's re-render.
+    const focused = tabs.findIndex((tab) => document.getElementById(tabId(idBase, tab.id)) === document.activeElement);
+    const index = focused >= 0 ? focused : tabs.findIndex((tab) => tab.id === value);
     const rtl = list.current ? getComputedStyle(list.current).direction === "rtl" : false;
     const next = nextTabIndex(e.key, index, tabs.length, rtl);
     if (next === null) return;
