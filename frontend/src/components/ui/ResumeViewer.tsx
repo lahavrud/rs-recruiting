@@ -38,10 +38,13 @@ export function ResumeViewer({
   candidateName,
   resumePath,
   onClose,
+  onNotFound,
 }: {
   candidateName: string;
   resumePath: string;
   onClose: () => void;
+  /** Told when the file is gone (404), so the opener can say so in place too. */
+  onNotFound?: () => void;
 }) {
   const { t } = useTranslation(['common', 'http', 'resume']);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -93,6 +96,7 @@ export function ResumeViewer({
         if (cancelled) return;
         const status = axios.isAxiosError(err) ? err.response?.status : undefined;
         setLoadState(status === 404 ? "notFound" : "error");
+        if (status === 404) onNotFound?.();
       });
     return () => {
       cancelled = true;

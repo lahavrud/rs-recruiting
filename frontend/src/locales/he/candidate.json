@@ -158,6 +158,10 @@
       "answersEmpty": "לא הוזנו תשובות",
       "resume": "קורות חיים",
       "resumeDownload": "הורדת הקובץ",
+      "resumeMissing": "הקובץ אינו זמין. אפשר להעלות קובץ חדש.",
+      "resumeMissingUpload": "העלאת קובץ חדש",
+      "resumeMissingLocked": "הקובץ אינו זמין. אפשר לשלוח קובץ חדש, ונצרף אותו להגשה:",
+      "resumeMissingMailSubject": "עדכון קורות חיים: {{title}}",
       "resumeNone": "לא צורף קובץ קורות חיים להגשה זו."
     },
     "edit": {
