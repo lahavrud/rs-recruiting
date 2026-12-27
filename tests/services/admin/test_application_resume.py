@@ -1,9 +1,11 @@
 """Unit tests for the admin's CV replace on an application."""
 
+from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.transactions import transactional
@@ -14,6 +16,7 @@ from rs_shared.services.exceptions import (
     ApplicationNotEditableError,
     ApplicationNotFoundError,
 )
+from tests.conftest import assert_profile_lock_first, hold_profile_lock, recorded_sql
 
 _PDF = b"%PDF-1.4" + b"\x00" * 50
 OLD = "resumes/old.pdf"
@@ -188,6 +191,42 @@ async def test_refuses_a_withdrawn_application(
     app = await _seed(session, published_job, status=ApplicationStatus.WITHDRAWN)
     with pytest.raises(ApplicationNotEditableError):
         await _replace(session, app.id, _storage())  # pyright: ignore[reportArgumentType]
+
+
+@pytest.mark.asyncio
+async def test_refuses_a_deleted_candidate(session: AsyncSession, published_job: Job):
+    app = await _seed(session, published_job)
+    profile = await session.get(CandidateProfile, app.candidate_id)
+    assert profile is not None
+    profile.deleted_at = datetime.now(timezone.utc)
+    await session.commit()
+    storage = _storage()
+    with pytest.raises(ApplicationNotEditableError):
+        await _replace(session, app.id, storage)  # pyright: ignore[reportArgumentType]
+    storage.upload_file.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_locks_the_profile_before_the_application(
+    session: AsyncSession, published_job: Job
+):
+    """Profile first (``lock_candidate_profile``), so an apply in flight can't
+    point a new application at the file this replace releases."""
+    app = await _seed(session, published_job)
+    with recorded_sql() as statements:
+        await _replace(session, app.id, _storage())  # pyright: ignore[reportArgumentType]
+    assert_profile_lock_first(statements)
+
+
+@pytest.mark.asyncio
+async def test_waits_for_a_held_profile_lock(session: AsyncSession, published_job: Job):
+    """While another transaction holds the candidate's profile (an apply in
+    flight), the replace waits instead of releasing the file under it."""
+    app = await _seed(session, published_job)
+    async with hold_profile_lock(app.candidate_id):
+        await session.execute(text("SET LOCAL lock_timeout = '300ms'"))
+        with pytest.raises(DBAPIError, match="lock"):
+            await _replace(session, app.id, _storage())  # pyright: ignore[reportArgumentType]
 
 
 @pytest.mark.asyncio

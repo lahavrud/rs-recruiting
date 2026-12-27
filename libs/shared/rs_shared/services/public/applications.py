@@ -30,6 +30,7 @@ from rs_shared.services.public._application_helpers import (
     upsert_candidate_and_application,
 )
 from rs_shared.services.utils.audit import record_audit_event
+from rs_shared.services.utils.candidate_profiles import lock_candidate_profile
 from rs_shared.services.utils.candidate_provisioning import CandidateProvisioner
 from rs_shared.services.utils.legal import (
     CURRENT_PRIVACY_POLICY_VERSION,
@@ -255,6 +256,16 @@ async def create_candidate_profile(
         candidate_data = candidate_data.model_copy(
             update={"email": candidate_user.email}
         )
+
+    if candidate_user is not None:
+        # The fallback CV comes from the profile read under its lock, never
+        # from the handler's earlier read: an admin replace in between could
+        # have released that file (see ``lock_candidate_profile``).
+        locked = await lock_candidate_profile(session, user_id=candidate_user.id)
+        if resume_file is None and locked is not None:
+            fallback_resume_path = locked.resume_path
+            fallback_resume_filename = locked.resume_filename
+            fallback_resume_hash = locked.resume_hash
 
     resume_path, resume_filename, resume_hash = await _resolve_resume(
         resume_file,

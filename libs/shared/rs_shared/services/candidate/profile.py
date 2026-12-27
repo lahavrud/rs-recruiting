@@ -20,7 +20,10 @@ from rs_shared.core.services.storage import StorageProvider
 from rs_shared.models import CandidateProfile
 from rs_shared.schemas import CandidateMeUpdate
 from rs_shared.services.utils.audit import fields_detail, record_audit_event
-from rs_shared.services.utils.candidate_profiles import clear_derived_resume_data
+from rs_shared.services.utils.candidate_profiles import (
+    clear_derived_resume_data,
+    lock_candidate_profile,
+)
 from rs_shared.services.utils.resume_upload import discard_resume_file
 
 logger = logging.getLogger(__name__)
@@ -182,6 +185,9 @@ async def replace_resume(
         content_type=content_type or _MIME_BY_EXT.get(ext, "application/octet-stream"),
     )
 
+    # Re-read under the lock: an admin replace may have moved the CV since the
+    # request loaded the profile (see ``lock_candidate_profile``).
+    await lock_candidate_profile(session, profile_id=profile.id)
     old_key = profile.resume_path
     profile.resume_path = new_key
     # Stash the candidate's original filename as the display label,
@@ -238,6 +244,7 @@ async def remove_resume(
     No-op when there is no resume on file. Application snapshots are untouched.
     Also clears the display label so a fresh upload starts clean.
     """
+    await lock_candidate_profile(session, profile_id=profile.id)
     old_key = profile.resume_path
     profile.resume_path = None
     profile.resume_filename = None

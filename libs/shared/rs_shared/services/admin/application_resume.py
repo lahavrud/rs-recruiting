@@ -16,10 +16,9 @@ more (another application may share the snapshot).
 
 import logging
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
-from rs_shared.core.infrastructure.database_helpers import get_by_id_or_raise
 from rs_shared.core.infrastructure.transactions import defer_after_commit
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.enums import ApplicationStatus
@@ -31,7 +30,10 @@ from rs_shared.services.exceptions import (
     ApplicationNotFoundError,
 )
 from rs_shared.services.utils.audit import record_audit_event
-from rs_shared.services.utils.candidate_profiles import clear_derived_resume_data
+from rs_shared.services.utils.candidate_profiles import (
+    clear_derived_resume_data,
+    lock_candidate_profile,
+)
 from rs_shared.services.utils.resume_upload import (
     discard_resume_file,
     validate_and_upload_resume,
@@ -57,14 +59,29 @@ async def replace_application_resume(
         ApplicationNotEditableError: withdrawn, or the candidate was deleted.
         ValueError: the file fails validation (type, size, magic bytes).
     """
-    app = await get_by_id_or_raise(
-        session,
-        Application,
-        application_id,
-        lambda pk: ApplicationNotFoundError(f"Application with ID {pk} not found"),
-        options=[selectinload(Application.candidate)],  # pyright: ignore[reportArgumentType]
+    candidate_id = await session.scalar(
+        select(Application.candidate_id).where(Application.id == application_id)  # pyright: ignore[reportArgumentType]
     )
-    profile = app.candidate
+    if candidate_id is None:
+        raise ApplicationNotFoundError(
+            f"Application with ID {application_id} not found"
+        )
+    # The profile first, then the application (``lock_candidate_profile``):
+    # an apply in flight can't point a new application at the file released
+    # below, and a profile CV the candidate uploads meanwhile isn't overwritten.
+    profile = await lock_candidate_profile(session, profile_id=candidate_id)
+    app = (
+        await session.execute(
+            select(Application)
+            .where(Application.id == application_id)  # pyright: ignore[reportArgumentType]
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if app is None or profile is None:
+        raise ApplicationNotFoundError(
+            f"Application with ID {application_id} not found"
+        )
     if app.status == ApplicationStatus.WITHDRAWN or profile.deleted_at is not None:
         raise ApplicationNotEditableError("Application CV cannot be replaced")
 
