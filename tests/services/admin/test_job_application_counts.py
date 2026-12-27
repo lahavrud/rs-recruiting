@@ -85,6 +85,7 @@ async def test_counts_per_status_with_zeros(
 
     assert item.job_id == job.id
     assert item.company_name == "Test Company"
+    assert item.company_id == company_with_user.id
     assert set(item.counts) == set(ACTIVE_APPLICATION_STATUSES)
     assert item.counts[S.PENDING_ADMIN_REVIEW] == 2
     assert item.counts[S.INTERVIEWING] == 1

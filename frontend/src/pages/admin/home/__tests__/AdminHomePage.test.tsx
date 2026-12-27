@@ -27,6 +27,7 @@ function job(over: Partial<JobApplicationCounts>): JobApplicationCounts {
     job_id: 1,
     title: "משרה",
     job_status: "PUBLISHED",
+    company_id: 1,
     company_name: "חברה",
     counts: {},
     new_candidates: [],
@@ -66,6 +67,16 @@ describe("AdminHomePage", () => {
     vi.mocked(getPendingCompanyCount).mockReset().mockResolvedValue(0);
     resetJobCountsCache();
     resetPendingCompaniesCache();
+  });
+
+  it("titles the tab with the page, not the greeting, and focuses the greeting h1", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue(JOBS);
+    renderPage();
+    await screen.findByText("מנהל מבצעי ביטחון");
+    expect(document.title).toBe("משרות — RS Recruiting");
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.textContent).not.toBe("משרות");
+    expect(h1).toHaveFocus();
   });
 
   it("lists jobs in API order, waiting jobs before quiet ones", async () => {

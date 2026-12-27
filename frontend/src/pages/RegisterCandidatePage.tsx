@@ -8,6 +8,7 @@ import Eyebrow from "@/components/ui/Eyebrow";
 import Field from "@/components/ui/Field";
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { registerCandidate } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { apiErrorKey } from "@/utils/apiError";
@@ -69,6 +70,8 @@ export default function RegisterCandidatePage() {
       document.body.style.overflow = "";
     };
   }, [isTermsOpen, isPrivacyOpen]);
+
+  usePageTitle(t(isSubmitted ? "auth:registerCandidate.success.title" : "auth:registerCandidate.subtitle"));
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 

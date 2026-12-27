@@ -7,6 +7,7 @@ import Eyebrow from "@/components/ui/Eyebrow";
 import Field from "@/components/ui/Field";
 import PageHeader from "@/components/ui/PageHeader";
 import SessionsSection from "@/components/ui/SessionsSection";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { getMyCompanyProfile, updateMyCompanyProfile } from "@/services/companyProfile";
 import { INPUT_CLS, errorAlertCls } from "@/styles/forms";
 import type { CompanyProfileRead, CompanyProfileSelfUpdate } from "@/types/companies";
@@ -53,6 +54,7 @@ function SkeletonCard({ rows }: { rows: number }) {
 
 export default function CompanyProfilePage() {
   const { t } = useTranslation("company");
+  usePageTitle(t("company:profile.title"));
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [profile, setProfile] = useState<CompanyProfileRead | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -126,7 +128,7 @@ export default function CompanyProfilePage() {
   if (loadError) {
     return (
       <div className="mx-auto max-w-2xl">
-        <PageHeader eyebrow={t("company:profile.title")} />
+        <PageHeader isPageTitle eyebrow={t("company:profile.title")} />
         <p className="mt-4 text-sm text-danger">{t("company:profile.errors.loadFailed")}</p>
       </div>
     );
@@ -135,7 +137,7 @@ export default function CompanyProfilePage() {
   if (!profile) {
     return (
       <div className="mx-auto max-w-2xl">
-        <PageHeader eyebrow={t("company:profile.title")} />
+        <PageHeader isPageTitle eyebrow={t("company:profile.title")} />
         <div className="mt-6 space-y-4">
           {/* Identity header skeleton */}
           <div className="flex items-center gap-4 rounded-xl border border-white/8 bg-card p-6">
@@ -156,6 +158,7 @@ export default function CompanyProfilePage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
+        isPageTitle
         eyebrow={t("company:profile.title")}
         subtitle={t("company:profile.subtitle")}
       />
@@ -173,7 +176,7 @@ export default function CompanyProfilePage() {
 
         {/* Company details */}
         <section className="rounded-xl border border-white/8 bg-card p-6">
-          <Eyebrow className="mb-5">{t("company:profile.section.editDetails")}</Eyebrow>
+          <Eyebrow as="h2" className="mb-5">{t("company:profile.section.editDetails")}</Eyebrow>
           <div className="space-y-4">
             <Field
               id="cp-name"
@@ -219,7 +222,7 @@ export default function CompanyProfilePage() {
 
         {/* Contact person */}
         <section className="rounded-xl border border-white/8 bg-card p-6">
-          <Eyebrow className="mb-5">{t("company:profile.section.contact")}</Eyebrow>
+          <Eyebrow as="h2" className="mb-5">{t("company:profile.section.contact")}</Eyebrow>
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field

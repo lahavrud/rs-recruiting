@@ -1,219 +1,169 @@
-"""CV text extraction, for the CV summary.
+"""CV text extraction for the worker: in a child process, never in-process.
 
-Pure functions over bytes/models — no storage or network access (the task
-layer fetches resume bytes via the storage provider and passes them in here),
-mirroring the bytes-in style of ``file_validation.py``.
+A CV is untrusted input handed to PDF and DOCX parsers. A small file can still
+make a parser use hundreds of MB or run for minutes, and the worker is a
+512 MB task whose event loop runs every other task. So the parse happens in a
+short-lived child (``rs_shared.extraction.child``) with an address-space limit
+and a wall-clock timeout.
 
-Language note: extraction preserves text verbatim (Hebrew, English, or mixed)
-and only normalizes whitespace. Do NOT add language-specific cleaning — the
-summary model is multilingual (see ``generation.py``).
+Retry rule: what is the file's fault returns ``""`` (the caller treats it as
+"no text", skips the summary and acks the SQS message, since redelivering the
+same file would only repeat the failure). What is not the file's fault raises
+``CvExtractionError``, so the transaction rolls back, SQS redelivers, and a
+persistent fault reaches the alerted DLQ.
+
+- ``""``: the timeout we enforced; the memory limit; a parser error, refusal
+  or empty result (the child exits 0 with no text); the child killed by a
+  signal other than SIGKILL (a crash while parsing); unreadable output.
+- raise: the child could not be spawned (``OSError``: EAGAIN, ENOMEM, ...);
+  the child exited with a code other than 0 or the memory-limit code (it could
+  not start or import, a broken image); the child died of a SIGKILL we did
+  not send (we kill only on timeout and cancellation, so this is the
+  container's OOM killer: transient, and a file that keeps causing it ends in
+  the DLQ).
+
+The child is started with ``asyncio.create_subprocess_exec`` (exec, not fork:
+the worker has threads and an SQS client), with a minimal environment, so it
+holds none of the worker's secrets.
 """
 
 from __future__ import annotations
 
-import io
+import asyncio
 import logging
 import re
-import zlib
-
-from docx import Document
-from pypdf import PageObject, PdfReader, apply_configuration
-from pypdf.filters import ASCII85Decode, ASCIIHexDecode
-from pypdf.generic import (
-    ArrayObject,
-    DictionaryObject,
-    IndirectObject,
-    StreamObject,
-)
-
-from rs_shared.core.services.docx_guard import docx_problem
+import signal
+import sys
 
 logger = logging.getLogger(__name__)
 
-# Resumes are well under this; cap defensively so a pathological file can't
-# bloat parsed_text (the summary prompt takes only its first 3,000 chars).
-_MAX_TEXT_CHARS = 50_000
-_WHITESPACE_RE = re.compile(r"\s+")
-
-# Extensions we can extract. Legacy binary ``.doc`` is excluded: python-docx
-# reads only OOXML. Uploads refuse ``.doc`` now, but older ones are still
-# stored and reach this (skipped, logged, no crash).
+# Sizing, measured 2026-12-27 on CPython 3.12 (prod runs 3.13: ~5 MB lower
+# VmPeak, ~10 MB higher RSS at the limit). The worker task is 512 MB,
+# shared by the app and the Alloy sidecar, which together peaked at ~265 MB
+# over 14 days (infra: ecs-worker). The parent worker alone is ~113 MB RSS.
+# That leaves ~247 MB, so the child gets 192 MB, a 55 MB margin.
+# RLIMIT_AS counts virtual memory, so the number comes from the peak *virtual*
+# size (VmPeak, MALLOC_ARENA_MAX=1) of normal extractions, not their RSS:
+#   16-page PDF made by LibreOffice (128 KB):  VmPeak  70 MB, RSS 45 MB
+#   same CV as DOCX (38 KB):                   VmPeak  74 MB, RSS 49 MB
+#   largest DOCX the upload guard admits
+#     (800 KB, ~5 MB of XML):                  VmPeak 149 MB, RSS 122 MB
+# A bare interpreter with the parsers imported is ~42 MB RSS; importing
+# ``rs_shared.core`` as well would add ~90 MB, which is why the child's code
+# lives in ``rs_shared.extraction`` and imports nothing from ``core``.
+_MEMORY_LIMIT_BYTES = 192 * 1024 * 1024
+# 90 s: in the worker image at 0.25 CPU, the near-maximal DOCX above took
+# 25-27 s plus ~3.5 s of child start-up, and Fargate cores may be slower; a
+# normal CV takes 4-8 s. Inside the 300 s SQS visibility timeout (a batch of
+# hostile files can still outlast it; the tasks are idempotent).
+_TIMEOUT_SECONDS = 90.0
+# Same set as ``extraction.text``, kept here so the worker never imports pypdf.
 _EXTRACTABLE = {"pdf", "docx"}
+# ``-I``: no PYTHON* variables, no user site, no cwd on sys.path. Tests swap
+# this for a stub that misbehaves on purpose.
+_CHILD_COMMAND = (sys.executable, "-I", "-m", "rs_shared.extraction.child")
+_MAX_STDERR_LINES = 20
+_TOKEN_RE = re.compile(r"^[a-z][a-z0-9_]{0,63}(=[A-Za-z0-9_]{1,64})?$")
+_EXIT_MEMORY_LIMIT = 3  # child.EXIT_MEMORY_LIMIT; not imported, to keep it light
+_MAX_TEXT_BYTES = 1024 * 1024  # the child's text is capped at 50,000 chars
+_CHILD_ENV = {"MALLOC_ARENA_MAX": "1", "LANG": "C.UTF-8"}
 
 
-def _normalize(text: str) -> str:
-    """Collapse runs of whitespace and cap length, preserving all scripts.
-
-    NUL chars become spaces first: some PDFs' font encodings make pypdf emit
-    them, and Postgres text columns reject 0x00, so one NUL fails the whole
-    ``parsed_text`` write and dead-letters ``match_candidate`` on every retry.
-    A space (not deletion) keeps a NUL between two words from merging them.
-    """
-    collapsed = _WHITESPACE_RE.sub(" ", text.replace("\x00", " ")).strip()
-    return collapsed[:_MAX_TEXT_CHARS]
+class CvExtractionError(RuntimeError):
+    """Extraction failed for a reason that is not the file's: retry it."""
 
 
-# A PDF's cost is in its pages, not its size: 20,000 pages sharing one content
-# stream are a 3 MB file that took extract_text to 943 MB and 47 s, and one
-# page whose stream inflates to 50 MB ran past 5 minutes (the text operators
-# cost superlinearly: 1 MB of them 0.6 s, 4 MB 10 s). Measured 2026-12-26 on
-# pypdf 7.1.1. A CV's text is in its first pages, and only the first 3,000
-# characters are summarized, so read at most this much and skip the rest.
-_MAX_PDF_PAGES = 20
-# pypdf builds every page object on the first page read (10 MB of shared-
-# stream pages: 66,000 pages, 367 MB), whatever the cap below. Past this many
-# page-tree entries it raises instead: not a CV.
-_MAX_PDF_TREE_ENTRIES = 1_000
-_MAX_PAGE_CONTENT_BYTES = 2 * 1024 * 1024
-_MAX_PDF_CONTENT_BYTES = 4 * 1024 * 1024
-_MAX_FORM_DEPTH = 4
-# Text encodings some older producers put before the Flate stage: they expand
-# at most 4x (ASCII85's "z"), so decoding them within the cap is bounded.
-_TEXT_FILTERS = {"/ASCII85Decode": ASCII85Decode, "/ASCIIHexDecode": ASCIIHexDecode}
+def _reasons(stderr: bytes) -> list[str]:
+    """Log tokens the child reported, without repeats. Only bare words (and
+    ``key=word``) are kept: anything else on stderr might be file content."""
+    lines = stderr.decode("utf-8", "replace").splitlines()
+    return list(dict.fromkeys(ln for ln in lines if _TOKEN_RE.match(ln)))[
+        :_MAX_STDERR_LINES
+    ]
 
 
-def _inflated_size(stream: StreamObject, cap: int) -> int:
-    """The stream's decoded length, but never decoding more than ``cap + 1``
-    bytes: measuring must not cost what it guards against. Measured: no
-    filter, FlateDecode, and either after ASCII85/ASCIIHex (what content
-    streams use). Any other chain (LZW, RunLength, ...) reads as over the cap:
-    pypdf would decode it whole, up to 75 MB, and keep it."""
-    filters = stream.get("/Filter")
-    filters = filters.get_object() if filters is not None else None
-    names = [] if filters is None else [str(f) for f in _as_list(filters)]
-    data = stream._data  # the encoded bytes (pypdf keeps them until decoded)
-    while names and names[0] in _TEXT_FILTERS:
-        if len(data) > cap:  # decoded, at most 4x this
-            return cap + 1
+def _signal_name(number: int) -> str:
+    try:
+        return signal.Signals(number).name
+    except ValueError:  # e.g. a realtime signal
+        return str(number)
+
+
+async def _stop(proc: asyncio.subprocess.Process) -> None:
+    """Kill the child if it still runs and reap it."""
+    if proc.returncode is None:
         try:
-            data = _TEXT_FILTERS[names.pop(0)].decode(data)
-        except Exception:
-            return cap + 1
-    if not names:
-        return len(data)
-    if names != ["/FlateDecode"]:
-        return cap + 1
-    try:
-        return len(zlib.decompressobj().decompress(data, cap + 1))
-    except zlib.error:
-        return cap + 1
+            proc.kill()
+        except ProcessLookupError:
+            pass
+    await proc.wait()
 
 
-def _as_list(value: object) -> list[object]:
-    return list(value) if isinstance(value, ArrayObject) else [value]
+async def extract_text(
+    content: bytes,
+    ext: str,
+    *,
+    memory_limit: int | None = None,
+    timeout: float | None = None,
+) -> str:
+    """Extract plain text from a resume file's bytes, in a limited child.
 
-
-def _content_size(obj: object, cap: int) -> int:
-    """Decoded length of a content stream, or of each stream in an array."""
-    obj = obj.get_object() if isinstance(obj, IndirectObject) else obj
-    if isinstance(obj, StreamObject):
-        return _inflated_size(obj, cap)
-    if isinstance(obj, ArrayObject):
-        total = 0
-        for item in obj:
-            total += _content_size(item, cap - total)
-            if total > cap:
-                break
-        return total
-    return 0
-
-
-def _form_size(resources: object, cap: int, depth: int, seen: set[int]) -> int:
-    """Decoded length of the form XObjects the page draws (text can hide in
-    them, and extract_text parses them too), nested up to a depth."""
-    resources = resources.get_object() if resources is not None else None
-    if depth > _MAX_FORM_DEPTH or not isinstance(resources, DictionaryObject):
-        return 0
-    xobjects = resources.get("/XObject")
-    xobjects = xobjects.get_object() if xobjects is not None else None
-    if not isinstance(xobjects, DictionaryObject):
-        return 0
-    total = 0
-    for ref in xobjects.values():
-        form = ref.get_object()
-        if id(form) in seen or not isinstance(form, StreamObject):
-            continue
-        seen.add(id(form))
-        if form.get("/Subtype") == "/Form":
-            total += _inflated_size(form, cap - total)
-            total += _form_size(form.get("/Resources"), cap - total, depth + 1, seen)
-        if total > cap:
-            break
-    return total
-
-
-def _page_content_size(page: PageObject, cap: int) -> int:
-    """The page's text-bearing content, measured up to ``cap + 1`` bytes."""
-    size = _content_size(page.get("/Contents"), cap)
-    if size > cap:
-        return size
-    return size + _form_size(page.get("/Resources"), cap - size, 0, set())
-
-
-def _extract_pdf(content: bytes) -> str:
-    with apply_configuration(page_tree_maximum_entries=_MAX_PDF_TREE_ENTRIES):
-        return _read_pdf_pages(PdfReader(io.BytesIO(content)))
-
-
-def _read_pdf_pages(reader: PdfReader) -> str:
-    parts: list[str] = []
-    budget = _MAX_PDF_CONTENT_BYTES
-    chars = 0
-    for index, page in enumerate(reader.pages):
-        if index >= _MAX_PDF_PAGES or chars >= _MAX_TEXT_CHARS:
-            break
-        cap = min(_MAX_PAGE_CONTENT_BYTES, budget)
-        size = _page_content_size(page, cap)
-        if size > cap:
-            logger.warning(
-                "cv_extract_pdf_page_skipped", extra={"page": index, "bytes": size}
-            )
-            continue
-        budget -= size
-        text = page.extract_text() or ""
-        parts.append(text)
-        chars += len(text)
-    return "\n".join(parts)
-
-
-class UnsafeDocxError(ValueError):
-    """The DOCX would be unsafe to inflate (``docx_guard``)."""
-
-
-def _extract_docx(content: bytes) -> str:
-    # Again here, not only at upload: files stored before the upload check
-    # existed reach this too, and python-docx inflates every member in memory.
-    problem = docx_problem(content)
-    if problem is not None:
-        raise UnsafeDocxError(problem)
-    document = Document(io.BytesIO(content))
-    return "\n".join(p.text for p in document.paragraphs)
-
-
-def extract_text(content: bytes, ext: str) -> str:
-    """Extract plain text from a resume file's bytes.
-
-    ``ext`` is the bare extension (no dot), case-insensitive. Returns ``""``
-    for unsupported types (e.g. legacy ``.doc``) or when extraction yields
-    nothing — callers treat empty text as "nothing to summarize" and skip.
+    ``ext`` is the bare extension, case-insensitive. Returns ``""`` for an
+    unsupported type, a file with no text, and a failure caused by the file.
+    Never raises for a bad file (see the module docstring for what does
+    raise); cancelling the caller kills the child.
     """
-    normalized_ext = ext.lower().lstrip(".")
-    if normalized_ext not in _EXTRACTABLE:
-        logger.info("cv_extract_unsupported_ext", extra={"ext": normalized_ext})
+    ext = ext.lower().lstrip(".")
+    if ext not in _EXTRACTABLE:  # e.g. legacy .doc: no need for a process
+        logger.info("cv_extract_unsupported_ext", extra={"ext": ext})
         return ""
+    limit = _MEMORY_LIMIT_BYTES if memory_limit is None else memory_limit
+    wait = _TIMEOUT_SECONDS if timeout is None else timeout
     try:
-        raw = (
-            _extract_pdf(content) if normalized_ext == "pdf" else _extract_docx(content)
+        proc = await asyncio.create_subprocess_exec(
+            *_CHILD_COMMAND,
+            ext,
+            str(limit),
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            env=_CHILD_ENV,
+            start_new_session=True,  # a terminal Ctrl-C reaches only the worker
         )
-    except UnsafeDocxError as e:
-        # Not inflated: no text, so no summary, and the task still acks (a
-        # raise would only redeliver the same file to the same refusal).
-        logger.warning("cv_extract_unsafe_docx", extra={"reason": str(e)})
+    except OSError as e:
+        logger.warning("cv_extract_child_not_started", exc_info=True)
+        raise CvExtractionError("cv extraction child could not be started") from e
+    try:
+        out, err = await asyncio.wait_for(proc.communicate(content), wait)
+    except TimeoutError:
+        logger.warning("cv_extract_timeout", extra={"ext": ext, "seconds": wait})
         return ""
-    except Exception:
-        # Corrupt/encrypted file — don't fail the whole match run.
+    finally:
+        # Also on cancellation of the caller: no child outlives the call.
+        await _stop(proc)
+    reasons = _reasons(err)
+    code = proc.returncode
+    if code != 0:
         logger.warning(
-            "cv_extract_failed", extra={"ext": normalized_ext}, exc_info=True
+            "cv_extract_child_failed",
+            extra={
+                "ext": ext,
+                "returncode": code,
+                "signal": _signal_name(-code) if code < 0 else None,
+                "reasons": reasons,
+            },
         )
+        foreign_kill = code == -signal.SIGKILL  # not ours: we kill on timeout only
+        broken = code > 0 and code != _EXIT_MEMORY_LIMIT
+        if foreign_kill or broken:
+            raise CvExtractionError(f"cv extraction child failed (exit {code})")
         return ""
-    return _normalize(raw)
+    if reasons:
+        logger.warning(
+            "cv_extract_child_reported", extra={"ext": ext, "reasons": reasons}
+        )
+    try:
+        return out[:_MAX_TEXT_BYTES].decode("utf-8")
+    except UnicodeDecodeError:
+        logger.warning("cv_extract_child_bad_output", extra={"ext": ext})
+        return ""

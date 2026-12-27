@@ -68,11 +68,11 @@ _EMAIL_TASK_TARGETS = [
     "rs_shared.services.admin.company_approval.queue_email",
     "rs_shared.services.admin.invites.queue_email",
     "rs_shared.services.admin._job_close.queue_email",
+    "rs_shared.services.admin.decline_email.queue_email",
     "rs_shared.services.admin.jobs_workflow.queue_email",
     "rs_shared.services.company.jobs.queue_email",
     "rs_shared.services.public.applications.queue_email",
     "rs_shared.services.public._application_helpers.queue_email",
-    "rs_api.api.admin.applications.queue_email",
     "rs_api.api.auth.activation.queue_email",
 ]
 
@@ -1209,7 +1209,32 @@ async def company_role_client(
         yield client
 
 
-# --- DOCX samples for the upload guard (``core/services/docx_guard.py``) ----
+@pytest.fixture
+async def candidate_role_client() -> AsyncGenerator[AsyncClient, None]:
+    """Client authenticated as a CANDIDATE-role user (NOT admin).
+
+    The candidate counterpart of ``company_role_client``, for admin-only
+    endpoints' 403 tests.
+    """
+    candidate = User(
+        email="cand@test.com",
+        hashed_password="x",
+        role=UserRole.CANDIDATE,
+        is_active=True,
+    )
+
+    async def _current_user(
+        credentials=None,  # noqa: ARG001
+        session=None,  # noqa: ARG001
+    ):
+        return candidate
+
+    app.dependency_overrides[get_current_user] = _current_user
+    async for client in _make_client():
+        yield client
+
+
+# --- DOCX samples for the upload guard (``extraction/docx_guard.py``) ----
 
 
 def make_docx(text: str = "Dana Cohen, product manager") -> bytes:
