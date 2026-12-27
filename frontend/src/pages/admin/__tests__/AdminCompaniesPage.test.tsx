@@ -1,5 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
@@ -14,6 +14,7 @@ const { svc } = vi.hoisted(() => ({
     approveCompany: vi.fn(),
     rejectCompany: vi.fn(),
     getActiveCompanies: vi.fn(),
+    getCompanyProfile: vi.fn(),
     deleteCompany: vi.fn(),
     deleteOrphanCompany: vi.fn(),
   },
@@ -128,5 +129,48 @@ describe("AdminCompaniesPage pending tab", () => {
     await within(pendingTab()).findByText("3");
     await act(async () => reloadPendingCompanies());
     expect(await within(pendingTab()).findByText("1")).toBeInTheDocument();
+  });
+});
+
+describe("AdminCompaniesPage headings", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetPendingCompaniesCache();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    window.history.replaceState({}, "", "/admin/companies");
+    svc.getPendingCompanyCount.mockResolvedValue(0);
+    svc.getPendingCompanies.mockResolvedValue({ items: [], next_cursor: null });
+    svc.getActiveCompanies.mockResolvedValue({ items: [], next_cursor: null });
+    svc.getCompanyProfile.mockResolvedValue({ id: 3, name: "אופק שירותים" });
+  });
+
+  function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/admin/companies/:id?" element={<AdminCompaniesPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it("the list names the page with its own h1 while no record is open", async () => {
+    renderAt("/admin/companies");
+    expect(await screen.findByRole("heading", { level: 1, name: "חברות" })).toBeInTheDocument();
+    expect(document.title).toBe("חברות — RS Recruiting");
+  });
+
+  it("drops the list h1 while a record is open: the record's name is the one h1", async () => {
+    renderAt("/admin/companies/3");
+    const h1 = await screen.findByRole("heading", { level: 1, name: "אופק שירותים" });
+    expect(screen.getAllByRole("heading", { level: 1 })).toEqual([h1]);
+    expect(document.title).toBe("אופק שירותים — RS Recruiting");
+    expect(h1).toHaveFocus();
   });
 });
