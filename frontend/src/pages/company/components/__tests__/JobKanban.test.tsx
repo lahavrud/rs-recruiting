@@ -56,3 +56,18 @@ describe("JobKanban heading", () => {
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/^מועמדים$/);
   });
 });
+
+describe("JobKanban scroll region", () => {
+  beforeEach(() => {
+    mockGetApplications.mockReset();
+  });
+
+  it("can be scrolled from the keyboard: a focusable region named by the heading", async () => {
+    mockGetApplications.mockResolvedValue([app(1)]);
+    render(<JobKanban jobId={1} />);
+
+    await screen.findByText("מועמד 1");
+    const board = screen.getByRole("region", { name: /^מועמדים/ });
+    expect(board).toHaveAttribute("tabindex", "0");
+  });
+});

@@ -304,12 +304,14 @@ export default function ResumeButton({
           e.stopPropagation();
           handleSetOpen(true);
         }}
+        // Several rows each have one: the name carries the candidate, and the visible text comes first.
+        aria-label={t("common:labelFor", { label: text, name: candidateName })}
         className={
           className ??
           "text-copper hover:text-gold transition-colors"
         }
       >
-        {text} ↗
+        {text} <span aria-hidden="true">↗</span>
       </button>
       {isOpen && (
         <ResumeViewer

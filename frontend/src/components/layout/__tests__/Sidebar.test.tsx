@@ -75,7 +75,7 @@ describe("Sidebar", () => {
       "/admin/candidates",
       "/admin/settings",
     ]);
-    expect(screen.getByRole("link", { name: "משרות, 5" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "משרות 5" })).toHaveAttribute("aria-current", "page");
     // A count of 0 shows no badge.
     expect(screen.getByRole("link", { name: "חברות" })).toBeInTheDocument();
     expect(screen.queryByText("מעסיקים")).not.toBeInTheDocument();
@@ -87,10 +87,15 @@ describe("Sidebar", () => {
     const { container, unmount } = renderWith(UserRole.ADMIN, "/admin/jobs/12");
     expect(container.querySelector("aside")).toHaveClass("md:w-14");
     // Items keep accessible names and tooltips while the label is hidden.
-    expect(screen.getByRole("link", { name: /חברות/ })).toHaveAttribute("title", "חברות");
+    const companies = screen.getByRole("link", { name: /חברות/ });
+    expect(companies).toHaveAttribute("title", "חברות");
+    // The label is only visually hidden, so the name stays the label (WCAG 2.5.3).
+    expect(screen.getByText("חברות")).toHaveClass("md:sr-only");
     unmount();
     const home = renderWith(UserRole.ADMIN, "/admin");
     expect(home.container.querySelector("aside")).not.toHaveClass("md:w-14");
+    // Expanded, the visible label is the name, so no tooltip repeats it.
+    expect(screen.getByRole("link", { name: /חברות/ })).not.toHaveAttribute("title");
   });
 
   it("collapses on the old record's address, which lands on the job page", () => {

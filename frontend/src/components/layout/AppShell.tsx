@@ -146,7 +146,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <Logo size={26} />
+            <Logo size={26} isDecorative />
             <span className="font-wordmark text-[15px] tracking-widest text-gold/80 transition hover:text-gold">
               RS Recruiting
             </span>
@@ -253,7 +253,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
               onClick={() => setIsMenuOpen(false)}
               className="flex items-center gap-2.5"
             >
-              <Logo size={26} />
+              <Logo size={26} isDecorative />
               <span className="font-wordmark text-[15px] font-light tracking-widest text-gold/80">
                 RS Recruiting
               </span>

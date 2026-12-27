@@ -97,6 +97,7 @@ export default function PendingSection({
             const sent = pending.isInvitationSent(row);
             const expired = pending.isLinkExpired(row);
             const busy = pending.approvingId === row.user.id;
+            const approveLabel = t(sent || expired ? "admin:companies.resendApprovalAction" : "admin:companies.approveAction");
             return (
               <li key={row.user.id} className={`grid gap-y-3 border-b border-line py-4 wide:items-center ${PENDING_COLS}`}>
                 <div className="min-w-0">
@@ -123,10 +124,11 @@ export default function PendingSection({
                     disabled={pending.approvingId !== null && !busy}
                     onClick={() => void pending.approve(row)}
                     className="max-wide:flex-1"
+                    aria-label={t("common:labelFor", { label: approveLabel, name: p.name })}
                   >
-                    {t(sent || expired ? "admin:companies.resendApprovalAction" : "admin:companies.approveAction")}
+                    {approveLabel}
                   </Button>
-                  <RowMenu label={t("admin:companiesList.moreFor", { name: p.name })}>
+                  <RowMenu label={t("common:moreFor", { name: p.name })}>
                     <DropdownMenuItem onSelect={() => setDetail(p)}>{t("admin:companies.viewAction")}</DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem variant="danger" onSelect={() => setRejecting(row)}>

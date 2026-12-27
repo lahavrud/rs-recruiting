@@ -174,7 +174,7 @@ export function CompanyDetailBody({
       </dl>
 
       <div className="border-t border-white/8 pt-4">
-        <Eyebrow>{t("admin:companies.jobsSection")}</Eyebrow>
+        <Eyebrow color="copper-light">{t("admin:companies.jobsSection")}</Eyebrow>
         {hasJobsError ? (
           <p className="mt-3 text-xs text-danger">
             {t("admin:companies.errors.jobsLoadFailed")}
