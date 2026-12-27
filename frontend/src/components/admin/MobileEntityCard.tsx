@@ -48,8 +48,8 @@ export default function MobileEntityCard({
         <span
           className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 ${
             isOpen
-              ? "border-copper bg-copper/15 text-copper"
-              : "border-white/15 text-white/45"
+              ? "border-copper bg-copper/15 text-copper-light"
+              : "border-white/15 text-white/50"
           }`}
         >
           <DisclosureChevron open={isOpen} className="size-3.5" />

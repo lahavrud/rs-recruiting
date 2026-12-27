@@ -10,7 +10,7 @@
   --color-surface-sunken: var(--color-paper-dark);
   --color-fg: var(--color-paper-ink);
   --color-fg-muted: var(--color-paper-ink-2);
-  --color-placeholder: var(--color-paper-ink-3);
+  --color-placeholder: var(--color-paper-ink-2);
   --color-line: var(--color-paper-line);
   --color-line-strong: var(--color-paper-line-2);
   --color-wash-subtle: color-mix(in oklab, var(--color-paper-ink) 8%, transparent);

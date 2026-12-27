@@ -268,6 +268,37 @@ jobs:
         working-directory: frontend
         run: npm test
 
+  # Axe over the public pages (frontend/e2e/a11y.spec.ts): WCAG 2.0 AA is the legal bar
+  # (IS 5568). The API is mocked in the page, so no backend; fails on serious/critical.
+  a11y-smoke:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Axe smoke
+        working-directory: frontend
+        run: npm run test:a11y
+
   docker-build:
     runs-on: ubuntu-latest
     # Skip on push to main (deliver.yml builds and pushes the real images), on
@@ -393,7 +424,7 @@ jobs:
   ci-gate:
     name: CI Gate
     if: always()
-    needs: [detect-changes, backend-checks, frontend-checks, docker-build]
+    needs: [detect-changes, backend-checks, frontend-checks, a11y-smoke, docker-build]
     runs-on: ubuntu-latest
     steps:
       - name: All required jobs passed or were skipped

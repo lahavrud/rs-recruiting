@@ -134,7 +134,7 @@ export default function ClosedApplicationsSection({
                           colorCls={statusColors[app.status]}
                         />
                       </td>
-                      <td className="px-4 py-3 text-white/35">
+                      <td className="px-4 py-3 text-white/50">
                         {formatDate(app.created_at)}
                       </td>
                       <td

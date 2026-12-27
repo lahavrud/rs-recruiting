@@ -55,7 +55,7 @@ export default function ContactPage() {
             <div className="h-px w-10 bg-copper/50" style={ruleDraw("0.2s")} />
             <div className="overflow-hidden">
               <p
-                className="text-xs font-semibold uppercase tracking-widest text-copper/75"
+                className="text-xs font-semibold uppercase tracking-widest text-copper"
                 style={rise("0.4s", "0.6s")}
               >
                 {t("ui:contact.eyebrow")}
@@ -75,7 +75,7 @@ export default function ContactPage() {
 
           {/* Subtitle */}
           <p
-            className="mx-auto mt-6 max-w-sm text-base leading-relaxed text-white/40"
+            className="mx-auto mt-6 max-w-sm text-base leading-relaxed text-white/50"
             style={revealUp("0.9s")}
           >
             {t("ui:contact.subtitle")}
@@ -85,7 +85,7 @@ export default function ContactPage() {
           <div className="mt-12 overflow-hidden">
             <a
               href={`mailto:${EMAIL}`}
-              className="font-wordmark text-[clamp(1.1rem,3vw,1.6rem)] font-light tracking-wide text-copper/80 transition-colors duration-300 hover:text-gold"
+              className="font-wordmark text-[clamp(1.1rem,3vw,1.6rem)] font-light tracking-wide text-copper transition-colors duration-300 hover:text-gold"
               style={rise("1.05s")}
             >
               {EMAIL}

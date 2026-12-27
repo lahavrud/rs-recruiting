@@ -145,7 +145,7 @@ export function ResumeViewer({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="min-w-0">
-          <p className="text-(length:--fs-label) text-white/40">{t("resume:header")}</p>
+          <p className="text-(length:--fs-label) text-white/50">{t("resume:header")}</p>
           <p className="truncate text-sm text-white/85">{candidateName}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -220,7 +220,7 @@ function UnsupportedPreview({ onDownload }: { onDownload: () => void }) {
           <button
             type="button"
             onClick={onDownload}
-            className="inline-flex items-center gap-2 rounded-sm bg-copper px-5 py-2 text-sm font-medium text-white transition hover:bg-gold"
+            className="inline-flex items-center gap-2 rounded-sm bg-action px-5 py-2 text-sm font-medium text-on-action transition hover:bg-action-hover"
           >
             {t("resume:download")}
           </button>

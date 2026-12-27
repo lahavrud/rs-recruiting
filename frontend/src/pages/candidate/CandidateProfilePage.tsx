@@ -45,7 +45,7 @@ export default function CandidateProfilePage() {
   if (loading) {
     return (
       <div className="flex justify-center py-24">
-        <div className="text-white/40">{t("candidate:profile.loading")}</div>
+        <div className="text-white/50">{t("candidate:profile.loading")}</div>
       </div>
     );
   }
@@ -91,7 +91,7 @@ export default function CandidateProfilePage() {
           aria-controls="candidate-settings-panel"
           className="group flex w-full items-center justify-between gap-2 border-b border-white/8 pb-2 transition-colors hover:border-white/15"
         >
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-white/40 transition-colors group-hover:text-white/60">
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-white/50 transition-colors group-hover:text-white/60">
             {t("candidate:profile.settings.title")}
           </span>
           <svg
@@ -99,7 +99,7 @@ export default function CandidateProfilePage() {
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
-            className={`size-4 text-white/40 transition-transform duration-200 ease-out ${
+            className={`size-4 text-white/50 transition-transform duration-200 ease-out ${
               isSettingsOpen ? "rotate-180" : ""
             }`}
             aria-hidden="true"

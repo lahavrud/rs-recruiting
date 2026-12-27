@@ -219,7 +219,7 @@ export default function CompanyInvitesTab({
           {/* Desktop: table */}
           <div className="hidden overflow-x-auto rounded-xl border border-white/8 bg-card md:block">
             <table className="min-w-full divide-y divide-white/6 text-sm">
-              <thead className="bg-well text-xs font-medium uppercase tracking-wide text-white/35">
+              <thead className="bg-well text-xs font-medium uppercase tracking-wide text-white/50">
                 <tr>
                   <th className="px-4 py-3 text-start">
                     {t("admin:companies.inviteList.columnEmail")}
@@ -243,10 +243,10 @@ export default function CompanyInvitesTab({
                     <td className="px-4 py-3">
                       <InviteStatusBadge status={invite.status} />
                     </td>
-                    <td className="px-4 py-3 text-white/40">
+                    <td className="px-4 py-3 text-white/50">
                       {formatDate(invite.created_at)}
                     </td>
-                    <td className="px-4 py-3 text-white/40">
+                    <td className="px-4 py-3 text-white/50">
                       {formatDate(invite.expires_at)}
                     </td>
                     <td className="px-4 py-3 text-end">{renderRowMenu(invite)}</td>
@@ -300,13 +300,13 @@ function InviteDetailBody({ invite }: { invite: InviteTokenRead }) {
   const { t } = useTranslation(["admin", "md"]);
   return (
     <dl className="grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
-      <dt className="text-white/35">{t("admin:companies.inviteList.columnStatus")}</dt>
+      <dt className="text-white/50">{t("admin:companies.inviteList.columnStatus")}</dt>
       <dd>
         <InviteStatusBadge status={invite.status} />
       </dd>
-      <dt className="text-white/35">{t("admin:companies.inviteList.columnCreated")}</dt>
+      <dt className="text-white/50">{t("admin:companies.inviteList.columnCreated")}</dt>
       <dd className="text-white/70">{formatDate(invite.created_at)}</dd>
-      <dt className="text-white/35">{t("admin:companies.inviteList.columnExpires")}</dt>
+      <dt className="text-white/50">{t("admin:companies.inviteList.columnExpires")}</dt>
       <dd className="text-white/70">{formatDate(invite.expires_at)}</dd>
     </dl>
   );
@@ -320,7 +320,7 @@ function InviteStatusBadge({ status }: { status: string }) {
       : status === InviteTokenStatus.USED
         ? "bg-success/10 text-success"
         : status === InviteTokenStatus.EXPIRED
-          ? "bg-white/8 text-white/40"
+          ? "bg-white/8 text-white/50"
           : "bg-danger/10 text-danger";
   return (
     <StatusBadge

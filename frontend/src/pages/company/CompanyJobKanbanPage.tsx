@@ -21,7 +21,7 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
 const STATUS_COLOR: Record<string, string> = {
   PENDING_APPROVAL: "bg-warning/10 text-warning",
   PUBLISHED: "bg-success/10 text-success",
-  CLOSED: "bg-white/8 text-white/40",
+  CLOSED: "bg-white/8 text-white/50",
 };
 
 export default function CompanyJobKanbanPage() {
@@ -79,7 +79,7 @@ export default function CompanyJobKanbanPage() {
       <button
         type="button"
         onClick={() => navigate("/company/jobs")}
-        className="mb-5 flex items-center gap-1.5 text-sm text-white/40 transition hover:text-white/70"
+        className="mb-5 flex items-center gap-1.5 text-sm text-white/50 transition hover:text-white/70"
       >
         <span aria-hidden>→</span>
         {t("company:jobs.backToList")}
@@ -102,8 +102,8 @@ export default function CompanyJobKanbanPage() {
                   colorCls={STATUS_COLOR[job.status] ?? ""}
                 />
               </div>
-              <p className="text-sm text-white/45">{job.location}</p>
-              <p className="mt-0.5 text-xs text-white/25">
+              <p className="text-sm text-white/50">{job.location}</p>
+              <p className="mt-0.5 text-xs text-white/50">
                 {t("company:jobs.postedLabel")} {formatDate(job.created_at)}
               </p>
             </div>

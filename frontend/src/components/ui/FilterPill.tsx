@@ -25,7 +25,7 @@ export default function FilterPill({
       {...props}
       className={`rounded-full ${padX} py-1 text-xs font-medium transition ${
         isActive
-          ? "bg-copper text-white"
+          ? "bg-action text-on-action"
           : "border border-white/15 text-white/55 hover:border-white/30 hover:text-white/85"
       } ${className}`}
     >

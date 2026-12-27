@@ -41,7 +41,7 @@ export default function CandidatesTable({
     <>
       <div className="hidden overflow-x-auto rounded-xl border border-white/8 bg-card md:block">
         <table className="min-w-full divide-y divide-white/6 text-sm">
-          <thead className="bg-well text-xs font-medium uppercase tracking-wide text-white/35">
+          <thead className="bg-well text-xs font-medium uppercase tracking-wide text-white/50">
             <tr>
               <th
                 className="px-4 py-3 text-start"
@@ -115,12 +115,12 @@ export default function CandidatesTable({
                   </div>
                   {/* The stored address is the synthetic deleted-<id>@deleted — not
                       something an admin should read as a real contact. */}
-                  <p className="text-xs text-white/40">
+                  <p className="text-xs text-white/50">
                     {c.is_deleted ? t("admin:candidates.deletedSubtitle") : c.email}
                   </p>
                 </td>
                 <td className="px-4 py-3 text-white/60">
-                  {c.phone ? <span dir="ltr">{c.phone}</span> : <span className="text-white/20">—</span>}
+                  {c.phone ? <span dir="ltr">{c.phone}</span> : <span className="text-white/50">—</span>}
                 </td>
                 <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                   {c.resume_path ? (
@@ -130,7 +130,7 @@ export default function CandidatesTable({
                       label={t("admin:candidates.table.resume")}
                     />
                   ) : (
-                    <span className="text-white/20">
+                    <span className="text-white/50">
                       {t("admin:candidates.noFile")}
                     </span>
                   )}
@@ -146,10 +146,10 @@ export default function CandidatesTable({
                       LinkedIn ↗
                     </a>
                   ) : (
-                    <span className="text-white/20">—</span>
+                    <span className="text-white/50">—</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-white/40">{formatDate(c.created_at)}</td>
+                <td className="px-4 py-3 text-white/50">{formatDate(c.created_at)}</td>
                 <td className="px-4 py-3 text-end" onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu
                     ariaLabel={t("admin:candidates.rowActionsLabel")}
