@@ -142,10 +142,11 @@ export interface paths {
          * Replace Application Resume Endpoint
          * @description Replace the application's CV (and the profile's when it is the same file).
          *
-         *     Same checks as a candidate's own upload: PDF or DOCX by content type (422
-         *     ``unsupported_file_type``), up to 10 MB (413 ``file_too_large``), and the
-         *     bytes must match the extension (400 ``invalid_resume``). 409 when the
-         *     application is withdrawn or the candidate was deleted.
+         *     Same checks as a candidate's own upload: PDF or DOCX by extension, never
+         *     by the declared type (422 ``unsupported_file_type``), up to 10 MB (413
+         *     ``file_too_large``), and the bytes must be what the extension says (400
+         *     ``invalid_resume``, including an unsafe DOCX). 409 when the application is
+         *     withdrawn or the candidate was deleted. No rate limit: admins only.
          */
         put: operations["replace_application_resume_endpoint_api_admin_applications__application_id__resume_put"];
         post?: never;
@@ -974,6 +975,8 @@ export interface paths {
         /**
          * Upload Resume
          * @description Upload (or replace) the candidate's profile-level resume.
+         *
+         *     10 CV uploads an hour per account, shared with the application edit.
          */
         post: operations["upload_resume_api_candidate_me_resume_post"];
         /**

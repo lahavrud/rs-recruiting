@@ -230,6 +230,33 @@ async def test_waits_for_a_held_profile_lock(session: AsyncSession, published_jo
 
 
 @pytest.mark.asyncio
+async def test_the_candidates_filename_is_cleaned(
+    session: AsyncSession, published_job: Job
+):
+    """The admin uploads a file the candidate sent: its name, bidi override
+    included, is still the candidate's, so both labels are cleaned."""
+    app = await _seed(session, published_job)
+    with patch(
+        "rs_shared.core.tasks.enqueue_match_candidate_task", new_callable=AsyncMock
+    ):
+        async with transactional(session):
+            await replace_application_resume(
+                app.id,  # pyright: ignore[reportArgumentType]
+                _PDF,
+                "dana\u202efdp.pdf",
+                _storage(),
+                session,
+            )
+    refreshed = await session.get(Application, app.id)
+    profile = await session.get(CandidateProfile, app.candidate_id)
+    assert refreshed is not None and profile is not None
+    await session.refresh(refreshed)
+    await session.refresh(profile)
+    assert refreshed.resume_filename == "danafdp.pdf"
+    assert profile.resume_filename == "danafdp.pdf"
+
+
+@pytest.mark.asyncio
 async def test_missing_application(session: AsyncSession, test_db):
     with pytest.raises(ApplicationNotFoundError):
         await _replace(session, 999_999, _storage())
