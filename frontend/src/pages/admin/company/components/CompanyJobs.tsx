@@ -108,7 +108,7 @@ function JobRow({
       <div className="min-w-0">
         <Link
           to={jobPath(job.id)}
-          className={`block text-base font-medium text-fg ${titleLink}`}
+          className={`block text-body font-medium text-fg ${titleLink}`}
         >
           {job.title}
         </Link>

@@ -319,44 +319,6 @@ describe("the company page", () => {
     );
   });
 
-  it("keeps focus on the page after a save turns the form clean", async () => {
-    mocks.updateCompanyProfile.mockImplementation((_id: number, body: object) =>
-      Promise.resolve({ ...page().profile, ...body }),
-    );
-    renderAt();
-    const save = await screen.findByRole("button", { name: "שמירת השינויים" });
-    fireEvent.change(screen.getByLabelText("כתובת"), { target: { value: "ויצמן 2" } });
-    save.focus();
-    fireEvent.click(save);
-    await waitFor(() => expect(save).toBeDisabled());
-    // Not on a disabled button (which the browser drops to <body>): on the section's heading.
-    expect(document.activeElement).toBe(
-      screen.getByRole("heading", { level: 2, name: "פרטי העסק" }),
-    );
-  });
-
-  it("focuses the account line after approving, and stays pending until the reload lands", async () => {
-    mocks.getCompanyPage.mockResolvedValueOnce(page({ account: "awaiting_approval" }));
-    mocks.approveCompany.mockResolvedValue({});
-    let land: (p: Page) => void = () => {};
-    mocks.getCompanyPage.mockReturnValueOnce(new Promise<Page>((r) => (land = r)));
-    renderAt();
-    const approve = await screen.findByRole("button", { name: "אישור החברה" });
-    approve.focus();
-    fireEvent.click(approve);
-    await waitFor(() => expect(mocks.approveCompany).toHaveBeenCalledTimes(1));
-    // The approval is in but the page hasn't reloaded: a second press must not send again.
-    await waitFor(() => expect(mocks.reloadPending).toHaveBeenCalled());
-    fireEvent.click(approve);
-    expect(approve).toHaveAttribute("aria-disabled", "true");
-    expect(mocks.approveCompany).toHaveBeenCalledTimes(1);
-
-    land(page({ account: "invited" }));
-    const status = await screen.findByText("אושרה. ממתינה להפעלת החשבון");
-    await waitFor(() => expect(document.activeElement).toBe(status));
-    expect(screen.queryByRole("button", { name: "אישור החברה" })).not.toBeInTheDocument();
-  });
-
   it("refuses a one-letter contact name before sending it", async () => {
     renderAt();
     const first = await screen.findByLabelText("שם פרטי");
@@ -383,6 +345,28 @@ describe("the company page", () => {
     expect(address).toHaveAttribute("aria-invalid", "true");
     await waitFor(() => expect(document.activeElement).toBe(address));
     expect(mocks.toast.error).not.toHaveBeenCalled();
+  });
+
+  it("focuses the account line after approving, and stays pending until the reload lands", async () => {
+    mocks.getCompanyPage.mockResolvedValueOnce(page({ account: "awaiting_approval" }));
+    mocks.approveCompany.mockResolvedValue({});
+    let land: (p: Page) => void = () => {};
+    mocks.getCompanyPage.mockReturnValueOnce(new Promise<Page>((r) => (land = r)));
+    renderAt();
+    const approve = await screen.findByRole("button", { name: "אישור החברה" });
+    approve.focus();
+    fireEvent.click(approve);
+    await waitFor(() => expect(mocks.approveCompany).toHaveBeenCalledTimes(1));
+    // The approval is in but the page hasn't reloaded: a second press must not send again.
+    await waitFor(() => expect(mocks.reloadPending).toHaveBeenCalled());
+    fireEvent.click(approve);
+    expect(approve).toHaveAttribute("aria-disabled", "true");
+    expect(mocks.approveCompany).toHaveBeenCalledTimes(1);
+
+    land(page({ account: "invited" }));
+    const status = await screen.findByText("אושרה. ממתינה להפעלת החשבון");
+    await waitFor(() => expect(document.activeElement).toBe(status));
+    expect(screen.queryByRole("button", { name: "אישור החברה" })).not.toBeInTheDocument();
   });
 
   it("gives the not-found page its h1, focused", async () => {

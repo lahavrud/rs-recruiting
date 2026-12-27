@@ -16,7 +16,7 @@ import CompanyJobs from "./components/CompanyJobs";
 import DeleteCompany from "./components/DeleteCompany";
 import { useCompanyPage } from "./useCompanyPage";
 
-const PAGE_CLS = "mx-auto max-w-[1080px] pt-2 sm:pt-6";
+const PAGE_CLS = "mx-auto w-full max-w-[1080px] pt-2 sm:pt-6";
 
 /**
  * `/admin/companies/:id` (a company profile's id): one company. Its name, contact person and
