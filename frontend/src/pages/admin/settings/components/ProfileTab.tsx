@@ -92,16 +92,9 @@ function ProfileForm({
       <SettingsGroup
         title={t("admin:settings.profile.group")}
         footer={
-          // Not `disabled`: after a save the form is clean again, and a focused button that turns
-          // disabled drops focus to <body>. It stays focusable and does nothing (handleSubmit
-          // ignores a clean form); the aria-disabled classes paint the neutral inactive look.
-          <Button
-            type="submit"
-            size="control-sm"
-            pending={isSaving}
-            aria-disabled={!isDirty || undefined}
-            className="aria-disabled:cursor-not-allowed aria-disabled:bg-action-disabled aria-disabled:text-on-action-disabled aria-disabled:hover:bg-action-disabled aria-disabled:active:bg-action-disabled"
-          >
+          // `inactive`, not `disabled`: after a save the form is clean again, and a focused button
+          // that turns disabled drops focus to <body>. handleSubmit also ignores a clean form (Enter in a field).
+          <Button type="submit" size="control-sm" pending={isSaving} inactive={!isDirty}>
             {t("admin:settings.profile.save")}
           </Button>
         }
