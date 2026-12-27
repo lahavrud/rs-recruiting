@@ -186,6 +186,44 @@ async def test_resume_upload_then_delete_roundtrip(test_db):
             mock_storage.delete_file.assert_awaited()
 
 
+@pytest.fixture
+def cv_limiter_on():
+    from rs_api.infrastructure.limiter import limiter
+
+    limiter.enabled = True
+    limiter._storage.reset()
+    try:
+        yield
+    finally:
+        limiter._storage.reset()
+        limiter.enabled = False
+
+
+@pytest.mark.asyncio
+async def test_resume_upload_is_rate_limited_per_account(test_db, cv_limiter_on):
+    """10 CV uploads an hour per account, counted before the file is read."""
+    from rs_api.infrastructure.limiter import enforce_cv_upload_limit
+
+    async with TestSessionLocal() as session:
+        user, _ = await _seed_candidate(session, "rate@test.com")
+        _override_user(user.id, user.email)
+    for _ in range(10):
+        enforce_cv_upload_limit(user.id)  # pyright: ignore[reportArgumentType]
+
+    mock_storage = AsyncMock()
+    with patch(
+        "rs_api.api.candidate.profile.get_storage_provider", return_value=mock_storage
+    ):
+        async with await _client() as client:
+            resp = await client.post(
+                "/api/candidate/me/resume",
+                files={"resume": ("cv.pdf", b"%PDF-1.4", "application/pdf")},
+            )
+    assert resp.status_code == 429
+    assert resp.json()["detail"] == "too_many_requests"
+    mock_storage.upload_file.assert_not_called()
+
+
 @pytest.mark.asyncio
 async def test_resume_upload_rejects_wrong_extension(test_db):
     async with TestSessionLocal() as session:
@@ -200,6 +238,29 @@ async def test_resume_upload_rejects_wrong_extension(test_db):
             resp = await client.post(
                 "/api/candidate/me/resume",
                 files={"resume": ("doc.txt", b"plain text", "text/plain")},
+            )
+    assert resp.status_code == 422
+    assert resp.json()["detail"] == "unsupported_file_type"
+    mock_storage.upload_file.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_resume_upload_refuses_a_doc_declared_as_pdf(test_db):
+    """A macro-capable OLE ``.doc`` sent as ``application/pdf`` was stored:
+    the type gate read the client's header. Now the extension decides."""
+    async with TestSessionLocal() as session:
+        user, profile = await _seed_candidate(session, "doc-as-pdf@test.com")
+        _override_user(user.id, user.email)
+
+    mock_storage = AsyncMock()
+    ole = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 100
+    with patch(
+        "rs_api.api.candidate.profile.get_storage_provider", return_value=mock_storage
+    ):
+        async with await _client() as client:
+            resp = await client.post(
+                "/api/candidate/me/resume",
+                files={"resume": ("cv.doc", ole, "application/pdf")},
             )
     assert resp.status_code == 422
     assert resp.json()["detail"] == "unsupported_file_type"

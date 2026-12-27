@@ -3,6 +3,7 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
 
+import pyotp
 import pytest
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select as sa_select
@@ -12,12 +13,13 @@ from rs_api.infrastructure.dependencies import get_current_user
 from rs_api.main import app
 from rs_shared.core.infrastructure.database import get_session
 from rs_shared.core.infrastructure.security import (
+    encrypt_mfa_secret,
     get_password_hash,
     hash_token,
     is_password_valid,
 )
 from rs_shared.enums import UserRole
-from rs_shared.models import RefreshToken, User
+from rs_shared.models import RefreshToken, User, UserMfa
 from tests.conftest import (
     TestSessionLocal,
     assert_session_lock_first,
@@ -231,16 +233,31 @@ async def _two_devices(email: str) -> User:
     return user
 
 
-async def _change():
+async def _change(mfa_code: str | None = None):
+    body = {
+        "current_password": "Original1!",  # pragma: allowlist secret
+        "new_password": "Rotated1!",  # pragma: allowlist secret
+    }
+    if mfa_code is not None:
+        body["mfa_code"] = mfa_code
     async with await _client() as client:
         client.cookies.set("refresh_token", "raw-me")
-        return await client.post(
-            "/auth/me/password",
-            json={
-                "current_password": "Original1!",  # pragma: allowlist secret
-                "new_password": "Rotated1!",  # pragma: allowlist secret
-            },
+        return await client.post("/auth/me/password", json=body)
+
+
+async def _with_mfa(user_id: int) -> str:
+    """Turn MFA on for the user; returns the TOTP secret."""
+    secret = pyotp.random_base32()
+    async with TestSessionLocal() as session:
+        session.add(
+            UserMfa(
+                user_id=user_id,
+                secret_encrypted=encrypt_mfa_secret(secret),
+                enabled_at=datetime.now(timezone.utc),
+            )
         )
+        await session.commit()
+    return secret
 
 
 async def _hashes(user_id: int) -> set[str]:
@@ -289,5 +306,56 @@ async def test_change_password_takes_the_session_lock_first(test_db):
     await _two_devices("order-change@test.com")
     with recorded_sql() as sql:
         resp = await _change()
+    assert resp.status_code == 204
+    assert_session_lock_first(sql, "FOR NO KEY UPDATE")
+
+
+# --- A user with MFA on (every enrolled admin) must also give a current code.
+
+
+@pytest.mark.asyncio
+async def test_change_password_with_mfa_requires_a_code(test_db):
+    user = await _two_devices("mfa-none-change@test.com")
+    await _with_mfa(user.id)  # type: ignore[arg-type]
+
+    resp = await _change()
+    assert resp.status_code == 401
+    assert resp.json()["detail"] == "invalid_mfa_code"
+    assert await _hashes(user.id) == {hash_token("raw-me"), hash_token("raw-other")}  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_change_password_with_mfa_and_a_current_code(test_db):
+    user = await _two_devices("mfa-ok-change@test.com")
+    secret = await _with_mfa(user.id)  # type: ignore[arg-type]
+
+    resp = await _change(pyotp.TOTP(secret).now())
+    assert resp.status_code == 204
+    assert await _hashes(user.id) == {hash_token("raw-me")}  # type: ignore[arg-type]
+
+
+@pytest.mark.asyncio
+async def test_change_password_with_mfa_locked_answers_429(test_db):
+    user = await _two_devices("mfa-locked-change@test.com")
+    secret = await _with_mfa(user.id)  # type: ignore[arg-type]
+    async with TestSessionLocal() as session:
+        mfa = await session.get(UserMfa, user.id)
+        assert mfa is not None
+        mfa.locked_until = datetime.now(timezone.utc) + timedelta(minutes=10)
+        await session.commit()
+
+    resp = await _change(pyotp.TOTP(secret).now())
+    assert resp.status_code == 429
+    assert resp.json()["detail"] == "mfa_locked"
+    assert int(resp.headers["Retry-After"]) > 0
+
+
+@pytest.mark.asyncio
+async def test_change_password_with_mfa_takes_the_session_lock_first(test_db):
+    """Claiming the code's step locks user_mfa: that must follow the user lock."""
+    user = await _two_devices("mfa-order-change@test.com")
+    secret = await _with_mfa(user.id)  # type: ignore[arg-type]
+    with recorded_sql() as sql:
+        resp = await _change(pyotp.TOTP(secret).now())
     assert resp.status_code == 204
     assert_session_lock_first(sql, "FOR NO KEY UPDATE")
