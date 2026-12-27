@@ -5,7 +5,12 @@ import { useLocation } from "react-router-dom";
 
 import { getConsent, saveConsent, applyGtmConsent } from "@/utils/consent";
 
-import { COOKIE_SHEET_VAR, PHONE_QUERY, isConsentDeferredPath } from "./cookieConsentUtils";
+import {
+  COOKIE_SHEET_VAR,
+  OPEN_COOKIE_SETTINGS_EVENT,
+  PHONE_QUERY,
+  isConsentDeferredPath,
+} from "./cookieConsentUtils";
 
 const SETTINGS_ID = "cookie-settings";
 
@@ -36,7 +41,25 @@ export default function CookieConsent() {
     switchRef.current?.focus({ preventScroll: true });
   }, [isSettingsOpen]);
 
-  const isShown = isVisible && !isConsentDeferredPath(pathname);
+  // Reopened from the footer: on the visitor's request, so no page defers it.
+  const [isReopened, setIsReopened] = useState(false);
+  // What had focus when the footer reopened it, to return to on close.
+  const reopenerRef = useRef<HTMLElement | null>(null);
+
+  const isShown = isVisible && (isReopened || !isConsentDeferredPath(pathname));
+
+  useEffect(() => {
+    function reopen() {
+      reopenerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setIsAnalyticsEnabled(getConsent()?.analytics === true);
+      setIsSettingsOpen(true);
+      setIsClosing(false);
+      setIsReopened(true);
+      setIsVisible(true);
+    }
+    window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, reopen);
+    return () => window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, reopen);
+  }, []);
 
   // Published only while the sheet is up: once it starts sliding away
   // (isClosing) the bars and the page's end follow it down, rather than
@@ -67,7 +90,13 @@ export default function CookieConsent() {
     saveConsent({ analytics: isAnalytics });
     applyGtmConsent(isAnalytics);
     setIsClosing(true);
-    setTimeout(() => setIsVisible(false), 260);
+    setTimeout(() => {
+      setIsVisible(false);
+      setIsSettingsOpen(false);
+      setIsReopened(false);
+      reopenerRef.current?.focus();
+      reopenerRef.current = null;
+    }, 260);
   }
 
   return (

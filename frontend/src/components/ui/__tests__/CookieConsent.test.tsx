@@ -8,8 +8,9 @@ import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CookieConsent from "@/components/ui/CookieConsent";
+import { openCookieSettings } from "@/components/ui/cookieConsentUtils";
 import i18n from "@/i18n";
-import { getConsent } from "@/utils/consent";
+import { getConsent, saveConsent } from "@/utils/consent";
 
 const t = (key: string) => i18n.t(key);
 const SHEET_VAR = "--cookie-sheet-h";
@@ -168,5 +169,28 @@ describe("CookieConsent", () => {
     fireEvent.click(screen.getByRole("switch", { name: t("cookies:analytics.title") }));
     fireEvent.click(screen.getByRole("button", { name: t("cookies:savePreferences") }));
     expect(getConsent()).toEqual({ analytics: true });
+  });
+
+  // Code review #1303: the privacy policy (§12) says the choice can be changed at any time, but
+  // once the banner closed nothing reopened it. The footer's "הגדרות עוגיות" does.
+  it("reopens on its settings with the stored choice, even on an auth page, and gives focus back", () => {
+    vi.useFakeTimers();
+    saveConsent({ analytics: true });
+    renderAt("/login");
+    expect(screen.queryByRole("region", { name: t("cookies:regionLabel") })).toBeNull();
+    const opener = screen.getByRole("button", { name: "to-jobs" });
+    opener.focus();
+
+    act(() => openCookieSettings());
+    const analytics = screen.getByRole("switch", { name: t("cookies:analytics.title") });
+    expect(analytics).toHaveAttribute("aria-checked", "true");
+    expect(document.activeElement).toBe(analytics);
+
+    fireEvent.click(analytics);
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:savePreferences") }));
+    act(() => vi.advanceTimersByTime(300));
+    expect(getConsent()).toEqual({ analytics: false });
+    expect(screen.queryByRole("region", { name: t("cookies:regionLabel") })).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 });

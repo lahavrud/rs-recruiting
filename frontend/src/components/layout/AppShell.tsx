@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 
+import { openCookieSettings } from "@/components/ui/cookieConsentUtils";
 import Icon from "@/components/ui/Icon";
 import Logo from "@/components/ui/Logo";
 import Toaster from "@/components/ui/Toaster";
@@ -24,7 +25,7 @@ interface Props {
 
 /* ── Public footer ───────────────────────────────────────────────────────── */
 export function PublicFooter() {
-  const { t } = useTranslation(["auth", "common", "http", "landing", "nav"]);
+  const { t } = useTranslation(["auth", "common", "cookies", "http", "landing", "nav"]);
   return (
     <footer className="border-t border-white/8 bg-void">
       <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 px-6 py-8 sm:flex-row sm:justify-between">
@@ -50,6 +51,9 @@ export function PublicFooter() {
           <Link to="/terms" className="transition hover:text-white/60">
             {t("nav:terms")}
           </Link>
+          <button type="button" onClick={openCookieSettings} className="transition hover:text-white/60">
+            {t("cookies:settingsLink")}
+          </button>
         </nav>
         <p className="text-xs text-white/20">
           &copy; {new Date().getFullYear()}{" "}
