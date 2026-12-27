@@ -1,0 +1,290 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { AxiosError, AxiosHeaders } from "axios";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@/i18n";
+import { resetJobCountsCache } from "@/hooks/useJobCounts";
+import type { AdminCompanyPage as Page } from "@/types/companies";
+
+import AdminCompanyPage from "../AdminCompanyPage";
+
+const mocks = vi.hoisted(() => ({
+  getCompanyPage: vi.fn(),
+  updateCompanyProfile: vi.fn(),
+  approveCompany: vi.fn(),
+  rejectCompany: vi.fn(),
+  deleteCompany: vi.fn(),
+  deleteOrphanCompany: vi.fn(),
+  getJobApplicationCounts: vi.fn(),
+  reloadPending: vi.fn(),
+  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
+
+vi.mock("@/services/adminCompanies", () => ({
+  getCompanyPage: mocks.getCompanyPage,
+  updateCompanyProfile: mocks.updateCompanyProfile,
+  approveCompany: mocks.approveCompany,
+  rejectCompany: mocks.rejectCompany,
+  deleteCompany: mocks.deleteCompany,
+  deleteOrphanCompany: mocks.deleteOrphanCompany,
+}));
+vi.mock("@/services/adminJobs", () => ({
+  getJobApplicationCounts: mocks.getJobApplicationCounts,
+}));
+vi.mock("@/hooks/usePendingCompanies", () => ({
+  reloadPendingCompanies: mocks.reloadPending,
+}));
+vi.mock("@/hooks/useToast", () => ({ useToast: () => mocks.toast }));
+
+const NAME = "מגן אבטחה";
+
+function page(over: Partial<Page> = {}): Page {
+  return {
+    profile: {
+      id: 4,
+      user_id: 9,
+      name: NAME,
+      logo_url: null,
+      company_id: "123456789",
+      address: "הרצל 1, תל אביב",
+      contact_email: "dana@magen.co.il",
+      contact_first_name: "דנה",
+      contact_last_name: "לוי",
+      contact_mobile_phone: "0501234567",
+      contact_landline_phone: null,
+    },
+    account: "active",
+    jobs: [
+      {
+        id: 11,
+        title: "מאבטח/ת לבניין משרדים",
+        status: "PUBLISHED",
+        published_at: "2026-12-01T08:00:00Z",
+        created_at: "2026-11-30T08:00:00Z",
+      },
+      {
+        id: 12,
+        title: "קב״ט",
+        status: "CLOSED",
+        published_at: null,
+        created_at: "2026-10-01T08:00:00Z",
+      },
+    ],
+    delete_impact: { jobs: 2, applications: 7, users: 1 },
+    ...over,
+  } as Page;
+}
+
+function renderAt(id = "4") {
+  return render(
+    <MemoryRouter initialEntries={[`/admin/companies/${id}`]}>
+      <Routes>
+        <Route path="/admin/companies/:id" element={<AdminCompanyPage />} />
+        <Route path="/admin/companies" element={<p>the companies list</p>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+function refused(status: number): AxiosError {
+  const headers = new AxiosHeaders();
+  return new AxiosError("x", "ERR", { headers }, null, {
+    status,
+    data: {},
+    statusText: "",
+    headers,
+    config: { headers },
+  });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  resetJobCountsCache();
+  mocks.getCompanyPage.mockResolvedValue(page());
+  mocks.getJobApplicationCounts.mockResolvedValue([
+    {
+      job_id: 11,
+      title: "x",
+      job_status: "PUBLISHED",
+      company_name: NAME,
+      counts: { PENDING_ADMIN_REVIEW: 3 },
+      new_candidates: [],
+      last_application_at: null,
+      stale: false,
+    },
+  ]);
+});
+
+describe("the company page", () => {
+  it("shows the company, its contact person and its jobs with their stages", async () => {
+    renderAt();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: NAME }),
+    ).toBeInTheDocument();
+    expect(mocks.getCompanyPage).toHaveBeenCalledWith(4, expect.any(AbortSignal));
+    expect(screen.getByText("דנה לוי")).toBeInTheDocument();
+    const contact = screen.getByRole("group", { name: "יצירת קשר עם דנה לוי" });
+    expect(
+      within(contact)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual([
+      "https://wa.me/972501234567",
+      "tel:0501234567",
+      "mailto:dana@magen.co.il",
+    ]);
+    expect(screen.getByText("חשבון פעיל")).toBeInTheDocument();
+
+    const jobs = screen.getByRole("region", { name: /משרות/ });
+    const rows = within(jobs).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(
+      within(rows[0]).getByRole("link", { name: "מאבטח/ת לבניין משרדים" }),
+    ).toHaveAttribute("href", "/admin/jobs/11");
+    expect(within(rows[0]).getByText(/^פורסמה ב-/)).toBeInTheDocument();
+    expect(within(rows[1]).getByText("סגורה")).toBeInTheDocument();
+    // Its candidates per stage, from the shared counts: three new ones link to that stage.
+    expect(await within(rows[0]).findByRole("link", { name: /3/ })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/admin/jobs/11"),
+    );
+  });
+
+  it("approves a company that waits, and reloads its account", async () => {
+    mocks.getCompanyPage.mockResolvedValueOnce(page({ account: "awaiting_approval" }));
+    mocks.approveCompany.mockResolvedValue({});
+    renderAt();
+    fireEvent.click(await screen.findByRole("button", { name: "אישור החברה" }));
+    await waitFor(() => expect(mocks.approveCompany).toHaveBeenCalledWith(9));
+    expect(mocks.reloadPending).toHaveBeenCalled();
+    expect(await screen.findByText("חשבון פעיל")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "אישור החברה" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers a new link when the approval's expired", async () => {
+    mocks.getCompanyPage.mockResolvedValueOnce(page({ account: "link_expired" }));
+    renderAt();
+    expect(
+      await screen.findByRole("button", { name: "שליחת קישור חדש" }),
+    ).toBeInTheDocument();
+  });
+
+  it("rejects behind a confirmation, then goes back to the list", async () => {
+    mocks.getCompanyPage.mockResolvedValueOnce(page({ account: "awaiting_approval" }));
+    mocks.rejectCompany.mockResolvedValue(undefined);
+    renderAt();
+    fireEvent.click(await screen.findByRole("button", { name: "דחייה" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "דחייה ומחיקה" }));
+    await waitFor(() => expect(mocks.rejectCompany).toHaveBeenCalledWith(9));
+    expect(await screen.findByText("the companies list")).toBeInTheDocument();
+  });
+
+  it("saves only the changed details, and refuses a bad phone under its field", async () => {
+    mocks.updateCompanyProfile.mockImplementation((_id: number, body: object) =>
+      Promise.resolve({ ...page().profile, ...body }),
+    );
+    renderAt();
+    const save = await screen.findByRole("button", { name: "שמירת השינויים" });
+    expect(save).toBeDisabled();
+
+    const mobile = screen.getByLabelText("טלפון נייד");
+    fireEvent.change(mobile, { target: { value: "123" } });
+    fireEvent.click(save);
+    expect(
+      await screen.findByText("מספר נייד ישראלי תקין (05X-XXXXXXX)"),
+    ).toBeInTheDocument();
+    expect(mobile).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(document.activeElement).toBe(mobile));
+    expect(mocks.updateCompanyProfile).not.toHaveBeenCalled();
+
+    fireEvent.change(mobile, { target: { value: "0527654321" } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(mocks.updateCompanyProfile).toHaveBeenCalledWith(4, {
+        contact_mobile_phone: "0527654321",
+      }),
+    );
+    await waitFor(() => expect(save).toBeDisabled());
+  });
+
+  it("puts a taken email under the email field", async () => {
+    mocks.updateCompanyProfile.mockRejectedValue(refused(409));
+    renderAt();
+    const email = await screen.findByLabelText("דוא״ל לאיש קשר");
+    fireEvent.change(email, { target: { value: "other@magen.co.il" } });
+    fireEvent.click(screen.getByRole("button", { name: "שמירת השינויים" }));
+    expect(
+      await screen.findByText("הכתובת הזו כבר משמשת חשבון אחר."),
+    ).toBeInTheDocument();
+    expect(mocks.toast.error).not.toHaveBeenCalled();
+  });
+
+  it("deletes only once the name is typed, says what goes with it, and leaves for the list", async () => {
+    mocks.deleteCompany.mockResolvedValue(undefined);
+    renderAt();
+    fireEvent.click(await screen.findByRole("button", { name: "מחיקת החברה" }));
+    const dialog = await screen.findByRole("dialog", { name: `מחיקת ${NAME}` });
+    expect(within(dialog).getByText("שתי משרות")).toBeInTheDocument();
+    expect(within(dialog).getByText("7 מועמדויות, עם ההערות שלהן")).toBeInTheDocument();
+    expect(within(dialog).getByText("חשבון הכניסה של החברה")).toBeInTheDocument();
+    expect(within(dialog).getByText(/המועמדים עצמם נשארים במערכת/)).toBeInTheDocument();
+
+    const confirm = within(dialog).getByRole("button", { name: "מחיקה לצמיתות" });
+    expect(confirm).toBeDisabled();
+    const input = within(dialog).getByLabelText(/יש להקליד את שם החברה/);
+    fireEvent.change(input, { target: { value: "מגן" } });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(input, { target: { value: ` ${NAME} ` } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(mocks.deleteCompany).toHaveBeenCalledWith(9));
+    expect(mocks.deleteOrphanCompany).not.toHaveBeenCalled();
+    expect(await screen.findByText("the companies list")).toBeInTheDocument();
+  });
+
+  it("deletes a company with no account through its profile", async () => {
+    const orphan = page({
+      account: "no_account",
+      delete_impact: { jobs: 1, applications: 0, users: 0 },
+    });
+    mocks.getCompanyPage.mockResolvedValueOnce({
+      ...orphan,
+      profile: { ...orphan.profile, user_id: null },
+    });
+    mocks.deleteOrphanCompany.mockResolvedValue(undefined);
+    renderAt();
+    fireEvent.click(await screen.findByRole("button", { name: "מחיקת החברה" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("משרה אחת")).toBeInTheDocument();
+    expect(within(dialog).queryByText("חשבון הכניסה של החברה")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/מועמדויות/)).not.toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/יש להקליד/), {
+      target: { value: NAME },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "מחיקה לצמיתות" }));
+    await waitFor(() => expect(mocks.deleteOrphanCompany).toHaveBeenCalledWith(4));
+  });
+
+  it("says plainly when the company isn't there", async () => {
+    mocks.getCompanyPage.mockRejectedValueOnce(refused(404));
+    renderAt();
+    expect(
+      await screen.findByText("החברה לא נמצאה. ייתכן שנמחקה."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "לכל החברות" })).toHaveAttribute(
+      "href",
+      "/admin/companies",
+    );
+  });
+
+  it("treats an id that isn't a number as missing, without a request", async () => {
+    renderAt("abc");
+    expect(
+      await screen.findByText("החברה לא נמצאה. ייתכן שנמחקה."),
+    ).toBeInTheDocument();
+    expect(mocks.getCompanyPage).not.toHaveBeenCalled();
+  });
+});

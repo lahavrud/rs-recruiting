@@ -16,6 +16,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 // these in the main bundle is critical for LCP / Core Web Vitals on the
 // pages that receive organic search traffic.
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
+import { AdminCompanyRoute } from "@/pages/admin/company/companyRoute";
 import { AdminJobRoute } from "@/pages/admin/job/preloadJobPage";
 import LegacyRedirect from "@/pages/admin/LegacyRedirect";
 import { LEGACY_ADMIN_ROUTES } from "@/pages/admin/legacyRoutes";
@@ -212,7 +213,7 @@ export default function App() {
                   element={
                     <AdminRoute>
                       <RouteErrorBoundary>
-                        <AdminCompaniesPage />
+                        <AdminCompanyRoute />
                       </RouteErrorBoundary>
                     </AdminRoute>
                   }
