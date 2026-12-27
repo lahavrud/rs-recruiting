@@ -99,7 +99,8 @@ describe("tab title follows the page's h1", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: t(key) }),
     ).toBeInTheDocument();
-    expect(document.title).toBe(tab(t(key)));
+    // usePageTitle sets the title in an effect, after the render that shows the h1.
+    await waitFor(() => expect(document.title).toBe(tab(t(key))));
   });
 
   it("/reset-password with a dead link names the dead link", async () => {
@@ -108,7 +109,9 @@ describe("tab title follows the page's h1", () => {
       level: 1,
       name: t("auth:resetPassword.invalidToken.title"),
     });
-    expect(document.title).toBe(tab(t("auth:resetPassword.invalidToken.title")));
+    await waitFor(() =>
+      expect(document.title).toBe(tab(t("auth:resetPassword.invalidToken.title"))),
+    );
   });
 
   it("the already-applied screen has an h1 and its own title", async () => {
