@@ -35,7 +35,7 @@ const variantCls: Record<ButtonVariant, string> = {
   destructive:
     // No hover wash. It was left out when a /10 wash put danger text under 4.5:1 on the dialog surface; at today's danger it would read 4.84.
     "border border-destructive/40 text-destructive hover:border-destructive disabled:cursor-not-allowed disabled:opacity-50",
-  // No wash either, for the same reason as `destructive`.
+  // Kept wash-free like `destructive`: a wash would sit under the text and cost contrast.
   "destructive-quiet":
     "text-fg-muted hover:text-destructive active:text-destructive focus-visible:text-destructive disabled:cursor-not-allowed disabled:opacity-50",
   dismiss:

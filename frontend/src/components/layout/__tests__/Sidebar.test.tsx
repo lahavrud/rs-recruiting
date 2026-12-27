@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -171,6 +171,18 @@ describe("person search", () => {
     fireEvent.click(screen.getByRole("button", { name: "חיפוש מועמד" }));
     expect(await screen.findByRole("dialog", { name: "חיפוש מועמד" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox")).toHaveFocus();
+  });
+
+  it("returns focus to the sidebar row when the search is closed", async () => {
+    renderWith(UserRole.ADMIN, "/admin/jobs/12");
+    const row = screen.getByRole("button", { name: "חיפוש מועמד" });
+    row.focus();
+    fireEvent.click(row);
+    const dialog = await screen.findByRole("dialog", { name: "חיפוש מועמד" });
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus());
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).toBe(row));
   });
 
   it("is an icon in the top bar for the phone, for admins only (no field until opened)", () => {

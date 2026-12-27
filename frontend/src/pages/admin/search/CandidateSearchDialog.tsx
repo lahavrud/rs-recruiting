@@ -26,9 +26,12 @@ export default function CandidateSearchDialog({ onClose }: { onClose: () => void
   const { status, hits, hint, retry, forget } = useCandidateSearch(query);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  // The dialog opens to type into (Dialog itself does not move focus in), and so does a return from a card.
+  // Dialog focuses the search box on open; this brings focus back to it on return from a card.
+  // (Focusing on mount would run before Dialog records its opener, and closing would lose focus.)
+  const wasOnCard = useRef(false);
   useEffect(() => {
-    if (person == null) searchRef.current?.querySelector("input")?.focus();
+    if (person == null && wasOnCard.current) searchRef.current?.querySelector("input")?.focus();
+    wasOnCard.current = person != null;
   }, [person]);
 
   const header =
