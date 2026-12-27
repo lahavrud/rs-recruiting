@@ -19,7 +19,12 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useInfiniteList, type CursorPage } from "@/hooks/useInfiniteList";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToast } from "@/hooks/useToast";
-import { deleteCandidate, getCandidates } from "@/services/adminCandidates";
+import {
+  DELETE_FAILURE_KEYS,
+  deleteCandidate,
+  deleteFailureKind,
+  getCandidates,
+} from "@/services/adminCandidates";
 import type { CandidateAdminRead } from "@/types/candidates";
 import { isPhoneQueryTooShort, PHONE_SEARCH_MIN_DIGITS } from "@/utils/phoneSearch";
 
@@ -97,16 +102,9 @@ export default function AdminCandidatesPage() {
         navigate("/admin/candidates");
       }
     } catch (err) {
-      const isAlreadyDeleted =
-        typeof err === "object" &&
-        err !== null &&
-        "response" in err &&
-        (err as { response?: { status?: number } }).response?.status === 409;
-      toast.error(
-        isAlreadyDeleted
-          ? t("admin:candidates.errors.alreadyDeleted")
-          : t("admin:candidates.errors.deleteFailed"),
-      );
+      const kind = deleteFailureKind(err);
+      toast.error(t(DELETE_FAILURE_KEYS[kind]));
+      if (kind !== "failed") setDeletePending(null); // a retry cannot succeed
     } finally {
       setPendingDelete(false);
     }
