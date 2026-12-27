@@ -75,6 +75,8 @@ const inactiveCls: Record<ButtonVariant, string> = {
   primary: `${INACTIVE} data-inactive:bg-action-disabled data-inactive:text-on-action-disabled data-inactive:hover:bg-action-disabled data-inactive:active:bg-action-disabled`,
   secondary: `${DIM} data-inactive:hover:border-line-strong data-inactive:hover:text-fg-muted`,
   destructive: `${DIM} data-inactive:hover:border-destructive/40`,
+  // Focus keeps its red: it marks where the keyboard is, not an answer to the hand.
+  "destructive-quiet": `${DIM} data-inactive:hover:text-fg-muted data-inactive:active:text-fg-muted`,
   dismiss: `${DIM} data-inactive:hover:border-(--dismiss-border) data-inactive:hover:bg-transparent data-inactive:hover:text-(--dismiss-fg) data-inactive:active:bg-transparent`,
   ghost: `${DIM} data-inactive:hover:border-white/20 data-inactive:hover:text-white/60`,
   "ghost-dim": `${DIM} data-inactive:hover:border-white/20 data-inactive:hover:bg-transparent data-inactive:hover:text-white/60`,

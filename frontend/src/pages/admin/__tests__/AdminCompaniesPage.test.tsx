@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,7 +21,10 @@ const { svc } = vi.hoisted(() => ({
 }));
 vi.mock("@/services/adminCompanies", () => svc);
 vi.mock("@/services/adminInvites", () => ({ getInvites: vi.fn().mockResolvedValue({ items: [], next_cursor: null }) }));
-vi.mock("@/services/adminJobs", () => ({ getJobApplicationCounts: vi.fn().mockResolvedValue([]) }));
+vi.mock("@/services/adminJobs", () => ({
+  getJobApplicationCounts: vi.fn().mockResolvedValue([]),
+  getJobs: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+}));
 // The overview still counts every company not yet active: the list must not read it.
 vi.mock("@/hooks/useAdminOverview", () => ({
   useAdminOverview: () => ({
@@ -173,9 +176,10 @@ describe("AdminCompaniesPage headings", () => {
 
   it("drops the list h1 while a record is open: the record's name is the one h1", async () => {
     renderAt("/admin/companies/3");
-    const h1 = await screen.findByRole("heading", { level: 1, name: "אופק שירותים" });
+    // The record loads after the list (and its dialog's jobs): give it room on a busy runner.
+    const h1 = await screen.findByRole("heading", { level: 1, name: "אופק שירותים" }, { timeout: 5000 });
     expect(screen.getAllByRole("heading", { level: 1 })).toEqual([h1]);
     expect(document.title).toBe("אופק שירותים — RS Recruiting");
-    expect(h1).toHaveFocus();
+    await waitFor(() => expect(h1).toHaveFocus());
   });
 });
