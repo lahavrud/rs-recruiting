@@ -150,7 +150,7 @@ async def test_replace_resume_uploads_and_deletes_old_file():
     storage.delete_file = AsyncMock(return_value=True)
 
     new_key = await replace_resume(
-        profile, _PDF_BYTES, "new.pdf", "application/pdf", storage, _make_session()
+        profile, _PDF_BYTES, "new.pdf", storage, _make_session()
     )
 
     assert new_key == "resumes/new.pdf"
@@ -175,9 +175,7 @@ async def test_replace_resume_keeps_a_file_an_application_still_uses():
     session = _make_session()
     session.scalar = AsyncMock(return_value=1)
 
-    await replace_resume(
-        profile, _PDF_BYTES, "new.pdf", "application/pdf", storage, session
-    )
+    await replace_resume(profile, _PDF_BYTES, "new.pdf", storage, session)
     await _run_post_commit_hooks()
 
     assert profile.resume_path == "resumes/new.pdf"
@@ -191,9 +189,7 @@ async def test_replace_resume_first_upload_does_not_attempt_delete():
     storage.upload_file = AsyncMock(return_value="resumes/first.pdf")
     storage.delete_file = AsyncMock(return_value=True)
 
-    await replace_resume(
-        profile, _PDF_BYTES, "first.pdf", "application/pdf", storage, _make_session()
-    )
+    await replace_resume(profile, _PDF_BYTES, "first.pdf", storage, _make_session())
 
     assert profile.resume_path == "resumes/first.pdf"
     storage.delete_file.assert_not_called()
@@ -205,9 +201,7 @@ async def test_replace_resume_rejects_wrong_extension():
     storage = AsyncMock()
 
     with pytest.raises(ValueError):
-        await replace_resume(
-            profile, _PDF_BYTES, "file.txt", "text/plain", storage, _make_session()
-        )
+        await replace_resume(profile, _PDF_BYTES, "file.txt", storage, _make_session())
     storage.upload_file.assert_not_called()
 
 
@@ -218,9 +212,7 @@ async def test_replace_resume_rejects_oversize():
     too_big = b"x" * (11 * 1024 * 1024)
 
     with pytest.raises(ValueError):
-        await replace_resume(
-            profile, too_big, "huge.pdf", "application/pdf", storage, _make_session()
-        )
+        await replace_resume(profile, too_big, "huge.pdf", storage, _make_session())
 
 
 @pytest.mark.asyncio
@@ -230,9 +222,7 @@ async def test_replace_resume_rejects_bad_magic_bytes():
     fake_pdf = b"NOT-A-REAL-PDF" + b"\x00" * 50
 
     with pytest.raises(ValueError):
-        await replace_resume(
-            profile, fake_pdf, "fake.pdf", "application/pdf", storage, _make_session()
-        )
+        await replace_resume(profile, fake_pdf, "fake.pdf", storage, _make_session())
 
 
 @pytest.mark.asyncio
@@ -244,7 +234,7 @@ async def test_replace_resume_storage_delete_failure_is_swallowed():
     storage.delete_file = AsyncMock(side_effect=RuntimeError("storage down"))
 
     new_key = await replace_resume(
-        profile, _PDF_BYTES, "new.pdf", "application/pdf", storage, _make_session()
+        profile, _PDF_BYTES, "new.pdf", storage, _make_session()
     )
     assert new_key == "resumes/new.pdf"
     assert profile.resume_path == "resumes/new.pdf"
@@ -301,9 +291,7 @@ async def test_replace_resume_drops_the_old_cvs_text_and_summary():
     storage = AsyncMock()
     storage.upload_file = AsyncMock(return_value="resumes/new.pdf")
 
-    await replace_resume(
-        profile, _PDF_BYTES, "new.pdf", "application/pdf", storage, _make_session()
-    )
+    await replace_resume(profile, _PDF_BYTES, "new.pdf", storage, _make_session())
 
     assert profile.parsed_text is None
     assert profile.resume_summary is None
@@ -319,7 +307,7 @@ async def test_replace_resume_rejected_keeps_the_current_summary():
 
     with pytest.raises(ValueError):
         await replace_resume(
-            profile, _PDF_BYTES, "file.txt", "text/plain", AsyncMock(), _make_session()
+            profile, _PDF_BYTES, "file.txt", AsyncMock(), _make_session()
         )
 
     assert profile.resume_summary == "סיכום קיים"
@@ -362,7 +350,6 @@ async def test_replace_resume_is_audited():
         profile,
         _PDF_BYTES,
         "new.pdf",
-        "application/pdf",
         storage,
         session,
         actor_user_id=3,

@@ -17,13 +17,21 @@ from rs_shared.core.services.file_validation import is_valid_document_magic_byte
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.models import Application, CandidateProfile
 
-_ALLOWED_EXTENSIONS = {".pdf", ".doc", ".docx"}
-_MAX_RESUME_BYTES = 10 * 1024 * 1024  # 10 MB
+# What a CV may be, decided by the extension and then the bytes, never by the
+# client's Content-Type. No legacy .doc: it is an OLE container that can carry
+# macros, and nothing extracts its text. Files already stored as .doc stay
+# downloadable (``_resume_streaming``).
+RESUME_EXTENSIONS = frozenset({".pdf", ".docx"})
+RESUME_MAX_BYTES = 10 * 1024 * 1024  # 10 MB
 _MIME_BY_EXT = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "doc": "application/msword",
 }
+
+
+def resume_extension(filename: str) -> str:
+    """The lower-case extension with its dot (``".pdf"``), or ``""``."""
+    return "." + filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
 
 
 async def validate_and_upload_resume(
@@ -36,17 +44,19 @@ async def validate_and_upload_resume(
     Returns ``(storage_key, sha256_hex)``. Raises ``ValueError`` on any
     validation failure so callers can map the error consistently.
     """
-    ext = resume_filename.lower().rsplit(".", 1)[-1] if "." in resume_filename else ""
-    if f".{ext}" not in _ALLOWED_EXTENSIONS:
-        raise ValueError(f"Invalid file type. Allowed: PDF, DOC, DOCX. Got: {ext}")
-    if len(resume_file) > _MAX_RESUME_BYTES:
+    dotted = resume_extension(resume_filename)
+    if dotted not in RESUME_EXTENSIONS:
+        raise ValueError(f"Invalid file type. Allowed: PDF, DOCX. Got: {dotted}")
+    ext = dotted[1:]
+    if len(resume_file) > RESUME_MAX_BYTES:
         raise ValueError(
             f"File size exceeds maximum of 10MB. Got: {len(resume_file)} bytes"
         )
     if not is_valid_document_magic_bytes(resume_file, ext):
         raise ValueError("Resume file content does not match the declared file type")
 
-    content_type = _MIME_BY_EXT.get(ext, "application/octet-stream")
+    # From the validated extension, never the client's header.
+    content_type = _MIME_BY_EXT[ext]
     storage_key = await storage.upload_file(
         file_content=resume_file,
         file_name=f"resumes/{resume_filename}",

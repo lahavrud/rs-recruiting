@@ -9,6 +9,7 @@ import {
   uploadResume,
   type CandidateMeRead,
 } from "@/services/candidate";
+import { RESUME_ACCEPT } from "@/utils/resume";
 
 /** Split a filename into editable basename + locked extension (no dot). */
 function splitFilename(name: string | null): { base: string; ext: string } {
@@ -216,7 +217,7 @@ export default function ResumeCard({
               <label className="cursor-pointer rounded-sm border border-white/20 px-3 py-1.5 text-xs text-white/70 transition hover:border-white/40 hover:text-white">
                 <input
                   type="file"
-                  accept=".pdf,.doc,.docx"
+                  accept={RESUME_ACCEPT}
                   className="hidden"
                   onChange={handleUpload}
                   disabled={busy}
@@ -237,7 +238,7 @@ export default function ResumeCard({
           <label className="group flex h-full min-h-[140px] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-white/15 bg-card-raised/40 p-4 text-center transition hover:border-copper/50 hover:bg-card-raised">
             <input
               type="file"
-              accept=".pdf,.doc,.docx"
+              accept={RESUME_ACCEPT}
               className="hidden"
               onChange={handleUpload}
               disabled={busy}

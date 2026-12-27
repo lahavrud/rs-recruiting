@@ -21,6 +21,7 @@ import {
 } from "@/services/candidate";
 import { TEXTAREA_CLS } from "@/styles/forms";
 import { CandidateApplicationState } from "@/types/enums";
+import { RESUME_ACCEPT } from "@/utils/resume";
 
 export default function CandidateApplicationDetailPage() {
   const { t } = useTranslation("candidate");
@@ -318,7 +319,7 @@ export default function CandidateApplicationDetailPage() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.doc,.docx"
+              accept={RESUME_ACCEPT}
               className="hidden"
               onChange={(e) => setStagedResume(e.target.files?.[0] ?? null)}
             />

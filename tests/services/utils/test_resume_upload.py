@@ -9,7 +9,7 @@ from rs_shared.core.services.storage import StorageProvider
 from rs_shared.enums import ApplicationStatus
 from rs_shared.models import Application, CandidateProfile
 from rs_shared.services.utils.resume_upload import (
-    _MAX_RESUME_BYTES,
+    RESUME_MAX_BYTES,
     candidate_resume_keys,
     resume_file_in_use,
     validate_and_upload_resume,
@@ -45,7 +45,7 @@ async def test_disallowed_extension_rejected():
 
 @pytest.mark.asyncio
 async def test_oversize_file_rejected():
-    oversize = b"%PDF-1.4" + b"\x00" * (_MAX_RESUME_BYTES + 1)
+    oversize = b"%PDF-1.4" + b"\x00" * (RESUME_MAX_BYTES + 1)
     with pytest.raises(ValueError, match="exceeds maximum"):
         await validate_and_upload_resume(oversize, "resume.pdf", _fake_storage())
 

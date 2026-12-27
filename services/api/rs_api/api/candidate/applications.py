@@ -23,7 +23,7 @@ from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_api.api._resume_streaming import basename_from_storage_key, stream_resume
-from rs_api.api.uploads import validate_upload
+from rs_api.api.uploads import read_resume_upload
 from rs_api.infrastructure.dependencies import client_ip, get_current_candidate
 from rs_api.infrastructure.error_handling import service_exception_to_http
 from rs_shared.core.infrastructure.database import get_session
@@ -52,14 +52,6 @@ from rs_shared.services.exceptions import (
     ApplicationNotFoundError,
     InvalidCursorError,
 )
-
-_RESUME_ALLOWED_TYPES = frozenset(
-    {
-        "application/pdf",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    }
-)
-_RESUME_MAX_BYTES = 10 * 1024 * 1024
 
 router = APIRouter(prefix="/api/candidate/me/applications", tags=["candidate"])
 
@@ -133,11 +125,7 @@ async def edit_application(
             status_code=status.HTTP_400_BAD_REQUEST, detail="empty_body"
         )
 
-    resume_bytes = (
-        await validate_upload(resume, _RESUME_ALLOWED_TYPES, _RESUME_MAX_BYTES)
-        if resume
-        else None
-    )
+    resume_bytes = await read_resume_upload(resume) if resume else None
     resume_filename = resume.filename if resume else None
 
     user, profile = current

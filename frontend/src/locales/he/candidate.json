@@ -35,7 +35,7 @@
     "resume": {
       "title": "קורות חיים",
       "attachedHint": "מצורף — לחצו על השם כדי לערוך",
-      "uploadHint": "PDF, DOC או DOCX עד 10MB",
+      "uploadHint": "PDF או DOCX עד 10MB",
       "upload": "העלאת קובץ",
       "replace": "החלפת קובץ",
       "remove": "מחיקת קורות החיים",
@@ -47,7 +47,7 @@
       },
       "confirmDelete": "האם אתם בטוחים שברצונכם למחוק את קורות החיים?",
       "errors": {
-        "invalidFile": "סוג הקובץ אינו נתמך, או שהקובץ פגום. נתמכים: PDF, DOC, DOCX עד 10MB.",
+        "invalidFile": "סוג הקובץ אינו נתמך, או שהקובץ פגום. נתמכים: PDF או DOCX עד 10MB.",
         "generic": "אירעה שגיאה בטיפול בקובץ. אנא נסו שוב."
       }
     },
