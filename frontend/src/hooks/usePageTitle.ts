@@ -5,7 +5,9 @@ import { useEffect, useRef } from "react";
  *
  * Focus moves only to a heading this page has not focused yet. A later title change (a job
  * renamed in its edit dialog) keeps the same heading element and so leaves focus where it is;
- * a record that loads mounts a new heading and takes the focus.
+ * a new page, or a new record (a pane keys its content by record id, so it remounts), mounts a
+ * new heading and takes the focus. A pane that swaps records without remounting the heading
+ * would keep the old element, and focus would stay where it was.
  *
  * Pages should render an `<h1>` (or any element) with `data-page-heading`
  * so screen readers and keyboard users land on the new page's heading

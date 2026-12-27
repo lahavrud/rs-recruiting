@@ -12,12 +12,13 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 
 type Rec = { name: string };
 
-function Page({ id }: { id: number | null }) {
+function Page({ id, entity }: { id: number | null; entity?: Rec }) {
   // As the list pages do: their own title only while no record is open.
   usePageTitle(id == null ? "חברות" : null);
   return (
     <RecordPane<Rec>
       id={id}
+      entity={entity}
       fetcher={async () => ({ name: "אופק שירותים" })}
       listPath="/admin/companies"
       listLabel="חברות"
@@ -33,6 +34,42 @@ function Page({ id }: { id: number | null }) {
 }
 
 describe("RecordPane pageTitle", () => {
+  const A = { name: "אופק שירותים" };
+  const B = { name: "נגב תעשיות" };
+  const tree = (id: number, entity: Rec) => (
+    <MemoryRouter>
+      <Page id={id} entity={entity} />
+    </MemoryRouter>
+  );
+
+  it("focuses the new record's h1 when the rail swaps a preloaded record for another", async () => {
+    const { rerender } = render(tree(1, A));
+    expect(await screen.findByRole("heading", { level: 1, name: A.name })).toHaveFocus();
+    // The user is now on something else (a rail row), as after a click.
+    const other = document.createElement("button");
+    document.body.append(other);
+    other.focus();
+    rerender(tree(2, B));
+    const next = await screen.findByRole("heading", { level: 1, name: B.name });
+    await waitFor(() => expect(next).toHaveFocus());
+    expect(document.title).toBe("נגב תעשיות — RS Recruiting");
+    other.remove();
+  });
+
+  it("leaves focus alone when the same record is renamed", async () => {
+    const { rerender } = render(tree(1, A));
+    const heading = await screen.findByRole("heading", { level: 1, name: A.name });
+    expect(heading).toHaveFocus();
+    const other = document.createElement("button");
+    document.body.append(other);
+    other.focus();
+    rerender(tree(1, { name: "אופק שירותים בע״מ" }));
+    await waitFor(() => expect(document.title).toBe("אופק שירותים בע״מ — RS Recruiting"));
+    expect(screen.getByRole("heading", { level: 1 })).toBe(heading);
+    expect(other).toHaveFocus();
+    other.remove();
+  });
+
   it("titles the page with the record and focuses its h1 once it loads", async () => {
     render(
       <MemoryRouter>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import axios from "axios";
@@ -133,7 +133,9 @@ export default function RecordPane<T>({
         <span className="text-white/80">{crumbLabel(value)}</span>
       </nav>
 
-      {children(value)}
+      {/* Keyed by record: a new record mounts a new heading (`usePageTitle` focuses a heading it has
+          not focused yet), while a rename (same id) keeps its heading and so leaves focus alone. */}
+      <Fragment key={id}>{children(value)}</Fragment>
     </div>
   );
 }
