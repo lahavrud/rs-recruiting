@@ -60,12 +60,11 @@ export default function AdminSettingsPage() {
         onChange={(id) => setParams(id === "profile" ? {} : { tab: id }, { replace: true })}
       />
       <div className="pt-8">
-        <TabPanel idBase={TABS_ID} tab={tab}>
-          {tab === "security" ? (
-            <SecurityTab sessionsKey={sessionsKey} onPasswordChanged={() => setSessionsKey((k) => k + 1)} />
-          ) : (
-            <ProfileTab />
-          )}
+        <TabPanel idBase={TABS_ID} tab="profile" selected={tab === "profile"}>
+          <ProfileTab />
+        </TabPanel>
+        <TabPanel idBase={TABS_ID} tab="security" selected={tab === "security"}>
+          <SecurityTab sessionsKey={sessionsKey} onPasswordChanged={() => setSessionsKey((k) => k + 1)} />
         </TabPanel>
       </div>
     </div>

@@ -23,7 +23,7 @@ export default function SettingsRow({ label, hint, htmlFor, error, children }: S
         ) : (
           <p className="text-(length:--text-small) font-medium text-fg">{label}</p>
         )}
-        {hint && <p className="mt-0.5 text-(length:--fs-label) text-fg-muted">{hint}</p>}
+        {hint && <p className="mt-0.5 text-(length:--text-small) text-fg-muted">{hint}</p>}
       </div>
       <div className="min-w-0">
         {children}

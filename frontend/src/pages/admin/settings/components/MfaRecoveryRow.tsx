@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import ExpandRow from "@/components/admin/patterns/ExpandRow";
@@ -27,10 +28,16 @@ export default function MfaRecoveryRow({ id, remaining: loaded, regenerate }: Pr
   // After a new set, the count is the new set's size; until then, what the server said.
   const [issued, setIssued] = useState<number | null>(null);
   const remaining = issued ?? loaded;
+  // New codes are on screen: the old set is already revoked, so nothing may close the row until "שמרתי".
+  const [showingCodes, setShowingCodes] = useState(false);
   const isLow = isLowCodes(remaining);
 
   function close() {
-    setOpen(false);
+    // Flushed first: the button is disabled while codes are shown, and a disabled one takes no focus.
+    flushSync(() => {
+      setOpen(false);
+      setShowingCodes(false);
+    });
     trigger.current?.focus();
   }
 
@@ -56,9 +63,13 @@ export default function MfaRecoveryRow({ id, remaining: loaded, regenerate }: Pr
       actionLabel={t("admin:mfa.recovery.create")}
       open={open}
       onToggle={() => (open ? close() : setOpen(true))}
+      actionDisabled={showingCodes}
       actionRef={trigger}
     >
-      <RecoveryRegeneratePanel id={id} regenerate={regenerate} onIssued={setIssued} onClose={close} />
+      <RecoveryRegeneratePanel id={id} regenerate={regenerate} onIssued={(count) => {
+          setIssued(count);
+          setShowingCodes(true);
+        }} onClose={close} />
     </ExpandRow>
   );
 }

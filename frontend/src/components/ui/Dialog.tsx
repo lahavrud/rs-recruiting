@@ -37,6 +37,11 @@ interface DialogProps {
    * the first key edited the title.
    */
   initialFocus?: "field" | "dialog";
+  /**
+   * Where focus goes on close when the control that opened the dialog is gone (an action that
+   * removed it): without this it falls to <body>.
+   */
+  restoreFocusTo?: () => HTMLElement | null;
 }
 
 // What a dialog's opening focus lands on: its first field, so typing can start at once.
@@ -79,6 +84,7 @@ export default function Dialog({
   preventOutsideClose = false,
   headerContent,
   initialFocus = "field",
+  restoreFocusTo,
 }: DialogProps) {
   const { t } = useTranslation(['common', 'http']);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -111,9 +117,10 @@ export default function Dialog({
           onCloseAutoFocus={(e) => {
             const opener = openerRef.current;
             openerRef.current = null;
-            if (opener?.isConnected) {
+            const target = opener?.isConnected ? opener : restoreFocusTo?.();
+            if (target) {
               e.preventDefault();
-              opener.focus();
+              target.focus();
             }
           }}
           // When no `description` is provided we render no Radix Description

@@ -24,6 +24,13 @@ describe("formatTimeAgo", () => {
     expect(formatTimeAgo(at(offset))).toBe(text);
   });
 
+  it("says now under a minute, and minutes from 60 seconds", () => {
+    expect(formatTimeAgo(at(-5_000))).toBe("עכשיו");
+    expect(formatTimeAgo(at(-59_000))).toBe("עכשיו");
+    expect(formatTimeAgo(at(-82_000))).toBe("לפני דקה");
+    expect(formatTimeAgo(at(-7 * 60_000))).toBe("לפני 7 דקות");
+  });
+
   it("reads days from a day on, not hours", () => {
     expect(formatTimeAgo(at(-23 * HOUR_MS))).toBe("לפני 23 שעות");
     expect(formatTimeAgo(at(-29 * HOUR_MS))).toBe("אתמול");

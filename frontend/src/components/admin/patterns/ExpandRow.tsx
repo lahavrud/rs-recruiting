@@ -11,6 +11,8 @@ interface ExpandRowProps {
   actionLabel?: string;
   open?: boolean;
   onToggle?: () => void;
+  /** The action is inert for now (the form under the row holds something that closing would lose). */
+  actionDisabled?: boolean;
   /** For returning focus to the button when the row closes. */
   actionRef?: Ref<HTMLButtonElement>;
   /** An anchor a link can name (`#recovery`); focusable by script, never a Tab stop. */
@@ -24,7 +26,7 @@ interface ExpandRowProps {
  * action on the other, and the form unfolding inline under the row. The owner moves focus into the
  * form on open and back to `actionRef` on close.
  */
-export default function ExpandRow({ label, status, actionLabel, open = false, onToggle, actionRef, id, children }: ExpandRowProps) {
+export default function ExpandRow({ label, status, actionLabel, open = false, onToggle, actionDisabled, actionRef, id, children }: ExpandRowProps) {
   const panelId = useId();
   return (
     <div id={id} tabIndex={id ? -1 : undefined} className="scroll-mt-6 py-4 focus:outline-none">
@@ -41,6 +43,8 @@ export default function ExpandRow({ label, status, actionLabel, open = false, on
             size="control-sm"
             aria-expanded={open}
             aria-controls={panelId}
+            disabled={actionDisabled}
+            className="ms-auto disabled:opacity-40"
             onClick={onToggle}
           >
             {actionLabel}

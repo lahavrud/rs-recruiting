@@ -137,7 +137,6 @@ function PasswordForm({ input, errors, code, onCode, isSubmitting, onSubmit, onC
   useEffect(() => first.current?.focus(), []);
   return (
     <form noValidate onSubmit={onSubmit} className="max-w-md space-y-4 pt-4">
-      <p className="text-(length:--text-small) text-fg-muted">{t("admin:settings.password.body")}</p>
       <Field id="settings-password-current" label={t("admin:settings.password.current")} error={errors.current}>
         <input ref={first} {...input("current", "current-password")} />
       </Field>

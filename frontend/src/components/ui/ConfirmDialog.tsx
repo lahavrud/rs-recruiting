@@ -17,6 +17,8 @@ interface ConfirmDialogProps {
     | "danger";
   onConfirm: () => void | Promise<void>;
   isPending?: boolean;
+  /** Where focus goes on close if the control that opened this is gone (see Dialog). */
+  restoreFocusTo?: () => HTMLElement | null;
 }
 
 /**
@@ -34,6 +36,7 @@ export default function ConfirmDialog({
   variant = "primary",
   onConfirm,
   isPending = false,
+  restoreFocusTo,
 }: ConfirmDialogProps) {
   const { t } = useTranslation('common');
   const confirmText = confirmLabel ?? t("common:confirm");
@@ -46,6 +49,7 @@ export default function ConfirmDialog({
       title={title}
       description={message}
       size="sm"
+      restoreFocusTo={restoreFocusTo}
       footer={
         <>
           <Button

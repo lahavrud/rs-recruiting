@@ -128,6 +128,40 @@ describe("AdminSettingsPage", () => {
     });
   });
 
+  describe("switching tabs keeps the work in them", () => {
+    it("keeps new recovery codes (shown once) when the admin goes to the profile tab and back", async () => {
+      mocks.regenerateRecoveryCodes.mockResolvedValue({ recovery_codes: ["aaaaa-bbbbb"] });
+      renderPage("/admin/settings?tab=security");
+      await screen.findByText("נותרו 8 קודים");
+      fireEvent.click(screen.getByRole("button", { name: "יצירת קודים חדשים" }));
+      fireEvent.change(document.getElementById("recovery-code") as HTMLElement, { target: { value: "123456" } });
+      fireEvent.click(screen.getByRole("button", { name: "יצירה" }));
+      expect(await screen.findByText("aaaaa-bbbbb")).toBeInTheDocument();
+
+      fireEvent.click(tab("פרופיל"));
+      expect(screen.getByText("aaaaa-bbbbb")).toBeInTheDocument();
+      fireEvent.click(tab("אבטחה"));
+      expect(screen.getByText("aaaaa-bbbbb")).toBeVisible();
+      expect(screen.getByRole("button", { name: "שמרתי" })).toBeVisible();
+    });
+
+    it("keeps a half-filled password form and unsaved profile edits, and does not refetch", async () => {
+      renderPage();
+      await screen.findByText("admin@rs.co");
+      fireEvent.change(screen.getByLabelText("שם מלא"), { target: { value: "דנה" } });
+      fireEvent.click(tab("אבטחה"));
+      openPassword();
+      fireEvent.change(screen.getByLabelText("סיסמה חדשה"), { target: { value: "Half-filled" } });
+
+      fireEvent.click(tab("פרופיל"));
+      expect(screen.getByLabelText("שם מלא")).toHaveValue("דנה");
+      fireEvent.click(tab("אבטחה"));
+      expect(screen.getByLabelText("סיסמה חדשה")).toHaveValue("Half-filled");
+      expect(mocks.getMyAdminProfile).toHaveBeenCalledTimes(1);
+      expect(mocks.getMfaStatus).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe("old section links", () => {
     it.each([
       ["#password", "password"],
@@ -142,9 +176,10 @@ describe("AdminSettingsPage", () => {
       await screen.findByText("נותרו 8 קודים");
     });
 
-    it("#profile opens the profile tab", async () => {
+    it("#profile opens the profile tab and lands on it", async () => {
       renderPage("/admin/settings#profile");
       expect(tab("פרופיל")).toHaveAttribute("aria-selected", "true");
+      await waitFor(() => expect(document.activeElement).toBe(document.getElementById("profile")));
       await screen.findByText("admin@rs.co");
     });
 
@@ -171,14 +206,34 @@ describe("AdminSettingsPage", () => {
       renderPage();
       await screen.findByText("admin@rs.co");
       const save = screen.getByRole("button", { name: "שמירה" });
-      expect(save).toBeDisabled();
+      expect(save).toHaveAttribute("aria-disabled", "true");
 
       fireEvent.change(screen.getByLabelText("שם מלא"), { target: { value: " דנה לוי " } });
-      expect(save).toBeEnabled();
+      expect(save).not.toHaveAttribute("aria-disabled");
       fireEvent.click(save);
 
       await waitFor(() => expect(mocks.updateMyAdminProfile).toHaveBeenCalledWith({ full_name: "דנה לוי" }));
       await waitFor(() => expect(toast.success).toHaveBeenCalledWith("הפרטים נשמרו."));
+    });
+
+    it("keeps focus on Save after a successful save, where it turns inactive", async () => {
+      mocks.updateMyAdminProfile.mockResolvedValue({ email: "admin@rs.co", full_name: "דנה לוי", phone: null });
+      renderPage();
+      await screen.findByText("admin@rs.co");
+      const save = screen.getByRole("button", { name: "שמירה" });
+      expect(save).toHaveAttribute("aria-disabled", "true");
+      fireEvent.change(screen.getByLabelText("שם מלא"), { target: { value: "דנה לוי" } });
+      expect(save).not.toHaveAttribute("aria-disabled");
+
+      save.focus();
+      fireEvent.click(save);
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      await waitFor(() => expect(save).toHaveAttribute("aria-disabled", "true"));
+      expect(save).toHaveFocus();
+
+      // Inactive means nothing happens, not that it is gone.
+      fireEvent.click(save);
+      expect(mocks.updateMyAdminProfile).toHaveBeenCalledTimes(1);
     });
 
     it("refuses a phone that isn't a mobile, before sending", async () => {

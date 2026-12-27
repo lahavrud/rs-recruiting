@@ -16,6 +16,15 @@ import { useAdminProfile } from "../useSettingsData";
 
 /** The profile tab: the admin's name and phone, with the login email shown (it is not changed here). */
 export default function ProfileTab() {
+  // The anchor an old `#profile` link lands on, present while the profile loads too.
+  return (
+    <div id="profile" tabIndex={-1} className="scroll-mt-6 focus:outline-none">
+      <ProfileBody />
+    </div>
+  );
+}
+
+function ProfileBody() {
   const { t } = useTranslation(["admin", "common"]);
   const { profile, loading, error, reload, save } = useAdminProfile();
 
@@ -83,7 +92,16 @@ function ProfileForm({
       <SettingsGroup
         title={t("admin:settings.profile.group")}
         footer={
-          <Button type="submit" size="control-sm" pending={isSaving} disabled={!isDirty}>
+          // Not `disabled`: after a save the form is clean again, and a focused button that turns
+          // disabled drops focus to <body>. It stays focusable and does nothing (handleSubmit
+          // ignores a clean form); the aria-disabled classes paint the neutral inactive look.
+          <Button
+            type="submit"
+            size="control-sm"
+            pending={isSaving}
+            aria-disabled={!isDirty || undefined}
+            className="aria-disabled:cursor-not-allowed aria-disabled:bg-action-disabled aria-disabled:text-on-action-disabled aria-disabled:hover:bg-action-disabled aria-disabled:active:bg-action-disabled"
+          >
             {t("admin:settings.profile.save")}
           </Button>
         }

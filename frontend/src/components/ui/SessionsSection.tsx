@@ -89,6 +89,9 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0, varia
   const [actionError, setActionError] = useState<string | null>(null);
 
   const { data: sessions, loading, error } = useFetch(listSessions, [refreshTick, reloadKey]);
+  // After a revoke the button that opened the dialog (or the row) is gone: focus goes to the
+  // section's first line instead of falling to <body>.
+  const top = useRef<HTMLParagraphElement>(null);
 
   async function handleConfirm() {
     if (!pending || busyRef.current) return;
@@ -129,9 +132,10 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0, varia
       : "confirmOthers";
   const unknownDevice = t("ui:sessions.unknownDevice");
 
+  const isGroup = variant === "group";
   const body = (
     <>
-      <p className="mb-3 text-(length:--text-small) text-fg-muted">
+      <p ref={top} tabIndex={-1} className="mb-3 text-(length:--text-small) text-fg-muted focus:outline-none">
         {t("ui:sessions.description")}
       </p>
 
@@ -153,11 +157,11 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0, varia
       )}
 
       {!loading && error == null && list.length > 0 && (
-        <ul className="mb-3 divide-y divide-line">
+        <ul className={isGroup ? "divide-y divide-line border-y border-line" : "mb-3 divide-y divide-line"}>
           {list.map((s) => (
             <li
               key={s.id}
-              className="flex items-center justify-between gap-2 py-2"
+              className={`flex items-center justify-between gap-2 ${isGroup ? "py-4" : "py-2"}`}
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
@@ -191,7 +195,7 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0, varia
         </ul>
       )}
 
-      <div className="mt-auto flex items-center justify-between gap-3">
+      <div className={`${isGroup ? "mt-4" : "mt-auto"} flex items-center justify-between gap-3`}>
         <div className="text-(length:--fs-label)">
           {actionError && (
             <p role="alert" className="text-destructive">
@@ -227,6 +231,7 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0, varia
         variant="destructive"
         onConfirm={handleConfirm}
         isPending={busy}
+        restoreFocusTo={() => top.current}
       />
     </>
   );

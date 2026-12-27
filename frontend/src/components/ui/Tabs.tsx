@@ -76,10 +76,13 @@ export default function Tabs({ idBase, label, tabs, value, onChange }: TabsProps
   );
 }
 
-/** The content of one tab; only the selected tab's panel is mounted. */
-export function TabPanel({ idBase, tab, children }: { idBase: string; tab: string; children: ReactNode }) {
+/**
+ * The content of one tab. Every panel stays mounted and the others are `hidden`, so switching tabs
+ * keeps what is in them (a half-filled form, codes shown once) and never refetches.
+ */
+export function TabPanel({ idBase, tab, selected, children }: { idBase: string; tab: string; selected: boolean; children: ReactNode }) {
   return (
-    <div role="tabpanel" id={panelId(idBase, tab)} aria-labelledby={tabId(idBase, tab)}>
+    <div role="tabpanel" id={panelId(idBase, tab)} aria-labelledby={tabId(idBase, tab)} hidden={!selected}>
       {children}
     </div>
   );

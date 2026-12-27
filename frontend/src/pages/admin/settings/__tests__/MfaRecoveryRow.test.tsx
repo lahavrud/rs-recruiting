@@ -134,6 +134,25 @@ describe("MfaRecoveryRow", () => {
     expect(screen.queryByText("aaaaa-bbbbb")).toBeNull();
   });
 
+  it("cannot be closed from the row while the new codes are shown (the old set is already revoked)", async () => {
+    const trigger = await renderRow(1);
+    mockRegenerate.mockResolvedValue({ recovery_codes: ["aaaaa-bbbbb"] });
+    open(trigger);
+    submit("123456");
+    expect(await screen.findByText("aaaaa-bbbbb")).toBeDefined();
+
+    expect(trigger).toBeDisabled();
+    fireEvent.click(trigger);
+    expect(screen.getByText("aaaaa-bbbbb")).toBeDefined();
+    expect(screen.getByRole("button", { name: "שמרתי" })).toBeDefined();
+
+    // Only "שמרתי" lets go of them; the row is usable again.
+    fireEvent.click(screen.getByRole("button", { name: "שמרתי" }));
+    await waitFor(() => expect(screen.queryByText("aaaaa-bbbbb")).toBeNull());
+    expect(trigger).toBeEnabled();
+    expect(trigger).toHaveFocus();
+  });
+
   it("does not submit a code shorter than six digits", async () => {
     const trigger = await renderRow();
     open(trigger);
