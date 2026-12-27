@@ -122,7 +122,7 @@ describe("RegisterCandidatePage", () => {
       target: { value: "dana@example.com" },
     });
     for (const label of [t("auth:register.passwordLabel"), t("auth:register.confirmLabel")]) {
-      fireEvent.change(screen.getByLabelText(label), { target: { value: "Str0ng!Pass" } });
+      fireEvent.change(screen.getByLabelText(label), { target: { value: "Strong-Pass-1" } });
     }
     fireEvent.click(screen.getByRole("checkbox", { name: t("auth:register.termsCheckboxLabel") }));
     fireEvent.click(screen.getByRole("checkbox", { name: t("auth:register.privacyCheckboxLabel") }));
@@ -206,8 +206,8 @@ describe("RegisterPage (company)", () => {
       contactLastName: "כהן",
       contactMobilePhone: "0501234567",
       email: "dana@example.com",
-      password: "Str0ng!Pass",
-      confirm: "Str0ng!Pass",
+      password: "Strong-Pass-1",
+      confirm: "Strong-Pass-1",
     };
     for (const [name, value] of Object.entries(values)) {
       fireEvent.change(document.querySelector(`input[name="${name}"]`)!, { target: { value } });
