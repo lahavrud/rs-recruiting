@@ -1,11 +1,19 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import ResumePaper from "../components/ResumePaper";
 
-const { mockLoadResume, mockGetDocument } = vi.hoisted(() => ({ mockLoadResume: vi.fn(), mockGetDocument: vi.fn() }));
-vi.mock("../resumeCache", () => ({ loadResume: mockLoadResume }));
+const { mockLoadResume, mockGetDocument, mockFetchBlob } = vi.hoisted(() => ({
+  mockLoadResume: vi.fn(),
+  mockGetDocument: vi.fn(),
+  mockFetchBlob: vi.fn(),
+}));
+vi.mock("../resumeCache", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../resumeCache")>()),
+  loadResume: mockLoadResume,
+}));
+vi.mock("@/services/adminCandidates", () => ({ fetchResumeBlob: mockFetchBlob }));
 vi.mock("../pdfjsLoader", () => ({ getDocument: mockGetDocument }));
 
 function fakeDoc(render: () => Promise<void>) {
@@ -103,5 +111,45 @@ describe("ResumePaper (wide)", () => {
     await act(async () => vi.advanceTimersByTime(600));
     expect(screen.getByTestId("cv-cue")).toHaveAttribute("data-visible", "false");
     vi.useRealTimers();
+  });
+});
+
+describe("ResumePaper missing file", () => {
+  const MISSING = "הקובץ אינו זמין. אפשר להעלות קובץ חדש.";
+  const notFound = () => Object.assign(new Error("HTTP 404"), { isAxiosError: true, response: { status: 404 } });
+
+  it("says on the sheet that the file is gone, with nothing to open (wide)", async () => {
+    mockLoadResume.mockRejectedValue(notFound());
+    render(<ResumePaper resumePath="resumes/gone.pdf" name="דנה" isWide />);
+    expect(await screen.findByText(MISSING)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "קריאה במסך מלא" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "פתיחה במסך מלא" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the reader for a fetch that failed for another reason (wide)", async () => {
+    mockLoadResume.mockRejectedValue(Object.assign(new Error("HTTP 500"), { isAxiosError: true, response: { status: 500 } }));
+    render(<ResumePaper resumePath="resumes/a.pdf" name="דנה" isWide />);
+    expect(await screen.findByRole("button", { name: "קריאה במסך מלא" })).toBeInTheDocument();
+    expect(screen.queryByText(MISSING)).not.toBeInTheDocument();
+  });
+
+  it("on a phone, learns it from the reader and says it on the sheet once the reader closes", async () => {
+    mockFetchBlob.mockRejectedValue(notFound());
+    render(<ResumePaper resumePath="resumes/gone.pdf" name="דנה" isWide={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "קריאה במסך מלא" }));
+    expect(await screen.findByText(MISSING)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /סגירה/ }));
+    expect(screen.getByText(MISSING)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "קריאה במסך מלא" })).not.toBeInTheDocument();
+  });
+
+  it("forgets the missing state when the application gets a new file (phone)", async () => {
+    mockFetchBlob.mockRejectedValue(notFound());
+    const { rerender } = render(<ResumePaper resumePath="resumes/gone.pdf" name="דנה" isWide={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "קריאה במסך מלא" }));
+    expect(await screen.findByText(MISSING)).toBeInTheDocument();
+    rerender(<ResumePaper resumePath="resumes/new.pdf" name="דנה" isWide={false} />);
+    expect(screen.queryByText(MISSING)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "קריאה במסך מלא" })).toBeInTheDocument();
   });
 });
