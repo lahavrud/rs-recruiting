@@ -21,6 +21,8 @@ interface ConfirmDialogProps {
     | "danger";
   onConfirm: () => void | Promise<void>;
   isPending?: boolean;
+  /** Where focus goes on close if the control that opened this is gone (see Dialog). */
+  restoreFocusTo?: () => HTMLElement | null;
   /**
    * For an act that cannot be undone: the confirm button stays disabled until this exact
    * text (spaces aside) is typed into a field labelled `label`.
@@ -49,6 +51,7 @@ export default function ConfirmDialog({
   variant = "primary",
   onConfirm,
   isPending = false,
+  restoreFocusTo,
   confirmPhrase,
 }: ConfirmDialogProps) {
   const { t } = useTranslation('common');
@@ -72,6 +75,7 @@ export default function ConfirmDialog({
       title={title}
       description={message}
       size="sm"
+      restoreFocusTo={restoreFocusTo}
       footer={
         <>
           <Button

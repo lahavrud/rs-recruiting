@@ -64,7 +64,7 @@ export const LEGACY_ADMIN_ROUTES: LegacyRoute[] = [
     },
   },
   {
-    // The old account page, now the settings page's sections.
+    // The old account page, now the settings page (its profile tab).
     path: "/admin/profile",
     to: () => "/admin/settings",
   },
