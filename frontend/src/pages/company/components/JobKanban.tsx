@@ -62,6 +62,10 @@ function buildOrder(
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+const HEADING_ID = "job-kanban-heading";
+const SCROLLER_CLS =
+  "overflow-x-auto rounded-xl focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35";
+
 // 15% tints at most: a status hue on its own 20% tint drops under 4.5:1 (hired read 4.4).
 const AVATAR_PALETTE = [
   "bg-copper/15 text-copper-light",
@@ -416,7 +420,7 @@ export default function JobKanban({ jobId }: { jobId: number }) {
   // A plain section heading, in the job title's style, with the count once
   // it is known; an empty board says so itself, so no "· 0".
   const heading = (
-    <h2 className="mb-3 text-base font-semibold text-white/90">
+    <h2 id={HEADING_ID} className="mb-3 text-base font-semibold text-white/90">
       {t("company:jobs.kanban.title")}
       {applications && applications.length > 0 && (
         <span className="font-normal text-white/50"> · {applications.length}</span>
@@ -439,7 +443,7 @@ export default function JobKanban({ jobId }: { jobId: number }) {
     return (
       <>
         {heading}
-        <div className="overflow-x-auto">
+        <div className={SCROLLER_CLS} role="region" aria-labelledby={HEADING_ID} tabIndex={0}>
           <div className="grid grid-cols-3 gap-4 min-w-[50rem]">
             {COLUMNS.map((col) => (
               <div
@@ -492,7 +496,15 @@ export default function JobKanban({ jobId }: { jobId: number }) {
     <>
       {heading}
 
-      <div className="overflow-x-auto" ref={scrollerRef}>
+      {/* Three columns overflow a phone's width, so the board scrolls sideways: it takes
+          focus to be scrolled from the keyboard (its cards can't), named by its heading. */}
+      <div
+        className={SCROLLER_CLS}
+        ref={scrollerRef}
+        role="region"
+        aria-labelledby={HEADING_ID}
+        tabIndex={0}
+      >
         <div
           className={`grid grid-cols-3 gap-4 min-w-[50rem] ${isDragging ? "cursor-grabbing" : ""}`}
         >

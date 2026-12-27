@@ -101,7 +101,7 @@ function renderList(path = "/admin/companies") {
 
 /** The sort menu from the keyboard: Enter on the trigger opens it, Enter on an item picks it. */
 async function chooseSort(label: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name: "מיון" }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: /^מיון/ }), { key: "Enter" });
   const item = await screen.findByRole("menuitem", { name: label });
   item.focus();
   fireEvent.keyDown(item, { key: "Enter" });
@@ -154,7 +154,7 @@ describe("CompaniesList", () => {
     const pending = await screen.findByRole("region", { name: /ממתינות לאישור/ });
     expect(await within(pending).findByText("1")).toBeInTheDocument();
     expect(within(pending).getByText("אופק שירותים")).toBeInTheDocument();
-    fireEvent.click(within(pending).getByRole("button", { name: "אישור" }));
+    fireEvent.click(within(pending).getByRole("button", { name: /^אישור: / }));
     await waitFor(() => expect(approveCompany).toHaveBeenCalledWith(501));
   });
 
@@ -192,14 +192,14 @@ describe("CompaniesList", () => {
     renderList();
     await screen.findByRole("link", { name: "מגן אבטחה" });
     expect(getActiveCompanies).toHaveBeenLastCalledWith({ cursor: null, sort: "name", order: "asc" });
-    expect(screen.getByRole("button", { name: "מיון" })).toHaveTextContent("שם (א-ת)");
+    expect(screen.getByRole("button", { name: /^מיון/ })).toHaveTextContent("שם (א-ת)");
   });
 
   it("reads the sort from the URL and fetches that order from the first page", async () => {
     renderList("/admin/companies?sort=joined&order=asc");
     await screen.findByRole("link", { name: "מגן אבטחה" });
     expect(getActiveCompanies).toHaveBeenCalledWith({ cursor: null, sort: "created_at", order: "asc" });
-    expect(screen.getByRole("button", { name: "מיון" })).toHaveTextContent("הצטרפות: מהישנה לחדשה");
+    expect(screen.getByRole("button", { name: /^מיון/ })).toHaveTextContent("הצטרפות: מהישנה לחדשה");
   });
 
   it("sorts by join date, newest first, from the keyboard, and keeps it in the URL", async () => {
@@ -213,7 +213,7 @@ describe("CompaniesList", () => {
     expect(getActiveCompanies).toHaveBeenLastCalledWith({ cursor: null, sort: "created_at", order: "desc" });
     const names = (await screen.findAllByRole("link", { name: /ניקיון פלוס|מגן אבטחה/ })).map((l) => l.textContent);
     expect(names).toEqual(["ניקיון פלוס", "מגן אבטחה"]);
-    expect(screen.getByRole("button", { name: "מיון" })).toHaveTextContent("הצטרפות: מהחדשה לישנה");
+    expect(screen.getByRole("button", { name: /^מיון/ })).toHaveTextContent("הצטרפות: מהחדשה לישנה");
 
     // Back to the default leaves no param behind.
     await chooseSort("שם (א-ת)");
@@ -243,8 +243,8 @@ describe("CompaniesList", () => {
     const pending = await screen.findByRole("region", { name: /ממתינות לאישור/ });
     expect(await within(pending).findByText("אישור אחד נשלח")).toBeInTheDocument();
     // Only "אישור" is filled: the re-send is the quiet button.
-    expect(within(pending).getByRole("button", { name: "שליחת מייל אישור חדש" }).className).not.toBe(
-      within(pending).getByRole("button", { name: "אישור" }).className,
+    expect(within(pending).getByRole("button", { name: /^שליחת מייל אישור חדש: / }).className).not.toBe(
+      within(pending).getByRole("button", { name: /^אישור: / }).className,
     );
   });
 
@@ -351,7 +351,7 @@ describe("CompaniesList", () => {
     renderList();
     const pending = await screen.findByRole("region", { name: /ממתינות לאישור/ });
     expect(within(pending).getByText("הקישור פג תוקף")).toBeInTheDocument();
-    fireEvent.click(within(pending).getByRole("button", { name: "שליחת מייל אישור חדש" }));
+    fireEvent.click(within(pending).getByRole("button", { name: /^שליחת מייל אישור חדש: / }));
     await waitFor(() => expect(approveCompany).toHaveBeenCalledWith(501));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("מייל האישור נשלח מחדש"));
   });

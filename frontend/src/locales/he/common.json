@@ -64,5 +64,8 @@
   "viewCandidate": "צפייה במועמד",
   "viewJob": "צפייה במשרה",
   "viewCompany": "צפייה בחברה",
-  "viewApplication": "צפייה במועמדות"
+  "viewApplication": "צפייה במועמדות",
+  "breadcrumb": "מיקום בעמוד",
+  "moreFor": "פעולות נוספות: {{name}}",
+  "labelFor": "{{label}}: {{name}}"
 }

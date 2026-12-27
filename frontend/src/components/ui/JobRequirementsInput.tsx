@@ -118,6 +118,9 @@ function SortableReqItem({
     <li
       ref={setNodeRef}
       {...attributes}
+      // dnd-kit makes the sortable a role=button, which a <ul> may not hold, and its
+      // remove button would then sit inside a button. It stays a focusable list item.
+      role="listitem"
       {...listeners}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`group flex cursor-grab items-center gap-2 py-0.5 active:cursor-grabbing ${isDragging ? "relative z-50 opacity-50" : "touch:active:scale-[0.98]"}`}
@@ -348,7 +351,7 @@ export default function JobRequirementsInput({ value, onChange, error }: Props) 
           disabled={!canAdd || draftNew !== null}
           data-error-focus
           aria-describedby={error ? fieldErrorId(FIELD) : undefined}
-          className="flex items-center gap-2 text-sm text-copper transition hover:text-copper-light disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex items-center gap-2 text-sm text-copper-light transition hover:text-fg disabled:cursor-not-allowed disabled:opacity-30"
         >
           {/* Spacer matching the grip handle column so + and label align with the list */}
           <span className="size-3.5 shrink-0" aria-hidden="true" />

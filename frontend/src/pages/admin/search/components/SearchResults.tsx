@@ -78,7 +78,6 @@ export default function SearchResults({
             <button
               type="button"
               onClick={() => onOpen(hit)}
-              aria-label={t("admin:search.openPerson", { name: hit.full_name })}
               className={`${interactive.row} flex w-full items-center gap-3 rounded-control px-2 py-1.5 text-start`}
             >
               <span dir="auto" className="min-w-0 truncate text-body font-medium text-fg">
