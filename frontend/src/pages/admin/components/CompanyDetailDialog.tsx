@@ -124,7 +124,7 @@ export function CompanyDetailBody({
             <dd className="text-white/70">
               <a
                 href={`mailto:${profile.contact_email}`}
-                className="text-copper transition hover:text-copper-light hover:underline"
+                className="text-copper-light transition hover:underline"
               >
                 {profile.contact_email}
               </a>

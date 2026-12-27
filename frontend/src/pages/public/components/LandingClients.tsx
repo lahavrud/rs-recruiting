@@ -8,11 +8,15 @@ import {
 } from "motion/react";
 import { useTranslation } from "react-i18next";
 
+import Icon from "@/components/ui/Icon";
+
 import LandingEyebrow from "./LandingEyebrow";
 import { fadeRise } from "./landingMotionUtils";
 
 /* Client logo marquee: marks drift by in color; on hover or drag the
-   track pauses and drops to mono.
+   track pauses and drops to mono. A visible button stops and restarts it
+   (WCAG 2.2.2: anything moving over 5 seconds needs a pause; hover alone
+   doesn't count). Under reduced motion it never moves, so no button.
 
    Color states (logos are dark marks on a dark theme):
    - "color": invert(1) hue-rotate(180deg) flips lightness but keeps the
@@ -51,7 +55,10 @@ export default function LandingClients() {
 
   const [isHovering, setIsHovering] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const isPaused = isHovering || isDragging || Boolean(shouldReduceMotion);
+  const [isStopped, setIsStopped] = useState(false);
+  // Hover, drag and reduced motion also drop the marks to mono; a stop by the button keeps colour.
+  const isMono = isHovering || isDragging || Boolean(shouldReduceMotion);
+  const isPaused = isMono || isStopped;
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const setRef = useRef<HTMLDivElement>(null);
@@ -109,9 +116,21 @@ export default function LandingClients() {
         viewport={{ once: true, amount: 0.4 }}
         className="mx-auto max-w-7xl bg-section px-6 py-[clamp(0.5rem,2dvh,1.25rem)] sm:px-12"
       >
-        <LandingEyebrow className="text-center">
-          {t("landing:clients.eyebrow")}
-        </LandingEyebrow>
+        <div className="relative">
+          <LandingEyebrow className="text-center">
+            {t("landing:clients.eyebrow")}
+          </LandingEyebrow>
+          {!shouldReduceMotion && (
+            <button
+              type="button"
+              onClick={() => setIsStopped((s) => !s)}
+              aria-label={t(isStopped ? "landing:clients.play" : "landing:clients.pause")}
+              className="absolute end-0 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-sm text-white/50 transition-colors hover:text-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70"
+            >
+              <Icon name={isStopped ? "play" : "pause"} size="sm" />
+            </button>
+          )}
+        </div>
 
         <div
           ref={viewportRef}
@@ -133,7 +152,7 @@ export default function LandingClients() {
             onDragEnd={() => setIsDragging(false)}
             style={{ x }}
             className={`flex w-max cursor-grab items-center active:cursor-grabbing ${
-              isPaused ? "marquee-paused" : ""
+              isMono ? "marquee-paused" : ""
             }`}
           >
             {Array.from({ length: copies }, (_, copy) => (

@@ -9,19 +9,18 @@ from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.infrastructure.database_helpers import get_by_id_or_raise
 from rs_shared.enums import ApplicationStatus
 from rs_shared.models import Application
 from rs_shared.schemas import ApplicationRead
 from rs_shared.services.admin.application_notes import sync_legacy_note
+from rs_shared.services.admin.decline_email import queue_decline_email
 from rs_shared.services.exceptions import (
     ApplicationNotEditableError,
     ApplicationNotFoundError,
     ApplicationStatusConflictError,
 )
 from rs_shared.services.utils.audit import record_audit_event
-from rs_shared.templates.email import build_application_rejection_html
 
 
 async def update_application_status(
@@ -37,10 +36,11 @@ async def update_application_status(
 ) -> tuple[ApplicationRead, list[dict[str, str]]]:
     """Update an application's status and optionally add admin notes.
 
-    Enforces valid status transitions. Returns the updated application and
-    a list of email payloads to be enqueued by the caller *after* the
-    surrounding DB transaction has been committed, so emails are never sent
-    for changes that were subsequently rolled back.
+    Enforces valid status transitions. A fresh move to REJECTED_BY_ADMIN
+    queues RS's decline email through ``queue_decline_email`` (the outbox, in
+    the caller's transaction), so call this inside ``transactional()``: the
+    email and its ``decline_emailed_at`` stamp commit with the change or not
+    at all.
 
     Args:
         application_id: ID of the application to update
@@ -49,16 +49,15 @@ async def update_application_status(
         admin_notes: Optional notes from the admin
         expected_status: If given, the update applies only while the
             application is still in this status
-        notify_candidate: False sends the candidate nothing, for a move
-            that takes an earlier one back (an undo). Honoured only together
-            with ``expected_status`` (every undo sends it). That narrows it but
-            does not prevent a silent decline: an admin client can send the
-            current status as ``expected_status``. The endpoint is admin-only,
-            and every skipped email is audited as "(no email)".
+        notify_candidate: False sends the candidate nothing: the admin chose
+            "no email" in the decline step, or the move takes an earlier one
+            back (an undo). Honoured only together with ``expected_status``
+            (the job page sends it with both). The endpoint is admin-only, and
+            every skipped email is audited as "(no email)".
 
     Returns:
-        Tuple of (updated ApplicationRead, list of email payload dicts).
-        Each payload dict has keys: ``to``, ``subject``, ``body``, ``html_body``.
+        Tuple of (updated ApplicationRead, the emails queued). Each email dict
+        has keys: ``to``, ``subject``, ``body``, ``html_body``.
 
     Raises:
         ApplicationNotFoundError: If application not found
@@ -119,32 +118,7 @@ async def update_application_status(
 
     email_payloads: list[dict[str, str]] = []
     if newly_rejected_by_admin:
-        candidate = application.candidate
-        job = application.job
-        plain = (
-            f"{candidate.full_name} שלום,\n\n"
-            "ראשית, אנו רוצים להודות לך על הזמן שהשקעת בהגשת המועמדות ועל העניין "
-            "שגילית בתפקיד.\n\n"
-            "לאחר בחינה מעמיקה של קורות החיים מול צרכי הלקוח, הרינו לעדכנך כי בשלב "
-            "זה הוחלט לבחון מועמדים שרקעם התעסוקתי תואם באופן מדויק יותר את הפרופיל "
-            "המבוקש.\n\n"
-            "יחד עם זאת, התרשמנו מהפרופיל המקצועי ונשמח לשמור את קורות החיים אצלנו. "
-            "במידה ותעמוד על הפרק משרה שתהלם את הכישורים והניסיון הרלוונטיים, "
-            "נשמח מאוד ליצור קשר.\n\n"
-            "שוב תודה, והרבה הצלחה בהמשך הדרך המקצועית.\n\n"
-            "בברכה,\nצוות RS Recruiting\n\n"
-            f"סבורים שחלה טעות? ניתן לפנות אלינו: {settings.support_email}"
-        )
-        email_payloads = [
-            {
-                "to": candidate.email,
-                "subject": f"עדכון בנוגע למועמדותך למשרת {job.title} — RS Recruiting",
-                "body": plain,
-                "html_body": build_application_rejection_html(
-                    candidate_name=candidate.full_name,
-                    job_title=job.title,
-                ),
-            }
-        ]
+        email_payloads.append(await queue_decline_email(session, application))
+        await session.flush()
 
     return ApplicationRead.model_validate(application), email_payloads

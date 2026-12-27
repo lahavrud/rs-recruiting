@@ -42,6 +42,7 @@ export default function CompanyRecordPane({
       listPath="/admin/companies"
       listLabel={t("admin:companies.title")}
       crumbLabel={(p) => p.name}
+      pageTitle={(p) => p.name}
       emptyHeadline={t("admin:companies.record.emptyHeadline")}
       emptyDescription={t("admin:companies.record.emptyDescription")}
       notFoundHeadline={t("admin:companies.record.notFound")}
@@ -55,9 +56,9 @@ export default function CompanyRecordPane({
               <p className="text-xs font-semibold uppercase tracking-widest text-copper">
                 {t("admin:companies.record.eyebrow")}
               </p>
-              <h2 className="mt-1 text-xl font-semibold text-white/95 @sm:text-2xl">
+              <h1 data-page-heading className="mt-1 text-xl font-semibold text-white/95 @sm:text-2xl">
                 {profile.name}
-              </h2>
+              </h1>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               {onApprove && (

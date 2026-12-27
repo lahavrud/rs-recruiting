@@ -75,6 +75,16 @@ class Application(SQLModel, table=True):
             Integer, ForeignKey("user.id", ondelete="SET NULL"), nullable=True
         ),
     )
+    # When RS's decline email (the REJECTED_BY_ADMIN screen-out) was last put in
+    # the outbox for this application. A reopen keeps it: it is how the job
+    # page knows the candidate already has a decline for this job, so a second
+    # decline defaults to no email. Set only by
+    # services/admin/decline_email.queue_decline_email, in the decline's own
+    # transaction.
+    decline_emailed_at: datetime | None = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc),
         sa_column=Column(DateTime(timezone=True), nullable=False),

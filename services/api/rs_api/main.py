@@ -36,6 +36,7 @@ from rs_api.api.admin import (
 )
 from rs_api.api.admin import (
     company_page as admin_company_page,
+    decline_email as admin_decline_email,
 )
 from rs_api.api.admin import (
     invites as admin_invites,
@@ -261,6 +262,7 @@ app.include_router(admin_jobs.router)
 app.include_router(admin_overview.router)
 app.include_router(admin_applications.router)
 app.include_router(admin_application_notes.router)
+app.include_router(admin_decline_email.router)
 app.include_router(admin_application_resume.router)
 app.include_router(admin_candidates.router)
 app.include_router(admin_profile.router)
