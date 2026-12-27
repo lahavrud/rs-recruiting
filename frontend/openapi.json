@@ -128,6 +128,76 @@
         "title": "AdminOverviewRead",
         "type": "object"
       },
+      "AdminProfileRead": {
+        "description": "The calling admin's login email and details. Empty until first saved.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "email",
+          "full_name",
+          "phone"
+        ],
+        "title": "AdminProfileRead",
+        "type": "object"
+      },
+      "AdminProfileUpdate": {
+        "additionalProperties": false,
+        "description": "A partial update: only the fields sent change; null or blank clears one.\n\nThe name is trimmed. The phone is an Israeli mobile (05X-XXXXXXX), the\nsame rule as a candidate's. Any other key is a 422: the email and the\naccount are not editable here, and a client sending them should hear so.",
+        "properties": {
+          "full_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "title": "AdminProfileUpdate",
+        "type": "object"
+      },
       "AdminPulse": {
         "properties": {
           "new_applications_7d": {
@@ -1958,6 +2028,19 @@
             "minLength": 1,
             "title": "Current Password",
             "type": "string"
+          },
+          "mfa_code": {
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "minLength": 6,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Code"
           },
           "new_password": {
             "maxLength": 128,
@@ -6838,6 +6921,78 @@
         ]
       }
     },
+    "/api/admin/me/profile": {
+      "get": {
+        "description": "The calling admin's email, name and phone (empty until first saved).",
+        "operationId": "read_my_profile_api_admin_me_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProfileRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read My Profile",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Save the calling admin's name and phone; fields left out keep their value.\n\nThe email is the login and is not changed here.",
+        "operationId": "update_my_profile_api_admin_me_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProfileRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update My Profile",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/overview": {
       "get": {
         "description": "Aggregated counts for the admin dashboard inbox and stats panels.",
@@ -8595,7 +8750,7 @@
     },
     "/auth/me/password": {
       "post": {
-        "description": "Change the authenticated user's password.\n\nWrong ``current_password`` \u2192 401. On success, every other refresh\ntoken for this user is revoked; the cookie carrying the current\nsession is preserved so the request that submitted the change\ncontinues working.",
+        "description": "Change the authenticated user's password.\n\nWrong ``current_password`` \u2192 401 ``current_password_incorrect``. A user\nwith MFA on must also send ``mfa_code``: missing or wrong \u2192 401\n``invalid_mfa_code``, locked \u2192 429 ``mfa_locked`` with ``Retry-After``.\nOn success, every other refresh token for this user is revoked; the\ncookie carrying the current session is preserved so the request that\nsubmitted the change continues working.",
         "operationId": "change_password_auth_me_password_post",
         "requestBody": {
           "content": {

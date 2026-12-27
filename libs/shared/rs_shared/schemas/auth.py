@@ -182,6 +182,9 @@ class ChangePasswordRequest(BaseModel):
 
     current_password: str = Field(..., min_length=1, max_length=128)
     new_password: str = Field(..., min_length=8, max_length=128)
+    # A current authenticator code. Required when the user has MFA on (every
+    # enrolled admin); ignored for anyone else.
+    mfa_code: str | None = Field(None, min_length=6, max_length=8)
 
     @field_validator("new_password")
     @classmethod

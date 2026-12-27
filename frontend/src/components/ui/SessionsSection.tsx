@@ -16,6 +16,7 @@ import { formatTimeAgo } from "@/utils/formatDate";
 import Button from "./Button";
 import ConfirmDialog from "./ConfirmDialog";
 import ErrorState from "./ErrorState";
+import Icon from "./Icon";
 import SettingsCard from "./SettingsCard";
 
 function parseDevice(ua: string | null, fallback: string): string {
@@ -53,7 +54,15 @@ function parseDevice(ua: string | null, fallback: string): string {
   return fallback;
 }
 
-export default function SessionsSection() {
+interface SessionsSectionProps {
+  /** The anchor a settings index links to. */
+  id?: string;
+  headingLevel?: 2 | 3;
+  /** Bump to read the list again: the page changed the sessions itself (a password change ends the others). */
+  reloadKey?: number;
+}
+
+export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: SessionsSectionProps = {}) {
   const { t } = useTranslation("ui");
   const { logout } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
@@ -64,7 +73,7 @@ export default function SessionsSection() {
   const busyRef = useRef(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const { data: sessions, loading, error } = useFetch(listSessions, [refreshTick]);
+  const { data: sessions, loading, error } = useFetch(listSessions, [refreshTick, reloadKey]);
 
   async function handleConfirm() {
     if (!pending || busyRef.current) return;
@@ -107,30 +116,17 @@ export default function SessionsSection() {
 
   return (
     <SettingsCard
-      icon={
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          className="size-4"
-          aria-hidden="true"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"
-          />
-        </svg>
-      }
+      id={id}
+      headingLevel={headingLevel}
+      icon={<Icon name="desktop" size="sm" />}
       title={t("ui:sessions.title")}
     >
-      <p className="mb-3 text-xs text-white/55">
+      <p className="mb-3 text-(length:--text-small) text-fg-muted">
         {t("ui:sessions.description")}
       </p>
 
       {loading && (
-        <p role="status" className="text-xs text-white/50">
+        <p role="status" aria-busy="true" className="text-(length:--text-small) text-fg-muted">
           {t("ui:sessions.loading")}
         </p>
       )}
@@ -143,11 +139,11 @@ export default function SessionsSection() {
       )}
 
       {!loading && error == null && list.length === 0 && (
-        <p className="text-xs text-white/50">{t("ui:sessions.empty")}</p>
+        <p className="text-(length:--text-small) text-fg-muted">{t("ui:sessions.empty")}</p>
       )}
 
       {!loading && error == null && list.length > 0 && (
-        <ul className="mb-3 divide-y divide-white/6">
+        <ul className="mb-3 divide-y divide-line">
           {list.map((s) => (
             <li
               key={s.id}
@@ -155,22 +151,22 @@ export default function SessionsSection() {
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <p className="truncate text-xs font-medium text-white/70">
+                  <p className="truncate text-(length:--text-small) font-medium text-fg">
                     {parseDevice(s.user_agent, unknownDevice)}
                   </p>
                   {s.is_current && (
-                    <span className="shrink-0 rounded-full bg-copper/15 px-1.5 py-px text-(length:--fs-tag) font-medium text-copper-light">
+                    <span className="shrink-0 text-(length:--fs-label) font-medium text-fg">
                       {t("ui:sessions.currentDevice")}
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-(length:--fs-label) text-white/50">
+                <p className="mt-0.5 text-(length:--fs-label) text-fg-muted">
                   {formatTimeAgo(s.created_at)}
                 </p>
               </div>
               <Button
-                variant="ghost-danger"
-                size="xs"
+                variant="quiet"
+                size="control-sm"
                 className="shrink-0"
                 disabled={busy}
                 aria-label={t("ui:sessions.revokeLabel", {
@@ -188,15 +184,17 @@ export default function SessionsSection() {
       <div className="mt-auto flex items-center justify-between gap-3">
         <div className="text-(length:--fs-label)">
           {actionError && (
-            <p role="alert" className="text-danger">
+            <p role="alert" className="text-destructive">
               {actionError}
             </p>
           )}
         </div>
         {hasOthers && (
+          // Secondary, not destructive: it loses no data and the dialog confirms it (the dialog's
+          // button stays destructive). Red here read like account deletion, and failed AA on the site.
           <Button
-            variant="ghost-danger"
-            size="sm"
+            variant="secondary"
+            size="control-sm"
             disabled={busy}
             onClick={() => setPending({ kind: "others" })}
           >
@@ -216,7 +214,7 @@ export default function SessionsSection() {
             ? t("ui:sessions.logoutOthers")
             : t("ui:sessions.revoke")
         }
-        variant="danger"
+        variant="destructive"
         onConfirm={handleConfirm}
         isPending={busy}
       />
