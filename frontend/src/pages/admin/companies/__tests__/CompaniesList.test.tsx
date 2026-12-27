@@ -273,6 +273,27 @@ describe("CompaniesList", () => {
     expect(screen.getByText("live@x.example.com").closest("li")!).toHaveTextContent("בתוקף עד");
   });
 
+  it("drops the separating dot when a search leaves only sent approvals", async () => {
+    vi.mocked(getPendingCompanies).mockResolvedValue(
+      page([
+        ...PENDING,
+        {
+          user: { id: 502, email: "sent@test.com", created_at: "2026-12-19T10:00:00Z" },
+          company_profile: profile(10, "קו ישר"),
+          invitation_sent: true,
+        },
+      ] as unknown as PendingCompanyRead[]),
+    );
+    renderList();
+    await screen.findByRole("region", { name: /ממתינות לאישור/ });
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "קו ישר" } });
+    const heading = await screen.findByRole("heading", { name: /ממתינות לאישור/ });
+    // The search lands after its debounce: then the list holds only the sent row.
+    await waitFor(() => expect(screen.queryByText("אופק שירותים")).not.toBeInTheDocument());
+    expect(heading).toHaveTextContent("אישור אחד נשלח");
+    expect(heading).not.toHaveTextContent("·");
+  });
+
   it("re-sends an expired approval link from the pending section", async () => {
     vi.mocked(getPendingCompanies).mockResolvedValue(
       page([{ ...PENDING[0], invitation_sent: false, link_expired: true }] as unknown as PendingCompanyRead[]),

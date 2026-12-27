@@ -72,18 +72,20 @@ export default function PendingSection({
   const searching = query.trim() !== "";
   const awaiting = searching ? shown.filter((row) => !isSent(row)).length : pending.awaiting;
   const sentCount = (searching ? shown : rows).filter(isSent).length;
+  const hasAwaiting = awaiting != null && awaiting > 0;
 
   return (
     <section aria-labelledby="pending-companies" className="mb-12">
       <h2 id="pending-companies" className="flex items-baseline gap-2.5 text-title font-bold text-fg">
         <span aria-hidden="true" className={`size-2 shrink-0 self-center rounded-full ${WAITING_HUE.bar}`} />
         {t("admin:companies.tabs.pending")}
-        {awaiting != null && awaiting > 0 && (
+        {hasAwaiting && (
           <span className={`text-body font-medium tabular-nums ${WAITING_HUE.text}`}>{awaiting}</span>
         )}
         {sentCount > 0 && (
           <span className="text-small font-normal text-fg-muted">
-            <span aria-hidden="true" className="me-2">·</span>
+            {/* The dot separates the two counts; with no awaiting number before it, it hung alone. */}
+            {hasAwaiting && <span aria-hidden="true" className="me-2">·</span>}
             {t("admin:companiesList.approvalSent", { count: sentCount })}
           </span>
         )}
