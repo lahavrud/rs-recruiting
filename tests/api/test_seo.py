@@ -1,5 +1,7 @@
 """Tests for SEO endpoints: /robots.txt, /sitemap.xml, /api/og/*."""
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from httpx import AsyncClient
 
@@ -77,8 +79,10 @@ async def test_og_job_published_returns_meta_html(
     assert "application/ld+json" in body
     assert '"@type": "JobPosting"' in body
     assert '"currency": "ILS"' in body
-    # Google-recommended fields for rich-result eligibility.
-    assert '"validThrough"' in body
+    # Google-recommended fields for rich-result eligibility. validThrough is
+    # deliberately absent: the job has no real end date.
+    assert '"validThrough"' not in body
+    assert '"datePosted"' in body
     assert '"employmentType": "FULL_TIME"' in body
     assert '"directApply": true' in body
     assert '"identifier"' in body
@@ -237,3 +241,45 @@ async def test_og_job_escapes_html_in_title(
     assert "<script>alert" not in body
     assert "&lt;script&gt;alert" in body
     assert "&amp;" in body
+
+
+@pytest.mark.asyncio
+async def test_job_posting_date_posted_uses_published_at(
+    public_client: AsyncClient, published_job: Job
+):
+    """datePosted is when the job went live; falls back to created_at."""
+    from tests.conftest import TestSessionLocal
+
+    published_at = datetime(2026, 6, 15, 9, 30, tzinfo=UTC)
+    async with TestSessionLocal() as session:
+        job = await session.get(Job, published_job.id)
+        job.created_at = published_at - timedelta(days=30)
+        job.published_at = published_at
+        session.add(job)
+        await session.commit()
+
+    body = (await public_client.get(f"/api/og/jobs/{published_job.id}")).text
+    assert '"datePosted": "2026-06-15T09:30:00+00:00"' in body
+
+
+def test_job_posting_date_posted_falls_back_to_created_at():
+    """A job without published_at (the DB stamps it, but be safe) uses created_at."""
+    from rs_api.api.seo._jsonld import job_posting
+
+    created = datetime(2026, 5, 1, 8, 0, tzinfo=UTC)
+    job = Job(
+        id=1,
+        company_id=1,
+        title="t",
+        short_description="s",
+        description="d",
+        requirements=[],
+        location="חיפה",
+        salary_min=1,
+        salary_max=2,
+        created_at=created,
+        published_at=None,
+    )
+    posting = job_posting(job, "https://example.com")
+    assert posting["datePosted"] == created.isoformat()
+    assert "validThrough" not in posting

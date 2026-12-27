@@ -8,11 +8,6 @@ OG_DESCRIPTION_LIMIT = 160
 # Cap on how many jobs we list in the prerendered job board for crawlers.
 JOBS_INDEX_LIMIT = 50
 
-# Google drops JobPostings from rich results after 6 months without an
-# explicit validThrough. 90 days matches typical Israeli recruitment cadence —
-# admins can refresh by editing the job (updated_at change → sitemap lastmod).
-JOB_POSTING_VALID_DAYS = 90
-
 # Routes that should never appear in search results: authenticated areas and
 # auth flow pages. Public routes (/, /jobs, /jobs/:id) remain crawlable.
 DISALLOWED_PATHS = (
