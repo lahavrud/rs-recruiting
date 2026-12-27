@@ -21,6 +21,7 @@ from rs_shared.core.infrastructure.pagination import (
     build_cursor_page,
     clamp_limit,
 )
+from rs_shared.core.services.file_validation import clean_display_filename
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.enums import ApplicationStatus, JobStatus
 from rs_shared.models import Application, Job
@@ -267,7 +268,7 @@ async def edit_my_application(
         )
         old_resume_key = app.resume_path
         app.resume_path = new_key
-        app.resume_filename = data.resume_filename
+        app.resume_filename = clean_display_filename(data.resume_filename)
         app.resume_hash = new_hash
 
     if changed:

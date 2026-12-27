@@ -2,7 +2,7 @@ import { type ChangeEvent, type DragEvent, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
-import { RESUME_MAX_FILE_SIZE_MB } from "@/utils/resume";
+import { RESUME_ACCEPT, RESUME_MAX_FILE_SIZE_MB } from "@/utils/resume";
 
 export default function ResumeStep({
   file,
@@ -173,7 +173,7 @@ export default function ResumeStep({
         id="resume"
         name="resume"
         type="file"
-        accept=".pdf,.doc,.docx"
+        accept={RESUME_ACCEPT}
         onChange={onPick}
         className="sr-only"
       />

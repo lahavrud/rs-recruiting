@@ -6,12 +6,10 @@ import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { useToast } from "@/hooks/useToast";
 import type { ApplicationWithDetails } from "@/types/candidates";
+import { RESUME_ACCEPT } from "@/utils/resume";
 
 import { useAnnounce } from "../announce";
 import { useReplaceResume } from "../useReplaceResume";
-
-/** What a candidate may upload themselves (the API checks the type and the bytes again). */
-const ACCEPT = ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 /**
  * A quiet action under the CV: the admin picks a file the candidate sent
@@ -49,7 +47,7 @@ export default function ReplaceResume({
       <input
         ref={input}
         type="file"
-        accept={ACCEPT}
+        accept={RESUME_ACCEPT}
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
