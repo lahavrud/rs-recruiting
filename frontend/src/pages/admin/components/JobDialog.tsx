@@ -20,6 +20,10 @@ import JobEditForm from "./JobEditForm";
 import { FeaturedStarButton } from "./JobFormHelpers";
 
 
+/** The neutral disabled look for an `aria-disabled` Save (the `disabled:` variants don't apply to it). */
+const NOT_DIRTY_CLS =
+  "aria-disabled:cursor-not-allowed aria-disabled:bg-action-disabled aria-disabled:text-on-action-disabled aria-disabled:hover:bg-action-disabled aria-disabled:active:bg-action-disabled";
+
 interface JobDialogProps {
   job: JobRead | null;
   companyName?: string;
@@ -158,10 +162,16 @@ export default function JobDialog({
       >
         {t("admin:jobs.deleteAction")}
       </Button>
+      {/* Never `disabled`: the focused Save would drop focus to <body> the moment a keyboard
+          save finishes and the form is clean again. `pending` ignores clicks while it saves; a
+          clean form is `aria-disabled` and ignored in the handler. */}
       <Button
-        onClick={() => void save()}
-        disabled={isSaving || !isDirty}
-        className="w-full sm:w-auto"
+        onClick={() => {
+          if (isDirty) void save();
+        }}
+        pending={isSaving}
+        aria-disabled={!isDirty || undefined}
+        className={`w-full sm:w-auto ${NOT_DIRTY_CLS}`}
       >
         {isSaving ? t("common:saving") : t("common:save")}
       </Button>
