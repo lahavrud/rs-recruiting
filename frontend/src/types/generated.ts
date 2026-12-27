@@ -3015,6 +3015,8 @@ export interface components {
          * @description One job's active-pipeline counts plus its pending candidates.
          */
         JobApplicationCounts: {
+            /** Company Id */
+            company_id: number;
             /** Company Name */
             company_name: string;
             /** Counts */

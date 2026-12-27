@@ -3470,6 +3470,10 @@
       "JobApplicationCounts": {
         "description": "One job's active-pipeline counts plus its pending candidates.",
         "properties": {
+          "company_id": {
+            "title": "Company Id",
+            "type": "integer"
+          },
           "company_name": {
             "title": "Company Name",
             "type": "string"
@@ -3523,6 +3527,7 @@
           "job_id",
           "title",
           "job_status",
+          "company_id",
           "company_name",
           "counts",
           "new_candidates",

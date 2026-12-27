@@ -27,6 +27,7 @@ function job(over: Partial<JobApplicationCounts>): JobApplicationCounts {
     job_id: 1,
     title: "משרה",
     job_status: "PUBLISHED",
+    company_id: 1,
     company_name: "חברה",
     counts: {},
     new_candidates: [],
