@@ -10,6 +10,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Eyebrow from "@/components/ui/Eyebrow";
 import PageHeader from "@/components/ui/PageHeader";
 import { useFetch } from "@/hooks/useFetch";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
 import {
   fetchApplicationResumeBlob,
@@ -24,6 +25,7 @@ import { CandidateApplicationState } from "@/types/enums";
 
 export default function CandidateApplicationDetailPage() {
   const { t } = useTranslation("candidate");
+  usePageTitle(t("candidate:applications.detail.eyebrow"));
   const { id } = useParams();
   const navigate = useNavigate();
   const appId = Number(id);

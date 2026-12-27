@@ -8,6 +8,7 @@ import Eyebrow from "@/components/ui/Eyebrow";
 import PageHeader from "@/components/ui/PageHeader";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { useInfiniteList } from "@/hooks/useInfiniteList";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { deleteJob, getCompanyJobs } from "@/services/companyJobs";
 import { getMyCompanyStats } from "@/services/companyProfile";
 import { errorAlertCls } from "@/styles/forms";
@@ -64,6 +65,7 @@ function StatsRow({ stats }: { stats: CompanyStats | null }) {
 
 export default function CompanyJobsPage() {
   const { t } = useTranslation(["common", "company"]);
+  usePageTitle(t("company:jobs.title"));
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState<number | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);

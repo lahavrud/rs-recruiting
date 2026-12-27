@@ -13,6 +13,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react
 
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { ADMIN_HOME_PATH } from "@/services/api";
 import { resendCandidateActivation } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
@@ -26,6 +27,7 @@ import MfaCodeStep, { type MfaRestartReason } from "./components/MfaCodeStep";
 
 export default function LoginPage() {
   const { t } = useTranslation('auth');
+  usePageTitle(t("auth:login.subtitle"));
   const { login, isAuthenticated, isInitializing, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

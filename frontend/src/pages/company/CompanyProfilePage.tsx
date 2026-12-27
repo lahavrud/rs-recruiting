@@ -7,6 +7,7 @@ import Eyebrow from "@/components/ui/Eyebrow";
 import Field from "@/components/ui/Field";
 import PageHeader from "@/components/ui/PageHeader";
 import SessionsSection from "@/components/ui/SessionsSection";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { getMyCompanyProfile, updateMyCompanyProfile } from "@/services/companyProfile";
 import { INPUT_CLS, errorAlertCls } from "@/styles/forms";
 import type { CompanyProfileRead, CompanyProfileSelfUpdate } from "@/types/companies";
@@ -53,6 +54,7 @@ function SkeletonCard({ rows }: { rows: number }) {
 
 export default function CompanyProfilePage() {
   const { t } = useTranslation("company");
+  usePageTitle(t("company:profile.title"));
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [profile, setProfile] = useState<CompanyProfileRead | null>(null);
   const [loadError, setLoadError] = useState(false);

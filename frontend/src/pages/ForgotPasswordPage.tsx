@@ -5,6 +5,7 @@ import { Link, Navigate } from "react-router-dom";
 
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { requestPasswordReset } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { apiErrorKey } from "@/utils/apiError";
@@ -20,6 +21,8 @@ export default function ForgotPasswordPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  usePageTitle(t(submitted ? "auth:forgotPassword.success.title" : "auth:forgotPassword.title"));
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import PageHeader from "@/components/ui/PageHeader";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import JobForm from "@/pages/company/components/JobForm";
 import { EMPTY_FORM } from "@/pages/company/components/JobFormUtils";
 import { createJob } from "@/services/companyJobs";
@@ -9,6 +10,7 @@ import type { JobCreate } from "@/types/jobs";
 
 export default function CompanyPostJobPage() {
   const { t } = useTranslation(["common", "company"]);
+  usePageTitle(t("company:jobs.createTitle"));
   const navigate = useNavigate();
 
   async function handleCreate(data: JobCreate) {

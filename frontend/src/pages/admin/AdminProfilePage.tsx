@@ -2,11 +2,13 @@ import { useTranslation } from "react-i18next";
 
 import PageHeader from "@/components/ui/PageHeader";
 import SessionsSection from "@/components/ui/SessionsSection";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 import MfaRecoveryCard from "./components/MfaRecoveryCard";
 
 export default function AdminProfilePage() {
   const { t } = useTranslation("admin");
+  usePageTitle(t("admin:profile.eyebrow"));
 
   return (
     <div className="mx-auto max-w-2xl">

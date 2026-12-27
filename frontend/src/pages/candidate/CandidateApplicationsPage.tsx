@@ -7,6 +7,7 @@ import { ApplicationStateBadge } from "@/components/shared/CandidateApplicationS
 import ErrorState from "@/components/ui/ErrorState";
 import PageHeader from "@/components/ui/PageHeader";
 import { useFetch } from "@/hooks/useFetch";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
 import {
   listMyApplications,
@@ -19,6 +20,7 @@ const BANNER_DISMISS_MS = 4000;
 
 export default function CandidateApplicationsPage() {
   const { t } = useTranslation("candidate");
+  usePageTitle(t("candidate:applications.eyebrow"));
   const location = useLocation();
   const navigate = useNavigate();
   const [items, setItems] = useState<CandidateApplicationListItem[]>([]);

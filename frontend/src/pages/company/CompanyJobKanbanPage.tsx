@@ -6,6 +6,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/ui/PageHeader";
 import StatusBadge from "@/components/ui/StatusBadge";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import JobKanban from "@/pages/company/components/JobKanban";
 import { deleteJob, getCompanyJob } from "@/services/companyJobs";
 import { JobStatus } from "@/types/enums";
@@ -31,6 +32,7 @@ export default function CompanyJobKanbanPage() {
   const jobId = Number(jobIdParam);
 
   const [job, setJob] = useState<JobRead | null>(null);
+  usePageTitle(job?.title ?? t("company:jobs.title"));
   const [loadError, setLoadError] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);

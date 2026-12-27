@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 
 import PageHeader from "@/components/ui/PageHeader";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import JobForm from "@/pages/company/components/JobForm";
 import { emptyRequirements } from "@/pages/company/components/JobFormUtils";
 import { getCompanyJob, updateJob } from "@/services/companyJobs";
@@ -11,6 +12,7 @@ import type { JobCreate, JobRead, JobUpdate } from "@/types/jobs";
 
 export default function CompanyEditJobPage() {
   const { t } = useTranslation(["common", "company"]);
+  usePageTitle(t("company:jobs.editTitle"));
   const navigate = useNavigate();
   const { jobId: jobIdParam } = useParams<{ jobId: string }>();
   const jobId = Number(jobIdParam);

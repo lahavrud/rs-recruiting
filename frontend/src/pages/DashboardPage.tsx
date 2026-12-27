@@ -5,6 +5,7 @@ import CandidateDashboard from "@/components/dashboard/CandidateDashboard";
 import CompanyDashboard from "@/components/dashboard/CompanyDashboard";
 import Eyebrow from "@/components/ui/Eyebrow";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { UserRole } from "@/types/enums";
 import { formatTodayHebrew } from "@/utils/formatDate";
 
@@ -27,7 +28,8 @@ function nameFromEmail(email: string | undefined): string {
 }
 
 export default function DashboardPage() {
-  const { t } = useTranslation("dashboard");
+  const { t } = useTranslation(["dashboard", "nav"]);
+  usePageTitle(t("nav:dashboard"));
   const { user } = useAuth();
   const isAdmin = user?.role === UserRole.ADMIN;
   const isCandidate = user?.role === UserRole.CANDIDATE;

@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import Button from "@/components/ui/Button";
 import Logo from "@/components/ui/Logo";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { activateAccount } from "@/services/auth";
 
 import AuthShell from "./components/AuthShell";
@@ -22,6 +23,8 @@ export default function ActivatePage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token");
   const [state, setState] = useState<State>(() => (token ? "loading" : "error"));
+
+  usePageTitle(t(state === "loading" ? "auth:activate.pageTitle" : `auth:activate.${state}.title`));
 
   useEffect(() => {
     if (!token) return;
