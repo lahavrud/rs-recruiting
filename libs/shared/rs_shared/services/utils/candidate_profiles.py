@@ -28,7 +28,9 @@ async def lock_candidate_profile(
     Every flow that points a row at a CV file or releases one takes this lock
     first, then touches applications: apply (whose fallback CV is the
     profile's), the profile's own upload and removal, the application edit,
-    the admin replace and the candidate's missing-CV upload. Without it an
+    the admin replace, the candidate's missing-CV upload, and the three
+    deletions (the candidate's own, the admin erase, the retention purge),
+    which read the CV keys to delete only once they hold it. Without it an
     admin replace could delete a file an apply in flight was about to point a
     new application at (``discard_resume_file`` counts only committed rows),
     or overwrite a profile CV the candidate uploaded meanwhile. Always the

@@ -1,5 +1,6 @@
 """Unit tests for the admin candidates service layer."""
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -7,6 +8,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_shared.core.infrastructure.transactions import transactional
 from rs_shared.enums import ApplicationStatus, JobStatus, UserRole
 from rs_shared.models import (
     Application,
@@ -18,6 +20,7 @@ from rs_shared.models import (
     User,
 )
 from rs_shared.schemas import JobAdminUpdate
+from rs_shared.services.admin.application_resume import replace_application_resume
 from rs_shared.services.admin.candidates import (
     CANDIDATE_RETENTION_DAYS,
     admin_tombstone_candidate,
@@ -31,6 +34,13 @@ from rs_shared.services.exceptions import (
     CandidateAlreadyDeletedError,
     CandidateNotFoundError,
     InvalidCursorError,
+)
+from rs_shared.services.utils.candidate_profiles import lock_candidate_profile
+from tests.conftest import (
+    TestSessionLocal,
+    assert_profile_lock_first,
+    recorded_sql,
+    wait_for_lock_waiter,
 )
 
 
@@ -1198,3 +1208,206 @@ async def test_purge_deletes_every_cv_file_of_the_candidate(
     assert deleted == ["resumes/app-only.pdf", "resumes/latest.pdf"]
     kept = await session.get(CandidateProfile, other.id)
     assert kept is not None and kept.resume_path == "resumes/other.pdf"
+
+
+# ── The profile lock: erase and purge against the CV flows and each other ─────
+
+
+@pytest.mark.asyncio
+async def test_admin_tombstone_locks_the_profile_first(
+    session: AsyncSession, company_profile: CompanyProfile
+):
+    candidate = await _make_candidate(
+        session, email="lockfirst@test.com", resume_path="resumes/a.pdf"
+    )
+    await _app_with_file(
+        session,
+        company_profile,
+        candidate=candidate,
+        path="resumes/a.pdf",
+        closed_days_ago=1,
+    )
+    storage = MagicMock()
+    storage.delete_file = AsyncMock()
+    with recorded_sql() as statements:
+        await admin_tombstone_candidate(candidate.id, session, storage=storage)
+        await session.flush()
+    assert_profile_lock_first(statements)
+
+
+@pytest.mark.asyncio
+async def test_admin_tombstone_waits_for_a_cv_replace_and_deletes_its_file(
+    session: AsyncSession, company_profile: CompanyProfile
+):
+    """A replace in flight moves the application's CV from K to N. The erase
+    waits for it and deletes N as well: it used to read K only, and N stayed
+    in storage after the candidate was erased."""
+    candidate = await _make_candidate(session, email="race@test.com")
+    await _app_with_file(
+        session,
+        company_profile,
+        candidate=candidate,
+        path="resumes/k.pdf",
+        closed_days_ago=1,
+    )
+    app_id = (
+        await session.execute(
+            select(Application.id).where(Application.candidate_id == candidate.id)  # pyright: ignore[reportArgumentType]
+        )
+    ).scalar_one()
+    replace_storage = MagicMock()
+    replace_storage.upload_file = AsyncMock(return_value="resumes/n.pdf")
+    replace_storage.delete_file = AsyncMock()
+    erase_storage = MagicMock()
+    erase_storage.delete_file = AsyncMock()
+
+    async def erase() -> None:
+        async with TestSessionLocal() as s, transactional(s):
+            await admin_tombstone_candidate(candidate.id, s, storage=erase_storage)
+
+    with patch("rs_shared.core.tasks.enqueue_match_candidate_task", AsyncMock()):
+        async with TestSessionLocal() as admin, transactional(admin):
+            await replace_application_resume(
+                app_id, b"%PDF-1.4" + b"\x00" * 50, "n.pdf", replace_storage, admin
+            )
+            erasing = asyncio.create_task(erase())
+            await wait_for_lock_waiter()
+        await asyncio.wait_for(erasing, 10)
+
+    deleted = {c.args[0] for c in erase_storage.delete_file.await_args_list}
+    assert "resumes/n.pdf" in deleted
+
+
+@pytest.mark.asyncio
+async def test_two_admin_erases_at_once_give_one_conflict(session: AsyncSession):
+    """The second erase waits for the first, re-reads the profile under the
+    lock and gets the 409 instead of erasing twice."""
+    candidate = await _make_candidate(session, email="twice@test.com")
+    storage = MagicMock()
+    storage.delete_file = AsyncMock()
+
+    async def erase() -> None:
+        async with TestSessionLocal() as s, transactional(s):
+            await admin_tombstone_candidate(candidate.id, s, storage=storage)
+
+    async with TestSessionLocal() as first, transactional(first):
+        await admin_tombstone_candidate(candidate.id, first, storage=storage)
+        second = asyncio.create_task(erase())
+        await wait_for_lock_waiter()
+    with pytest.raises(CandidateAlreadyDeletedError):
+        await asyncio.wait_for(second, 10)
+
+
+@pytest.mark.asyncio
+async def test_purge_locks_the_profile_first(
+    session: AsyncSession, company_profile: CompanyProfile
+):
+    candidate = await _make_candidate(
+        session, email="purgelock@test.com", resume_path="resumes/a.pdf"
+    )
+    await _app_with_file(
+        session,
+        company_profile,
+        candidate=candidate,
+        path="resumes/a.pdf",
+        closed_days_ago=CANDIDATE_RETENTION_DAYS + 30,
+    )
+    with patch(
+        "rs_shared.services.admin._candidates_purge.get_storage_provider"
+    ) as factory:
+        factory.return_value.delete_file = AsyncMock()
+        with recorded_sql() as statements:
+            assert await purge_expired_candidates(session) == 1
+    assert_profile_lock_first(statements)
+
+
+@pytest.mark.asyncio
+async def test_purge_skips_a_candidate_who_applied_while_it_waited(
+    session: AsyncSession, company_profile: CompanyProfile
+):
+    """An apply in flight holds the profile's lock and then commits an active
+    application. The purge, which chose the candidate before that, waits for
+    the lock, sees the application under it and keeps the candidate."""
+    candidate = await _make_candidate(session, email="applying@test.com")
+    expired = await _make_closed_job(
+        session, company_profile, closed_days_ago=CANDIDATE_RETENTION_DAYS + 30
+    )
+    await _make_app(
+        session, job=expired, candidate=candidate, status=ApplicationStatus.JOB_CLOSED
+    )
+    open_job = Job(
+        company_id=company_profile.id,
+        title="Open Role",
+        short_description="Short blurb for testing.",
+        description="x",
+        requirements=[{"text": "x"}, {"text": "Req 2"}, {"text": "Req 3"}],
+        location="x",
+        status=JobStatus.PUBLISHED,
+        salary_min=15000,
+        salary_max=25000,
+    )
+    session.add(open_job)
+    await session.commit()
+    candidate_id, open_job_id = candidate.id, open_job.id
+
+    async def purge() -> int:
+        async with TestSessionLocal() as s, transactional(s):
+            return await purge_expired_candidates(s)
+
+    with patch(
+        "rs_shared.services.admin._candidates_purge.get_storage_provider"
+    ) as factory:
+        factory.return_value.delete_file = AsyncMock()
+        async with TestSessionLocal() as applying, transactional(applying):
+            await lock_candidate_profile(applying, profile_id=candidate_id)
+            purging = asyncio.create_task(purge())
+            await wait_for_lock_waiter()
+            applying.add(
+                Application(
+                    job_id=open_job_id,
+                    candidate_id=candidate_id,
+                    status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+                )
+            )
+        assert await asyncio.wait_for(purging, 10) == 0
+
+    async with TestSessionLocal() as s:
+        kept = await s.get(CandidateProfile, candidate_id)
+        assert kept is not None and kept.deleted_at is None
+
+
+@pytest.mark.asyncio
+async def test_purge_skips_a_candidate_erased_while_it_waited(
+    session: AsyncSession, company_profile: CompanyProfile
+):
+    """An admin erase in flight: the purge waits, finds the profile tombstoned
+    and leaves it (and its audit trail) alone."""
+    candidate = await _make_candidate(session, email="erasing@test.com")
+    await _app_with_file(
+        session,
+        company_profile,
+        candidate=candidate,
+        path="resumes/e.pdf",
+        closed_days_ago=CANDIDATE_RETENTION_DAYS + 30,
+    )
+    candidate_id = candidate.id
+    storage = MagicMock()
+    storage.delete_file = AsyncMock()
+
+    async def purge() -> int:
+        async with TestSessionLocal() as s, transactional(s):
+            return await purge_expired_candidates(s)
+
+    with patch(
+        "rs_shared.services.admin._candidates_purge.get_storage_provider"
+    ) as factory:
+        factory.return_value.delete_file = AsyncMock()
+        async with TestSessionLocal() as admin, transactional(admin):
+            await admin_tombstone_candidate(candidate_id, admin, storage=storage)
+            purging = asyncio.create_task(purge())
+            await wait_for_lock_waiter()
+        assert await asyncio.wait_for(purging, 10) == 0
+
+    async with TestSessionLocal() as s:
+        erased = await s.get(CandidateProfile, candidate_id)
+        assert erased is not None and erased.deleted_at is not None

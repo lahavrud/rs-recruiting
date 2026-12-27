@@ -40,7 +40,10 @@ from rs_shared.services.exceptions import (
 from rs_shared.services.utils.application_audit import deleted_application_ids
 from rs_shared.services.utils.application_notes import delete_notes_for_candidate
 from rs_shared.services.utils.audit import record_audit_event
-from rs_shared.services.utils.candidate_profiles import scrub_candidate_pii
+from rs_shared.services.utils.candidate_profiles import (
+    lock_candidate_profile,
+    scrub_candidate_pii,
+)
 from rs_shared.services.utils.resume_upload import (
     candidate_resume_keys,
     discard_resume_files,
@@ -227,6 +230,13 @@ async def admin_tombstone_candidate(
         lambda pk: CandidateNotFoundError(f"Candidate {pk} not found"),
         options=[SELECTIN_USER],
     )
+    # The profile's lock before anything else, like every CV flow
+    # (``lock_candidate_profile``): a CV replace in flight commits first, so
+    # its new file is among the keys read below. Re-read under the lock, so a
+    # second erase at the same time waits and then gets the 409.
+    if await lock_candidate_profile(session, profile_id=candidate_id) is None:
+        # The retention purge deleted it while this waited.
+        raise CandidateNotFoundError(f"Candidate {candidate_id} not found")
 
     if candidate.deleted_at is not None:
         raise CandidateAlreadyDeletedError(
