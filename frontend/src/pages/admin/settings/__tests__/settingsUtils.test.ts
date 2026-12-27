@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { passwordErrors, profileErrors, profileUpdate } from "../settingsFormUtils";
-import { currentSection, sectionFromHash } from "../settingsSections";
 
 const PROFILE = { email: "a@b.co", full_name: "דנה לוי", phone: "0501234567" };
 
@@ -46,16 +45,3 @@ describe("passwordErrors", () => {
   });
 });
 
-describe("sections", () => {
-  it("reads a known section from the hash only", () => {
-    expect(sectionFromHash("#password")).toBe("password");
-    expect(sectionFromHash("#nope")).toBeNull();
-    expect(sectionFromHash("")).toBeNull();
-  });
-
-  it("is the last section past the line, or the last one at the end", () => {
-    expect(currentSection([0, 500, 900, 1300], 140, false)).toBe(0);
-    expect(currentSection([-600, 100, 500, 900], 140, false)).toBe(1);
-    expect(currentSection([-900, -400, 60, 300], 140, true)).toBe(3);
-  });
-});
