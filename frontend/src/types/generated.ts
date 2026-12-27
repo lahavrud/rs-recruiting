@@ -441,6 +441,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/companies/profile/{profile_id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Admin Company Page
+         * @description One company for the admin's company page, by its profile id.
+         *
+         *     `account` says where its sign-in account stands (none, awaiting approval,
+         *     approval link expired, invited, active). `delete_impact` counts what a
+         *     delete takes with it: its jobs, every application on them, and its account.
+         */
+        get: operations["get_admin_company_page_api_admin_companies_profile__profile_id__page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/companies/{company_user_id}": {
         parameters: {
             query?: never;
@@ -1739,6 +1763,21 @@ export interface components {
             company_profile: components["schemas"]["CompanyProfileRead"];
             user: components["schemas"]["UserRead"] | null;
         };
+        /**
+         * AdminCompanyPage
+         * @description ``GET /api/admin/companies/profile/{profile_id}/page``.
+         */
+        AdminCompanyPage: {
+            /**
+             * Account
+             * @enum {string}
+             */
+            account: "no_account" | "awaiting_approval" | "link_expired" | "invited" | "active";
+            delete_impact: components["schemas"]["CompanyDeleteImpact"];
+            /** Jobs */
+            jobs: components["schemas"]["CompanyPageJob"][];
+            profile: components["schemas"]["CompanyProfileRead"];
+        };
         /** AdminInboxCounts */
         AdminInboxCounts: {
             /** New Applications */
@@ -2510,6 +2549,37 @@ export interface components {
             /** Jobs */
             jobs: components["schemas"]["JobRead"][];
             user: components["schemas"]["UserRead"];
+        };
+        /**
+         * CompanyDeleteImpact
+         * @description What deleting the company takes with it (the DB cascades).
+         */
+        CompanyDeleteImpact: {
+            /** Applications */
+            applications: number;
+            /** Jobs */
+            jobs: number;
+            /** Users */
+            users: number;
+        };
+        /**
+         * CompanyPageJob
+         * @description One of the company's jobs. Its stage counts come from the shared counts
+         *     endpoint (``/api/admin/jobs/application-counts``), which the page reads too.
+         */
+        CompanyPageJob: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Published At */
+            published_at: string | null;
+            status: components["schemas"]["JobStatus"];
+            /** Title */
+            title: string;
         };
         /**
          * CompanyProfileAdminCreate
@@ -4272,6 +4342,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_admin_company_page_api_admin_companies_profile__profile_id__page_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCompanyPage"];
+                };
             };
             /** @description Validation Error */
             422: {
