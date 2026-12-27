@@ -68,6 +68,11 @@ const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
  * When an invite's link expires. Links last two hours, so a date alone says little: today it is
  * the time ("02:53"), still ahead on another day the date and time, long past just the date.
  */
+/** The invite's link has run out (its status may still read PENDING until a listing sweeps it). */
+export function isInviteExpired(iso: string, now: Date = new Date()): boolean {
+  return new Date(iso) <= now;
+}
+
 export function inviteExpiryLabel(iso: string, now: Date = new Date()): string {
   const at = new Date(iso);
   if (sameDay(at, now)) return timeOf(at);

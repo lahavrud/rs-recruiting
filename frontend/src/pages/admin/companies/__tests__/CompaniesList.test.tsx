@@ -258,6 +258,21 @@ describe("CompaniesList", () => {
     expect(toggle.querySelector("svg")).not.toHaveClass("rotate-180");
   });
 
+  it("says when an expired invite ran out, not that it is valid until then", async () => {
+    vi.mocked(getInvites).mockResolvedValue(
+      page([
+        { ...INVITE, id: 2, email: "old@x.example.com", status: "EXPIRED", expires_at: "2020-01-01T10:00:00Z" },
+        { ...INVITE, id: 3, email: "live@x.example.com", expires_at: "2099-01-01T10:00:00Z" },
+      ] as never),
+    );
+    renderList();
+    fireEvent.click(await screen.findByRole("button", { name: /הזמנות שנשלחו/ }));
+    const expired = (await screen.findByText("old@x.example.com")).closest("li")!;
+    expect(expired).toHaveTextContent("פג ב־");
+    expect(expired).not.toHaveTextContent("בתוקף עד");
+    expect(screen.getByText("live@x.example.com").closest("li")!).toHaveTextContent("בתוקף עד");
+  });
+
   it("re-sends an expired approval link from the pending section", async () => {
     vi.mocked(getPendingCompanies).mockResolvedValue(
       page([{ ...PENDING[0], invitation_sent: false, link_expired: true }] as unknown as PendingCompanyRead[]),

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { JobApplicationCounts } from "@/types/jobs";
 
-import { inviteExpiryLabel, matchesQuery, openJobsByCompany } from "../companiesUtils";
+import { inviteExpiryLabel, isInviteExpired, matchesQuery, openJobsByCompany } from "../companiesUtils";
 
 function job(over: Partial<JobApplicationCounts>): JobApplicationCounts {
   return {
@@ -67,5 +67,13 @@ describe("inviteExpiryLabel", () => {
 
   it("is the date alone for one long past", () => {
     expect(inviteExpiryLabel(at(20, 9, 0), now)).toBe("20 בדצמבר 2026");
+  });
+});
+
+describe("isInviteExpired", () => {
+  const now = new Date("2026-12-26T12:00:00Z");
+  it("is true once the expiry has passed, false before", () => {
+    expect(isInviteExpired("2026-12-26T11:59:00Z", now)).toBe(true);
+    expect(isInviteExpired("2026-12-26T12:01:00Z", now)).toBe(false);
   });
 });

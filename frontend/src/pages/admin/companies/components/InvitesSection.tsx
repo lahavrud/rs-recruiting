@@ -14,7 +14,7 @@ import { InviteTokenStatus } from "@/types/enums";
 import type { InviteTokenRead } from "@/types/invites";
 import { formatDateLong } from "@/utils/formatDate";
 
-import { inviteExpiryLabel, matchesInvite } from "../companiesUtils";
+import { inviteExpiryLabel, isInviteExpired, matchesInvite } from "../companiesUtils";
 import RowMenu from "./RowMenu";
 
 type Invites = Omit<ReturnType<typeof useInvites>, "loadMoreAt">;
@@ -57,7 +57,8 @@ function InviteRow({
         {t(`admin:companies.inviteStatusLabels.${invite.status}`)}
       </p>
       <p className="col-start-1 text-meta text-fg-muted wide:col-start-auto wide:whitespace-nowrap">
-        {t("admin:companiesList.inviteDates", {
+        {/* Past its expiry, "valid until" a time already gone read oddly: say when it ran out. */}
+        {t(isInviteExpired(invite.expires_at) ? "admin:companiesList.inviteDatesExpired" : "admin:companiesList.inviteDates", {
           sent: formatDateLong(invite.created_at),
           expires: inviteExpiryLabel(invite.expires_at),
         })}
