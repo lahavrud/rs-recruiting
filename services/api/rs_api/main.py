@@ -35,6 +35,12 @@ from rs_api.api.admin import (
     company_counts as admin_company_counts,
 )
 from rs_api.api.admin import (
+    company_page as admin_company_page,
+)
+from rs_api.api.admin import (
+    decline_email as admin_decline_email,
+)
+from rs_api.api.admin import (
     invites as admin_invites,
 )
 from rs_api.api.admin import (
@@ -249,6 +255,7 @@ app.include_router(password_change.router)
 app.include_router(invites.router)
 app.include_router(admin_companies.router)
 app.include_router(admin_company_counts.router)
+app.include_router(admin_company_page.router)
 app.include_router(admin_invites.router)
 # Must precede admin_jobs: its /jobs/{job_id} would capture
 # /jobs/application-counts and answer 422.
@@ -257,6 +264,7 @@ app.include_router(admin_jobs.router)
 app.include_router(admin_overview.router)
 app.include_router(admin_applications.router)
 app.include_router(admin_application_notes.router)
+app.include_router(admin_decline_email.router)
 app.include_router(admin_application_resume.router)
 app.include_router(admin_candidates.router)
 app.include_router(admin_profile.router)

@@ -19,7 +19,8 @@ export function formatTimeAgo(iso: string): string {
   const diffHours = Math.round(diffMins / MINUTES_PER_HOUR);
   const diffDays = Math.round(diffHours / HOURS_PER_DAY);
   const format = (value: number, unit: Intl.RelativeTimeFormatUnit) => rtf.format(value, unit).replace(DUAL_SUFFIX, "");
-  if (Math.abs(diffMins) < 2) return format(diffSecs, "second");
+  // Under a minute is "now": a count of seconds ("לפני 82 שניות") is noise for a list of sessions or applications.
+  if (Math.abs(diffSecs) < SECONDS_PER_MINUTE) return format(0, "second");
   if (Math.abs(diffHours) < 2) return format(diffMins, "minute");
   // From a day on, days: "אתמול", not "לפני 29 שעות".
   if (Math.abs(diffHours) < HOURS_PER_DAY) return format(diffHours, "hour");

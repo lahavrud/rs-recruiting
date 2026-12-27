@@ -8,6 +8,7 @@ import Button from "@/components/ui/Button";
 import Logo from "@/components/ui/Logo";
 import PageHeader from "@/components/ui/PageHeader";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import AuthShell from "@/pages/components/AuthShell";
 import { ADMIN_HOME_PATH, MFA_SETUP_PATH } from "@/services/api";
 import { confirmMfaEnrolment, startMfaEnrolment } from "@/services/auth";
@@ -34,6 +35,7 @@ type SetupState =
  */
 export default function MfaSetupPage() {
   const { t } = useTranslation(["admin", "ui"]);
+  usePageTitle(t("admin:mfa.setup.eyebrow"));
   const { refreshUserFromToken, logout } = useAuth();
   const navigate = useNavigate();
   const [state, setState] = useState<SetupState>({ step: "loading" });
@@ -176,6 +178,7 @@ export default function MfaSetupPage() {
           )}
         </div>
         <PageHeader
+          isPageTitle
           eyebrow={t("admin:mfa.setup.eyebrow")}
           subtitle={state.step === "done" ? undefined : t("admin:mfa.setup.subtitle")}
         />

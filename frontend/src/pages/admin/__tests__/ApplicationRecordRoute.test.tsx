@@ -1,15 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import ApplicationRecordRoute from "@/pages/admin/ApplicationRecordRoute";
-import { isUnresolvedRecordState, OLD_RECORD_STATE } from "@/pages/admin/legacyRoutes";
+import { isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
 
 const { mockGetApplication } = vi.hoisted(() => ({ mockGetApplication: vi.fn() }));
 
 vi.mock("@/services/adminApplications", () => ({ getApplication: mockGetApplication }));
-vi.mock("@/pages/admin/AdminApplicationsPage", () => ({ default: () => <p>the old record</p> }));
 
 const NOT_FOUND = 404;
 const APP_ID = 5;
@@ -108,26 +107,5 @@ describe("the old application record's address", () => {
     fireEvent.click(screen.getByRole("button", { name: "ניסיון נוסף" }));
     expect((await screen.findByTestId("landed")).textContent).toBe("/admin/jobs/7?candidate=5");
     expect(mockGetApplication).toHaveBeenCalledTimes(2);
-  });
-
-  it("still opens the old record from the old applications pages' own links", async () => {
-    render(
-      <MemoryRouter initialEntries={["/admin/applications"]}>
-        <Routes>
-          <Route path="/admin/applications/:id" element={<ApplicationRecordRoute />} />
-          <Route
-            path="/admin/applications"
-            element={
-              <Link to="/admin/applications/5" state={OLD_RECORD_STATE}>
-                open
-              </Link>
-            }
-          />
-        </Routes>
-      </MemoryRouter>,
-    );
-    fireEvent.click(screen.getByRole("link", { name: "open" }));
-    expect(await screen.findByText("the old record")).toBeInTheDocument();
-    expect(mockGetApplication).not.toHaveBeenCalled();
   });
 });

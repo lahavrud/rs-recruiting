@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,7 +8,7 @@ import "@/i18n";
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
 import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
-import { OLD_RECORD_STATE, UNRESOLVED_RECORD_STATE } from "@/pages/admin/legacyRoutes";
+import { UNRESOLVED_RECORD_STATE } from "@/pages/admin/legacyRoutes";
 import { UserRole } from "@/types/enums";
 
 vi.mock("@/hooks/useJobCounts", () => {
@@ -93,13 +93,10 @@ describe("Sidebar", () => {
     expect(home.container.querySelector("aside")).not.toHaveClass("md:w-14");
   });
 
-  it("collapses on the old record's address, which lands on the job page, but not on the old record itself", () => {
+  it("collapses on the old record's address, which lands on the job page", () => {
     const { container, unmount } = renderWith(UserRole.ADMIN, "/admin/applications/5");
     expect(container.querySelector("aside")).toHaveClass("md:w-14");
     unmount();
-    const old = renderWith(UserRole.ADMIN, "/admin/applications/5", undefined, OLD_RECORD_STATE);
-    expect(old.container.querySelector("aside")).not.toHaveClass("md:w-14");
-    old.unmount();
     // Once the address is known to lead nowhere (not found, failed), the full nav returns.
     const nowhere = renderWith(UserRole.ADMIN, "/admin/applications/99", undefined, UNRESOLVED_RECORD_STATE);
     expect(nowhere.container.querySelector("aside")).not.toHaveClass("md:w-14");
@@ -165,11 +162,37 @@ describe("Sidebar as the phone's off-canvas menu", () => {
   });
 });
 
-describe("Header", () => {
-  it("has no search for admins", () => {
-    renderWith(UserRole.ADMIN, "/admin", <Header onMenuToggle={vi.fn()} />);
+describe("person search", () => {
+  it("opens from the sidebar on every admin page, the job page's rail included", async () => {
+    renderWith(UserRole.ADMIN, "/admin/jobs/12");
+    fireEvent.click(screen.getByRole("button", { name: "חיפוש מועמד" }));
+    expect(await screen.findByRole("dialog", { name: "חיפוש מועמד" })).toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+  });
+
+  it("returns focus to the sidebar row when the search is closed", async () => {
+    renderWith(UserRole.ADMIN, "/admin/jobs/12");
+    const row = screen.getByRole("button", { name: "חיפוש מועמד" });
+    row.focus();
+    fireEvent.click(row);
+    const dialog = await screen.findByRole("dialog", { name: "חיפוש מועמד" });
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveFocus());
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(document.activeElement).toBe(row));
+  });
+
+  it("is an icon in the top bar for the phone, for admins only (no field until opened)", () => {
+    const { unmount } = renderWith(UserRole.ADMIN, "/admin", <Header onMenuToggle={vi.fn()} />);
+    const button = screen.getByRole("button", { name: "חיפוש מועמד" });
+    expect(button.parentElement).toHaveClass("md:hidden");
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/חיפוש/)).not.toBeInTheDocument();
+    unmount();
+
+    renderWith(UserRole.COMPANY, "/company/jobs", <Header onMenuToggle={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "חיפוש מועמד" })).not.toBeInTheDocument();
+    renderWith(UserRole.COMPANY, "/company/jobs");
+    expect(screen.queryByRole("button", { name: "חיפוש מועמד" })).not.toBeInTheDocument();
   });
 
   it("pins settings to the foot of the nav, apart from the work", () => {

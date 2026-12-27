@@ -34,3 +34,19 @@ export function apiErrorKey(
   }
   return "common:genericError";
 }
+
+/**
+ * The request fields a FastAPI validation 422 names (the last part of each
+ * `loc`, e.g. `["body", "password"]` → `"password"`), so a form can put the
+ * failure under the field it belongs to. Empty for any other error, or a
+ * 422 whose `detail` is a plain string.
+ */
+export function validationErrorFields(error: unknown): string[] {
+  if (!axios.isAxiosError(error) || error.response?.status !== 422) return [];
+  const detail: unknown = error.response.data?.detail;
+  if (!Array.isArray(detail)) return [];
+  const fields = detail
+    .map((item: { loc?: unknown }) => (Array.isArray(item?.loc) ? item.loc.at(-1) : undefined))
+    .filter((f): f is string => typeof f === "string");
+  return [...new Set(fields)];
+}

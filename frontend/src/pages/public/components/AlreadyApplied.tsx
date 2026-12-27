@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 
 import EmptyState from "@/components/ui/EmptyState";
 import { buttonClass } from "@/components/ui/interaction";
+import SeoHead from "@/components/ui/SeoHead";
 import { SUPPORT_EMAIL, supportMailto } from "@/constants/contact";
 
 interface AlreadyAppliedProps {
@@ -104,7 +105,9 @@ export default function AlreadyApplied({
 
   return (
     <div className="mx-auto w-full max-w-2xl px-6 pt-24 pb-16">
+      <SeoHead title={t("publicJobs:alreadyApplied.title")} description={t("publicJobs:alreadyApplied.title")} noIndex />
       <EmptyState
+        isPageTitle
         headline={t("publicJobs:alreadyApplied.title")}
         description={description}
         action={

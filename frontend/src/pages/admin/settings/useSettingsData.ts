@@ -6,7 +6,7 @@ import { changeMyPassword, getMfaStatus, regenerateRecoveryCodes } from "@/servi
 import type { AdminProfile, AdminProfileUpdate, ChangePasswordRequest } from "@/types/auth";
 
 /**
- * The settings page's data, one hook per card (the cards themselves don't call services).
+ * The settings page's data, one hook per setting (the components themselves don't call services).
  */
 
 /** The admin's details: loaded once, replaced by what a save returns. */
@@ -21,17 +21,22 @@ export function useAdminProfile() {
   return { profile: saved ?? data, loading, error, reload, save };
 }
 
-/** Change the password; rejects with the API error for the card to name. */
+/** Change the password; rejects with the API error for the row to name. */
 export function usePasswordChange() {
   return useCallback((body: ChangePasswordRequest) => changeMyPassword(body), []);
 }
 
-/** Unused recovery codes (a hint: null until known, or when it fails) and a fresh set. */
-export function useMfaRecovery() {
+/** Whether MFA is on and how many recovery codes are unused (hints: null until known, or when it fails). */
+export function useMfaStatus() {
   const { data, loading } = useFetch(getMfaStatus, []);
   return {
+    enabled: data ? data.enabled : null,
     remaining: data ? data.recovery_codes_remaining : null,
     loading,
-    regenerate: useCallback(async (code: string) => (await regenerateRecoveryCodes(code)).recovery_codes, []),
   };
+}
+
+/** A fresh set of recovery codes for a current authenticator code. */
+export function useRegenerateRecoveryCodes() {
+  return useCallback(async (code: string) => (await regenerateRecoveryCodes(code)).recovery_codes, []);
 }

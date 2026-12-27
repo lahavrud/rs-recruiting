@@ -11,6 +11,7 @@ import Eyebrow from "@/components/ui/Eyebrow";
 import PageHeader from "@/components/ui/PageHeader";
 import { SUPPORT_EMAIL, supportMailto } from "@/constants/contact";
 import { useFetch } from "@/hooks/useFetch";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
 import {
   fetchApplicationResumeBlob,
@@ -32,6 +33,12 @@ export default function CandidateApplicationDetailPage() {
   const navigate = useNavigate();
   const appId = Number(id);
   const [data, setData] = useState<CandidateApplicationDetail | null>(null);
+  // The job names the tab once it's known: several open applications are told apart.
+  usePageTitle(
+    data
+      ? t("candidate:applications.detail.pageTitle", { title: data.job.title })
+      : t("candidate:applications.detail.eyebrow"),
+  );
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   // A failed download is about the file, not the page: it is said under the file, and the page stays.
@@ -240,7 +247,7 @@ export default function CandidateApplicationDetailPage() {
       <ApplicationStateSection state={data.state} />
 
       <section className="mt-6 rounded-xl border border-white/8 bg-card p-6">
-        <Eyebrow>{t("candidate:applications.detail.jobSection")}</Eyebrow>
+        <Eyebrow as="h2">{t("candidate:applications.detail.jobSection")}</Eyebrow>
         <div className="mt-3 flex flex-wrap items-baseline gap-3">
           <h3 className="text-xl text-white/90">{data.job.title}</h3>
           {/* Beside "נבחרת לתפקיד" the job-closed pill reads oddly, so hired hides it. */}

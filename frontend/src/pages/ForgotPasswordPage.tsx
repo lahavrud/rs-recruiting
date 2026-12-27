@@ -3,11 +3,15 @@ import { type ChangeEvent, type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate } from "react-router-dom";
 
+import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
+import FieldError from "@/components/ui/FieldError";
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { requestPasswordReset } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { apiErrorKey } from "@/utils/apiError";
+import { focusFirstError } from "@/utils/focusFirstError";
 import { EMAIL_RE } from "@/utils/validators";
 
 import AuthShell from "./components/AuthShell";
@@ -20,6 +24,8 @@ export default function ForgotPasswordPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  usePageTitle(t(submitted ? "auth:forgotPassword.success.title" : "auth:forgotPassword.title"));
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 
@@ -41,6 +47,7 @@ export default function ForgotPasswordPage() {
     const err = validate(email);
     if (err) {
       setEmailError(err);
+      focusFirstError({ email: err }, ["email"]);
       return;
     }
     setSubmitting(true);
@@ -97,7 +104,11 @@ export default function ForgotPasswordPage() {
         </div>
 
         <form className="space-y-5 px-6 sm:px-8" onSubmit={handleSubmit} noValidate>
-          {error && <div className={errorAlertCls}>{error}</div>}
+          {error && (
+            <div role="alert" className={errorAlertCls}>
+              {error}
+            </div>
+          )}
 
           <div>
             <label htmlFor="email" className="block text-sm text-white/50">
@@ -115,10 +126,9 @@ export default function ForgotPasswordPage() {
               placeholder={t("auth:forgotPassword.emailPlaceholder")}
               autoComplete="email"
               dir="ltr"
+              {...fieldErrorProps("email", emailError)}
             />
-            {emailError && (
-              <p className="mt-1 text-xs text-danger">{emailError}</p>
-            )}
+            <FieldError id={fieldErrorId("email")} error={emailError} className="mt-1 text-xs text-danger" />
           </div>
 
           <button

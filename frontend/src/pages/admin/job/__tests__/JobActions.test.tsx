@@ -184,6 +184,12 @@ describe("PendingApproval on the job page", () => {
 });
 
 describe("contacting the company from the job page", () => {
+  it("links the company's name to its page", async () => {
+    renderPage();
+    const link = await screen.findByRole("link", { name: "חברה א" });
+    expect(link).toHaveAttribute("href", "/admin/companies/1");
+  });
+
   it("opens from the job header, sends the note, confirms, then closes", async () => {
     mockContact.mockResolvedValue(undefined);
     renderPage();

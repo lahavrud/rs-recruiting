@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { createContext, useContext, useRef, type ReactNode } from "react";
 
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
@@ -31,12 +31,22 @@ interface DialogProps {
    */
   headerContent?: ReactNode;
   /**
+   * Keep the footer's actions in view while a long body scrolls under them (a dialog whose
+   * content can outgrow the screen, such as an email preview).
+   */
+  stickyFooter?: boolean;
+  /**
    * Where focus lands on open. "field" (default): the first field, so typing can start at once.
    * "dialog": the dialog itself, announced by its title. Use it when the first field is an
    * inline, borderless one (the job dialogs' big title): focus there showed only a caret, and
    * the first key edited the title.
    */
   initialFocus?: "field" | "dialog";
+  /**
+   * Where focus goes on close when the control that opened the dialog is gone (an action that
+   * removed it): without this it falls to <body>.
+   */
+  restoreFocusTo?: () => HTMLElement | null;
 }
 
 // What a dialog's opening focus lands on: its first field, so typing can start at once.
@@ -56,6 +66,11 @@ function openerOf(active: Element | null): HTMLElement | null {
   }
   return active;
 }
+
+// True inside a dialog's content: a dialog opened from another (a confirmation over a card)
+// stacks above it, overlay included, so the one underneath dims instead of reading as the
+// same surface. Context passes through the portal.
+const InDialog = createContext(false);
 
 const sizeCls: Record<Size, string> = {
   sm: "max-w-sm",
@@ -78,15 +93,18 @@ export default function Dialog({
   size = "md",
   preventOutsideClose = false,
   headerContent,
+  stickyFooter = false,
   initialFocus = "field",
+  restoreFocusTo,
 }: DialogProps) {
   const { t } = useTranslation(['common', 'http']);
+  const isStacked = useContext(InDialog);
   const contentRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
-        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-black/70 backdrop-blur-(--overlay-blur)" />
+        <RadixDialog.Overlay className={`fixed inset-0 ${isStacked ? "z-[55] bg-black/50" : "z-40 bg-black/70"} backdrop-blur-(--overlay-blur)`} />
         <RadixDialog.Content
           ref={contentRef}
           // Radix's own open focus goes to the first focusable child, which in a
@@ -111,9 +129,10 @@ export default function Dialog({
           onCloseAutoFocus={(e) => {
             const opener = openerRef.current;
             openerRef.current = null;
-            if (opener?.isConnected) {
+            const target = opener?.isConnected ? opener : restoreFocusTo?.();
+            if (target) {
               e.preventDefault();
-              opener.focus();
+              target.focus();
             }
           }}
           // When no `description` is provided we render no Radix Description
@@ -127,7 +146,7 @@ export default function Dialog({
             preventOutsideClose ? (e) => e.preventDefault() : undefined
           }
           className={[
-            "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-1.5rem)] -translate-x-1/2 -translate-y-1/2 sm:w-[calc(100vw-2rem)]",
+            `fixed left-1/2 top-1/2 ${isStacked ? "z-[56]" : "z-50"} w-[calc(100vw-1.5rem)] -translate-x-1/2 -translate-y-1/2 sm:w-[calc(100vw-2rem)]`,
             "rounded-container border border-(--dialog-border) bg-surface-raised p-4 text-(--dialog-text) shadow-(--shadow-container) sm:p-6",
             "max-h-[calc(100vh-1.5rem)] overflow-y-auto sm:max-h-[calc(100vh-2rem)]",
             // Focused itself only to start inside (above): a container, so no ring.
@@ -135,40 +154,53 @@ export default function Dialog({
             sizeCls[size],
           ].join(" ")}
         >
-          <div className="flex items-start justify-between gap-4">
-            {headerContent !== undefined ? (
-              <>
-                <RadixDialog.Title className="sr-only">{title}</RadixDialog.Title>
-                {description && (
-                  <RadixDialog.Description className="sr-only">{description}</RadixDialog.Description>
-                )}
-                <div className="min-w-0 grow">{headerContent}</div>
-              </>
-            ) : (
-              <div className="min-w-0">
-                <RadixDialog.Title className="text-lg font-semibold text-(--dialog-title) sm:text-xl">
-                  {title}
-                </RadixDialog.Title>
-                {description && (
-                  <RadixDialog.Description className="mt-1 text-sm text-(--dialog-description)">
-                    {description}
-                  </RadixDialog.Description>
-                )}
+          <InDialog.Provider value>
+            <div className="flex items-start justify-between gap-4">
+              {headerContent !== undefined ? (
+                <>
+                  <RadixDialog.Title className="sr-only">{title}</RadixDialog.Title>
+                  {description && (
+                    <RadixDialog.Description className="sr-only">{description}</RadixDialog.Description>
+                  )}
+                  <div className="min-w-0 grow">{headerContent}</div>
+                </>
+              ) : (
+                <div className="min-w-0">
+                  <RadixDialog.Title className="text-lg font-semibold text-(--dialog-title) sm:text-xl">
+                    {title}
+                  </RadixDialog.Title>
+                  {description && (
+                    <RadixDialog.Description className="mt-1 text-sm text-(--dialog-description)">
+                      {description}
+                    </RadixDialog.Description>
+                  )}
+                </div>
+              )}
+              <RadixDialog.Close
+                aria-label={t("common:close")}
+                className="shrink-0 rounded-sm p-1 text-(--dialog-close) transition hover:bg-(--dialog-close-wash) hover:text-(--dialog-close-hover) focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-(--dialog-close-ring)"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="size-4" aria-hidden="true">
+                  <path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z" />
+                </svg>
+              </RadixDialog.Close>
+            </div>
+            {children && <div className="mt-4">{children}</div>}
+            {footer && (
+              <div
+                className={[
+                  "mt-6 flex flex-wrap items-center justify-center gap-2 *:flex-1 *:whitespace-nowrap",
+                  // Pinned to the dialog's bottom edge (its padding is the scroll container's, so the
+                  // offset and margins undo it), on the dialog's own surface.
+                  stickyFooter
+                    ? "sticky -bottom-4 -mx-4 -mb-4 border-t border-line bg-surface-raised px-4 pt-3 pb-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6"
+                    : "",
+                ].join(" ")}
+              >
+                {footer}
               </div>
             )}
-            <RadixDialog.Close
-              aria-label={t("common:close")}
-              className="shrink-0 rounded-sm p-1 text-(--dialog-close) transition hover:bg-(--dialog-close-wash) hover:text-(--dialog-close-hover) focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-(--dialog-close-ring)"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="size-4" aria-hidden="true">
-                <path d="M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z" />
-              </svg>
-            </RadixDialog.Close>
-          </div>
-          {children && <div className="mt-4">{children}</div>}
-          {footer && (
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 *:flex-1 *:whitespace-nowrap">{footer}</div>
-          )}
+          </InDialog.Provider>
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>

@@ -370,8 +370,8 @@ async def test_list_candidate_activity_keeps_history_of_deleted_application(
     candidate_profile: CandidateProfile,
     application: Application,
 ):
-    """After an admin deletes an application, its rows stay on the timeline."""
-    from rs_shared.services.admin.applications import delete_application
+    """After an application is deleted, its rows stay on the timeline."""
+    from rs_shared.services.utils.application_audit import audit_application_deletes
 
     session.add(
         AuditLog(
@@ -384,7 +384,12 @@ async def test_list_candidate_activity_keeps_history_of_deleted_application(
     )
     await session.commit()
 
-    await delete_application(application.id, session, actor_user_id=1)
+    await audit_application_deletes(
+        session,
+        Application.id == application.id,  # pyright: ignore[reportArgumentType]
+        actor_user_id=1,
+    )
+    await session.delete(application)
     await session.commit()
 
     page = await list_candidate_activity(candidate_profile.id, session)

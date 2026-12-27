@@ -40,7 +40,10 @@ export default function Toaster() {
       role="region"
       aria-label="התראות"
       style={{ bottom: bottomOffset ?? DEFAULT_BOTTOM }}
-      className="pointer-events-none fixed start-6 z-50 flex flex-col gap-2"
+      // Above every dialog, a stacked one included (its overlay is z-[55], content z-[56]): a toast
+      // fired from a confirmation, like a failed delete, must not sink under its dimming. Below
+      // the CV viewer (z-[70]).
+      className="pointer-events-none fixed start-6 z-[60] flex flex-col gap-2"
     >
       {toasts.map((t) => {
         const cls = [
