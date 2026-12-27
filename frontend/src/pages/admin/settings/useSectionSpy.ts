@@ -10,6 +10,10 @@ const READ_LINE_PX = 140;
 const END_SLACK_PX = 2;
 /** After a click, scrolling is the page moving to the chosen section: don't let it pick another. */
 const CLICK_HOLD_MS = 900;
+/** How long a hash link keeps its section at the top while the cards above it load. */
+const HASH_SETTLE_MS = 1500;
+/** Input that means the reader is scrolling (programmatic scrolls fire only `scroll`). */
+const READER_SCROLL_EVENTS = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
 
 function scrolledToEnd(target: EventTarget | null): boolean {
   const el = target instanceof Element ? target : document.scrollingElement;
@@ -27,9 +31,36 @@ export function useSectionSpy(ids: readonly string[]) {
   const [active, setActive] = useState(() => sectionFromHash(window.location.hash) ?? ids[0]);
   const holdUntil = useRef(0);
 
+  // A hash link (`#sessions`) opens at its section. The cards above it load after mount and push
+  // it down, so the scroll is applied again each time the cards' column changes size, until the
+  // reader scrolls or HASH_SETTLE_MS passes; until then the hash's section stays the current one.
   useEffect(() => {
     const fromHash = sectionFromHash(window.location.hash);
-    if (fromHash) document.getElementById(fromHash)?.scrollIntoView({ block: "start" });
+    const target = fromHash ? document.getElementById(fromHash) : null;
+    if (!target) return;
+    const settleUntil = Date.now() + HASH_SETTLE_MS;
+    holdUntil.current = settleUntil;
+    const toTarget = () => target.scrollIntoView({ block: "start" });
+    toTarget();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+      if (Date.now() < settleUntil) toTarget();
+    });
+    if (target.parentElement) observer?.observe(target.parentElement);
+    const stop = () => {
+      observer?.disconnect();
+      window.clearTimeout(timer);
+      READER_SCROLL_EVENTS.forEach((type) => window.removeEventListener(type, onReader, true));
+    };
+    // The reader took over: stop moving the page, and let the index follow the scroll again.
+    const onReader = () => {
+      holdUntil.current = 0;
+      stop();
+    };
+    const timer = window.setTimeout(stop, HASH_SETTLE_MS);
+    READER_SCROLL_EVENTS.forEach((type) =>
+      window.addEventListener(type, onReader, { capture: true, passive: true }),
+    );
+    return stop;
   }, []);
 
   useEffect(() => {

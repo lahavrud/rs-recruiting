@@ -56,6 +56,7 @@ describe("AdminSettingsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Element.prototype.scrollIntoView = vi.fn();
+    window.history.replaceState(null, "", "/admin/settings");
     mocks.getMyAdminProfile.mockResolvedValue({ email: "admin@rs.co", full_name: null, phone: null });
     mocks.getMfaStatus.mockResolvedValue({ enabled: true, recovery_codes_remaining: 8 });
     mocks.listSessions.mockResolvedValue([]);
@@ -80,6 +81,42 @@ describe("AdminSettingsPage", () => {
     // Focus moves into the section, so the next Tab continues there and not back at the top.
     expect(document.activeElement).toBe(document.getElementById("password"));
     await screen.findByText("admin@rs.co");
+  });
+
+  it("opens at a hash's section, again as the cards above it load, until the reader scrolls", async () => {
+    let onResize: () => void = () => {};
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          onResize = callback;
+        }
+        observe() {}
+        disconnect() {
+          onResize = () => {};
+        }
+      },
+    );
+    window.history.replaceState(null, "", "/admin/settings#sessions");
+    renderPage();
+    const sessions = document.getElementById("sessions") as HTMLElement;
+    const scrolls = () => vi.mocked(sessions.scrollIntoView).mock.contexts.filter((el) => el === sessions).length;
+    expect(scrolls()).toBe(1);
+
+    // The profile card loads and pushes the section down: the page follows it.
+    await screen.findByText("admin@rs.co");
+    onResize();
+    expect(scrolls()).toBe(2);
+    // Scrolling the page meanwhile doesn't move the index off the hash's section.
+    fireEvent.scroll(document);
+    const nav = screen.getByRole("navigation", { name: "חלקי ההגדרות" });
+    expect(within(nav).getByRole("link", { name: "מכשירים מחוברים" })).toHaveAttribute("aria-current", "location");
+
+    // Once the reader scrolls, the page is theirs.
+    fireEvent.wheel(window);
+    onResize();
+    expect(scrolls()).toBe(2);
+    vi.unstubAllGlobals();
   });
 
   it("saves only the profile fields that changed", async () => {
