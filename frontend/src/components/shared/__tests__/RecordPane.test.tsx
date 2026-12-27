@@ -81,6 +81,32 @@ describe("RecordPane pageTitle", () => {
     expect(heading).toHaveFocus();
   });
 
+  it("a record that is not found is the page's one h1 and takes focus", async () => {
+    const err = Object.assign(new Error("nf"), { isAxiosError: true, response: { status: 404 } });
+    render(
+      <MemoryRouter>
+        <RecordPane<Rec>
+          id={9}
+          fetcher={async () => {
+            throw err;
+          }}
+          listPath="/admin/companies"
+          listLabel="חברות"
+          crumbLabel={(r) => r.name}
+          pageTitle={(r) => r.name}
+          emptyHeadline="אין חברה"
+          notFoundHeadline="לא נמצאה"
+          loadErrorMessage="שגיאה"
+        >
+          {(r) => <h1 data-page-heading>{r.name}</h1>}
+        </RecordPane>
+      </MemoryRouter>,
+    );
+    const h1 = await screen.findByRole("heading", { level: 1, name: "לא נמצאה" });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    await waitFor(() => expect(h1).toHaveFocus());
+  });
+
   it("leaves the list page its own title when no record is open", () => {
     render(
       <MemoryRouter>

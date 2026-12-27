@@ -77,7 +77,9 @@ export default function RecordPane<T>({
   }, [id, entity, fetcher]);
 
   const value = entity ?? fetched;
-  usePageTitle(pageTitle && id != null ? (value ? pageTitle(value) : listLabel) : null);
+  // A not-found record retitles the page too: the title changing is what re-runs the focus, for the
+  // 404 heading that mounts after the list's title was set.
+  usePageTitle(pageTitle && id != null ? (value ? pageTitle(value) : notFound ? notFoundHeadline : listLabel) : null);
 
   if (id == null) {
     return (
