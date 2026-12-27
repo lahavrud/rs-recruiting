@@ -98,3 +98,22 @@ async def test_a_non_admin_is_403(
         resp = await _put(company_role_client, application.id, _PDF, "application/pdf")  # pyright: ignore[reportArgumentType]
     assert resp.status_code == 403
     storage.upload_file.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_a_doc_declared_as_pdf_is_422(
+    admin_client: AsyncClient, application: Application
+):
+    """The CV rules of every route: the extension decides, not the header."""
+    storage = _storage()
+    ole = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 100
+    with patch(
+        "rs_api.api.admin.application_resume.get_storage_provider",
+        return_value=storage,
+    ):
+        resp = await _put(
+            admin_client, application.id, ole, "application/pdf", "cv.doc"
+        )  # pyright: ignore[reportArgumentType]
+    assert resp.status_code == 422
+    assert resp.json()["detail"] == "unsupported_file_type"
+    storage.upload_file.assert_not_called()

@@ -801,6 +801,42 @@ async def test_patch_resume_wrong_mime_returns_422(test_db):
 
 
 @pytest.mark.asyncio
+async def test_patch_counts_only_edits_that_carry_a_cv(test_db):
+    """The CV-upload bucket (shared with the profile upload) is spent only by
+    an edit with a file: a full bucket still lets the answers be saved."""
+    from rs_api.infrastructure.limiter import enforce_cv_upload_limit, limiter
+
+    async with TestSessionLocal() as session:
+        _, job = await _seed_company_and_job(session)
+        await session.commit()
+        user, profile = await _seed_candidate(session, "rate-edit@test.com")
+        a = await _make_app(
+            session, candidate_id=profile.id, job_id=job.id, resume_path="r/o.pdf"
+        )
+    _override_user(user.id, user.email)
+
+    limiter.enabled = True
+    limiter._storage.reset()
+    try:
+        for _ in range(10):
+            enforce_cv_upload_limit(user.id)  # pyright: ignore[reportArgumentType]
+        async with await _client() as client:
+            text_only = await client.patch(
+                f"/api/candidate/me/applications/{a.id}",
+                data={"strength": "listening"},
+            )
+            with_cv = await client.patch(
+                f"/api/candidate/me/applications/{a.id}",
+                files={"resume": ("cv.pdf", _MIN_PDF, "application/pdf")},
+            )
+    finally:
+        limiter._storage.reset()
+        limiter.enabled = False
+    assert text_only.status_code == 200
+    assert with_cv.status_code == 429
+
+
+@pytest.mark.asyncio
 async def test_patch_resume_oversized_returns_413(test_db):
     """PATCH resume over 10 MB is rejected at the API gate with 413."""
     async with TestSessionLocal() as session:

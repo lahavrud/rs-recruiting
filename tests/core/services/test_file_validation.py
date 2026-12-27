@@ -1,9 +1,15 @@
 """Tests for magic byte file validation."""
 
+import pytest
+
 from rs_shared.core.services.file_validation import (
+    MAX_DISPLAY_FILENAME_LEN,
+    clean_display_filename,
+    has_invisible_chars,
     is_valid_document_magic_bytes,
     is_valid_image_magic_bytes,
 )
+from tests.conftest import make_docx, make_docx_bomb
 
 # ── Real magic byte headers ───────────────────────────────────────────────────
 
@@ -14,7 +20,7 @@ _GIF89_HEADER = b"GIF89a" + b"\x00" * 100
 _WEBP_HEADER = b"RIFF\x00\x00\x00\x00WEBP" + b"\x00" * 100
 _PDF_HEADER = b"%PDF-1.4" + b"\x00" * 100
 _DOC_HEADER = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 100
-_DOCX_HEADER = b"PK\x03\x04" + b"\x00" * 100
+_DOCX_HEADER = make_docx()
 
 _EXE_HEADER = b"MZ" + b"\x00" * 100  # Windows PE
 
@@ -128,3 +134,61 @@ def test_webp_wrong_type():
 
 def test_webp_too_short():
     assert is_valid_image_magic_bytes(b"RIFF", "image/webp") is False
+
+
+def test_a_zip_header_alone_is_not_a_docx():
+    """A ZIP header says nothing about the contents (any archive passed)."""
+    assert is_valid_document_magic_bytes(b"PK\x03\x04" + b"\x00" * 100, "docx") is False
+
+
+def test_a_docx_zip_bomb_is_rejected():
+    assert is_valid_document_magic_bytes(make_docx_bomb(), "docx") is False
+
+
+# ── Display filenames ─────────────────────────────────────────────────────────
+
+_RLO = "\u202e"
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        (f"cv{_RLO}fdp.exe", "cvfdp.exe"),  # reads as "cvexe.pdf" when shown
+        ("\u2067קורות חיים\u2069.pdf", "קורות חיים.pdf"),  # isolates
+        ("cv\x00\r\nname.pdf", "cvname.pdf"),
+        ("cv\u200b.pdf", "cv.pdf"),  # zero-width space
+        ("C:\\Users\\dana\\cv.pdf", "cv.pdf"),
+        ("../../etc/cv.pdf", "cv.pdf"),
+        ("  my   cv (1).pdf ", "my cv (1).pdf"),
+        ("", "resume"),
+        (".pdf", "resume.pdf"),
+        (f"{_RLO}", "resume"),
+        ('CV: "Dana" <final>?.pdf', "CV Dana final.pdf"),
+        ("cv...v2..pdf", "cv.v2.pdf"),
+    ],
+)
+def test_clean_display_filename(raw, clean):
+    assert clean_display_filename(raw) == clean
+
+
+def test_clean_display_filename_caps_the_length_and_keeps_the_extension():
+    cleaned = clean_display_filename("א" * 250 + ".docx")
+    assert len(cleaned) == MAX_DISPLAY_FILENAME_LEN
+    assert cleaned.endswith(".docx")
+
+
+@pytest.mark.parametrize(
+    "raw", ["CV: Dana.pdf", f"a{_RLO}b.pdf", "x" * 99 + "..pdf", "a..b.pdf", "../c.pdf"]
+)
+def test_a_cleaned_label_is_accepted_back_by_a_rename(raw):
+    """The label shown is what a rename PATCH submits back: never a 422."""
+    from rs_shared.schemas import CandidateMeUpdate
+
+    cleaned = clean_display_filename(raw)
+    assert CandidateMeUpdate(resume_filename=cleaned).resume_filename == cleaned
+
+
+def test_has_invisible_chars():
+    assert has_invisible_chars(f"cv{_RLO}fdp.exe")
+    assert has_invisible_chars("cv\n.pdf")
+    assert not has_invisible_chars("קורות חיים (1).pdf")
