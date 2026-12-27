@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import secrets
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.security import get_password_hash, hash_token
+from rs_shared.core.infrastructure.transactions import transactional
 from rs_shared.enums import ApplicationStatus, UserRole
 from rs_shared.models import (
     AccountDeletionToken,
@@ -21,12 +23,19 @@ from rs_shared.models import (
     Job,
     User,
 )
+from rs_shared.services.admin.application_resume import replace_application_resume
 from rs_shared.services.candidate.account_deletion import (
     check_deletion_token,
     confirm_deletion,
     request_account_deletion,
 )
 from rs_shared.services.exceptions import InvalidAccountDeletionTokenError
+from tests.conftest import (
+    TestSessionLocal,
+    assert_profile_lock_first,
+    recorded_sql,
+    wait_for_lock_waiter,
+)
 
 _NOW = datetime.now(timezone.utc)
 
@@ -675,3 +684,128 @@ async def test_confirm_deletion_tombstones_variants_in_id_order(
         await confirm_deletion(raw, session, storage=_mock_storage())
 
     assert seen == expected
+
+
+# ---------------------------------------------------------------------------
+# The profile lock: deletion against the CV flows
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_confirm_deletion_locks_the_profile_before_its_rows(
+    session, company_with_user
+):
+    """The profile's lock (``lock_candidate_profile``) comes before anything
+    else that locks or writes, the token's own lock included: the CV flows'
+    order, and the purge's (it locks the profile, then deletes it and its token)."""
+    user = await _make_user(session, email="lockfirst@test.com")
+    profile = await _make_profile(session, user=user, email="lockfirst@test.com")
+    job = await _make_job(session, company_with_user)
+    await _make_application(session, profile=profile, job=job, resume_path="r/x.pdf")
+    raw, rec = _make_deletion_token_row(profile)
+    session.add(rec)
+    await session.commit()
+
+    with recorded_sql() as statements:
+        await confirm_deletion(raw, session, storage=_mock_storage())
+        await session.flush()
+    assert_profile_lock_first(statements)
+    token_lock = next(
+        i
+        for i, s in enumerate(statements)
+        if "FROM accountdeletiontoken"
+        in s.replace("account_deletion_token", "accountdeletiontoken")
+        and s.endswith(" FOR UPDATE")
+    )
+    profile_locks = [
+        i
+        for i, s in enumerate(statements)
+        if "FROM candidateprofile" in s and s.endswith(" FOR UPDATE")
+    ]
+    assert profile_locks and max(profile_locks) < token_lock, statements
+
+
+@pytest.mark.asyncio
+async def test_confirm_deletion_waits_for_an_admin_cv_replace(
+    session, company_with_user
+):
+    """An admin replace in flight moves the CV from K to N. The deletion waits
+    for it and deletes N too: before the lock it read K, and N stayed in
+    storage after the candidate was gone. Neither side deadlocks."""
+    user = await _make_user(session, email="race@test.com")
+    profile = await _make_profile(session, user=user, email="race@test.com")
+    profile.resume_path = "resumes/k.pdf"
+    job = await _make_job(session, company_with_user)
+    app = await _make_application(
+        session, profile=profile, job=job, resume_path="resumes/k.pdf"
+    )
+    raw, rec = _make_deletion_token_row(profile)
+    session.add(rec)
+    await session.commit()
+
+    admin_storage = _mock_storage()
+    admin_storage.upload_file = AsyncMock(return_value="resumes/n.pdf")
+    deletion_storage = _mock_storage()
+
+    async def confirm() -> None:
+        async with TestSessionLocal() as s, transactional(s):
+            await confirm_deletion(raw, s, storage=deletion_storage)
+
+    with patch(
+        "rs_shared.core.tasks.enqueue_match_candidate_task", new_callable=AsyncMock
+    ):
+        async with TestSessionLocal() as admin, transactional(admin):
+            await replace_application_resume(
+                app.id,  # pyright: ignore[reportArgumentType]
+                b"%PDF-1.4" + b"\x00" * 50,
+                "n.pdf",
+                admin_storage,
+                admin,
+            )
+            deletion = asyncio.create_task(confirm())
+            await wait_for_lock_waiter()
+        await asyncio.wait_for(deletion, 10)
+
+    deleted = {c.args[0] for c in deletion_storage.delete_file.await_args_list}
+    assert "resumes/n.pdf" in deleted
+    async with TestSessionLocal() as s:
+        erased = await s.get(CandidateProfile, profile.id)
+        assert erased is not None and erased.deleted_at is not None
+        assert erased.resume_path is None
+
+
+@pytest.mark.asyncio
+async def test_confirm_deletion_and_purge_do_not_deadlock(session, company_with_user):
+    """The purge locks a profile and then deletes it, which cascades to the
+    profile's deletion token. A confirm that locked the token first and then
+    waited for the profile made a cycle: Postgres aborted one of them. The
+    confirm takes the profile first now, so it waits for the purge, finds the
+    profile gone, and neither side fails."""
+    user = await _make_user(session, email="cycle@test.com")
+    profile = await _make_profile(session, user=user, email="cycle@test.com")
+    raw, rec = _make_deletion_token_row(profile)
+    session.add(rec)
+    await session.commit()
+    profile_id = profile.id
+
+    async def confirm() -> None:
+        async with TestSessionLocal() as s, transactional(s):
+            await confirm_deletion(raw, s, storage=_mock_storage())
+
+    async with TestSessionLocal() as purge, transactional(purge):
+        # What the purge does first: take the profile.
+        await purge.execute(
+            text("SELECT id FROM candidateprofile WHERE id = :id FOR UPDATE"),
+            {"id": profile_id},
+        )
+        confirming = asyncio.create_task(confirm())
+        await wait_for_lock_waiter()
+        # Then delete it; the token goes with it (FK CASCADE). With the
+        # confirm holding the token this is where Postgres reported a deadlock.
+        await purge.execute(
+            text("DELETE FROM candidateprofile WHERE id = :id"), {"id": profile_id}
+        )
+    await asyncio.wait_for(confirming, 10)
+
+    async with TestSessionLocal() as s:
+        assert await s.get(CandidateProfile, profile_id) is None
