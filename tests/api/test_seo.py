@@ -1,10 +1,12 @@
 """Tests for SEO endpoints: /robots.txt, /sitemap.xml, /api/og/*."""
 
+import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
 
+from rs_shared.core.infrastructure.config import settings
 from rs_shared.enums import JobStatus
 from rs_shared.models import Job
 
@@ -109,8 +111,44 @@ async def test_og_home_returns_landing_html(public_client: AsyncClient):
     # Brand schema graph + WebSite type for canonical brand entity.
     assert '"@type": "WebSite"' in body
     assert "EmploymentAgency" in body
-    # Internal nav so crawlers can follow.
-    assert 'href="' in body and "/jobs" in body
+    # Landing copy from the SPA (hero, sectors, featured jobs, closing CTA),
+    # not just a headline.
+    assert "האנשים הנכונים" in body
+    assert "אנחנו מגייסים בתחום אחד. לעומק." in body
+    assert "ניהול נכסים" in body
+    assert "משרות נבחרות" in body
+    assert "בואו נמצא את ההתאמה." in body
+    assert body.count('<a href="') > 10
+    assert len(re.sub(r"<[^>]+>", " ", body.split("<body>")[1])) > 1200
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/og/home",
+        "/api/og/jobs",
+        "/api/og/about",
+        "/api/og/contact",
+        "/api/og/articles",
+    ],
+)
+async def test_og_pages_link_every_public_section(
+    public_client: AsyncClient, path: str
+):
+    """Nav and footer carry the SPA's links, so no public page is an orphan."""
+    body = (await public_client.get(path)).text
+    base = settings.frontend_base_url
+    for target, label in (
+        ("/jobs", "משרות"),
+        ("/articles", "מאמרים"),
+        ("/about", "אודות"),
+        ("/contact", "צרו קשר"),
+    ):
+        assert f'<a href="{base}{target}">{label}</a>' in body
+    footer = body.split("<footer>")[1]
+    assert f'<a href="{base}/privacy-policy">מדיניות פרטיות</a>' in footer
+    assert f'<a href="{base}/terms">תנאי שימוש</a>' in footer
 
 
 @pytest.mark.asyncio

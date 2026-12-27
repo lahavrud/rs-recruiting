@@ -39,6 +39,7 @@ EXCLUDED_SOURCE_FILES: set[str] = {
     # only to satisfy the 200-line file cap, not for test isolation.
     "services/api/rs_api/api/seo/_articles.py",
     "services/api/rs_api/api/seo/_content.py",
+    "services/api/rs_api/api/seo/_home.py",
     "services/api/rs_api/api/seo/_jsonld.py",
     "services/api/rs_api/api/seo/_pages.py",
     "services/api/rs_api/api/seo/_render.py",
