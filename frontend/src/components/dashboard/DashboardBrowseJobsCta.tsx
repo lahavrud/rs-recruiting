@@ -44,7 +44,7 @@ export function BrowseJobsCta({ hasApps }: { hasApps: boolean }) {
         </p>
         <Link
           to="/jobs"
-          className="mt-4 inline-flex items-center gap-2 rounded-sm bg-copper px-4 py-2 text-sm font-medium text-white transition hover:bg-gold"
+          className="mt-4 inline-flex items-center gap-2 rounded-sm bg-action px-4 py-2 text-sm font-medium text-on-action transition hover:bg-action-hover"
         >
           {t("dashboard:candidate.browseCta.action")}
           <IconArrow />

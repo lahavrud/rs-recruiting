@@ -18,7 +18,7 @@ export default function NoResults({ message, children }: NoResultsProps) {
   const { t } = useTranslation('publicJobs');
   return (
     <div className="rounded-xl border border-dashed border-white/10 py-16 text-center">
-      <p className="text-sm text-white/40">
+      <p className="text-sm text-white/50">
         {message ?? t("publicJobs:board.noResults")}
       </p>
       {children}

@@ -81,11 +81,11 @@ export default function CookieConsent() {
                 <p className="text-xs font-semibold text-white/90">
                   {t("cookies:necessary.title")}
                 </p>
-                <p className="mt-1 text-(length:--fs-label) leading-relaxed text-white/45">
+                <p className="mt-1 text-(length:--fs-label) leading-relaxed text-white/50">
                   {t("cookies:necessary.description")}
                 </p>
               </div>
-              <span className="mt-0.5 shrink-0 whitespace-nowrap rounded-full bg-copper/20 px-2 py-0.5 text-(length:--fs-tag) font-medium text-copper">
+              <span className="mt-0.5 shrink-0 whitespace-nowrap rounded-full bg-copper/20 px-2 py-0.5 text-(length:--fs-tag) font-medium text-copper-light">
                 {t("cookies:alwaysOn")}
               </span>
             </div>
@@ -96,7 +96,7 @@ export default function CookieConsent() {
                 <p className="text-xs font-semibold text-white/90">
                   {t("cookies:analytics.title")}
                 </p>
-                <p className="mt-1 text-(length:--fs-label) leading-relaxed text-white/45">
+                <p className="mt-1 text-(length:--fs-label) leading-relaxed text-white/50">
                   {t("cookies:analytics.description")}
                 </p>
               </div>
@@ -123,7 +123,7 @@ export default function CookieConsent() {
             <button
               type="button"
               onClick={() => dismiss(isAnalyticsEnabled)}
-              className="w-full rounded-sm bg-copper/15 py-1.5 text-xs font-medium text-copper transition-colors hover:bg-copper/25"
+              className="w-full rounded-sm bg-copper/15 py-1.5 text-xs font-medium text-copper-light transition-colors hover:bg-copper/25"
             >
               {t("cookies:savePreferences")}
             </button>
@@ -178,7 +178,7 @@ export default function CookieConsent() {
             <button
               type="button"
               onClick={() => setIsSettingsOpen((v) => !v)}
-              className="shrink-0 text-(length:--fs-label) text-white/35 underline underline-offset-2 transition-colors hover:text-white/65"
+              className="shrink-0 text-(length:--fs-label) text-white/50 underline underline-offset-2 transition-colors hover:text-white/65"
             >
               {t("cookies:settings")}
             </button>

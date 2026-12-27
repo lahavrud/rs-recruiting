@@ -68,7 +68,7 @@ export default function IdentitySection({
         className="relative flex flex-col gap-4 sm:flex-row sm:items-center"
       >
         {/* Initials avatar — anchors the strip on the start edge. */}
-        <div className="flex size-14 shrink-0 items-center justify-center rounded-full border border-copper/30 bg-copper/10 font-wordmark text-lg text-copper sm:size-16 sm:text-xl">
+        <div className="flex size-14 shrink-0 items-center justify-center rounded-full border border-copper/30 bg-copper/10 font-wordmark text-lg text-copper-light sm:size-16 sm:text-xl">
           {initials}
         </div>
 
@@ -91,12 +91,12 @@ export default function IdentitySection({
             />
           </Field>
           <p
-            className="truncate text-xs text-white/45"
+            className="truncate text-xs text-white/50"
             title={t("candidate:profile.identity.emailLockedHint")}
           >
             <span dir="ltr">{me.email}</span>
-            <span className="mx-1.5 text-white/25">·</span>
-            <span className="text-white/30">
+            <span className="mx-1.5 text-white/50">·</span>
+            <span className="text-white/50">
               {t("candidate:profile.identity.emailLockedHint")}
             </span>
           </p>

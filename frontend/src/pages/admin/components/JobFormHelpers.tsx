@@ -34,7 +34,7 @@ export function FeaturedStarButton({
       className={`inline-flex size-10 shrink-0 items-center justify-center rounded-sm border transition duration-200 active:scale-90 ${
         isActive
           ? "border-gold/60 bg-gold/15 text-gold hover:bg-gold/25"
-          : "border-white/15 text-white/40 hover:border-gold/40 hover:text-gold/80"
+          : "border-white/15 text-white/50 hover:border-gold/40 hover:text-gold/80"
       }`}
     >
       <svg
