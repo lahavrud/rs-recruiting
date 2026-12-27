@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePendingCompanies } from "@/hooks/usePendingCompanies";
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
+import { isOldRecordState, isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
 import { UserRole } from "@/types/enums";
 import { preloadOnIdle } from "@/utils/lazyWithRetry";
 
@@ -45,14 +46,14 @@ function NavRow({
       className={({ isActive }) =>
         `flex items-center justify-between rounded-sm px-3 py-2 text-sm transition ${
           isActive
-            ? "bg-copper/12 font-medium text-copper"
-            : "text-white/40 hover:bg-white/5 hover:text-white/70"
+            ? "bg-copper/12 font-medium text-copper-light"
+            : "text-white/50 hover:bg-white/5 hover:text-white/70"
         }`
       }
     >
       <span>{t(item.labelKey)}</span>
       {item.badge != null && item.badge > 0 && (
-        <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-copper px-1 py-px text-(length:--fs-tag) font-semibold text-white">
+        <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-action px-1 py-px text-(length:--fs-tag) font-semibold text-on-action">
           {item.badge}
         </span>
       )}
@@ -201,9 +202,15 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     "/admin": jobCounts ? totalNew(jobCounts, new Date()).candidates : null,
     "/admin/companies": pendingCompanies,
   };
-  const { pathname } = useLocation();
-  // The job page gives its width to the stage column, so the nav shrinks to icons.
-  const isCollapsed = matchPath("/admin/jobs/:id", pathname) != null;
+  const { pathname, state } = useLocation();
+  // The job page gives its width to the stage column, so the nav shrinks to icons. So does the old
+  // record's address while it finds the job page it leads to, so nothing jumps when it lands; once
+  // it knows it leads nowhere (not found, failed), the nav opens again.
+  const isCollapsed =
+    matchPath("/admin/jobs/:id", pathname) != null ||
+    (matchPath("/admin/applications/:id", pathname) != null &&
+      !isOldRecordState(state) &&
+      !isUnresolvedRecordState(state));
 
   const companyNav: NavItemDef[] = [
     { labelKey: "nav:dashboard", to: "/dashboard" },
@@ -277,11 +284,11 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         `}
       >
         <div className="flex items-center justify-between border-b border-white/8 px-4 py-3 md:hidden">
-          <span className="text-sm text-white/45">{t("nav:menu")}</span>
+          <span className="text-sm text-white/50">{t("nav:menu")}</span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-sm p-1 text-white/30 transition hover:bg-white/5 hover:text-white/60"
+            className="rounded-sm p-1 text-white/50 transition hover:bg-white/5 hover:text-white/60"
             aria-label={t("nav:closeNavigation")}
           >
             <svg

@@ -79,7 +79,7 @@ export default function CandidateDetailDrawer({ app, onClose }: CandidateDetailD
           <button
             type="button"
             onClick={onClose}
-            className="text-white/40 transition hover:text-white/80"
+            className="text-white/50 transition hover:text-white/80"
             aria-label={t("company:kanban.drawer.close")}
           >
             ✕
@@ -93,7 +93,7 @@ export default function CandidateDetailDrawer({ app, onClose }: CandidateDetailD
             </p>
             <p className="text-sm text-white/50">{displayApp.candidate.email}</p>
             {displayApp.candidate.phone && (
-              <p className="text-sm text-white/40" dir="ltr">
+              <p className="text-sm text-white/50" dir="ltr">
                 {displayApp.candidate.phone}
               </p>
             )}

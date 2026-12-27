@@ -42,7 +42,11 @@ _ACTIVATION_TOKEN_GRACE_DAYS = 30
 _USED_EXPORT_GRACE_HOURS = 24
 # Only rows the send path is finished with. PENDING / SENDING rows are still
 # owned by the worker and the sweeper and must never be touched here.
-_TERMINAL_EMAIL_STATUSES = (EmailStatus.SENT, EmailStatus.FAILED)
+_TERMINAL_EMAIL_STATUSES = (
+    EmailStatus.SENT,
+    EmailStatus.FAILED,
+    EmailStatus.SUPPRESSED,
+)
 # Quiet period after which a login-throttle row is meaningless: the throttle
 # restarts its counter after the same window (services/auth/login_throttle.py
 # DECAY, which this package may not import; a test pins the two together).

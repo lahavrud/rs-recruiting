@@ -21,9 +21,19 @@ async def delete_file_best_effort(
     primary operation. Never re-raises.
     """
     try:
-        await storage.delete_file(key)
+        deleted = await storage.delete_file(key)
     except Exception:
         if context:
             logger.exception("Failed to delete storage file %s: %s", key, context)
         else:
             logger.exception("Failed to delete storage file %s", key)
+        return
+    if deleted is False:
+        # S3 answers a refused delete (e.g. a missing IAM permission) with
+        # False, not an exception: the file stays, so say so.
+        logger.warning(
+            "Storage delete returned False for %s, the file may remain "
+            "(check IAM permissions)%s",
+            key,
+            f": {context}" if context else "",
+        )

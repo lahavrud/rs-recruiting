@@ -87,7 +87,7 @@ export default function CompanyRecordPane({
                 onClick={() => onDelete(profile)}
                 aria-label={t("admin:companies.deleteAction")}
                 title={t("admin:companies.deleteAction")}
-                className="group inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-danger/30 text-danger/70 transition hover:border-danger/50 hover:bg-danger/10 hover:text-danger"
+                className="group inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-danger/30 text-danger transition hover:border-danger/50 hover:bg-danger/10 hover:text-danger"
               >
                 <TrashIcon className="size-4" />
               </button>
@@ -104,7 +104,7 @@ export default function CompanyRecordPane({
                 className={`px-4 pb-2 text-sm font-medium transition ${
                   tab === key
                     ? "border-b-2 border-copper text-copper"
-                    : "text-white/45 hover:text-white/75"
+                    : "text-white/50 hover:text-white/75"
                 }`}
               >
                 {t(`admin:companies.record.tabs.${key}`)}

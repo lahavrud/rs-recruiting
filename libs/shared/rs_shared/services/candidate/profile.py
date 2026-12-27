@@ -15,12 +15,16 @@ import re
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
 from rs_shared.core.infrastructure.transactions import defer_after_commit
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.models import CandidateProfile
 from rs_shared.schemas import CandidateMeUpdate
 from rs_shared.services.utils.audit import fields_detail, record_audit_event
+from rs_shared.services.utils.candidate_profiles import (
+    clear_derived_resume_data,
+    lock_candidate_profile,
+)
+from rs_shared.services.utils.resume_upload import discard_resume_file
 
 logger = logging.getLogger(__name__)
 
@@ -142,15 +146,6 @@ def _truncate_display_filename(name: str) -> str:
     return base[: _MAX_DISPLAY_FILENAME_LEN - len(suffix)] + suffix
 
 
-def _clear_derived_resume_data(profile: CandidateProfile) -> None:
-    """Drop what was derived from the CV on file: its text, its summary, and
-    any embedding left from the retired matching (dropped in a later
-    migration)."""
-    profile.parsed_text = None
-    profile.resume_summary = None
-    profile.embedding = None
-
-
 async def replace_resume(
     profile: CandidateProfile,
     content: bytes,
@@ -190,6 +185,9 @@ async def replace_resume(
         content_type=content_type or _MIME_BY_EXT.get(ext, "application/octet-stream"),
     )
 
+    # Re-read under the lock: an admin replace may have moved the CV since the
+    # request loaded the profile (see ``lock_candidate_profile``).
+    await lock_candidate_profile(session, profile_id=profile.id)
     old_key = profile.resume_path
     profile.resume_path = new_key
     # Stash the candidate's original filename as the display label,
@@ -202,13 +200,16 @@ async def replace_resume(
     # aid for the CV on file (privacy policy section 5), so none is shown until
     # match_candidate_task summarizes the new one. That also covers a new CV
     # that yields no text, or a summary that fails to generate.
-    _clear_derived_resume_data(profile)
+    clear_derived_resume_data(profile)
 
     if old_key and old_key != new_key:
         # Best-effort and after commit: a stale file is preferable to blocking
         # the update on a storage outage, and to a rolled-back row that still
-        # points at a file already deleted.
-        defer_after_commit(lambda: delete_file_best_effort(storage, old_key, logger))
+        # points at a file already deleted. Kept while an application's
+        # snapshot still points at it (a first application shares the file).
+        await discard_resume_file(
+            old_key, storage, session, logger=logger, context="replace_resume"
+        )
 
     await record_audit_event(
         session,
@@ -243,18 +244,18 @@ async def remove_resume(
     No-op when there is no resume on file. Application snapshots are untouched.
     Also clears the display label so a fresh upload starts clean.
     """
+    await lock_candidate_profile(session, profile_id=profile.id)
     old_key = profile.resume_path
     profile.resume_path = None
     profile.resume_filename = None
     profile.resume_hash = None
-    _clear_derived_resume_data(profile)
+    clear_derived_resume_data(profile)
     if old_key:
         # After commit, so a rollback never leaves the row pointing at a
-        # deleted file.
-        defer_after_commit(
-            lambda: delete_file_best_effort(
-                storage, old_key, logger, context="remove_resume"
-            )
+        # deleted file; and kept while an application's snapshot still uses
+        # it, so the snapshots really are untouched.
+        await discard_resume_file(
+            old_key, storage, session, logger=logger, context="remove_resume"
         )
         await record_audit_event(
             session,

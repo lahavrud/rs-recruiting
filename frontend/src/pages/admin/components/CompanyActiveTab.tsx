@@ -194,7 +194,7 @@ export default function CompanyActiveTab({
                       <p className="truncate font-medium text-white/90">
                         {row.company_profile.name}
                       </p>
-                      <p className="text-xs text-white/40">
+                      <p className="text-xs text-white/50">
                         {row.company_profile.contact_email}
                       </p>
                     </div>
@@ -233,7 +233,7 @@ export default function CompanyActiveTab({
 
           <div className={`${tableOnly} overflow-x-auto rounded-xl border border-white/8 bg-card`}>
             <table className="min-w-full divide-y divide-white/6 text-sm">
-              <thead className="bg-well text-xs font-medium uppercase tracking-wide text-white/35">
+              <thead className="bg-well text-xs font-medium uppercase tracking-wide text-white/50">
                 <tr>
                   <th
                     className="px-4 py-3 text-start"
@@ -290,7 +290,7 @@ export default function CompanyActiveTab({
                       <span className="font-medium text-white/90">
                         {row.company_profile.name}
                       </span>
-                      <p className="text-xs text-white/40">
+                      <p className="text-xs text-white/50">
                         {row.company_profile.contact_email}
                       </p>
                     </td>
@@ -298,7 +298,7 @@ export default function CompanyActiveTab({
                       {row.company_profile.contact_first_name}{" "}
                       {row.company_profile.contact_last_name}
                     </td>
-                    <td className="px-4 py-3 text-white/40">
+                    <td className="px-4 py-3 text-white/50">
                       {formatDate(
                         row.user?.created_at ?? row.company_profile.created_at,
                       )}

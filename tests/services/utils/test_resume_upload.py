@@ -6,8 +6,12 @@ from unittest.mock import AsyncMock
 import pytest
 
 from rs_shared.core.services.storage import StorageProvider
+from rs_shared.enums import ApplicationStatus
+from rs_shared.models import Application, CandidateProfile
 from rs_shared.services.utils.resume_upload import (
     _MAX_RESUME_BYTES,
+    candidate_resume_keys,
+    resume_file_in_use,
     validate_and_upload_resume,
 )
 
@@ -52,3 +56,67 @@ async def test_forged_magic_bytes_rejected():
     with pytest.raises(ValueError, match="does not match the declared file type"):
         await validate_and_upload_resume(b"not a real pdf", "resume.pdf", storage)
     storage.upload_file.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_resume_file_in_use_counts_profiles_and_applications(
+    session, published_job
+):
+    profile = CandidateProfile(
+        full_name="Dana", email="inuse@test.com", resume_path="resumes/p.pdf"
+    )
+    session.add(profile)
+    await session.flush()
+    session.add(
+        Application(
+            job_id=published_job.id,
+            candidate_id=profile.id,
+            status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+            resume_path="resumes/a.pdf",
+        )
+    )
+    await session.flush()
+
+    assert await resume_file_in_use("resumes/p.pdf", session)
+    assert await resume_file_in_use("resumes/a.pdf", session)
+    assert not await resume_file_in_use("resumes/gone.pdf", session)
+
+
+@pytest.mark.asyncio
+async def test_candidate_resume_keys_lists_the_profile_and_application_files(
+    session, published_job
+):
+    """Each key once, sorted; another candidate's files are not listed."""
+    profile = CandidateProfile(
+        full_name="Dana", email="keys@test.com", resume_path="resumes/b.pdf"
+    )
+    other = CandidateProfile(
+        full_name="Other", email="other@test.com", resume_path="resumes/o.pdf"
+    )
+    session.add_all([profile, other])
+    await session.flush()
+    # One job: a candidate's earlier applications to it are withdrawn ones.
+    for candidate, path, status in (
+        (profile, "resumes/b.pdf", ApplicationStatus.JOB_CLOSED),
+        (profile, None, ApplicationStatus.WITHDRAWN),
+        (profile, "resumes/a.pdf", ApplicationStatus.WITHDRAWN),
+        (other, "resumes/o.pdf", ApplicationStatus.JOB_CLOSED),
+    ):
+        session.add(
+            Application(
+                job_id=published_job.id,
+                candidate_id=candidate.id,
+                status=status,
+                resume_path=path,
+            )
+        )
+    await session.flush()
+
+    assert await candidate_resume_keys(profile.id, profile.resume_path, session) == [
+        "resumes/a.pdf",
+        "resumes/b.pdf",
+    ]
+    assert await candidate_resume_keys(profile.id, None, session) == [
+        "resumes/a.pdf",
+        "resumes/b.pdf",
+    ]

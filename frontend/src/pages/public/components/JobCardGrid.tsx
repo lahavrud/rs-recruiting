@@ -40,7 +40,7 @@ export default function JobCardGrid({
   if (filtered.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-white/10 py-16 text-center sm:py-20">
-        <p className="text-sm text-white/30">
+        <p className="text-sm text-white/50">
           {hasActiveFilter
             ? t("publicJobs:board.noResults")
             : t("publicJobs:board.noPositions")}
@@ -49,7 +49,7 @@ export default function JobCardGrid({
           <button
             type="button"
             onClick={onClearFilters}
-            className="mt-4 text-xs text-copper/70 transition hover:text-copper"
+            className="mt-4 text-xs text-copper transition hover:text-copper-light"
           >
             {t("publicJobs:board.clearFilters")}
           </button>
@@ -80,7 +80,7 @@ export default function JobCardGrid({
               <h2 className="truncate font-medium text-white/85 transition duration-200 group-hover:text-white/95">
                 {job.title}
               </h2>
-              <p className="mt-1 flex items-center gap-1 text-sm text-white/40">
+              <p className="mt-1 flex items-center gap-1 text-sm text-white/50">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 16 16"
@@ -106,7 +106,7 @@ export default function JobCardGrid({
               {job.tags.slice(0, 3).map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full border border-copper/25 bg-copper/10 px-2 py-0.5 text-[11px] font-medium text-copper/90"
+                  className="rounded-full border border-copper/25 bg-copper/10 px-2 py-0.5 text-[11px] font-medium text-copper-light"
                 >
                   {tag}
                 </span>
@@ -114,13 +114,13 @@ export default function JobCardGrid({
             </div>
           )}
           <div className="mt-4 flex items-center gap-1.5 text-xs">
-            <span className="text-white/35">{t("common:salary")}:</span>
-            <span className="font-medium text-copper/85">
+            <span className="text-white/50">{t("common:salary")}:</span>
+            <span className="font-medium text-copper">
               {formatSalary(t, job.salary_min, job.salary_max) ??
                 t("common:salaryNotSpecified")}
             </span>
           </div>
-          <p className="mt-2 text-xs text-white/25">
+          <p className="mt-2 text-xs text-white/50">
             {t("publicJobs:board.posted")} {formatDate(job.created_at)}
           </p>
         </Link>

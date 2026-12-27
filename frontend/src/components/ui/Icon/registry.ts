@@ -28,6 +28,7 @@ import {
   LoaderCircle,
   LogOut,
   Mail,
+  MailX,
   MapPin,
   Maximize2,
   Menu,
@@ -48,6 +49,7 @@ import {
   StickyNote,
   Trash,
   Undo2,
+  Upload,
   Users,
   X,
   type LucideIcon,
@@ -95,6 +97,7 @@ export const REGISTRY = {
   // Contact
   phone: { glyph: Phone },
   mail: { glyph: Mail },
+  "mail-undeliverable": { glyph: MailX },
   whatsapp: { glyph: WhatsApp },
   linkedin: { glyph: LinkedIn },
   cv: { glyph: FileText },
@@ -117,6 +120,7 @@ export const REGISTRY = {
   star: { glyph: Star },
   drag: { glyph: GripVertical },
   download: { glyph: Download },
+  upload: { glyph: Upload },
   show: { glyph: Eye },
   hide: { glyph: EyeOff },
   // Status

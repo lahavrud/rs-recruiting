@@ -114,17 +114,17 @@ export function CompanyDetailBody({
   return (
     <div className="space-y-4 text-sm">
       <dl className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
-        <dt className="text-white/35">{t("admin:companies.fields.companyId")}</dt>
+        <dt className="text-white/50">{t("admin:companies.fields.companyId")}</dt>
         <dd className="text-white/70">
           {profile.company_id || t("admin:companies.noCompanyId")}
         </dd>
         {profile.contact_email && (
           <>
-            <dt className="text-white/35">{t("admin:companies.fields.email")}</dt>
+            <dt className="text-white/50">{t("admin:companies.fields.email")}</dt>
             <dd className="text-white/70">
               <a
                 href={`mailto:${profile.contact_email}`}
-                className="text-copper/85 transition hover:text-copper hover:underline"
+                className="text-copper transition hover:text-copper-light hover:underline"
               >
                 {profile.contact_email}
               </a>
@@ -133,13 +133,13 @@ export function CompanyDetailBody({
         )}
         {profile.address && (
           <>
-            <dt className="text-white/35">{t("admin:companies.fields.address")}</dt>
+            <dt className="text-white/50">{t("admin:companies.fields.address")}</dt>
             <dd className="text-white/70">{profile.address}</dd>
           </>
         )}
         {(profile.contact_first_name || profile.contact_last_name) && (
           <>
-            <dt className="text-white/35">{t("admin:companies.contactLabel")}</dt>
+            <dt className="text-white/50">{t("admin:companies.contactLabel")}</dt>
             <dd className="text-white/70">
               {profile.contact_first_name} {profile.contact_last_name}
             </dd>
@@ -147,7 +147,7 @@ export function CompanyDetailBody({
         )}
         {profile.contact_mobile_phone && (
           <>
-            <dt className="text-white/35">
+            <dt className="text-white/50">
               {t("admin:companies.fields.contactMobile")}
             </dt>
             <dd className="text-white/70">
@@ -157,7 +157,7 @@ export function CompanyDetailBody({
         )}
         {profile.contact_landline_phone && (
           <>
-            <dt className="text-white/35">
+            <dt className="text-white/50">
               {t("admin:companies.fields.contactLandline")}
             </dt>
             <dd className="text-white/70">
@@ -167,8 +167,8 @@ export function CompanyDetailBody({
         )}
         {profile.user_id == null && (
           <>
-            <dt className="text-white/35">—</dt>
-            <dd className="text-white/40">{t("admin:companies.noUserAccount")}</dd>
+            <dt className="text-white/50">—</dt>
+            <dd className="text-white/50">{t("admin:companies.noUserAccount")}</dd>
           </>
         )}
       </dl>
@@ -180,9 +180,9 @@ export function CompanyDetailBody({
             {t("admin:companies.errors.jobsLoadFailed")}
           </p>
         ) : jobs == null ? (
-          <p className="mt-3 text-xs text-white/35">{t("common:loading")}</p>
+          <p className="mt-3 text-xs text-white/50">{t("common:loading")}</p>
         ) : jobs.length === 0 ? (
-          <p className="mt-3 text-xs text-white/35">{t("admin:companies.noJobs")}</p>
+          <p className="mt-3 text-xs text-white/50">{t("admin:companies.noJobs")}</p>
         ) : (
           <ul className="mt-3 space-y-1.5">
             {jobs.map((j) => (
@@ -196,7 +196,7 @@ export function CompanyDetailBody({
                   className="flex w-full items-center justify-between rounded-sm border border-white/6 bg-card px-3 py-2 transition hover:border-copper/25 hover:bg-card-raised"
                 >
                   <span className="text-white/80">{j.title}</span>
-                  <span className="text-xs text-white/40">{j.location}</span>
+                  <span className="text-xs text-white/50">{j.location}</span>
                 </button>
               </li>
             ))}

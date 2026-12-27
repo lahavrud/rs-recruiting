@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.config import settings
@@ -79,26 +79,28 @@ async def create_invite(
     if existing_user.scalar_one_or_none() is not None:
         raise EmailAlreadyExistsError(normalized_email)
 
-    # Only a live invite blocks a new one. An expired invite stays PENDING until a
-    # listing sweeps it, so the status alone refused to re-invite an address whose
-    # link had run out.
+    # Only a live invite blocks a new one, matched ignoring case. Older rows hold
+    # the address as typed (new rows store it lowercased), so "Dana@X.com" and
+    # "dana@x.com" are one inbox. An expired invite stays PENDING until a listing
+    # sweeps it, so the status alone refused to re-invite an address whose link
+    # had run out. first(), since case-variant pairs can already exist.
     pending_invite = await session.execute(
         select(InviteToken)
         .where(
-            InviteToken.email == data.email,
+            func.lower(InviteToken.email) == normalized_email,  # pyright: ignore[reportArgumentType]
             InviteToken.status == InviteTokenStatus.PENDING,  # type: ignore[arg-type]  # SQLAlchemy column comparison; stubs incomplete
             InviteToken.expires_at > datetime.now(timezone.utc),  # pyright: ignore[reportArgumentType]
         )
         .limit(1)
     )
-    if pending_invite.scalar_one_or_none() is not None:
+    if pending_invite.scalars().first() is not None:
         raise InvitePendingForEmailError(data.email)
 
     raw_token, token_hash, expires_at = await generate_invite_token()
 
     record = InviteToken(
         token_hash=token_hash,
-        email=data.email,
+        email=normalized_email,
         status=InviteTokenStatus.PENDING,
         created_by_admin_id=admin_user_id,
         expires_at=expires_at,

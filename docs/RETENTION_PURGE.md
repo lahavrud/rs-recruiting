@@ -26,10 +26,11 @@ The nightly cleanup task runs seven independent data-hygiene jobs, including the
 Candidates with any active application, recently-closed job, or HIRED status are preserved. New candidates with zero applications are also preserved (no expiry clock has started).
 
 For each eligible candidate:
-1. Resume file in S3 deleted (best-effort; failures are logged, deletion continues).
+1. The keys of every CV file the candidate holds are read: the profile's and each application's.
 2. All `Application` rows deleted.
 3. `CandidateProfile` row deleted.
-4. Audit log entry: `INFO retention.purge candidate_id=<id>` (ID only, no PII).
+4. After commit, each of those files is deleted from S3 unless another row still uses it (best-effort; failures are logged, deletion continues).
+5. Audit log entry: `INFO retention.purge candidate_id=<id>` (ID only, no PII).
 
 **Service:** `rs_shared.services.admin._candidates_purge::purge_expired_candidates`
 
@@ -46,6 +47,8 @@ Deletes CANDIDATE `User` rows that were registered but never activated within th
 - No valid (unused + unexpired) `ActivationToken` still pending
 
 The `User` hard-delete cascades to `RefreshToken`, `PasswordResetToken`, `ActivationToken`, `DataExportRequest`, `AccountDeletionToken`. The FK on `CandidateProfile.user_id` is SET NULL, preserving the profile as an anonymous lead.
+
+No purge or erasure touches `email_suppression`: an address SES reported as bouncing or complaining stays suppressed after its owner's data is deleted, so it is never emailed again. See `docs/runbooks/email-suppression.md`.
 
 ---
 

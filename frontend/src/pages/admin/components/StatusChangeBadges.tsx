@@ -13,14 +13,15 @@ interface Props {
  *
  * Rows written before every writer used "FROM->TO" (job-close cascades, the
  * stranded-application backfill) read e.g. "JOB_CLOSED (cascade, job 7)": no
- * previous status was recorded, so only the new one is shown.
+ * previous status was recorded, so only the new one is shown. A move that
+ * skipped the candidate's email (an undo) ends in " (no email)", said here.
  */
 export default function StatusChangeBadges({ detail }: Props) {
   const { t } = useTranslation("admin");
   const text = detail ?? "";
-  const [statusFrom, statusTo] = text.includes("->")
-    ? text.split("->")
-    : [null, text.split(" ")[0]];
+  const [statusFrom, rest] = text.includes("->") ? text.split("->") : [null, text];
+  const statusTo = rest.split(" ")[0];
+  const noEmail = rest.includes("(no email)");
 
   const badge = (status: string) => (
     <StatusBadge
@@ -34,12 +35,13 @@ export default function StatusChangeBadges({ detail }: Props) {
       {statusFrom !== null && (
         <>
           {badge(statusFrom)}
-          <span className="text-white/30" aria-hidden>
+          <span className="text-white/50" aria-hidden>
             ←
           </span>
         </>
       )}
       {badge(statusTo)}
+      {noEmail && <span className="text-small text-fg-muted">{t("admin:applications.activity.noEmail")}</span>}
     </div>
   );
 }

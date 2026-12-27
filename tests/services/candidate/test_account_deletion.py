@@ -171,6 +171,41 @@ async def test_request_deletion_sends_email_for_known_email(session):
 
 
 @pytest.mark.asyncio
+async def test_request_deletion_finds_a_profile_typed_in_another_case(session):
+    """The request is lowercased; an older profile kept its typed case."""
+    await _make_profile(session, email="Mixed.Case@test.com")
+    await session.flush()
+
+    with patch(
+        "rs_shared.services.candidate.account_deletion.queue_email",
+        new_callable=AsyncMock,
+    ) as mock_queue:
+        await request_account_deletion("mixed.case@test.com", session)
+
+    mock_queue.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_request_deletion_targets_the_account_profile_of_a_case_pair(session):
+    """A guest profile kept the typed case and has the applications; the
+    account's own profile is lowercase. The request is for the account."""
+    guest = await _make_profile(session, email="Pair.Del@test.com")
+    user = await _make_user(session, email="pair.del@test.com")
+    linked = await _make_profile(session, user=user, email="pair.del@test.com")
+    await session.flush()
+
+    with patch(
+        "rs_shared.services.candidate.account_deletion.queue_email",
+        new_callable=AsyncMock,
+    ):
+        await request_account_deletion("pair.del@test.com", session)
+
+    token = (await session.execute(select(AccountDeletionToken))).scalars().one()
+    assert token.candidate_profile_id == linked.id
+    assert token.candidate_profile_id != guest.id
+
+
+@pytest.mark.asyncio
 async def test_request_deletion_silent_for_unknown_email(session):
     with patch(
         "rs_shared.services.candidate.account_deletion.queue_email",
@@ -362,6 +397,7 @@ async def test_confirm_deletion_deletes_resume_from_storage(session):
 
     storage = _mock_storage()
     await confirm_deletion(raw, session, storage=storage)
+    await _run_post_commit_hooks()
 
     storage.delete_file.assert_awaited_once_with("resumes/my-cv.pdf")
 
@@ -427,6 +463,54 @@ async def test_confirm_deletion_writes_audit_event(session):
     )
     assert len(audit_rows) == 1
     assert audit_rows[0].target_type == "CandidateProfile"
+
+
+@pytest.mark.asyncio
+async def test_confirm_deletion_tombstones_every_case_variant(
+    session, company_with_user
+):
+    """One request deletes everything held under the address: the account's
+    profile and an older guest profile in another case, with its
+    application, each scrubbed and audited."""
+    guest = await _make_profile(session, email="Pair.Gone@test.com")
+    job = await _make_job(session, company_with_user)
+    guest_app = await _make_application(
+        session, profile=guest, job=job, resume_path="resumes/guest.pdf"
+    )
+    user = await _make_user(session, email="pair.gone@test.com")
+    linked = await _make_profile(session, user=user, email="pair.gone@test.com")
+    other = await _make_profile(session, email="someone.else@test.com")
+    ids = (guest.id, linked.id, other.id, guest_app.id)
+    raw, rec = _make_deletion_token_row(linked)
+    session.add(rec)
+    await session.flush()
+
+    await confirm_deletion(raw, session, storage=_mock_storage())
+
+    guest_id, linked_id, other_id, app_id = ids
+    for pid in (guest_id, linked_id):
+        gone = await session.get(CandidateProfile, pid)
+        assert gone is not None
+        assert gone.deleted_at is not None
+        assert gone.email == f"deleted-{pid}@deleted"
+    kept = await session.get(CandidateProfile, other_id)
+    assert kept is not None
+    assert kept.deleted_at is None
+    app = await session.get(Application, app_id)
+    assert app is not None
+    assert app.resume_path is None
+    audited = (
+        (
+            await session.execute(
+                select(AuditLog.target_id).where(
+                    AuditLog.action == "account_deleted"  # type: ignore[arg-type]
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert sorted(audited) == sorted([guest_id, linked_id])
 
 
 @pytest.mark.asyncio
@@ -503,3 +587,91 @@ async def test_confirm_deletion_erases_notes_and_scrubs_admin_notes(
     assert (await session.execute(select(ApplicationNote))).first() is None
     kept = await session.get(Application, app_id)
     assert kept is not None and kept.admin_notes is None
+
+
+async def _run_post_commit_hooks() -> None:
+    """Run what the service deferred, as transactional() does after its commit."""
+    from rs_shared.core.infrastructure.transactions import _post_commit_hooks
+
+    for hook in _post_commit_hooks.get() or []:
+        await hook()
+
+
+@pytest.mark.asyncio
+async def test_confirm_deletion_deletes_every_cv_file_of_the_candidate(
+    session, company_with_user
+):
+    """No file of the deleted candidate stays in storage: the profile's CV, an
+    application's own upload (a signed-in apply with a new file), and the
+    files of a case variant. Another profile's file stays, even one that a
+    deleted application also pointed at. Nothing is deleted before commit."""
+
+    async def apply(profile: CandidateProfile, path: str) -> None:
+        # One live application per job and candidate: a job each.
+        job = await _make_job(session, company_with_user)
+        await _make_application(session, profile=profile, job=job, resume_path=path)
+
+    guest = await _make_profile(session, email="Files.Gone@test.com")
+    guest.resume_path = "resumes/guest-profile.pdf"
+    await apply(guest, "resumes/guest-profile.pdf")
+    user = await _make_user(session, email="files.gone@test.com")
+    linked = await _make_profile(session, user=user, email="files.gone@test.com")
+    linked.resume_path = "resumes/latest.pdf"
+    await apply(linked, "resumes/latest.pdf")
+    await apply(linked, "resumes/app-only.pdf")
+    other = await _make_profile(session, email="someone.else@test.com")
+    other.resume_path = "resumes/other.pdf"
+    await apply(linked, "resumes/other.pdf")
+    erased_ids = [guest.id, linked.id]
+    raw, rec = _make_deletion_token_row(linked)
+    session.add(rec)
+    await session.flush()
+
+    storage = _mock_storage()
+    await confirm_deletion(raw, session, storage=storage)
+    storage.delete_file.assert_not_awaited()
+    await _run_post_commit_hooks()
+
+    deleted = sorted(c.args[0] for c in storage.delete_file.await_args_list)
+    assert deleted == [
+        "resumes/app-only.pdf",
+        "resumes/guest-profile.pdf",
+        "resumes/latest.pdf",
+    ]
+    held = (
+        await session.execute(
+            select(Application.resume_path).where(
+                Application.candidate_id.in_(erased_ids)  # type: ignore[union-attr]
+            )
+        )
+    ).scalars()
+    assert set(held) == {None}
+
+
+@pytest.mark.asyncio
+async def test_confirm_deletion_tombstones_variants_in_id_order(
+    session, company_with_user
+):
+    """Every confirm touches the rows in the same order, so two confirms with
+    tokens for different variants can't deadlock."""
+    older = await _make_profile(session, email="Order.Gone@test.com")
+    user = await _make_user(session, email="order.gone@test.com")
+    newer = await _make_profile(session, user=user, email="order.gone@test.com")
+    expected = [older.id, newer.id]
+    raw, rec = _make_deletion_token_row(newer)
+    session.add(rec)
+    await session.flush()
+
+    from rs_shared.services.candidate import account_deletion
+
+    seen: list[int] = []
+    real = account_deletion._tombstone
+
+    async def spy(profile, *args, **kwargs):
+        seen.append(profile.id)
+        await real(profile, *args, **kwargs)
+
+    with patch.object(account_deletion, "_tombstone", spy):
+        await confirm_deletion(raw, session, storage=_mock_storage())
+
+    assert seen == expected

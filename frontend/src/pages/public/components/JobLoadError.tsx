@@ -34,7 +34,7 @@ export default function JobLoadError({
           action={
             <Link
               to={backTo}
-              className="inline-block rounded-sm bg-copper px-4 py-2 text-sm font-medium text-white transition hover:bg-gold"
+              className="inline-block rounded-sm bg-action px-4 py-2 text-sm font-medium text-on-action transition hover:bg-action-hover"
             >
               {t("publicJobs:jobGone.cta")}
             </Link>

@@ -3,7 +3,8 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.security import get_password_hash
@@ -21,6 +22,7 @@ from rs_shared.services.public.applications import (
     create_candidate_profile,
     get_candidate_profile,
 )
+from tests.conftest import assert_profile_lock_first, hold_profile_lock, recorded_sql
 
 _PDF_BYTES = b"%PDF-1.4" + b"\x00" * 50
 
@@ -734,6 +736,62 @@ async def test_logged_in_candidate_apply_uses_session_email(
     assert result.email == "session@example.com"
 
 
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_logged_in_apply_uses_the_account_profile_over_a_case_variant(
+    mock_enqueue_email,
+    session: AsyncSession,
+    company_with_user,
+):
+    """The pair main left behind: a guest profile kept the typed case
+    (``Dana@Example.com``, with an application), and activation then made a
+    second, lowercase profile linked to the account. A logged-in apply must
+    land on the account's profile, not the guest one."""
+    mock_enqueue_email.return_value = "test-job-id"
+    job = await _make_published_job(session, company_with_user)
+    other_job = await _make_published_job(session, company_with_user)
+    guest = CandidateProfile(
+        full_name="Dana Guest", email="Dana.Pair@Example.com", phone="050-000-3333"
+    )
+    session.add(guest)
+    await session.flush()
+    session.add(
+        Application(
+            job_id=other_job.id,
+            candidate_id=guest.id,
+            status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+        )
+    )
+    user = User(
+        email="dana.pair@example.com",
+        hashed_password=get_password_hash("Secret1!"),  # pragma: allowlist secret
+        role=UserRole.CANDIDATE,
+        is_active=True,
+    )
+    session.add(user)
+    await session.flush()
+    linked = CandidateProfile(
+        user_id=user.id,
+        full_name="Dana Account",
+        email="dana.pair@example.com",
+        phone="050-000-4444",
+    )
+    session.add(linked)
+    await session.commit()
+
+    result = await create_candidate_profile(
+        candidate_data=_default_candidate(email="dana.pair@example.com"),
+        job_id=job.id,
+        session=session,
+        candidate_user=user,
+    )
+
+    assert result.id == linked.id
+    await session.refresh(guest)
+    assert guest.user_id is None
+    assert guest.full_name == "Dana Guest"
+
+
 # ── get_candidate_profile ────────────────────────────────────────────────────
 
 
@@ -924,3 +982,82 @@ async def test_create_candidate_profile_audits_application_create(
     assert row.actor_user_id is None  # guest apply
     assert row.detail == f"source=apply,job_id={job.id}"
     assert row.ip_address == "203.0.113.7"
+
+
+async def _candidate_with_cv(
+    session: AsyncSession, key: str
+) -> tuple[User, CandidateProfile]:
+    user = User(
+        email="locked.cv@example.com",
+        hashed_password=get_password_hash("Secret1!"),  # pragma: allowlist secret
+        role=UserRole.CANDIDATE,
+        is_active=True,
+    )
+    session.add(user)
+    await session.flush()
+    profile = CandidateProfile(
+        user_id=user.id,
+        full_name="Locked Cv",
+        email="locked.cv@example.com",
+        phone="050-000-5555",
+        resume_path=key,
+        resume_filename="cv.pdf",
+    )
+    session.add(profile)
+    await session.commit()
+    return user, profile
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_logged_in_apply_takes_the_fallback_cv_under_the_profile_lock(
+    mock_enqueue_email, session: AsyncSession, company_with_user
+):
+    """The handler read the profile's CV before the transaction; an admin
+    replace may have moved it since. The application gets the CV the profile
+    holds under the lock, never the stale key (which may be deleted)."""
+    mock_enqueue_email.return_value = "test-job-id"
+    job = await _make_published_job(session, company_with_user)
+    user, profile = await _candidate_with_cv(session, "resumes/new.pdf")
+
+    with recorded_sql() as statements:
+        async with transactional(session):
+            await create_candidate_profile(
+                candidate_data=_default_candidate(email=user.email),
+                job_id=job.id,
+                session=session,
+                candidate_user=user,
+                fallback_resume_path="resumes/stale.pdf",
+                fallback_resume_filename="stale.pdf",
+            )
+    assert_profile_lock_first(statements)
+    app_row = (
+        await session.execute(
+            select(Application).where(Application.candidate_id == profile.id)  # pyright: ignore[reportArgumentType]
+        )
+    ).scalar_one()
+    assert (app_row.resume_path, app_row.resume_filename) == (
+        "resumes/new.pdf",
+        "cv.pdf",
+    )
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_logged_in_apply_waits_for_a_held_profile_lock(
+    mock_enqueue_email, session: AsyncSession, company_with_user
+):
+    """An admin replace holding the profile makes the apply wait, so the file
+    it releases can't be picked up by the new application meanwhile."""
+    mock_enqueue_email.return_value = "test-job-id"
+    job = await _make_published_job(session, company_with_user)
+    user, profile = await _candidate_with_cv(session, "resumes/cv.pdf")
+    async with hold_profile_lock(profile.id):  # pyright: ignore[reportArgumentType]
+        await session.execute(text("SET LOCAL lock_timeout = '300ms'"))
+        with pytest.raises(DBAPIError, match="lock"):
+            await create_candidate_profile(
+                candidate_data=_default_candidate(email=user.email),
+                job_id=job.id,
+                session=session,
+                candidate_user=user,
+            )

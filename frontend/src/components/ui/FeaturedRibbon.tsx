@@ -12,13 +12,13 @@
  * Requires the parent card to be `position: relative` and to carry `group`
  * for the hover animation to trigger.
  */
-/** Minimal white flame — paired with the "hot job" label. */
+/** Minimal flame, paired with the "hot job" label, in the label's colour. */
 function FlameIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
       fill="currentColor"
-      className="size-2.5 shrink-0 text-white"
+      className="size-2.5 shrink-0 text-on-action"
       aria-hidden="true"
     >
       <path d="M12 2c.7 2.5 2.5 3.5 2.5 6a2.5 2.5 0 0 1-5 0c0-1 .4-1.7 1-2.3C9 7 9 5 12 2zm0 8c3.5 0 6 2.8 6 6.3a6 6 0 1 1-12 0c0-2 1-3.5 2.4-4.5-.1 1.6.7 2.7 1.9 3.3-.7-2.2.7-3.5 1.7-5.1z" />
@@ -26,6 +26,7 @@ function FlameIcon() {
   );
 }
 
+/** Dark text on the gold-to-copper band, as on every copper fill: white read 2.3:1 on the gold. */
 export default function FeaturedRibbon({ label }: { label: string }) {
   return (
     <div
@@ -34,7 +35,7 @@ export default function FeaturedRibbon({ label }: { label: string }) {
       aria-hidden="true"
     >
       <div
-        className="flex items-center justify-center gap-1 px-2.5 pt-2 pb-4 text-center text-[9px] font-bold uppercase tracking-[0.18em] text-white transition-[padding-top] duration-[420ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:pt-9"
+        className="flex items-center justify-center gap-1 px-2.5 pt-2 pb-4 text-center text-[9px] font-bold uppercase tracking-[0.18em] text-on-action transition-[padding-top] duration-[420ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:pt-9"
         style={{
           backgroundImage:
             "linear-gradient(135deg, rgba(255,255,255,0.3) 0%, transparent 55%), linear-gradient(180deg, var(--color-gold-light) 0%, var(--color-gold) 35%, var(--color-copper) 75%, var(--color-copper-dark) 100%)",

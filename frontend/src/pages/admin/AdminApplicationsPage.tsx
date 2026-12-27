@@ -36,6 +36,7 @@ import ApplicationsFilterPanel from "./components/ApplicationsFilterPanel";
 import ApplicationsRailList from "./components/ApplicationsRailList";
 import ApplicationsTable from "./components/ApplicationsTable";
 import ClosedApplicationsSection from "./components/ClosedApplicationsSection";
+import { OLD_RECORD_STATE } from "./legacyRoutes";
 
 const CLOSED_STATUSES = new Set<ApplicationStatus>([
   ApplicationStatus.JOB_CLOSED,
@@ -324,7 +325,7 @@ export default function AdminApplicationsPage() {
           <FunnelIcon />
           <span className="hidden sm:inline">{t("admin:applications.filters")}</span>
           {activeFilterCount > 0 && (
-            <span className="inline-flex size-5 items-center justify-center rounded-full bg-copper text-xs font-semibold text-white">
+            <span className="inline-flex size-5 items-center justify-center rounded-full bg-action text-xs font-semibold text-on-action">
               {activeFilterCount}
             </span>
           )}
@@ -394,7 +395,7 @@ export default function AdminApplicationsPage() {
                 selectedId={null}
                 statusLabels={STATUS_LABELS}
                 statusColors={STATUS_COLORS}
-                onView={(app) => navigate(`/admin/applications/${app.id}`)}
+                onView={(app) => navigate(`/admin/applications/${app.id}`, { state: OLD_RECORD_STATE })}
                 onEditNotes={setNotesModal}
                 onDelete={setDeleteCandidate}
                 sentinelRef={sentinelRef}
@@ -422,7 +423,7 @@ export default function AdminApplicationsPage() {
               apps={closedFiltered}
               statusLabels={STATUS_LABELS}
               statusColors={STATUS_COLORS}
-              onView={(app) => navigate(`/admin/applications/${app.id}`)}
+              onView={(app) => navigate(`/admin/applications/${app.id}`, { state: OLD_RECORD_STATE })}
               onEditNotes={setNotesModal}
               onDelete={setDeleteCandidate}
             />
@@ -472,7 +473,7 @@ export default function AdminApplicationsPage() {
                 selectedId={selectedId}
                 statusLabels={STATUS_LABELS}
                 statusColors={STATUS_COLORS}
-                onView={(app) => navigate(`/admin/applications/${app.id}`)}
+                onView={(app) => navigate(`/admin/applications/${app.id}`, { state: OLD_RECORD_STATE })}
                 onEditNotes={setNotesModal}
                 onDelete={setDeleteCandidate}
                 sentinelRef={sentinelRef}

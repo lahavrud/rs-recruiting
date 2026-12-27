@@ -11,12 +11,15 @@ from rs_shared.services.candidate.profile import (
     remove_resume,
     replace_resume,
 )
+from tests.conftest import assert_profile_lock_first, recorded_sql
 
 _PDF_BYTES = b"%PDF-1.4" + b"\x00" * 100
 
 
 def _make_profile(**overrides) -> CandidateProfile:
     base = {
+        # A stored profile always has an id (the CV writers lock its row).
+        "id": 1,
         "full_name": "Old Name",
         "email": "x@y.com",
         "phone": "050-000-0000",
@@ -41,6 +44,10 @@ def _make_session() -> AsyncMock:
     session.add = MagicMock()
     session.flush = AsyncMock(return_value=None)
     session.refresh = AsyncMock(return_value=None)
+    # No other row uses the old CV file (`resume_file_in_use` counts rows).
+    session.scalar = AsyncMock(return_value=0)
+    # The profile-row lock (``lock_candidate_profile``) reads a sync Result.
+    session.execute = AsyncMock(return_value=MagicMock())
     return session
 
 
@@ -164,6 +171,25 @@ async def test_replace_resume_uploads_and_deletes_old_file():
 
 
 @pytest.mark.asyncio
+async def test_replace_resume_keeps_a_file_an_application_still_uses():
+    """A first application shares its file with the profile: replacing the
+    profile's CV must leave the application's copy on disk."""
+    profile = _make_profile(resume_path="resumes/shared.pdf")
+    storage = AsyncMock()
+    storage.upload_file = AsyncMock(return_value="resumes/new.pdf")
+    session = _make_session()
+    session.scalar = AsyncMock(return_value=1)
+
+    await replace_resume(
+        profile, _PDF_BYTES, "new.pdf", "application/pdf", storage, session
+    )
+    await _run_post_commit_hooks()
+
+    assert profile.resume_path == "resumes/new.pdf"
+    storage.delete_file.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_replace_resume_first_upload_does_not_attempt_delete():
     profile = _make_profile(resume_path=None)
     storage = AsyncMock()
@@ -250,6 +276,22 @@ async def test_remove_resume_clears_path_and_deletes_file():
     storage.delete_file.assert_not_called()  # deferred until after commit
     await _run_post_commit_hooks()
     storage.delete_file.assert_awaited_once_with("resumes/keep.pdf")
+
+
+@pytest.mark.asyncio
+async def test_remove_resume_keeps_a_file_an_application_still_uses():
+    """Removing the profile's CV leaves the application snapshots untouched,
+    files included: a first application shares the profile's file."""
+    profile = _make_profile(resume_path="resumes/shared.pdf")
+    storage = AsyncMock()
+    session = _make_session()
+    session.scalar = AsyncMock(return_value=1)
+
+    await remove_resume(profile, storage, session)
+    await _run_post_commit_hooks()
+
+    assert profile.resume_path is None
+    storage.delete_file.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -405,3 +447,25 @@ async def test_apply_identity_patch_noop_is_not_audited():
     await apply_identity_patch(profile, CandidateMeUpdate(full_name="Same"), session)
 
     assert _audit_rows_added(session) == []
+
+
+@pytest.mark.asyncio
+async def test_replace_and_remove_lock_the_profile_first(session):
+    """Re-read under ``lock_candidate_profile`` before touching the CV: an admin
+    replace may have moved it since the request loaded the profile."""
+    profile = _make_profile(id=None, resume_path="resumes/old.pdf", email="lock@y.com")
+    session.add(profile)
+    await session.commit()
+    storage = AsyncMock()
+    storage.upload_file = AsyncMock(return_value="resumes/new.pdf")
+
+    with recorded_sql() as statements:
+        await replace_resume(
+            profile, _PDF_BYTES, "new.pdf", "application/pdf", storage, session
+        )
+    assert_profile_lock_first(statements)
+    await session.commit()
+
+    with recorded_sql() as statements:
+        await remove_resume(profile, storage, session)
+    assert_profile_lock_first(statements)

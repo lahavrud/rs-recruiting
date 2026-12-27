@@ -38,10 +38,13 @@ export function ResumeViewer({
   candidateName,
   resumePath,
   onClose,
+  onNotFound,
 }: {
   candidateName: string;
   resumePath: string;
   onClose: () => void;
+  /** Told when the file is gone (404), so the opener can say so in place too. */
+  onNotFound?: () => void;
 }) {
   const { t } = useTranslation(['common', 'http', 'resume']);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -93,6 +96,7 @@ export function ResumeViewer({
         if (cancelled) return;
         const status = axios.isAxiosError(err) ? err.response?.status : undefined;
         setLoadState(status === 404 ? "notFound" : "error");
+        if (status === 404) onNotFound?.();
       });
     return () => {
       cancelled = true;
@@ -141,7 +145,7 @@ export function ResumeViewer({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="min-w-0">
-          <p className="text-(length:--fs-label) text-white/40">{t("resume:header")}</p>
+          <p className="text-(length:--fs-label) text-white/50">{t("resume:header")}</p>
           <p className="truncate text-sm text-white/85">{candidateName}</p>
         </div>
         <div className="flex items-center gap-2">
@@ -216,7 +220,7 @@ function UnsupportedPreview({ onDownload }: { onDownload: () => void }) {
           <button
             type="button"
             onClick={onDownload}
-            className="inline-flex items-center gap-2 rounded-sm bg-copper px-5 py-2 text-sm font-medium text-white transition hover:bg-gold"
+            className="inline-flex items-center gap-2 rounded-sm bg-action px-5 py-2 text-sm font-medium text-on-action transition hover:bg-action-hover"
           >
             {t("resume:download")}
           </button>

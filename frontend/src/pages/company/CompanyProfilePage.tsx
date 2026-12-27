@@ -17,7 +17,7 @@ import { MOBILE_RE } from "@/utils/validators";
 function CompanyAvatar({ name }: { name: string }) {
   const initial = name.trim()[0]?.toUpperCase() ?? "?";
   return (
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-copper/15 text-xl font-bold text-copper">
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-copper/15 text-xl font-bold text-copper-light">
       {initial}
     </div>
   );
@@ -26,7 +26,7 @@ function CompanyAvatar({ name }: { name: string }) {
 function ReadonlyValue({ value, ltr }: { value: string; ltr?: boolean }) {
   return (
     <div className="rounded-sm border border-white/6 bg-void px-3 py-2.5">
-      <span className="text-sm text-white/45 select-all" dir={ltr ? "ltr" : undefined}>
+      <span className="text-sm text-white/50 select-all" dir={ltr ? "ltr" : undefined}>
         {value}
       </span>
     </div>
@@ -167,7 +167,7 @@ export default function CompanyProfilePage() {
           <div className="min-w-0">
             <Eyebrow className="mb-1">{t("company:profile.section.company")}</Eyebrow>
             <p className="truncate text-lg font-semibold text-white/90">{profile.name}</p>
-            <p className="mt-0.5 text-xs text-white/35" dir="ltr">{profile.company_id}</p>
+            <p className="mt-0.5 text-xs text-white/50" dir="ltr">{profile.company_id}</p>
           </div>
         </div>
 
@@ -328,7 +328,7 @@ export default function CompanyProfilePage() {
           aria-controls="company-settings-panel"
           className="group flex w-full items-center justify-between gap-2 border-b border-white/8 pb-2 transition-colors hover:border-white/15"
         >
-          <span className="text-[10px] font-semibold uppercase tracking-widest text-white/40 transition-colors group-hover:text-white/60">
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-white/50 transition-colors group-hover:text-white/60">
             {t("company:profile.settings.title")}
           </span>
           <svg
@@ -336,7 +336,7 @@ export default function CompanyProfilePage() {
             fill="none"
             stroke="currentColor"
             strokeWidth="1.8"
-            className={`size-4 text-white/40 transition-transform duration-200 ease-out ${
+            className={`size-4 text-white/50 transition-transform duration-200 ease-out ${
               isSettingsOpen ? "rotate-180" : ""
             }`}
             aria-hidden="true"

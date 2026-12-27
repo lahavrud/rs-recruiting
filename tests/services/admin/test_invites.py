@@ -78,26 +78,71 @@ async def test_create_invite_duplicate_pending_raises(session: AsyncSession):
 
 @pytest.mark.asyncio
 async def test_create_invite_again_after_the_old_one_expired(session: AsyncSession):
-    """An expired invite no longer blocks a new one, even before a listing sweeps it."""
+    """An expired invite no longer blocks a new one, even before a listing sweeps it.
+
+    The second address differs in case, so the case-insensitive match finds the
+    old row and only the expiry condition lets the new invite through."""
     admin_id = await _make_admin(session)
-    data = _invite_data("expired@example.com")
     _exp = datetime(2099, 1, 1, tzinfo=timezone.utc)
     with patch(
         "rs_shared.services.admin.invites.generate_invite_token",
         new_callable=AsyncMock,
         side_effect=[("old-raw", "old-hash", _exp), ("new-raw", "new-hash", _exp)],
     ):
-        first = await create_invite(admin_user_id=admin_id, data=data, session=session)
+        first = await create_invite(
+            admin_user_id=admin_id,
+            data=_invite_data("expired@example.com"),
+            session=session,
+        )
         old = await session.get(InviteToken, first.id)
         assert old is not None
         old.expires_at = datetime(2020, 1, 1, tzinfo=timezone.utc)
         await session.commit()
 
-        second = await create_invite(admin_user_id=admin_id, data=data, session=session)
+        second = await create_invite(
+            admin_user_id=admin_id,
+            data=_invite_data("Expired@Example.com"),
+            session=session,
+        )
         await session.commit()
 
     assert second.id != first.id
     assert second.status == InviteTokenStatus.PENDING
+    assert second.email == "expired@example.com"
+
+
+@pytest.mark.asyncio
+async def test_create_invite_pending_in_another_case_raises(session: AsyncSession):
+    """One inbox, one pending invite, whatever case it was typed in."""
+    admin_id = await _make_admin(session)
+    await create_invite(
+        admin_user_id=admin_id,
+        data=_invite_data("Case.Dup@Example.com"),
+        session=session,
+    )
+    await session.commit()
+
+    with pytest.raises(InvitePendingForEmailError):
+        await create_invite(
+            admin_user_id=admin_id,
+            data=_invite_data("case.dup@example.com"),
+            session=session,
+        )
+
+
+@pytest.mark.asyncio
+async def test_create_invite_stores_the_address_lowercased(session: AsyncSession):
+    """New invites can't start another mixed-case row: the address is stored
+    as the pending check compares it."""
+    admin_id = await _make_admin(session)
+    created = await create_invite(
+        admin_user_id=admin_id,
+        data=_invite_data("New.Company@Example.COM"),
+        session=session,
+    )
+    assert created.email == "new.company@example.com"
+    stored = await session.get(InviteToken, created.id)
+    assert stored is not None and stored.email == "new.company@example.com"
 
 
 @pytest.mark.asyncio

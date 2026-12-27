@@ -23,7 +23,7 @@ export default function KebabButton({
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center rounded-full text-white/45 transition hover:bg-white/8 hover:text-white/85 ${sizeCls[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-full text-white/50 transition hover:bg-white/8 hover:text-white/85 ${sizeCls[size]} ${className}`}
       {...props}
     >
       <span aria-hidden>⋮</span>

@@ -136,7 +136,7 @@ export default function ResumeCard({
           <div className="flex h-full flex-col items-center justify-center gap-3 rounded-lg border border-white/10 bg-card-raised px-4 py-5 text-center">
             {/* Icon on top — anchors the card without competing with
                 the name underneath. */}
-            <span className="flex size-10 items-center justify-center rounded-md bg-copper/15 text-copper">
+            <span className="flex size-10 items-center justify-center rounded-md bg-copper/15 text-copper-light">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -182,7 +182,7 @@ export default function ResumeCard({
                     )}
                   />
                   {displayExt && (
-                    <span className="shrink-0 text-sm text-white/45">
+                    <span className="shrink-0 text-sm text-white/50">
                       .{displayExt}
                     </span>
                   )}
@@ -202,7 +202,7 @@ export default function ResumeCard({
                   </span>
                 </button>
               )}
-              <p className="mt-1 text-[11px] text-white/40">
+              <p className="mt-1 text-[11px] text-white/50">
                 {renaming
                   ? t("candidate:profile.resume.renameHint")
                   : t("candidate:profile.resume.attachedHint")}
@@ -227,7 +227,7 @@ export default function ResumeCard({
                 type="button"
                 disabled={busy}
                 onClick={handleDelete}
-                className="rounded-sm border border-danger/40 px-3 py-1.5 text-xs text-danger/80 transition hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-sm border border-danger/40 px-3 py-1.5 text-xs text-danger transition hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {t("candidate:profile.resume.remove")}
               </button>
@@ -242,7 +242,7 @@ export default function ResumeCard({
               onChange={handleUpload}
               disabled={busy}
             />
-            <span className="flex size-10 items-center justify-center rounded-full border border-copper/30 bg-copper/10 text-copper transition group-hover:border-copper/60 group-hover:bg-copper/15">
+            <span className="flex size-10 items-center justify-center rounded-full border border-copper/30 bg-copper/10 text-copper-light transition group-hover:border-copper/60 group-hover:bg-copper/15">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -261,7 +261,7 @@ export default function ResumeCard({
             <span className="text-sm font-medium text-white/75">
               {t("candidate:profile.resume.upload")}
             </span>
-            <span className="text-[11px] text-white/40">
+            <span className="text-[11px] text-white/50">
               {t("candidate:profile.resume.uploadHint")}
             </span>
           </label>
