@@ -228,7 +228,7 @@ export default function CandidateApplicationDetailPage() {
       <ApplicationStateSection state={data.state} />
 
       <section className="mt-6 rounded-xl border border-white/8 bg-card p-6">
-        <Eyebrow>{t("candidate:applications.detail.jobSection")}</Eyebrow>
+        <Eyebrow as="h2">{t("candidate:applications.detail.jobSection")}</Eyebrow>
         <div className="mt-3 flex flex-wrap items-baseline gap-3">
           <h3 className="text-xl text-white/90">{data.job.title}</h3>
           {/* Beside "נבחרת לתפקיד" the job-closed pill reads oddly, so hired hides it. */}

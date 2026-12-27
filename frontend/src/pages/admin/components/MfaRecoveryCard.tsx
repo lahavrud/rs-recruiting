@@ -70,7 +70,9 @@ export default function MfaRecoveryCard() {
   }
 
   return (
+    // Its only page is the admin profile, where it sits right under the h1.
     <SettingsCard
+      headingLevel={2}
       icon={
         <svg
           viewBox="0 0 24 24"

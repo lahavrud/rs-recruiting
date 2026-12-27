@@ -53,7 +53,7 @@ function parseDevice(ua: string | null, fallback: string): string {
   return fallback;
 }
 
-export default function SessionsSection() {
+export default function SessionsSection({ headingLevel }: { headingLevel?: 2 | 3 } = {}) {
   const { t } = useTranslation("ui");
   const { logout } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
@@ -107,6 +107,7 @@ export default function SessionsSection() {
 
   return (
     <SettingsCard
+      headingLevel={headingLevel}
       icon={
         <svg
           viewBox="0 0 24 24"

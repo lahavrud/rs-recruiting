@@ -38,7 +38,7 @@ export default function CompanyEditJobPage() {
   if (loadError) {
     return (
       <div className="mx-auto max-w-2xl">
-        <PageHeader eyebrow={t("company:jobs.editTitle")} />
+        <PageHeader isPageTitle eyebrow={t("company:jobs.editTitle")} />
         <p className="mt-4 text-sm text-danger">{t("company:jobs.errors.loadFailed")}</p>
       </div>
     );
@@ -47,7 +47,7 @@ export default function CompanyEditJobPage() {
   if (!job) {
     return (
       <div className="mx-auto max-w-2xl">
-        <PageHeader eyebrow={t("company:jobs.editTitle")} />
+        <PageHeader isPageTitle eyebrow={t("company:jobs.editTitle")} />
         <div className="mt-6 space-y-4">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-32 animate-pulse rounded-xl bg-white/5" />
@@ -73,7 +73,7 @@ export default function CompanyEditJobPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader eyebrow={t("company:jobs.editTitle")} />
+      <PageHeader isPageTitle eyebrow={t("company:jobs.editTitle")} />
 
       <button
         type="button"

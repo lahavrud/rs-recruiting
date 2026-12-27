@@ -11,11 +11,12 @@ export default function AdminProfilePage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
+        isPageTitle
         eyebrow={t("admin:profile.eyebrow")}
         subtitle={t("admin:profile.subtitle")}
       />
       <div className="mt-6 space-y-6">
-        <SessionsSection />
+        <SessionsSection headingLevel={2} />
         <MfaRecoveryCard />
       </div>
     </div>

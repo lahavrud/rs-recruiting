@@ -74,7 +74,8 @@ export default function CompanyJobKanbanPage() {
 
   return (
     <div>
-      <PageHeader eyebrow={t("company:jobs.title")} />
+      {/* The job's title is the page's h1 once it loads; until then the section name holds it. */}
+      <PageHeader isPageTitle={!job} eyebrow={t("company:jobs.title")} />
 
       <button
         type="button"
@@ -96,7 +97,7 @@ export default function CompanyJobKanbanPage() {
           <div className="mb-5 flex items-start justify-between gap-3">
             <div>
               <div className="mb-1 flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-white/90">{job.title}</h2>
+                <h1 className="text-base font-semibold text-white/90">{job.title}</h1>
                 <StatusBadge
                   label={t(STATUS_LABEL_KEYS[job.status] ?? "")}
                   colorCls={STATUS_COLOR[job.status] ?? ""}

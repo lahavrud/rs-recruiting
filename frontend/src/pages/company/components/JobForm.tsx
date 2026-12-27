@@ -60,7 +60,7 @@ export default function JobForm({ initial, onSubmit, onCancel, submitLabel }: Jo
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <section className="rounded-xl border border-white/8 bg-card p-6">
-        <Eyebrow className="mb-5">{t("company:jobs.form.sections.basics")}</Eyebrow>
+        <Eyebrow as="h2" className="mb-5">{t("company:jobs.form.sections.basics")}</Eyebrow>
         <div className="space-y-4">
           <Field id="jf-title" label={t("company:jobs.form.jobTitle")} required>
             <input
@@ -91,7 +91,7 @@ export default function JobForm({ initial, onSubmit, onCancel, submitLabel }: Jo
       </section>
 
       <section className="rounded-xl border border-white/8 bg-card p-6">
-        <Eyebrow className="mb-5">{t("company:jobs.form.sections.description")}</Eyebrow>
+        <Eyebrow as="h2" className="mb-5">{t("company:jobs.form.sections.description")}</Eyebrow>
         <div className="space-y-4">
           <Field
             id="jf-short"
@@ -136,7 +136,7 @@ export default function JobForm({ initial, onSubmit, onCancel, submitLabel }: Jo
       </section>
 
       <section className="rounded-xl border border-white/8 bg-card p-6">
-        <Eyebrow className="mb-5">{t("company:jobs.form.sections.requirements")}</Eyebrow>
+        <Eyebrow as="h2" className="mb-5">{t("company:jobs.form.sections.requirements")}</Eyebrow>
         <div className="space-y-2">
           <p className="flex items-center gap-1.5 text-xs text-white/55">
             {t("company:jobs.form.requirements")}
@@ -150,7 +150,7 @@ export default function JobForm({ initial, onSubmit, onCancel, submitLabel }: Jo
       </section>
 
       <section className="rounded-xl border border-white/8 bg-card p-6">
-        <Eyebrow className="mb-5">{t("company:jobs.form.sections.compensation")}</Eyebrow>
+        <Eyebrow as="h2" className="mb-5">{t("company:jobs.form.sections.compensation")}</Eyebrow>
         <div className="space-y-6">
           <div>
             <p className="mb-1 text-xs text-white/55">{t("company:jobs.form.salaryRange")}</p>

@@ -45,7 +45,10 @@ function StatsRow({ stats }: { stats: CompanyStats | null }) {
   const { t } = useTranslation("company");
   const em = "—";
   return (
-    <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <section aria-labelledby="company-stats" className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <h2 id="company-stats" className="sr-only">
+        {t("company:jobs.statsHeading")}
+      </h2>
       <StatCard label={t("company:dashboard.activeJobs")} value={stats?.active_jobs ?? em} />
       <StatCard label={t("company:dashboard.pendingJobs")} value={stats?.pending_jobs ?? em} />
       <StatCard label={t("company:dashboard.closedJobs")} value={stats?.closed_jobs ?? em} />
@@ -53,7 +56,7 @@ function StatsRow({ stats }: { stats: CompanyStats | null }) {
         label={t("company:dashboard.totalApplications")}
         value={stats?.total_applications ?? em}
       />
-    </div>
+    </section>
   );
 }
 
@@ -104,6 +107,7 @@ export default function CompanyJobsPage() {
   return (
     <div>
       <PageHeader
+        isPageTitle
         eyebrow={t("company:jobs.title")}
         subtitle={t("company:jobs.subtitle")}
         action={
@@ -112,6 +116,8 @@ export default function CompanyJobsPage() {
       />
 
       <StatsRow stats={stats} />
+
+      <h2 className="sr-only">{t("company:jobs.listHeading")}</h2>
 
       {error && <div className={`mb-4 ${errorAlertCls}`}>{error}</div>}
 

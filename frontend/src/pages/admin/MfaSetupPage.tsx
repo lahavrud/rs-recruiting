@@ -176,6 +176,7 @@ export default function MfaSetupPage() {
           )}
         </div>
         <PageHeader
+          isPageTitle
           eyebrow={t("admin:mfa.setup.eyebrow")}
           subtitle={state.step === "done" ? undefined : t("admin:mfa.setup.subtitle")}
         />

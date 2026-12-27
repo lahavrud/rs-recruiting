@@ -22,6 +22,7 @@ export default function AlreadyApplied({ jobId, applicationId, isEditable }: Alr
   return (
     <div className="mx-auto w-full max-w-2xl px-6 pt-24 pb-16">
       <EmptyState
+        isPageTitle
         headline={t("publicJobs:alreadyApplied.title")}
         description={
           isEditable

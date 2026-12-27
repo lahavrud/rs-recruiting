@@ -18,7 +18,7 @@ export default function CompanyPostJobPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader eyebrow={t("company:jobs.createTitle")} />
+      <PageHeader isPageTitle eyebrow={t("company:jobs.createTitle")} />
 
       <button
         type="button"
