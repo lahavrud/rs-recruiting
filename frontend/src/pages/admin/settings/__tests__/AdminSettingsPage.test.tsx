@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
@@ -42,199 +42,321 @@ function apiError(status: number, detail: string): AxiosError {
   });
 }
 
-function renderPage() {
+function Where() {
+  const { search, hash } = useLocation();
+  return <output data-testid="where">{search + hash}</output>;
+}
+
+function renderPage(entry = "/admin/settings") {
   return render(
-    <MemoryRouter initialEntries={["/admin/settings"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <AdminSettingsPage />
+      <Where />
     </MemoryRouter>,
   );
 }
 
-const card = (name: string) => screen.getByRole("region", { name });
+const where = () => screen.getByTestId("where").textContent;
+const tab = (name: string) => screen.getByRole("tab", { name });
+const group = (name: string) => screen.getByRole("region", { name });
+const openPassword = () => fireEvent.click(screen.getByRole("button", { name: "שינוי סיסמה" }));
 
 describe("AdminSettingsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Element.prototype.scrollIntoView = vi.fn();
-    window.history.replaceState(null, "", "/admin/settings");
     mocks.getMyAdminProfile.mockResolvedValue({ email: "admin@rs.co", full_name: null, phone: null });
     mocks.getMfaStatus.mockResolvedValue({ enabled: true, recovery_codes_remaining: 8 });
     mocks.listSessions.mockResolvedValue([]);
   });
 
-  it("lists every section in the index, the first one current", async () => {
-    renderPage();
-    const nav = screen.getByRole("navigation", { name: "חלקי ההגדרות" });
-    const links = within(nav).getAllByRole("link");
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["#profile", "#password", "#sessions", "#recovery"]);
-    expect(links[0]).toHaveAttribute("aria-current", "location");
-    await screen.findByText("admin@rs.co");
-  });
-
-  it("goes to a section from the index and names it in the address", async () => {
-    renderPage();
-    const nav = screen.getByRole("navigation", { name: "חלקי ההגדרות" });
-    fireEvent.click(within(nav).getByRole("link", { name: "סיסמה" }));
-    expect(within(nav).getByRole("link", { name: "סיסמה" })).toHaveAttribute("aria-current", "location");
-    expect(document.getElementById("password")?.scrollIntoView).toHaveBeenCalled();
-    expect(window.location.hash).toBe("#password");
-    // Focus moves into the section, so the next Tab continues there and not back at the top.
-    expect(document.activeElement).toBe(document.getElementById("password"));
-    await screen.findByText("admin@rs.co");
-  });
-
-  describe("a link to a section (#sessions)", () => {
-    let onResize: () => void = () => {};
-    beforeEach(() => {
-      onResize = () => {};
-      vi.stubGlobal(
-        "ResizeObserver",
-        class {
-          constructor(callback: () => void) {
-            onResize = callback;
-          }
-          observe() {}
-          disconnect() {
-            onResize = () => {};
-          }
-        },
-      );
-      window.history.replaceState(null, "", "/admin/settings#sessions");
-    });
-    afterEach(() => vi.unstubAllGlobals());
-
-    const sessionsScrolls = (el: HTMLElement) =>
-      vi.mocked(el.scrollIntoView).mock.contexts.filter((ctx) => ctx === el).length;
-
-    it("follows the section while the cards above it load, then focuses it", async () => {
-      let profileLoaded: (value: unknown) => void = () => {};
-      mocks.getMyAdminProfile.mockReturnValue(new Promise((resolve) => (profileLoaded = resolve)));
+  describe("tabs", () => {
+    it("opens on the profile tab, with no section index beside the page", async () => {
       renderPage();
-      const sessions = document.getElementById("sessions") as HTMLElement;
-      const before = sessionsScrolls(sessions);
-      expect(before).toBeGreaterThanOrEqual(1);
-
-      // Slow data: the profile is still loading, so the page keeps following the section,
-      // and scrolling meanwhile doesn't move the index off it.
-      onResize();
-      expect(sessionsScrolls(sessions)).toBe(before + 1);
-      fireEvent.scroll(document);
-      const nav = screen.getByRole("navigation", { name: "חלקי ההגדרות" });
-      expect(within(nav).getByRole("link", { name: "מכשירים מחוברים" })).toHaveAttribute("aria-current", "location");
-      expect(document.activeElement).not.toBe(sessions);
-
-      // Everything loaded: one last scroll, and focus moves into the section (Tab continues there).
-      profileLoaded({ email: "admin@rs.co", full_name: null, phone: null });
+      expect(tab("פרופיל")).toHaveAttribute("aria-selected", "true");
+      expect(tab("אבטחה")).toHaveAttribute("aria-selected", "false");
+      expect(screen.getByRole("tabpanel")).toHaveAccessibleName("פרופיל");
+      expect(screen.queryByRole("navigation")).toBeNull();
       await screen.findByText("admin@rs.co");
-      await waitFor(() => expect(document.activeElement).toBe(sessions));
-      const settled = sessionsScrolls(sessions);
-      onResize();
-      expect(sessionsScrolls(sessions)).toBe(settled);
     });
 
-    it("lets the reader take over before the cards have loaded", async () => {
-      mocks.getMyAdminProfile.mockReturnValue(new Promise(() => {}));
+    it("names the tab in the address", async () => {
       renderPage();
-      const sessions = document.getElementById("sessions") as HTMLElement;
+      fireEvent.click(tab("אבטחה"));
+      expect(where()).toBe("?tab=security");
+      expect(tab("אבטחה")).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByRole("tabpanel")).toHaveAccessibleName("אבטחה");
+      expect(await screen.findByText("נותרו 8 קודים")).toBeInTheDocument();
 
-      fireEvent.wheel(window);
-      const after = sessionsScrolls(sessions);
-      onResize();
-      expect(sessionsScrolls(sessions)).toBe(after);
-      // The section still takes focus, so a Tab that took over starts inside it.
-      expect(document.activeElement).toBe(sessions);
+      fireEvent.click(tab("פרופיל"));
+      expect(where()).toBe("");
+      await screen.findByText("admin@rs.co");
+    });
+
+    it("opens the tab the address names", async () => {
+      renderPage("/admin/settings?tab=security");
+      expect(tab("אבטחה")).toHaveAttribute("aria-selected", "true");
+      await screen.findByText("נותרו 8 קודים");
+    });
+
+    it("takes the next tab from the focused one when keys arrive before a re-render", async () => {
+      renderPage("/admin/settings?tab=security");
+      const security = tab("אבטחה");
+      security.focus();
+      // Two presses with no re-render in between: right goes back to profile, left returns to security.
+      act(() => {
+        fireEvent.keyDown(security, { key: "ArrowRight" });
+        fireEvent.keyDown(security, { key: "ArrowLeft" });
+      });
+      expect(tab("אבטחה")).toHaveAttribute("aria-selected", "true");
+      expect(tab("אבטחה")).toHaveFocus();
+      await screen.findByText("נותרו 8 קודים");
+    });
+
+    it("falls back to profile for an unknown tab", async () => {
+      renderPage("/admin/settings?tab=nope");
+      expect(tab("פרופיל")).toHaveAttribute("aria-selected", "true");
+      await screen.findByText("admin@rs.co");
+    });
+
+    it("moves between tabs with the arrow keys, keeping focus on the tab (RTL: right goes back)", async () => {
+      renderPage();
+      const profile = tab("פרופיל");
+      profile.focus();
+      expect(profile).toHaveAttribute("tabindex", "0");
+      expect(tab("אבטחה")).toHaveAttribute("tabindex", "-1");
+
+      // The first tab is on the right in Hebrew: left goes on to the next one.
+      fireEvent.keyDown(profile, { key: "ArrowLeft" });
+      expect(tab("אבטחה")).toHaveAttribute("aria-selected", "true");
+      expect(tab("אבטחה")).toHaveFocus();
+      expect(where()).toBe("?tab=security");
+
+      fireEvent.keyDown(tab("אבטחה"), { key: "ArrowRight" });
+      expect(tab("פרופיל")).toHaveFocus();
+      fireEvent.keyDown(tab("פרופיל"), { key: "End" });
+      expect(tab("אבטחה")).toHaveFocus();
+      fireEvent.keyDown(tab("אבטחה"), { key: "Home" });
+      expect(tab("פרופיל")).toHaveFocus();
+      await screen.findByText("admin@rs.co");
     });
   });
 
-  it("saves only the profile fields that changed", async () => {
-    mocks.updateMyAdminProfile.mockResolvedValue({ email: "admin@rs.co", full_name: "דנה לוי", phone: null });
-    renderPage();
-    await screen.findByText("admin@rs.co");
-    const profile = card("פרופיל");
-    const save = within(profile).getByRole("button", { name: "שמירה" });
-    expect(save).toBeDisabled();
+  describe("switching tabs keeps the work in them", () => {
+    it("keeps new recovery codes (shown once) when the admin goes to the profile tab and back", async () => {
+      mocks.regenerateRecoveryCodes.mockResolvedValue({ recovery_codes: ["aaaaa-bbbbb"] });
+      renderPage("/admin/settings?tab=security");
+      await screen.findByText("נותרו 8 קודים");
+      fireEvent.click(screen.getByRole("button", { name: "יצירת קודים חדשים" }));
+      fireEvent.change(document.getElementById("recovery-code") as HTMLElement, { target: { value: "123456" } });
+      fireEvent.click(screen.getByRole("button", { name: "יצירה" }));
+      expect(await screen.findByText("aaaaa-bbbbb")).toBeInTheDocument();
 
-    fireEvent.change(within(profile).getByLabelText("שם מלא"), { target: { value: " דנה לוי " } });
-    fireEvent.click(save);
+      fireEvent.click(tab("פרופיל"));
+      expect(screen.getByText("aaaaa-bbbbb")).toBeInTheDocument();
+      fireEvent.click(tab("אבטחה"));
+      expect(screen.getByText("aaaaa-bbbbb")).toBeVisible();
+      expect(screen.getByRole("button", { name: "שמרתי" })).toBeVisible();
+    });
 
-    await waitFor(() => expect(mocks.updateMyAdminProfile).toHaveBeenCalledWith({ full_name: "דנה לוי" }));
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("הפרטים נשמרו."));
+    it("keeps a half-filled password form and unsaved profile edits, and does not refetch", async () => {
+      renderPage();
+      await screen.findByText("admin@rs.co");
+      fireEvent.change(screen.getByLabelText("שם מלא"), { target: { value: "דנה" } });
+      fireEvent.click(tab("אבטחה"));
+      openPassword();
+      fireEvent.change(screen.getByLabelText("סיסמה חדשה"), { target: { value: "Half-filled" } });
+
+      fireEvent.click(tab("פרופיל"));
+      expect(screen.getByLabelText("שם מלא")).toHaveValue("דנה");
+      fireEvent.click(tab("אבטחה"));
+      expect(screen.getByLabelText("סיסמה חדשה")).toHaveValue("Half-filled");
+      expect(mocks.getMyAdminProfile).toHaveBeenCalledTimes(1);
+      expect(mocks.getMfaStatus).toHaveBeenCalledTimes(1);
+    });
   });
 
-  it("refuses a phone that isn't a mobile, before sending", async () => {
-    renderPage();
-    await screen.findByText("admin@rs.co");
-    const profile = card("פרופיל");
-    fireEvent.change(within(profile).getByLabelText("טלפון נייד"), { target: { value: "03-1234567" } });
-    fireEvent.click(within(profile).getByRole("button", { name: "שמירה" }));
-
-    expect(await within(profile).findByText(/מספר נייד ישראלי/)).toBeInTheDocument();
-    expect(mocks.updateMyAdminProfile).not.toHaveBeenCalled();
-  });
-
-  describe("password", () => {
-    function fill(code = "123456") {
-      const password = card("סיסמה");
-      fireEvent.change(within(password).getByLabelText("סיסמה נוכחית"), { target: { value: "Old-Pass1" } });
-      fireEvent.change(within(password).getByLabelText("סיסמה חדשה"), { target: { value: "Fresh-Pass1" } });
-      fireEvent.change(within(password).getByLabelText("אימות הסיסמה החדשה"), { target: { value: "Fresh-Pass1" } });
-      fireEvent.change(within(password).getByLabelText("קוד נוכחי מהאפליקציה"), { target: { value: code } });
-      fireEvent.click(within(password).getByRole("button", { name: "החלפת סיסמה" }));
-      return password;
-    }
-
-    it("sends the passwords with the authenticator code", async () => {
-      mocks.changeMyPassword.mockResolvedValue(undefined);
-      renderPage();
-      fill("123 456");
-      await waitFor(() =>
-        expect(mocks.changeMyPassword).toHaveBeenCalledWith({
-          current_password: "Old-Pass1",
-          new_password: "Fresh-Pass1",
-          mfa_code: "123456",
-        }),
-      );
-      await waitFor(() => expect(toast.success).toHaveBeenCalledWith("הסיסמה הוחלפה. המכשירים האחרים נותקו."));
-    });
-
-    it("reads the sessions again after a change, since it ended the other devices", async () => {
-      mocks.changeMyPassword.mockResolvedValue(undefined);
-      renderPage();
-      await waitFor(() => expect(mocks.listSessions).toHaveBeenCalledTimes(1));
-      fill();
-      await waitFor(() => expect(mocks.listSessions).toHaveBeenCalledTimes(2));
-    });
-
-    it("asks for the current password before sending", async () => {
-      renderPage();
-      const password = card("סיסמה");
-      fireEvent.change(within(password).getByLabelText("סיסמה חדשה"), { target: { value: "Fresh-Pass1" } });
-      fireEvent.change(within(password).getByLabelText("אימות הסיסמה החדשה"), { target: { value: "Fresh-Pass1" } });
-      fireEvent.change(within(password).getByLabelText("קוד נוכחי מהאפליקציה"), { target: { value: "123456" } });
-      fireEvent.click(within(password).getByRole("button", { name: "החלפת סיסמה" }));
-      expect(await within(password).findByText("יש להזין את הסיסמה הנוכחית.")).toBeInTheDocument();
-      expect(mocks.changeMyPassword).not.toHaveBeenCalled();
-      // The code is kept: nothing was sent, so it was not spent.
-      expect(within(password).getByLabelText("קוד נוכחי מהאפליקציה")).toHaveValue("123456");
-    });
-
-    it("asks for the code before sending", async () => {
-      renderPage();
-      const password = fill("");
-      expect(await within(password).findByText("הקוד בן 6 ספרות.")).toBeInTheDocument();
-      expect(mocks.changeMyPassword).not.toHaveBeenCalled();
-    });
-
+  describe("old section links", () => {
     it.each([
-      ["current_password_incorrect", 401, "הסיסמה הנוכחית שגויה."],
-      ["invalid_mfa_code", 401, "הקוד שגוי. נסו שוב עם הקוד הנוכחי."],
-    ])("names the field a %s answer is about", async (detail, status, message) => {
-      mocks.changeMyPassword.mockRejectedValue(apiError(status, detail));
-      renderPage();
-      const password = fill();
-      expect(await within(password).findByText(message)).toBeInTheDocument();
-      // A code is good once: the refused one is cleared.
-      expect(within(password).getByLabelText("קוד נוכחי מהאפליקציה")).toHaveValue("");
+      ["#password", "password"],
+      ["#sessions", "sessions"],
+      ["#recovery", "recovery"],
+    ])("%s opens the security tab and lands on its row", async (hash, id) => {
+      renderPage(`/admin/settings${hash}`);
+      expect(tab("אבטחה")).toHaveAttribute("aria-selected", "true");
+      const row = document.getElementById(id) as HTMLElement;
+      await waitFor(() => expect(document.activeElement).toBe(row));
+      expect(row.scrollIntoView).toHaveBeenCalled();
+      await screen.findByText("נותרו 8 קודים");
+    });
+
+    it("#profile opens the profile tab and lands on it", async () => {
+      renderPage("/admin/settings#profile");
+      expect(tab("פרופיל")).toHaveAttribute("aria-selected", "true");
+      await waitFor(() => expect(document.activeElement).toBe(document.getElementById("profile")));
+      await screen.findByText("admin@rs.co");
+    });
+
+    it("leaves the hash behind once a tab is chosen", async () => {
+      renderPage("/admin/settings#password");
+      fireEvent.click(tab("פרופיל"));
+      expect(where()).toBe("");
+      expect(tab("פרופיל")).toHaveAttribute("aria-selected", "true");
+      await screen.findByText("admin@rs.co");
     });
   });
+
+  describe("profile", () => {
+    it("shows the email as read-only, with the reason", async () => {
+      renderPage();
+      const profile = await screen.findByRole("region", { name: "פרטים אישיים" });
+      expect(within(profile).getByText("admin@rs.co")).toBeInTheDocument();
+      expect(within(profile).getByText(/לא ניתן לשנות כאן/)).toBeInTheDocument();
+      expect(within(profile).queryByLabelText("דוא״ל התחברות")).toBeNull();
+    });
+
+    it("saves only the fields that changed, with one Save that waits for a change", async () => {
+      mocks.updateMyAdminProfile.mockResolvedValue({ email: "admin@rs.co", full_name: "דנה לוי", phone: null });
+      renderPage();
+      await screen.findByText("admin@rs.co");
+      const save = screen.getByRole("button", { name: "שמירה" });
+      expect(save).toHaveAttribute("aria-disabled", "true");
+
+      fireEvent.change(screen.getByLabelText("שם מלא"), { target: { value: " דנה לוי " } });
+      expect(save).not.toHaveAttribute("aria-disabled");
+      fireEvent.click(save);
+
+      await waitFor(() => expect(mocks.updateMyAdminProfile).toHaveBeenCalledWith({ full_name: "דנה לוי" }));
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith("הפרטים נשמרו."));
+    });
+
+    it("keeps focus on Save after a successful save, where it turns inactive", async () => {
+      mocks.updateMyAdminProfile.mockResolvedValue({ email: "admin@rs.co", full_name: "דנה לוי", phone: null });
+      renderPage();
+      await screen.findByText("admin@rs.co");
+      const save = screen.getByRole("button", { name: "שמירה" });
+      expect(save).toHaveAttribute("aria-disabled", "true");
+      fireEvent.change(screen.getByLabelText("שם מלא"), { target: { value: "דנה לוי" } });
+      expect(save).not.toHaveAttribute("aria-disabled");
+
+      save.focus();
+      fireEvent.click(save);
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      await waitFor(() => expect(save).toHaveAttribute("aria-disabled", "true"));
+      expect(save).toHaveFocus();
+
+      // Inactive means nothing happens, not that it is gone.
+      fireEvent.click(save);
+      expect(mocks.updateMyAdminProfile).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses a phone that isn't a mobile, before sending", async () => {
+      renderPage();
+      await screen.findByText("admin@rs.co");
+      fireEvent.change(screen.getByLabelText("טלפון נייד"), { target: { value: "03-1234567" } });
+      fireEvent.click(screen.getByRole("button", { name: "שמירה" }));
+
+      expect(await screen.findByText(/מספר נייד ישראלי/)).toBeInTheDocument();
+      expect(screen.getByLabelText("טלפון נייד")).toHaveAccessibleDescription(/מספר נייד ישראלי/);
+      expect(mocks.updateMyAdminProfile).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("security", () => {
+    beforeEach(() => window.history.replaceState(null, "", "/"));
+
+    it("lists the password, two-step verification, recovery codes and devices, as rows", async () => {
+      renderPage("/admin/settings?tab=security");
+      const signIn = group("כניסה לחשבון");
+      expect(within(signIn).getByText("סיסמה")).toBeInTheDocument();
+      expect(within(signIn).getByText("אימות דו-שלבי")).toBeInTheDocument();
+      expect(await within(signIn).findByText("פעיל")).toBeInTheDocument();
+      expect(within(signIn).getByText("קודי שחזור")).toBeInTheDocument();
+      expect(group("מכשירים מחוברים")).toBeInTheDocument();
+      // Nothing is open until it is asked for.
+      expect(screen.queryByLabelText("סיסמה נוכחית")).toBeNull();
+    });
+
+    describe("password", () => {
+      async function fill(code = "123456") {
+        renderPage("/admin/settings?tab=security");
+        openPassword();
+        fireEvent.change(screen.getByLabelText("סיסמה נוכחית"), { target: { value: "Old-Pass1" } });
+        fireEvent.change(screen.getByLabelText("סיסמה חדשה"), { target: { value: "Fresh-Pass1" } });
+        fireEvent.change(screen.getByLabelText("אימות הסיסמה החדשה"), { target: { value: "Fresh-Pass1" } });
+        fireEvent.change(screen.getByLabelText("קוד נוכחי מהאפליקציה"), { target: { value: code } });
+        fireEvent.click(screen.getByRole("button", { name: "החלפת סיסמה" }));
+      }
+
+      it("opens inline with focus in the first field, and cancel returns focus to the row's button", async () => {
+        renderPage("/admin/settings?tab=security");
+        const trigger = screen.getByRole("button", { name: "שינוי סיסמה" });
+        openPassword();
+        expect(trigger).toHaveAttribute("aria-expanded", "true");
+        expect(screen.getByLabelText("סיסמה נוכחית")).toHaveFocus();
+
+        fireEvent.click(screen.getByRole("button", { name: "ביטול" }));
+        await waitFor(() => expect(screen.queryByLabelText("סיסמה נוכחית")).toBeNull());
+        expect(trigger).toHaveFocus();
+      });
+
+      it("sends the passwords with the authenticator code, then closes with focus back on the button", async () => {
+        mocks.changeMyPassword.mockResolvedValue(undefined);
+        await fill("123 456");
+        await waitFor(() =>
+          expect(mocks.changeMyPassword).toHaveBeenCalledWith({
+            current_password: "Old-Pass1",
+            new_password: "Fresh-Pass1",
+            mfa_code: "123456",
+          }),
+        );
+        await waitFor(() => expect(toast.success).toHaveBeenCalledWith("הסיסמה הוחלפה. המכשירים האחרים נותקו."));
+        await waitFor(() => expect(screen.queryByLabelText("סיסמה נוכחית")).toBeNull());
+        expect(screen.getByRole("button", { name: "שינוי סיסמה" })).toHaveFocus();
+      });
+
+      it("reads the sessions again after a change, since it ended the other devices", async () => {
+        mocks.changeMyPassword.mockResolvedValue(undefined);
+        await fill();
+        await waitFor(() => expect(mocks.listSessions).toHaveBeenCalledTimes(2));
+      });
+
+      it("asks for the current password before sending, keeping the code", async () => {
+        renderPage("/admin/settings?tab=security");
+        openPassword();
+        fireEvent.change(screen.getByLabelText("סיסמה חדשה"), { target: { value: "Fresh-Pass1" } });
+        fireEvent.change(screen.getByLabelText("אימות הסיסמה החדשה"), { target: { value: "Fresh-Pass1" } });
+        fireEvent.change(screen.getByLabelText("קוד נוכחי מהאפליקציה"), { target: { value: "123456" } });
+        fireEvent.click(screen.getByRole("button", { name: "החלפת סיסמה" }));
+        expect(await screen.findByText("יש להזין את הסיסמה הנוכחית.")).toBeInTheDocument();
+        expect(mocks.changeMyPassword).not.toHaveBeenCalled();
+        expect(screen.getByLabelText("קוד נוכחי מהאפליקציה")).toHaveValue("123456");
+      });
+
+      it("asks for the code before sending", async () => {
+        await fill("");
+        expect(await screen.findByText("הקוד בן 6 ספרות.")).toBeInTheDocument();
+        expect(mocks.changeMyPassword).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["current_password_incorrect", 401, "הסיסמה הנוכחית שגויה."],
+        ["invalid_mfa_code", 401, "הקוד שגוי. נסו שוב עם הקוד הנוכחי."],
+      ])("names the field a %s answer is about", async (detail, status, message) => {
+        mocks.changeMyPassword.mockRejectedValue(apiError(status, detail));
+        await fill();
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        // A code is good once: the refused one is cleared, and the form stays open.
+        expect(screen.getByLabelText("קוד נוכחי מהאפליקציה")).toHaveValue("");
+      });
+
+      it("says so on a rate limit", async () => {
+        mocks.changeMyPassword.mockRejectedValue(apiError(429, "x"));
+        await fill();
+        expect((await screen.findByRole("alert")).textContent).toMatch(/יותר מדי ניסיונות/);
+      });
+    });
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
 });

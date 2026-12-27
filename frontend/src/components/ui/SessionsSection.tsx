@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
 import { useTranslation } from "react-i18next";
 
@@ -54,7 +54,22 @@ function parseDevice(ua: string | null, fallback: string): string {
   return fallback;
 }
 
+/** The group look of the admin settings: a small title over the content, no card around it. */
+function GroupFrame({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+  const headingId = useId();
+  return (
+    <section id={id} tabIndex={id ? -1 : undefined} aria-labelledby={headingId} className="scroll-mt-6 focus:outline-none">
+      <h2 id={headingId} className="text-(length:--text-body) font-medium text-fg">
+        {title}
+      </h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
 interface SessionsSectionProps {
+  /** `card` (the default) is a bordered panel with an icon; `group` is the admin settings' titled group. */
+  variant?: "card" | "group";
   /** The anchor a settings index links to. */
   id?: string;
   headingLevel?: 2 | 3;
@@ -62,7 +77,7 @@ interface SessionsSectionProps {
   reloadKey?: number;
 }
 
-export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: SessionsSectionProps = {}) {
+export default function SessionsSection({ id, headingLevel, reloadKey = 0, variant = "card" }: SessionsSectionProps = {}) {
   const { t } = useTranslation("ui");
   const { logout } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
@@ -74,6 +89,9 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: Ses
   const [actionError, setActionError] = useState<string | null>(null);
 
   const { data: sessions, loading, error } = useFetch(listSessions, [refreshTick, reloadKey]);
+  // After a revoke the button that opened the dialog (or the row) is gone: focus goes to the
+  // section's first line instead of falling to <body>.
+  const top = useRef<HTMLParagraphElement>(null);
 
   async function handleConfirm() {
     if (!pending || busyRef.current) return;
@@ -114,14 +132,10 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: Ses
       : "confirmOthers";
   const unknownDevice = t("ui:sessions.unknownDevice");
 
-  return (
-    <SettingsCard
-      id={id}
-      headingLevel={headingLevel}
-      icon={<Icon name="desktop" size="sm" />}
-      title={t("ui:sessions.title")}
-    >
-      <p className="mb-3 text-(length:--text-small) text-fg-muted">
+  const isGroup = variant === "group";
+  const body = (
+    <>
+      <p ref={top} tabIndex={-1} className="mb-3 text-(length:--text-small) text-fg-muted focus:outline-none">
         {t("ui:sessions.description")}
       </p>
 
@@ -143,11 +157,11 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: Ses
       )}
 
       {!loading && error == null && list.length > 0 && (
-        <ul className="mb-3 divide-y divide-line">
+        <ul className={isGroup ? "divide-y divide-line border-y border-line" : "mb-3 divide-y divide-line"}>
           {list.map((s) => (
             <li
               key={s.id}
-              className="flex items-center justify-between gap-2 py-2"
+              className={`flex items-center justify-between gap-2 ${isGroup ? "py-4" : "py-2"}`}
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
@@ -181,7 +195,7 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: Ses
         </ul>
       )}
 
-      <div className="mt-auto flex items-center justify-between gap-3">
+      <div className={`${isGroup ? "mt-4" : "mt-auto"} flex items-center justify-between gap-3`}>
         <div className="text-(length:--fs-label)">
           {actionError && (
             <p role="alert" className="text-destructive">
@@ -217,7 +231,20 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: Ses
         variant="destructive"
         onConfirm={handleConfirm}
         isPending={busy}
+        restoreFocusTo={() => top.current}
       />
+    </>
+  );
+  if (variant === "group") {
+    return (
+      <GroupFrame id={id} title={t("ui:sessions.title")}>
+        {body}
+      </GroupFrame>
+    );
+  }
+  return (
+    <SettingsCard id={id} headingLevel={headingLevel} icon={<Icon name="desktop" size="sm" />} title={t("ui:sessions.title")}>
+      {body}
     </SettingsCard>
   );
 }
