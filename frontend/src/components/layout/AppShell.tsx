@@ -340,12 +340,13 @@ function isPublicShellPath(pathname: string): boolean {
   );
 }
 
-// Record workspaces (/admin/candidates/:id, /admin/applications/:id) are
-// split panes — the rail and the record pane each scroll independently so a
-// long list doesn't push the record content (or the rail itself) out of
-// view. `<main>` must give them a bounded height instead of being the
-// page's scroll container. The bare list views (/admin/candidates,
-// /admin/applications) are regular table pages and scroll with the page.
+// Record workspaces (/admin/candidates/:id, the job page) are split panes —
+// the rail and the record pane each scroll independently so a long list
+// doesn't push the record content (or the rail itself) out of view. `<main>`
+// must give them a bounded height instead of being the page's scroll
+// container. The old record's address (/admin/applications/:id) shows the
+// job page's skeleton until it lands there, so it shares the layout. The bare
+// list views (/admin/candidates) are regular table pages and scroll with the page.
 function isSplitPaneWorkspacePath(pathname: string): boolean {
   return /^\/admin\/(candidates|applications|companies|jobs)\/\d+$/.test(pathname);
 }
@@ -388,7 +389,7 @@ function ShellContent({ children }: Props) {
     // Strip a trailing numeric :id segment so a record route (e.g.
     // /admin/candidates/123) shares its key with the list route
     // (/admin/candidates) — switching between them shouldn't remount the
-    // page and lose list state/scroll position. Same for /admin/applications.
+    // page and lose list state/scroll position.
     const pageKey = pathname.replace(/\/\d+$/, "");
     const splitPane = isSplitPaneWorkspacePath(pathname);
     return (

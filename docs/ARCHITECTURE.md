@@ -312,7 +312,7 @@ These principles guide all architectural decisions:
 | `/admin/companies` | AdminCompaniesPage | `AdminRoute` | Manage companies + invites |
 | `/admin` | AdminHomePage | `AdminRoute` | Jobs ledger (open / not open, incl. pending approval) |
 | `/admin/jobs/:jobId` | AdminJobPage | `AdminRoute` | One job's candidates by stage; approve a pending job, contact its company |
-| `/admin/applications` | AdminApplicationsPage | `AdminRoute` | Application management |
+| `/admin/applications/:id` | ApplicationRecordRoute | `AdminRoute` | Old record address (emails, bookmarks): redirects to the job page with the candidate open |
 | `/admin/candidates` | AdminCandidatesPage | `AdminRoute` | Candidate directory |
 | `/company/jobs` | CompanyJobsPage | `CompanyRoute` | Company's own jobs |
 | `/candidate/profile` | CandidateProfilePage | `CandidateRoute` | Edit profile + resume upload |

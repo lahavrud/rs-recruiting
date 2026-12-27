@@ -75,16 +75,6 @@ export async function getApplicationActivity(
   return res.data;
 }
 
-export async function updateApplicationNotes(
-  appId: number,
-  adminNotes: string | null,
-): Promise<ApplicationRead> {
-  const res = await api.put<ApplicationRead>(`/api/admin/applications/${appId}/notes`, {
-    admin_notes: adminNotes,
-  });
-  return res.data;
-}
-
 /** The application's notes, newest first. */
 export async function getApplicationNotes(
   appId: number,
@@ -132,8 +122,4 @@ export async function updateApplicationStatus(
     body,
   );
   return res.data;
-}
-
-export async function deleteApplication(appId: number): Promise<void> {
-  await api.delete(`/api/admin/applications/${appId}`);
 }

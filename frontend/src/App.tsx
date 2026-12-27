@@ -50,9 +50,6 @@ const ForgotPasswordPage = lazyWithRetry(() => import("@/pages/ForgotPasswordPag
 const ResetPasswordPage = lazyWithRetry(() => import("@/pages/ResetPasswordPage"));
 const DashboardPage = lazyWithRetry(() => import("@/pages/DashboardPage"));
 const NotFoundPage = lazyWithRetry(() => import("@/pages/NotFoundPage"));
-const AdminApplicationsPage = lazyWithRetry(
-  () => import("@/pages/admin/AdminApplicationsPage"),
-);
 const MfaSetupPage = lazyWithRetry(() => import("@/pages/admin/MfaSetupPage"));
 const AdminNotFoundPage = lazyWithRetry(() => import("@/pages/admin/AdminNotFoundPage"));
 const ApplicationRecordRoute = lazyWithRetry(() => import("@/pages/admin/ApplicationRecordRoute"));
@@ -223,16 +220,6 @@ export default function App() {
                     <AdminRoute>
                       <RouteErrorBoundary>
                         <AdminJobRoute />
-                      </RouteErrorBoundary>
-                    </AdminRoute>
-                  }
-                />
-                <Route
-                  path="/admin/applications"
-                  element={
-                    <AdminRoute>
-                      <RouteErrorBoundary>
-                        <AdminApplicationsPage />
                       </RouteErrorBoundary>
                     </AdminRoute>
                   }

@@ -4,8 +4,6 @@
     "subtitle": "ניהול הגישה לחשבון ואבטחה."
   },
   "filters": {
-    "selectedCount": "{{count}} נבחרו",
-    "clearSelection": "נקה בחירה",
     "phoneSearchTooShort": "לחיפוש לפי טלפון יש להקליד לפחות {{min}} ספרות."
   },
   "companies": {
@@ -244,62 +242,6 @@
     }
   },
   "applications": {
-    "title": "מועמדויות",
-    "subtitle": "בדוק ועדכן סטטוסי מועמדות.",
-    "empty": "לא נמצאו מועמדויות.",
-    "noResults": "לא נמצאו מועמדויות התואמות את הסינון שלכם.",
-    "loadError": "טעינת המועמדויות נכשלה.",
-    "searchPlaceholder": "חיפוש לפי שם מועמד, אימייל, טלפון, שם משרה…",
-    "sort": {
-      "label": "מיון",
-      "nameAsc": "מועמד (א-ת)",
-      "nameDesc": "מועמד (ת-א)",
-      "dateDesc": "תאריך (החדש ביותר)",
-      "dateAsc": "תאריך (הישן ביותר)",
-      "statusNewest": "סטטוס (דורש טיפול קודם, חדש→ישן)",
-      "statusOldest": "סטטוס (דורש טיפול קודם, ישן→חדש)"
-    },
-    "filters": "סינון",
-    "openFilters": "פתח סינון",
-    "filterAll": "הכול",
-    "filterByJob": "סינון לפי משרה",
-    "allJobs": "כל המשרות",
-    "filterByCompany": "סינון לפי חברה",
-    "allCompanies": "כל החברות",
-    "table": {
-      "candidate": "מועמד",
-      "job": "משרה",
-      "status": "סטטוס",
-      "date": "תאריך"
-    },
-    "closedSection": "סגורות ומבוטלות",
-    "modal": {
-      "adminNotes": "הערות מנהל",
-      "notesPlaceholder": "הוסף הערות גלויות לצוות…"
-    },
-    "details": {
-      "linkedin": "LinkedIn",
-      "resume": "קורות חיים",
-      "serviceConcept": "תפיסת שירות",
-      "salaryExpectations": "ציפיות שכר",
-      "strength": "חוזקות",
-      "weakness": "תחום לשיפור",
-      "noFile": "לא הועלה קובץ"
-    },
-    "deleteConfirm": "למחוק את המועמדות? לא ניתן לבטל פעולה זו.",
-    "deleteConfirmTitle": "מחיקת מועמדות",
-    "deleteConfirmYes": "כן, מחק",
-    "viewAction": "פרטים מלאים",
-    "updateStatusAction": "עדכון סטטוס",
-    "editNotesAction": "עריכת הערות",
-    "deleteAction": "מחיקה",
-    "rowActionsLabel": "פעולות נוספות",
-    "pushedByAdmin": "הוגש ע״י מנהל",
-    "revertConfirm": "לשחזר מועמדות מסטטוס סופי?",
-    "savedToast": "הסטטוס עודכן",
-    "notesSavedToast": "ההערות עודכנו",
-    "deletedToast": "המועמדות נמחקה",
-    "notesModalTitle": "הערות מנהל",
     "activitySection": "היסטוריית סטטוס",
     "activityEmpty": "לא נמצאה פעילות עבור מועמדות זו.",
     "activity": {
@@ -315,24 +257,7 @@
       }
     },
     "errors": {
-      "updateFailed": "עדכון הסטטוס נכשל. נסה שוב.",
-      "deleteFailed": "מחיקת המועמדות נכשלה. נסה שוב.",
-      "notesFailed": "שמירת ההערות נכשלה. נסה שוב.",
       "activityLoadFailed": "טעינת היסטוריית הפעילות נכשלה."
-    },
-    "record": {
-      "eyebrow": "פרטי מועמדות",
-      "appliedAt": "הוגשה בתאריך",
-      "notifyRejectionHint": "מעבר לסטטוס \"נדחה\" ישלח אימייל עדכון למועמד",
-      "showList": "הצג רשימה",
-      "hideList": "הסתר רשימה",
-      "emptyHeadline": "בחר מועמדות להצגה",
-      "emptyDescription": "בחר מועמדות מהרשימה כדי לצפות בפרטיה.",
-      "notFound": "המועמדות לא נמצאה.",
-      "relationsSection": "קשרים",
-      "relationsCandidate": "מועמד",
-      "relationsJob": "משרה",
-      "relationsCompany": "חברה"
     }
   },
   "candidates": {
@@ -739,8 +664,7 @@
     "saved": "המשרה עודכנה",
     "saveFailed": "שמירת המשרה נכשלה. נסו שוב.",
     "record": {
-      "label": "רישום המועמדות",
-      "legacy": "בעמוד הישן"
+      "label": "רישום המועמדות"
     },
     "notes": {
       "label": "הערות",
