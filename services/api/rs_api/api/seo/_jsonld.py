@@ -46,7 +46,7 @@ def job_posting(job: Job, site_url: str) -> dict:
     date_posted = job.published_at or job.created_at
     posting: dict[str, Any] = {
         "@type": "JobPosting",
-        "title": job.title,
+        "title": job.title.strip(),
         "description": description_html(job),
         "datePosted": date_posted.isoformat(),
         "employmentType": "FULL_TIME",
@@ -66,7 +66,7 @@ def job_posting(job: Job, site_url: str) -> dict:
             "@type": "Place",
             "address": {
                 "@type": "PostalAddress",
-                "addressLocality": job.location,
+                "addressLocality": job.location.strip(),
                 "addressCountry": "IL",
             },
         },
@@ -175,7 +175,7 @@ def item_list(jobs: list[Job], site_url: str) -> dict:
             {
                 "@type": "ListItem",
                 "position": i + 1,
-                "name": j.title,
+                "name": j.title.strip(),
                 "url": f"{site_url}/jobs/{j.id}",
             }
             for i, j in enumerate(jobs[:10])

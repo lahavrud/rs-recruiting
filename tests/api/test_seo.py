@@ -38,7 +38,7 @@ async def test_sitemap_xml_empty(public_client: AsyncClient):
     """sitemap.xml returns valid XML even when no jobs are published."""
     response = await public_client.get("/sitemap.xml")
     assert response.status_code == 200
-    assert "text/plain" in response.headers["content-type"]
+    assert response.headers["content-type"].startswith("application/xml")
     body = response.text
     assert '<?xml version="1.0"' in body
     assert "<urlset" in body
@@ -321,3 +321,47 @@ def test_job_posting_date_posted_falls_back_to_created_at():
     posting = job_posting(job, "https://example.com")
     assert posting["datePosted"] == created.isoformat()
     assert "validThrough" not in posting
+
+
+@pytest.mark.asyncio
+async def test_sitemap_jobs_lastmod_follows_newest_job(
+    public_client: AsyncClient, published_job: Job
+):
+    """/jobs lastmod is the newest job change, not today's date."""
+    from tests.conftest import TestSessionLocal
+
+    stamp = datetime(2026, 3, 2, 12, 0, tzinfo=UTC)
+    async with TestSessionLocal() as session:
+        job = await session.get(Job, published_job.id)
+        job.updated_at = stamp
+        session.add(job)
+        await session.commit()
+
+    body = (await public_client.get("/sitemap.xml")).text
+    assert re.search(r"/jobs</loc>\s*<lastmod>2026-03-02</lastmod>", body)
+
+
+@pytest.mark.asyncio
+async def test_sitemap_jobs_lastmod_omitted_without_jobs(public_client: AsyncClient):
+    body = (await public_client.get("/sitemap.xml")).text
+    assert not re.search(r"/jobs</loc>\s*<lastmod>", body)
+
+
+@pytest.mark.asyncio
+async def test_og_job_trims_title_and_location(
+    public_client: AsyncClient, published_job: Job
+):
+    """Admin-entered stray spaces don't leak into the title, h1 or JSON-LD."""
+    from tests.conftest import TestSessionLocal
+
+    async with TestSessionLocal() as session:
+        job = await session.get(Job, published_job.id)
+        job.title = "חשמלאי אחזקה  "
+        job.location = "בני-ברק "
+        session.add(job)
+        await session.commit()
+
+    body = (await public_client.get(f"/api/og/jobs/{published_job.id}")).text
+    assert "<title>חשמלאי אחזקה — RS Recruiting</title>" in body
+    assert "<h1>חשמלאי אחזקה</h1>" in body
+    assert "<strong>מיקום:</strong> בני-ברק</p>" in body
