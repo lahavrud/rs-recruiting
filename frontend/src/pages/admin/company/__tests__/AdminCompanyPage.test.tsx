@@ -189,7 +189,7 @@ describe("the company page", () => {
     );
     renderAt();
     const save = await screen.findByRole("button", { name: "שמירת השינויים" });
-    expect(save).toBeDisabled();
+    expect(save).toHaveAttribute("aria-disabled", "true");
 
     const mobile = screen.getByLabelText("טלפון נייד");
     fireEvent.change(mobile, { target: { value: "123" } });
@@ -208,7 +208,7 @@ describe("the company page", () => {
         contact_mobile_phone: "0527654321",
       }),
     );
-    await waitFor(() => expect(save).toBeDisabled());
+    await waitFor(() => expect(save).toHaveAttribute("aria-disabled", "true"));
   });
 
   it("puts a taken email under the email field", async () => {
@@ -303,7 +303,7 @@ describe("the company page", () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  it("keeps focus on the page after a save turns the form clean", async () => {
+  it("keeps focus on Save after a save turns the form clean, and on the field after a rename", async () => {
     mocks.updateCompanyProfile.mockImplementation((_id: number, body: object) =>
       Promise.resolve({ ...page().profile, ...body }),
     );
@@ -312,11 +312,17 @@ describe("the company page", () => {
     fireEvent.change(screen.getByLabelText("כתובת"), { target: { value: "ויצמן 2" } });
     save.focus();
     fireEvent.click(save);
-    await waitFor(() => expect(save).toBeDisabled());
-    // Not on a disabled button (which the browser drops to <body>): on the section's heading.
-    expect(document.activeElement).toBe(
-      screen.getByRole("heading", { level: 2, name: "פרטי העסק" }),
-    );
+    await waitFor(() => expect(save).toHaveAttribute("aria-disabled", "true"));
+    // Inactive, not disabled: the focused button keeps focus (a disabled one drops it to <body>).
+    expect(document.activeElement).toBe(save);
+
+    // A rename retitles the page; the h1 is the same element, so focus stays in the form.
+    const name = screen.getByLabelText("שם החברה");
+    name.focus();
+    fireEvent.change(name, { target: { value: "מגן אבטחה בע״מ" } });
+    fireEvent.submit(name.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(document.title).toContain("מגן אבטחה בע״מ"));
+    expect(document.activeElement).toBe(name);
   });
 
   it("refuses a one-letter contact name before sending it", async () => {
