@@ -84,3 +84,17 @@ async def test_unknown_application_is_404(admin_client: AsyncClient):
 async def test_requires_admin(public_client: AsyncClient, application: Application):
     resp = await _put(public_client, application.id, _PDF, "application/pdf")  # pyright: ignore[reportArgumentType]
     assert resp.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_a_non_admin_is_403(
+    company_role_client: AsyncClient, application: Application
+):
+    storage = _storage()
+    with patch(
+        "rs_api.api.admin.application_resume.get_storage_provider",
+        return_value=storage,
+    ):
+        resp = await _put(company_role_client, application.id, _PDF, "application/pdf")  # pyright: ignore[reportArgumentType]
+    assert resp.status_code == 403
+    storage.upload_file.assert_not_called()
