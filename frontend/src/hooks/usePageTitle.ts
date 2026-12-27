@@ -1,7 +1,11 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 /**
- * Sets `document.title` and focuses the main page heading on mount.
+ * Sets `document.title`, and focuses the main page heading when the page is reached.
+ *
+ * Focus moves only to a heading this page has not focused yet. A later title change (a job
+ * renamed in its edit dialog) keeps the same heading element and so leaves focus where it is;
+ * a record that loads mounts a new heading and takes the focus.
  *
  * Pages should render an `<h1>` (or any element) with `data-page-heading`
  * so screen readers and keyboard users land on the new page's heading
@@ -12,13 +16,15 @@ import { useEffect } from "react";
  * names the page (`RecordPane`'s `pageTitle`).
  */
 export function usePageTitle(title: string | null): void {
+  const focused = useRef<HTMLElement | null>(null);
   useEffect(() => {
     if (title === null) return;
     const previous = document.title;
     document.title = title ? `${title} — RS Recruiting` : "RS Recruiting";
 
     const heading = document.querySelector<HTMLElement>("[data-page-heading]");
-    if (heading) {
+    if (heading && heading !== focused.current) {
+      focused.current = heading;
       const previousTabIndex = heading.tabIndex;
       heading.tabIndex = -1;
       heading.focus({ preventScroll: true });
