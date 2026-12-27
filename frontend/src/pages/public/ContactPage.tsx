@@ -39,7 +39,7 @@ export default function ContactPage() {
       <div className="flex flex-1 flex-col bg-void">
 
       {/* ── Single hero section — fills remaining viewport height ────────── */}
-      <section className="texture-wave relative flex flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center">
+      <section className="texture-wave relative flex flex-1 flex-col items-center justify-center overflow-hidden px-6 py-24 text-center">
         {/* Copper radial glow */}
         <div
           aria-hidden
@@ -94,7 +94,7 @@ export default function ContactPage() {
           </div>
 
           {/* The accessibility statement says how to report a barrier. */}
-          <p className="mt-6 text-sm text-white/50" style={revealUp("1.1s")}>
+          <p className="mt-6 text-sm text-white/50">
             <Link
               to="/accessibility"
               className="underline decoration-white/30 underline-offset-4 transition hover:text-white/70"
