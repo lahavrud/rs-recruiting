@@ -287,4 +287,19 @@ describe("the company page", () => {
     ).toBeInTheDocument();
     expect(mocks.getCompanyPage).not.toHaveBeenCalled();
   });
+
+  it("gives focus back to the delete button when the dialog closes", async () => {
+    renderAt();
+    const opener = await screen.findByRole("button", { name: "מחיקת החברה" });
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole("dialog");
+    // Opens on the name field, as the Dialog's own first-field focus.
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(dialog).getByLabelText(/יש להקליד/)),
+    );
+    fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(opener);
+  });
 });

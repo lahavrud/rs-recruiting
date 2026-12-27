@@ -142,8 +142,6 @@ function DeleteDialog({
               id={inputId}
               value={typed}
               autoComplete="off"
-              // The dialog opens to type the name (the Dialog itself leaves focus where it was).
-              autoFocus
               spellCheck={false}
               onChange={(e) => setTyped(e.target.value)}
               className={ADMIN_INPUT_CLS}
