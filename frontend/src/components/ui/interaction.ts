@@ -26,7 +26,7 @@ export type ButtonSize = "xs" | "sm" | "md" | "lg" | "control" | "control-sm" | 
 const variantCls: Record<ButtonVariant, string> = {
   primary:
     // Disabled is a neutral fill, not faded copper: brown-on-brown text read ~2:1.
-    "bg-action font-medium text-on-action hover:bg-action-hover active:bg-action-hover disabled:cursor-not-allowed disabled:bg-action-disabled disabled:text-on-action-disabled disabled:hover:bg-action-disabled disabled:active:bg-action-disabled data-pending:hover:bg-action data-pending:active:bg-action",
+    "bg-action font-medium text-on-action hover:bg-action-hover active:bg-action-hover disabled:cursor-not-allowed disabled:bg-action-disabled disabled:text-on-action-disabled disabled:hover:bg-action-disabled disabled:active:bg-action-disabled data-pending:hover:bg-action data-pending:active:bg-action data-inactive:cursor-not-allowed data-inactive:bg-action-disabled data-inactive:text-on-action-disabled data-inactive:hover:bg-action-disabled data-inactive:active:bg-action-disabled",
   // Roles, painted with semantic tokens (a theme scope remaps them; see design/tokens.css).
   secondary:
     "border border-line-strong text-fg-muted hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-60",
@@ -60,6 +60,9 @@ const variantCls: Record<ButtonVariant, string> = {
   confirmed: "bg-copper-light/85 font-medium text-on-action disabled:cursor-default",
 };
 
+/** `Button inactive` on the other variants: dimmed like their `disabled:` look (primary has its own neutral fill above). */
+const INACTIVE_CLS = "data-inactive:cursor-not-allowed data-inactive:opacity-60";
+
 const sizeCls: Record<ButtonSize, string> = {
   xs: "px-2 py-1 text-(length:--fs-label)",
   sm: "px-3 py-1.5 text-sm",
@@ -90,5 +93,6 @@ export const interactiveOverlay = interactive.overlay;
  * buttons use this instead of copying classes; `Button` itself is built on it.
  */
 export function buttonClass({ variant = "primary", size = "md" }: { variant?: ButtonVariant; size?: ButtonSize } = {}): string {
-  return `inline-flex items-center justify-center rounded-control outline-offset-2 ${pressGive} data-pending:cursor-default ${variantCls[variant]} ${sizeCls[size]}`;
+  const inactive = variant === "primary" ? "" : INACTIVE_CLS;
+  return `inline-flex items-center justify-center rounded-control outline-offset-2 ${pressGive} data-pending:cursor-default ${variantCls[variant]} ${inactive} ${sizeCls[size]}`.replace(/ {2,}/g, " ");
 }

@@ -19,11 +19,6 @@ import { JOB_EDIT_FIELD_ORDER, validateJob } from "@/utils/validators";
 import JobEditForm from "./JobEditForm";
 import { FeaturedStarButton } from "./JobFormHelpers";
 
-
-/** The neutral disabled look for an `aria-disabled` Save (the `disabled:` variants don't apply to it). */
-const NOT_DIRTY_CLS =
-  "aria-disabled:cursor-not-allowed aria-disabled:bg-action-disabled aria-disabled:text-on-action-disabled aria-disabled:hover:bg-action-disabled aria-disabled:active:bg-action-disabled";
-
 interface JobDialogProps {
   job: JobRead | null;
   companyName?: string;
@@ -107,7 +102,7 @@ export default function JobDialog({
   }
 
   async function save() {
-    if (!job || !validate()) return;
+    if (!job || !isDirty || isSaving || !validate()) return;
     setIsSaving(true);
     try {
       const payload: JobAdminUpdate = {
@@ -163,15 +158,13 @@ export default function JobDialog({
         {t("admin:jobs.deleteAction")}
       </Button>
       {/* Never `disabled`: the focused Save would drop focus to <body> the moment a keyboard
-          save finishes and the form is clean again. `pending` ignores clicks while it saves; a
-          clean form is `aria-disabled` and ignored in the handler. */}
+          save finishes and the form is clean again. `pending` ignores clicks while it saves and
+          keeps its look; `inactive` (a clean form) ignores them and takes the neutral look. */}
       <Button
-        onClick={() => {
-          if (isDirty) void save();
-        }}
+        onClick={() => void save()}
         pending={isSaving}
-        aria-disabled={!isDirty || undefined}
-        className={`w-full sm:w-auto ${NOT_DIRTY_CLS}`}
+        inactive={!isDirty}
+        className="w-full sm:w-auto"
       >
         {isSaving ? t("common:saving") : t("common:save")}
       </Button>

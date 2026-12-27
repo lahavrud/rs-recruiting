@@ -68,4 +68,37 @@ describe("JobDialog save", () => {
     fireEvent.click(save); // Enter on a button is a click
     expect(mockUpdateJob).toHaveBeenCalledTimes(1);
   });
+
+  it("does not save a clean form on Ctrl+Enter", async () => {
+    mockUpdateJob.mockReset();
+    mockUpdateJob.mockImplementation(async (_id: number, p: object) => ({ ...JOB, ...p }));
+    render(<Harness />);
+    const title = await screen.findByDisplayValue("מנהל מתקנים");
+    const chord = () => fireEvent.keyDown(screen.getByDisplayValue("תל אביב"), { key: "Enter", ctrlKey: true });
+    chord();
+    // Control: the same chord on a dirty form does save, so the handler is reached.
+    fireEvent.change(title, { target: { value: "מנהל מתקנים בכיר" } });
+    expect(mockUpdateJob).not.toHaveBeenCalled();
+    chord();
+    await waitFor(() => expect(mockUpdateJob).toHaveBeenCalledTimes(1));
+  });
+
+  it("shows Save as pending, not inactive, while the request is in flight", async () => {
+    let resolve!: (j: JobRead) => void;
+    mockUpdateJob.mockReset();
+    mockUpdateJob.mockImplementation(() => new Promise<JobRead>((r) => (resolve = r)));
+    render(<Harness />);
+    const title = await screen.findByDisplayValue("מנהל מתקנים");
+    expect(screen.getByRole("button", { name: "שמירה" })).toHaveAttribute("data-inactive");
+    fireEvent.change(title, { target: { value: "מנהל מתקנים בכיר" } });
+    const save = screen.getByRole("button", { name: "שמירה" });
+    expect(save).not.toHaveAttribute("data-inactive");
+    fireEvent.click(save);
+    const saving = await screen.findByRole("button", { name: "שומר…" });
+    expect(saving).toHaveAttribute("data-pending");
+    expect(saving).toHaveAttribute("aria-busy", "true");
+    expect(saving).not.toHaveAttribute("data-inactive");
+    resolve({ ...JOB, title: "מנהל מתקנים בכיר" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "שמירה" })).toHaveAttribute("data-inactive"));
+  });
 });
