@@ -8,9 +8,10 @@
  *   drop one that was fixed), add or remove a line in `limitations.items`,
  *   then move `updated` to that day.
  *
- * What the regulations require, and what they do not, is in
- * `reviews/a11y-statement-legal.md` (reg. 35ה: the statement; 35א(ד): the 60 days;
- * 91: a coordinator only from 25 employees, so the page names a contact, not a person).
+ * What the regulations require (התשע"ג-2013, as amended 2017): the statement and its
+ * contents are reg. 35ה; the 60-day fix window is 35א(ד); a coordinator is only for 25+
+ * employees (91(א)), so the page names a contact, not a person. The duty itself is
+ * waived for an עוסק פטור or an average turnover up to 100,000 NIS (35ו(ז)).
  */
 
 /** When the statement was last changed; shown at its top. ISO date. */
