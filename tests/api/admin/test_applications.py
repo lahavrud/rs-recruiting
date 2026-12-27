@@ -6,8 +6,8 @@ import pytest
 from httpx import AsyncClient
 
 from rs_shared.enums import ApplicationStatus
-from rs_shared.models import Application, CandidateProfile, Job, User
-from tests.conftest import TestSessionLocal, audit_rows
+from rs_shared.models import Application, CandidateProfile, Job
+from tests.conftest import TestSessionLocal
 
 # ==================== GET /api/admin/applications ====================
 
@@ -544,128 +544,27 @@ async def test_reopen_and_undo_queue_no_email(
         assert queued.await_count == 1
 
 
-# ==================== PUT /api/admin/applications/{id}/notes ====================
+# ==================== removed endpoints ====================
 
 
 @pytest.mark.asyncio
-async def test_update_application_notes_persists_text(
-    admin_client: AsyncClient,
-    application: Application,
+@pytest.mark.parametrize(
+    ("method", "suffix"),
+    [("PUT", "/notes"), ("DELETE", "")],
+)
+async def test_old_record_endpoints_are_gone(
+    admin_client: AsyncClient, application: Application, method: str, suffix: str
 ):
-    """Notes endpoint stores the text without changing status."""
-    response = await admin_client.put(
-        f"/api/admin/applications/{application.id}/notes",
-        json={"admin_notes": "good interview"},
+    """The old record's legacy-notes save and delete went with its page."""
+    response = await admin_client.request(
+        method,
+        f"/api/admin/applications/{application.id}{suffix}",
+        json={"admin_notes": "x"} if method == "PUT" else None,
     )
-    assert response.status_code == 200
-    data = response.json()
-    assert data["admin_notes"] == "good interview"
-    assert data["status"] == "PENDING_ADMIN_REVIEW"  # untouched
-
-
-@pytest.mark.asyncio
-async def test_update_application_notes_clears_to_null(
-    admin_client: AsyncClient,
-    application: Application,
-):
-    """Sending null clears the notes."""
-    await admin_client.put(
-        f"/api/admin/applications/{application.id}/notes",
-        json={"admin_notes": "first pass"},
-    )
-    response = await admin_client.put(
-        f"/api/admin/applications/{application.id}/notes",
-        json={"admin_notes": None},
-    )
-    assert response.status_code == 200
-    assert response.json()["admin_notes"] is None
-
-
-@pytest.mark.asyncio
-async def test_update_application_notes_not_found(admin_client: AsyncClient):
-    response = await admin_client.put(
-        "/api/admin/applications/99999/notes",
-        json={"admin_notes": "x"},
-    )
-    assert response.status_code == 404
-
-
-@pytest.mark.asyncio
-async def test_update_application_notes_requires_admin(
-    public_client: AsyncClient,
-    application: Application,
-):
-    response = await public_client.put(
-        f"/api/admin/applications/{application.id}/notes",
-        json={"admin_notes": "x"},
-    )
-    assert response.status_code == 401
-
-
-# ==================== DELETE /api/admin/applications/{id} ====================
-
-
-@pytest.mark.asyncio
-async def test_delete_application_success(
-    admin_client: AsyncClient,
-    application: Application,
-):
-    """Admin can delete an application; the record is removed from the DB."""
-    response = await admin_client.delete(f"/api/admin/applications/{application.id}")
-    assert response.status_code == 204
-
-    # Confirm the record is gone
-    get_response = await admin_client.get(f"/api/admin/applications/{application.id}")
-    assert get_response.status_code == 404
-
-
-@pytest.mark.asyncio
-async def test_delete_application_is_audited(
-    admin_client: AsyncClient,
-    admin_user,
-    application: Application,
-):
-    """The delete leaves an audit row with ids only, committed with the delete."""
-    from sqlalchemy import select
-
-    from rs_shared.models import AuditLog
-
-    response = await admin_client.delete(f"/api/admin/applications/{application.id}")
-    assert response.status_code == 204
-
+    assert response.status_code == 405
     async with TestSessionLocal() as session:
-        [row] = (
-            (
-                await session.execute(
-                    select(AuditLog).where(AuditLog.action == "application.delete")  # pyright: ignore[reportArgumentType]
-                )
-            )
-            .scalars()
-            .all()
-        )
-    assert (row.target_type, row.target_id) == ("Application", application.id)
-    assert row.actor_user_id == admin_user.id
-    assert row.detail == (
-        f"job_id={application.job_id},candidate_id={application.candidate_id},"
-        "status=PENDING_ADMIN_REVIEW"
-    )
-
-
-@pytest.mark.asyncio
-async def test_delete_application_not_found(admin_client: AsyncClient):
-    """Returns 404 when application does not exist."""
-    response = await admin_client.delete("/api/admin/applications/99999")
-    assert response.status_code == 404
-
-
-@pytest.mark.asyncio
-async def test_delete_application_requires_admin(
-    public_client: AsyncClient,
-    application: Application,
-):
-    """Unauthenticated clients cannot delete applications."""
-    response = await public_client.delete(f"/api/admin/applications/{application.id}")
-    assert response.status_code == 401
+        refreshed = await session.get(Application, application.id)
+    assert refreshed is not None and refreshed.admin_notes is None
 
 
 # ==================== WITHDRAWN guard ====================
@@ -727,21 +626,3 @@ async def test_update_status_on_withdrawn_does_not_change_db(
             )
         ).scalar_one()
     assert refreshed.status == ApplicationStatus.WITHDRAWN
-
-
-@pytest.mark.asyncio
-async def test_update_application_notes_is_audited_with_admin_and_ip(
-    admin_client: AsyncClient, admin_user: User, application: Application
-):
-    response = await admin_client.put(
-        f"/api/admin/applications/{application.id}/notes",
-        json={"admin_notes": "call back"},
-    )
-
-    assert response.status_code == 200
-    [row] = await audit_rows("application.notes_update")
-    assert (row.target_id, row.actor_user_id, row.ip_address) == (
-        application.id,
-        admin_user.id,
-        "127.0.0.1",
-    )

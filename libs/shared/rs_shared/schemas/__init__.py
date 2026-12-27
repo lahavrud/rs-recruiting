@@ -32,7 +32,6 @@ from rs_shared.schemas.auth import (
 )
 from rs_shared.schemas.candidates import (
     ApplicationCreate,
-    ApplicationNotesUpdate,
     ApplicationRead,
     ApplicationStatusUpdate,
     ApplicationSubmitted,
@@ -146,7 +145,6 @@ __all__ = [
     "ApplicationNoteBody",
     "ApplicationNoteRead",
     "ApplicationCreate",
-    "ApplicationNotesUpdate",
     "ApplicationRead",
     "ApplicationStatusUpdate",
     "ApplicationSubmitted",

@@ -1,10 +1,10 @@
 """Admin notes on an application: internal, never shown to the candidate.
 
 Several dated, attributed notes per application live in ``application_note``.
-The deprecated ``application.admin_notes`` column is still written by the legacy
-endpoints (expand phase) and mirrored into one ``is_legacy`` row by
-:func:`sync_legacy_note`. Audit rows never carry a note's text: they outlive
-erasure, the text is free-form and may hold personal data.
+The deprecated ``application.admin_notes`` column is still written by the status
+endpoint's optional ``admin_notes`` (expand phase) and mirrored into one
+``is_legacy`` row by :func:`sync_legacy_note`. Audit rows never carry a note's
+text: they outlive erasure, the text is free-form and may hold personal data.
 """
 
 from datetime import datetime, timezone
@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.models import Application, ApplicationNote, User
-from rs_shared.schemas import ApplicationNoteRead, ApplicationRead
+from rs_shared.schemas import ApplicationNoteRead
 from rs_shared.services.exceptions import (
     ApplicationNoteNotFoundError,
     ApplicationNotFoundError,
@@ -223,46 +223,3 @@ async def sync_legacy_note(
     elif legacy.body != text:
         legacy.body = text
         legacy.edited_at = datetime.now(timezone.utc)
-
-
-async def update_application_notes(
-    application_id: int,
-    admin_notes: str | None,
-    session: AsyncSession,
-    actor_user_id: int | None = None,
-    ip_address: str | None = None,
-) -> ApplicationRead:
-    """Legacy single-note write: sets the deprecated column and mirrors it.
-
-    Distinct from `update_application_status` — skips the status-transition
-    checks and rejection email, since notes are an internal admin annotation
-    rather than a candidate-facing state change. The edit is audited without
-    the text, which is free-form and may hold personal data.
-
-    Raises:
-        ApplicationNotFoundError: If application not found.
-    """
-    result = await session.execute(
-        select(Application).where(Application.id == application_id)  # pyright: ignore[reportArgumentType]
-    )
-    application = result.scalar_one_or_none()
-    if not application:
-        raise ApplicationNotFoundError(
-            f"Application with ID {application_id} not found"
-        )
-
-    if application.admin_notes != admin_notes:
-        await record_audit_event(
-            session,
-            actor_user_id=actor_user_id,
-            action="application.notes_update",
-            target_type="Application",
-            target_id=application_id,
-            ip_address=ip_address,
-        )
-    application.admin_notes = admin_notes
-    application.updated_at = datetime.now(timezone.utc)
-    await sync_legacy_note(session, application, admin_notes, actor_user_id)
-    await session.flush()
-    await session.refresh(application)
-    return ApplicationRead.model_validate(application)
