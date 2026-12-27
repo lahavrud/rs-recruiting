@@ -555,7 +555,7 @@
     "retry": "נסו שוב"
   },
   "workspace": {
-    "stageLink": "{{stage}}: {{count}}",
+    "stageLink": "{{count}} {{stage}}",
     "stages": {
       "new": {
         "label": "חדשים",

@@ -61,6 +61,8 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
           <Link
             key={stage.key}
             to={jobPath(jobId, { status: stage.linkStatus })}
+            // Count first, as it reads on screen ("10" over "חדשים"): the name has to
+            // contain the visible text in its order (WCAG 2.5.3).
             aria-label={t("admin:workspace.stageLink", { stage: label, count: n })}
             className="group/node pointer-events-auto relative grid min-h-9 cursor-pointer content-start justify-items-center focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35"
           >
@@ -69,6 +71,8 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
             >
               <RollingNumber value={n} />
             </i>
+            {/* A grid ignores this space; the text checks don't, so "10" and the
+                caption read as two words, as the name has them. */}{" "}
             {caption}
           </Link>
         );

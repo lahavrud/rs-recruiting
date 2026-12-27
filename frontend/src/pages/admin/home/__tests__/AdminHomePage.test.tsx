@@ -100,9 +100,9 @@ describe("AdminHomePage", () => {
     expect(screen.getByRole("link", { name: /ליאת פרץ/ })).toHaveTextContent("היום");
 
     // Company stage sums sent + interviewing + offer (1 + 1 here).
-    const company = screen.getByRole("link", { name: "הועברו לחברה: 2" });
+    const company = screen.getByRole("link", { name: "2 הועברו לחברה" });
     expect(company).toHaveAttribute("href", "/admin/jobs/7?stage=APPROVED_BY_ADMIN");
-    expect(screen.getByRole("link", { name: "חדשים: 2" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "2 חדשים" })).toHaveAttribute(
       "href",
       "/admin/jobs/7?stage=PENDING_ADMIN_REVIEW",
     );
