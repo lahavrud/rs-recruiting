@@ -145,7 +145,7 @@ export default function MfaRecoveryCard() {
         </form>
       )}
       {!codes && (
-        <p className="mt-2 text-xs text-white/45">{t("admin:mfa.recovery.invalidatesOld")}</p>
+        <p className="mt-2 text-xs text-white/50">{t("admin:mfa.recovery.invalidatesOld")}</p>
       )}
       {error && (
         <div role="alert" className={`mt-2 ${errorAlertCls}`}>

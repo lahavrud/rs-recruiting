@@ -71,12 +71,12 @@ export default function LandingHero({
                     value={searchQuery}
                     onChange={(e) => onSearchChange(e.target.value)}
                     placeholder={t("landing:hero.searchPlaceholder")}
-                    className="min-w-0 flex-1 bg-transparent py-4.5 pe-4 ps-5 text-base text-white/90 placeholder:text-white/30 focus:outline-none"
+                    className="min-w-0 flex-1 bg-transparent py-4.5 pe-4 ps-5 text-base text-white/90 placeholder:text-placeholder focus:outline-none"
                   />
                   <button
                     type="submit"
                     aria-label={t("landing:hero.searchSubmit")}
-                    className="flex w-14 shrink-0 items-center justify-center bg-copper text-white transition-colors duration-300 hover:bg-gold sm:w-16"
+                    className="flex w-14 shrink-0 items-center justify-center bg-action text-on-action transition-colors duration-300 hover:bg-action-hover sm:w-16"
                   >
                     <svg
                       width="18"
@@ -106,7 +106,7 @@ export default function LandingHero({
                 {t("landing:hero.allJobs")} ←
               </Link>
               <span aria-hidden="true" className="h-3.5 w-px bg-white/15" />
-              <span className="text-white/35">
+              <span className="text-white/50">
                 {t("landing:hero.companiesPrompt")}{" "}
                 <Link
                   to="/contact"

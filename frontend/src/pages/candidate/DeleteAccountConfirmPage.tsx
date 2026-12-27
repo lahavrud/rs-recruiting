@@ -102,7 +102,7 @@ export default function DeleteAccountConfirmPage() {
   if (state === "checking" || state === "deleting") {
     return (
       <AuthShell>
-        <p className="text-sm text-white/30" role="status" aria-live="polite">
+        <p className="text-sm text-white/50" role="status" aria-live="polite">
           {t(
             state === "checking"
               ? "candidate:deleteConfirm.loading"
@@ -212,7 +212,7 @@ export default function DeleteAccountConfirmPage() {
             strokeWidth="1.8"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className="size-6 text-danger/80"
+            className="size-6 text-danger"
             aria-hidden="true"
           >
             <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7h6m-7 0V5a2 2 0 012-2h2a2 2 0 012 2v2" />

@@ -48,7 +48,7 @@ export default function EmptyState({
       <div className="mt-3 h-px w-8 bg-copper/40" />
       <Heading className="mt-5 text-xl font-semibold text-white/85">{headline}</Heading>
       {description && (
-        <p className="mt-2 max-w-sm text-sm text-white/40">{description}</p>
+        <p className="mt-2 max-w-sm text-sm text-white/50">{description}</p>
       )}
       {action && <div className="mt-6">{action}</div>}
     </div>

@@ -11,7 +11,9 @@
   --color-on-action: var(--color-void);
   --color-fg: var(--color-admin-text);
   --color-fg-muted: var(--color-admin-muted);
-  --color-placeholder: color-mix(in oklab, var(--color-admin-muted) 55%, transparent);
+  --color-eyebrow-dim: var(--color-admin-muted);
+  /* 75%: 4.8:1 on admin-lift, 5.0 on a row (55% read 3.2–3.4). */
+  --color-placeholder: color-mix(in oklab, var(--color-admin-muted) 75%, transparent);
 
   --color-surface: var(--color-admin-page);
   --color-surface-sunken: var(--color-admin-page);
@@ -24,9 +26,8 @@
   --color-line-strong: color-mix(in oklab, var(--color-admin-text) 22%, transparent);
   --color-skeleton: color-mix(in oklab, var(--color-admin-text) 7%, transparent);
   --color-focus: color-mix(in oklab, var(--color-admin-text) 55%, transparent);
-  /* Danger lightened to reach AA: 5.05:1 on admin-row, 4.7:1 on a raised surface; `danger`
-     itself reads 3.1:1 and 2.9:1 there. */
-  --color-destructive: #e0645a;
+  /* 6.0:1 on admin-row, 5.6:1 on a raised surface, 4.8:1 on a 10% tint of itself there. The same value as `danger`. */
+  --color-destructive: var(--color-danger);
   --color-on-destructive: var(--color-void);
 
   /* The admin's type floor, in rem so the browser's font-size setting applies: reading

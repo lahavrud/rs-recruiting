@@ -94,7 +94,7 @@ export default function ForgotPasswordPage() {
           <h1 className="mt-4 text-lg font-semibold text-white/85">
             {t("auth:forgotPassword.title")}
           </h1>
-          <p className="mt-2 text-sm text-white/45">
+          <p className="mt-2 text-sm text-white/50">
             {t("auth:forgotPassword.subtitle")}
           </p>
         </div>
@@ -127,7 +127,7 @@ export default function ForgotPasswordPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-sm bg-copper px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full rounded-sm bg-action px-4 py-2.5 text-sm font-medium text-on-action transition hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {submitting
               ? t("auth:forgotPassword.submittingText")
@@ -135,7 +135,7 @@ export default function ForgotPasswordPage() {
           </button>
         </form>
 
-        <p className="px-6 pb-8 text-center text-sm text-white/35 sm:px-8">
+        <p className="px-6 pb-8 text-center text-sm text-white/50 sm:px-8">
           <Link to="/login" className="text-copper transition hover:text-gold">
             {t("auth:forgotPassword.backToLogin")}
           </Link>

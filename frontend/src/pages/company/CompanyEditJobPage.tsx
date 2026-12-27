@@ -80,7 +80,7 @@ export default function CompanyEditJobPage() {
       <button
         type="button"
         onClick={() => navigate(-1)}
-        className="mb-6 flex items-center gap-1.5 text-sm text-white/40 transition hover:text-white/70"
+        className="mb-6 flex items-center gap-1.5 text-sm text-white/50 transition hover:text-white/70"
       >
         <span aria-hidden>→</span>
         {t("company:jobs.back")}

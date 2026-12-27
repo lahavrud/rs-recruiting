@@ -117,11 +117,11 @@ export default function SearchableMultiSelect<T extends string | number>({
         className={`${SELECT_CLS} flex w-full items-center justify-between gap-2 text-start transition-colors duration-200 active:scale-[0.99] ${isOpen ? "border-copper/40" : ""}`}
       >
         <span
-          className={values.length > 0 ? "truncate text-white/85" : "truncate text-white/40"}
+          className={values.length > 0 ? "truncate text-white/85" : "truncate text-white/50"}
         >
           {triggerLabel}
         </span>
-        <DisclosureChevron open={isOpen} className="size-3.5 shrink-0 text-white/40" />
+        <DisclosureChevron open={isOpen} className="size-3.5 shrink-0 text-white/50" />
       </button>
       {createPortal(
         <div
@@ -158,13 +158,13 @@ export default function SearchableMultiSelect<T extends string | number>({
               <button
                 type="button"
                 onClick={() => onChange([])}
-                className="block w-full px-3 py-1.5 text-start text-xs text-white/40 transition hover:bg-white/5"
+                className="block w-full px-3 py-1.5 text-start text-xs text-white/50 transition hover:bg-white/5"
               >
                 {t("admin:filters.clearSelection")}
               </button>
             )}
             {filtered.length === 0 ? (
-              <p className="px-3 py-2 text-xs text-white/30">
+              <p className="px-3 py-2 text-xs text-white/50">
                 {t("common:noResultsHeadline")}
               </p>
             ) : (
@@ -185,7 +185,7 @@ export default function SearchableMultiSelect<T extends string | number>({
                       aria-hidden="true"
                       className={`flex size-4 shrink-0 items-center justify-center rounded-sm border ${
                         checked
-                          ? "border-copper bg-copper text-white"
+                          ? "border-copper bg-action text-on-action"
                           : "border-white/25"
                       }`}
                     >

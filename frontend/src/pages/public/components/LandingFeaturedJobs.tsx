@@ -51,7 +51,7 @@ function JobCard({ job, order }: { job: JobPublicRead; order: number }) {
           {job.location}
           {job.tags.length > 0 && ` · ${job.tags[0]}`}
         </p>
-        <span className="font-display text-sm font-bold tabular-nums text-white/20">
+        <span className="font-display text-sm font-bold tabular-nums text-white/50">
           {String(order + 1).padStart(2, "0")}
         </span>
       </div>
@@ -68,7 +68,7 @@ function JobCard({ job, order }: { job: JobPublicRead; order: number }) {
         <div className="flex items-end justify-between gap-4">
           {salary ? (
             <div>
-              <p className="text-[10px] font-medium tracking-widest text-white/30">
+              <p className="text-[10px] font-medium tracking-widest text-white/50">
                 {t("common:salary")}
               </p>
               <p className="font-display mt-1 text-lg font-bold tabular-nums text-gold">
@@ -181,7 +181,7 @@ export default function LandingFeaturedJobs({
               </div>
               <span
                 dir="ltr"
-                className="font-display text-sm tabular-nums text-white/40"
+                className="font-display text-sm tabular-nums text-white/50"
               >
                 {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
               </span>

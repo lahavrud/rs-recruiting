@@ -201,7 +201,7 @@ export default function RegisterPage() {
   if (isMetadataLoading) {
     return (
       <AuthShell className="">
-        <p className="text-sm text-white/30">{t("common:loading")}</p>
+        <p className="text-sm text-white/50">{t("common:loading")}</p>
       </AuthShell>
     );
   }
@@ -367,20 +367,20 @@ export default function RegisterPage() {
           <Logo size={28} />
           <div>
             <h1 className="text-lg font-semibold text-white/85">{t("auth:register.title")}</h1>
-            <p className="text-xs text-white/35">{t("auth:register.subtitle")}</p>
+            <p className="text-xs text-white/50">{t("auth:register.subtitle")}</p>
           </div>
         </div>
 
         {/* Step indicator */}
         <div className="mb-6 flex items-center gap-2">
           <div
-            className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${step === 1 ? "bg-copper text-white" : "bg-copper/20 text-copper"}`}
+            className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${step === 1 ? "bg-action text-on-action" : "bg-copper/20 text-copper-light"}`}
           >
             {step === 2 ? "✓" : "1"}
           </div>
           <div className="h-px flex-1 bg-white/10" />
           <div
-            className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${step === 2 ? "bg-copper text-white" : "bg-white/8 text-white/25"}`}
+            className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${step === 2 ? "bg-action text-on-action" : "bg-white/8 text-white/50"}`}
           >
             2
           </div>
@@ -427,7 +427,7 @@ export default function RegisterPage() {
           />
         )}
 
-        <p className="mt-6 text-center text-xs text-white/30">
+        <p className="mt-6 text-center text-xs text-white/50">
           {t("auth:register.haveAccount")}{" "}
           <Link to="/login" className="text-copper transition hover:text-gold">
             {t("auth:register.loginLink")}

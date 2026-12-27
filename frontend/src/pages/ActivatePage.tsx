@@ -39,7 +39,7 @@ export default function ActivatePage() {
   if (state === "loading") {
     return (
       <AuthShell className="">
-        <p className="text-sm text-white/30">{t("auth:activate.loading")}</p>
+        <p className="text-sm text-white/50">{t("auth:activate.loading")}</p>
       </AuthShell>
     );
   }

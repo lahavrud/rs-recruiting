@@ -30,7 +30,7 @@ export default function ApplicationRecordPane({ applicationId, application, onUp
       crumbLabel={(app) => (
         <span className="inline-flex items-center gap-2">
           <span className="text-white/85">{app.candidate.full_name}</span>
-          <span aria-hidden="true" className="text-white/20">
+          <span aria-hidden="true" className="text-white/50">
             |
           </span>
           <span className="text-white/50">{app.job.title}</span>

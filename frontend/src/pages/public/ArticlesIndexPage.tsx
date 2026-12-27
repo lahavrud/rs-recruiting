@@ -56,11 +56,11 @@ export default function ArticlesIndexPage() {
         <h1 className="mt-4 text-2xl font-semibold text-white/90 sm:text-3xl">
           מדריכים וניתוחי שוק
         </h1>
-        <p className="mt-2 text-sm text-white/45">{PAGE_DESCRIPTION}</p>
+        <p className="mt-2 text-sm text-white/50">{PAGE_DESCRIPTION}</p>
       </header>
 
       {ARTICLES.length === 0 ? (
-        <p className="text-sm text-white/40">אין כרגע מאמרים זמינים.</p>
+        <p className="text-sm text-white/50">אין כרגע מאמרים זמינים.</p>
       ) : (
         <ul className="space-y-5">
           {ARTICLES.map((a) => (
@@ -82,7 +82,7 @@ export default function ArticlesIndexPage() {
                   </div>
                 )}
                 <div className="flex-1 p-6">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest text-copper/70">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-copper">
                     {formatDate(a.date)}
                   </p>
                   <h2 className="mt-2 text-lg font-semibold text-white/90 sm:text-xl">

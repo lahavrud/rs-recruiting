@@ -11,6 +11,7 @@
     "format:check": "prettier --check .",
     "preview": "vite preview",
     "test": "vitest run --config vitest.config.ts",
+    "test:a11y": "playwright test",
     "gen:types": "openapi-typescript openapi.json -o src/types/generated.ts"
   },
   "dependencies": {
@@ -41,7 +42,9 @@
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@sentry/vite-plugin": "^11.29.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",

@@ -285,7 +285,7 @@ export default function JobDetailPage() {
       />
       <Link
         to={backTo}
-        className="mb-6 inline-flex items-center gap-1.5 text-sm text-white/35 transition hover:text-copper sm:mb-8"
+        className="mb-6 inline-flex items-center gap-1.5 text-sm text-white/50 transition hover:text-copper sm:mb-8"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -330,7 +330,7 @@ export default function JobDetailPage() {
               <h1 className="text-xl font-semibold leading-tight text-white/95 sm:text-2xl">
                 {job.title}
               </h1>
-              <p className="mt-2 flex items-center gap-1.5 text-sm text-white/45">
+              <p className="mt-2 flex items-center gap-1.5 text-sm text-white/50">
                 <LocationIcon />
                 {job.location}
               </p>
@@ -341,7 +341,7 @@ export default function JobDetailPage() {
               {job.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full border border-copper/25 bg-copper/10 px-2.5 py-0.5 text-xs font-medium text-copper/90"
+                  className="rounded-full border border-copper/25 bg-copper/10 px-2.5 py-0.5 text-xs font-medium text-copper-light"
                 >
                   {tag}
                 </span>
@@ -349,12 +349,12 @@ export default function JobDetailPage() {
             </div>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            <p className="text-xs text-white/30">
+            <p className="text-xs text-white/50">
               {t("publicJobs:detail.posted")} {formatDate(job.created_at)}
             </p>
             <p className="flex items-center gap-1.5 text-sm">
-              <span className="text-white/40">{t("common:salary")}:</span>
-              <span className="font-medium text-copper/85">
+              <span className="text-white/50">{t("common:salary")}:</span>
+              <span className="font-medium text-copper">
                 {salaryStr ?? t("common:salaryNotSpecified")}
               </span>
             </p>
@@ -394,16 +394,16 @@ export default function JobDetailPage() {
           <div className="rounded-xl border border-white/8 bg-card p-6">
             {/* Not a heading: it repeats the page's h1 beside the apply button. */}
             <p className="font-medium text-white/90">{job.title}</p>
-            <p className="mt-1.5 flex items-center gap-1.5 text-sm text-white/45">
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm text-white/50">
               <LocationIcon />
               {job.location}
             </p>
-            <p className="mt-1 text-xs text-white/25">
+            <p className="mt-1 text-xs text-white/50">
               {t("publicJobs:detail.posted")} {formatDate(job.created_at)}
             </p>
             <p className="mt-2 flex items-center gap-1.5 text-sm">
-              <span className="text-white/40">{t("common:salary")}:</span>
-              <span className="font-medium text-copper/85">
+              <span className="text-white/50">{t("common:salary")}:</span>
+              <span className="font-medium text-copper">
                 {salaryStr ?? t("common:salaryNotSpecified")}
               </span>
             </p>
@@ -413,14 +413,14 @@ export default function JobDetailPage() {
             {applyDisabled ? (
               <div
                 aria-disabled="true"
-                className="mt-5 block rounded-sm bg-white/10 py-3 text-center text-sm font-medium text-white/40"
+                className="mt-5 block rounded-sm bg-white/10 py-3 text-center text-sm font-medium text-white/50"
               >
                 {t(applyLabelKey)}
               </div>
             ) : (
               <Link
                 to={applyHref}
-                className="mt-5 block rounded-sm bg-copper py-3 text-center text-sm font-medium text-white transition hover:bg-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                className="mt-5 block rounded-sm bg-action py-3 text-center text-sm font-medium text-on-action transition hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               >
                 {t(applyLabelKey)}
               </Link>
@@ -449,21 +449,21 @@ export default function JobDetailPage() {
         >
           <div className="mx-auto flex max-w-4xl items-center gap-3">
             {salaryStr && (
-              <p className="truncate text-xs font-medium text-copper/80 sm:text-sm">
+              <p className="truncate text-xs font-medium text-copper sm:text-sm">
                 {salaryStr}
               </p>
             )}
             {applyDisabled ? (
               <div
                 aria-disabled="true"
-                className="flex-1 rounded-sm bg-white/10 py-3 text-center text-sm font-medium text-white/40"
+                className="flex-1 rounded-sm bg-white/10 py-3 text-center text-sm font-medium text-white/50"
               >
                 {t(applyLabelKey)}
               </div>
             ) : (
               <Link
                 to={applyHref}
-                className="flex-1 rounded-sm bg-copper py-3 text-center text-sm font-medium text-white transition hover:bg-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-void"
+                className="flex-1 rounded-sm bg-action py-3 text-center text-sm font-medium text-on-action transition hover:bg-action-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-void"
               >
                 {t(applyLabelKey)}
               </Link>

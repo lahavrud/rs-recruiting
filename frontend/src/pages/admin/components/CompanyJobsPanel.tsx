@@ -64,7 +64,7 @@ export default function CompanyJobsPanel({ companyId }: Props) {
 
   if (jobs.length === 0) {
     return (
-      <p className="py-6 text-center text-xs text-white/35">
+      <p className="py-6 text-center text-xs text-white/50">
         {t("admin:companies.record.jobsTab.empty")}
       </p>
     );
@@ -81,14 +81,14 @@ export default function CompanyJobsPanel({ companyId }: Props) {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="text-sm font-medium text-white/90">{job.title}</p>
-              <p className="mt-0.5 text-xs text-white/35">{formatDate(job.created_at)}</p>
+              <p className="mt-0.5 text-xs text-white/50">{formatDate(job.created_at)}</p>
             </div>
             <StatusBadge
               label={t(STATUS_LABELS_KEYS[job.status as JobStatus])}
               colorCls={JOB_STATUS_COLORS[job.status]}
             />
           </div>
-          <IconArrowRight className="absolute end-3 top-1/2 size-4 -translate-y-1/2 -scale-x-100 text-white/25 transition group-hover:text-copper" />
+          <IconArrowRight className="absolute end-3 top-1/2 size-4 -translate-y-1/2 -scale-x-100 text-white/50 transition group-hover:text-copper" />
         </li>
       ))}
     </ul>

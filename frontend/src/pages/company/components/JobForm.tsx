@@ -140,7 +140,7 @@ export default function JobForm({ initial, onSubmit, onCancel, submitLabel }: Jo
         <div className="space-y-2">
           <p className="flex items-center gap-1.5 text-xs text-white/55">
             {t("company:jobs.form.requirements")}
-            <span className="text-copper/80">*</span>
+            <span className="text-copper">*</span>
           </p>
           <JobRequirementsInput
             value={form.requirements}
@@ -167,7 +167,7 @@ export default function JobForm({ initial, onSubmit, onCancel, submitLabel }: Jo
           <div className="space-y-2">
             <p className="flex items-center gap-1.5 text-xs text-white/55">
               {t("company:jobs.form.tags")}
-              <span className="text-[10px] text-white/30">({t("common:optional")})</span>
+              <span className="text-[10px] text-white/50">({t("common:optional")})</span>
             </p>
             <JobTagsInput value={form.tags} onChange={(tags) => set("tags", tags)} />
           </div>

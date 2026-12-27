@@ -128,7 +128,7 @@ export default function ResetPasswordPage() {
   if (tokenState === "checking") {
     return (
       <AuthShell className="">
-        <p className="text-sm text-white/30">{t("auth:resetPassword.checking")}</p>
+        <p className="text-sm text-white/50">{t("auth:resetPassword.checking")}</p>
       </AuthShell>
     );
   }
@@ -198,7 +198,7 @@ export default function ResetPasswordPage() {
           <h1 className="mt-4 text-lg font-semibold text-white/85">
             {t("auth:resetPassword.title")}
           </h1>
-          <p className="mt-2 text-sm text-white/45">
+          <p className="mt-2 text-sm text-white/50">
             {t("auth:resetPassword.subtitle")}
           </p>
         </div>
@@ -269,7 +269,7 @@ export default function ResetPasswordPage() {
           </Button>
         </form>
 
-        <p className="px-6 pb-8 text-center text-sm text-white/35 sm:px-8">
+        <p className="px-6 pb-8 text-center text-sm text-white/50 sm:px-8">
           <Link to="/login" className="text-copper transition hover:text-gold">
             {t("auth:resetPassword.backToLogin")}
           </Link>

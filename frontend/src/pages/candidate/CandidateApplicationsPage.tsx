@@ -102,7 +102,7 @@ export default function CandidateApplicationsPage() {
           <p className="text-white/70">{t("candidate:applications.empty")}</p>
           <Link
             to="/jobs"
-            className="mt-4 inline-block rounded-sm bg-copper px-4 py-2 text-sm font-medium text-white hover:bg-gold"
+            className="mt-4 inline-block rounded-sm bg-action px-4 py-2 text-sm font-medium text-on-action hover:bg-action-hover"
           >
             {t("candidate:applications.browseLink")}
           </Link>

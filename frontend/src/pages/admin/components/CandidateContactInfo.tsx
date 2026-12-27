@@ -23,11 +23,11 @@ export default function CandidateContactInfo({
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-body">
       {c.is_deleted ? (
-        <span className="text-white/40">{t("admin:candidates.deletedSubtitle")}</span>
+        <span className="text-white/50">{t("admin:candidates.deletedSubtitle")}</span>
       ) : (
         <a
           href={`mailto:${c.email}?subject=${encodeURIComponent(t("admin:candidates.emailSubject", { name: c.full_name }))}`}
-          className="text-copper/85 transition hover:text-copper hover:underline"
+          className="text-copper transition hover:text-copper-light hover:underline"
         >
           {c.email}
         </a>
@@ -50,7 +50,7 @@ export default function CandidateContactInfo({
           label={t("admin:candidates.table.resume")}
         />
       ) : (
-        <span className="text-white/40">
+        <span className="text-white/50">
           {/* "not uploaded" would be a lie for a tombstone: it was uploaded, then purged. */}
           {c.is_deleted
             ? t("admin:candidates.resumePurged")

@@ -53,9 +53,9 @@ export default function DashboardPage() {
           <Eyebrow>{today}</Eyebrow>
           <h1 className="mt-3 text-2xl font-semibold text-white/90 sm:text-3xl">
             {greeting}
-            {name && <span className="text-copper/85">{`, ${name}`}</span>}
+            {name && <span className="text-copper">{`, ${name}`}</span>}
           </h1>
-          <p className="mt-2 text-sm text-white/45">{t(heroSubtitleKey)}</p>
+          <p className="mt-2 text-sm text-white/50">{t(heroSubtitleKey)}</p>
         </header>
       )}
 
