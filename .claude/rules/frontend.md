@@ -31,7 +31,7 @@ Status tokens: `success`, `warning`, `danger`, `info`, `hired`, light enough to 
 - No copper or gold below full strength as text (`text-copper/70` read 3.1:1). Muted copper isn't possible: use `text-copper`, or `text-copper-light` on a tint or a raised surface. Gold at `/80` at least.
 - A copper fill is `bg-action text-on-action`: dark text on copper (5.2:1) and on the gold hover (8.6:1), site and admin alike. White on copper read 3.8:1.
 - Decoration (a watermark numeral) is exempt: mark it `aria-hidden` (screen readers do read CSS content), and draw it as CSS content (`before:content-[attr(data-num)]`) so axe doesn't measure it as text. Never use this for anything that carries meaning.
-- `npm run test:a11y` (CI job `a11y-smoke`) runs axe over the public pages at 1440 and 400 with the API mocked, failing on serious or critical.
+- `npm run test:a11y` (CI job `a11y-smoke`) runs axe over the public pages at 1440 and 400 with the API mocked, failing on serious or critical. It also submits register-candidate, forgot-password and apply step 1 empty, and checks that focus lands on an invalid field that has a description.
 
 ### Typography
 - Inter (weights 300–600) for body and UI text.
