@@ -172,7 +172,7 @@ export default function JobCreateDialog({
                 onChange={(v) => set("title", v.replace(/\n/g, ""))}
                 minRows={1}
                 placeholder={t("admin:jobs.placeholders.title")}
-                className="w-full border-b-2 border-transparent bg-transparent text-3xl font-semibold leading-snug text-white/90 placeholder:text-placeholder outline-none focus:border-copper-light"
+                className="w-full border-b-2 border-transparent bg-transparent text-3xl font-semibold leading-snug text-white/90 placeholder:text-placeholder outline-none focus:border-focus"
               />
               <FeaturedStarButton
                 isActive={form.is_featured ?? false}
@@ -258,7 +258,7 @@ export default function JobCreateDialog({
                 value={form.location ?? ""}
                 onChange={(e) => set("location", e.target.value)}
                 placeholder={t("admin:jobs.placeholders.location")}
-                className="min-w-[4ch] flex-1 border-b border-transparent bg-transparent text-sm text-white/60 placeholder:text-placeholder outline-none [field-sizing:content] focus:border-line-strong focus:text-white/80"
+                className="min-w-[4ch] flex-1 border-b-2 border-transparent bg-transparent text-sm text-white/60 placeholder:text-placeholder outline-none [field-sizing:content] focus:border-focus focus:text-white/80"
               />
             </div>
             {errors.location && (
