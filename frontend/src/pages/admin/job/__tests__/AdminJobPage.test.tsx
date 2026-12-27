@@ -358,9 +358,18 @@ describe("AdminJobPage", () => {
   });
 
   it("ignores a press in the first moments after a button appears, unless the pointer went down", async () => {
+    // The guard reads performance.now(). On a loaded runner the page can take longer than ARM_MS
+    // to appear, so the click must not depend on the real clock: hold it at a time before the
+    // button mounted, which keeps the click inside the window.
+    const beforeMount = performance.now();
     renderPage();
     const page = await screen.findByRole("article", { name: "דנה אחת" });
-    fireEvent.click(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    const now = vi.spyOn(performance, "now").mockReturnValue(beforeMount);
+    try {
+      fireEvent.click(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    } finally {
+      now.mockRestore();
+    }
     expect(mockUpdateStatus).not.toHaveBeenCalled();
   });
 
