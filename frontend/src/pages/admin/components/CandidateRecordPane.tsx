@@ -8,7 +8,12 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Eyebrow from "@/components/ui/Eyebrow";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { useToast } from "@/hooks/useToast";
-import { deleteCandidate, getCandidate } from "@/services/adminCandidates";
+import {
+  DELETE_FAILURE_KEYS,
+  deleteCandidate,
+  deleteFailureKind,
+  getCandidate,
+} from "@/services/adminCandidates";
 import type { CandidateAdminRead } from "@/types/candidates";
 
 import CandidateActivityPanel from "./CandidateActivityPanel";
@@ -37,8 +42,10 @@ export default function CandidateRecordPane({ candidateId, candidate, onDeleted 
       setDeleteOpen(false);
       onDeleted(recordId);
       navigate("/admin/candidates");
-    } catch {
-      toast.error(t("admin:candidates.errors.deleteFailed"));
+    } catch (err) {
+      const kind = deleteFailureKind(err);
+      toast.error(t(DELETE_FAILURE_KEYS[kind]));
+      if (kind !== "failed") setDeleteOpen(false); // a retry cannot succeed
     } finally {
       setDeleting(false);
     }

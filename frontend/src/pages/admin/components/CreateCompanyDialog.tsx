@@ -17,6 +17,7 @@ import {
 } from "@/utils/validators";
 
 import CompanyProfileFields from "./CompanyProfileFields";
+import { companyServerFieldErrors } from "./companyServerErrors";
 
 interface CreateProps {
   open: boolean;
@@ -90,7 +91,13 @@ export default function CreateCompanyDialog({ open, onClose, onCreated }: Create
       });
       toast.success(t("admin:companies.createdToast"));
       onCreated(created);
-    } catch {
+    } catch (err) {
+      const fieldErrors = companyServerFieldErrors(t, err);
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors(fieldErrors);
+        focusFirstError(fieldErrors, COMPANY_PROFILE_FIELD_ORDER);
+        return;
+      }
       toast.error(t("admin:companies.errors.createFailed"));
     } finally {
       setIsSaving(false);

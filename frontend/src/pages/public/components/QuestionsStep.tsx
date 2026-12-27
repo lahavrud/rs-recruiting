@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 
 import Eyebrow from "@/components/ui/Eyebrow";
 import Field from "@/components/ui/Field";
+import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
+import FieldError from "@/components/ui/FieldError";
 import { TEXTAREA_CLS as textareaBase } from "@/styles/forms";
 import type { CandidateApplicationForm } from "@/types/candidates";
 const TEXT_FIELD_MAX = 2000;
@@ -136,17 +138,17 @@ export default function QuestionsStep({
                 checked={isTermsAccepted}
                 onChange={(e) => onTermsChange(e.target.checked)}
                 className="mt-0.5 size-4 shrink-0 cursor-pointer accent-copper"
-                aria-describedby={fieldErrors.terms ? "terms-error" : undefined}
+                {...fieldErrorProps("terms", fieldErrors.terms)}
               />
               <span className="text-sm text-white/80">
                 {t("publicJobs:application.termsConsentCheckbox")}
               </span>
             </label>
-            {fieldErrors.terms && (
-              <p id="terms-error" className="mt-2 text-xs text-danger">
-                {fieldErrors.terms}
-              </p>
-            )}
+            <FieldError
+              id={fieldErrorId("terms")}
+              error={fieldErrors.terms}
+              className="mt-2 text-xs text-danger"
+            />
           </div>
 
           {/* Privacy consent — spans full width of the 2-col grid */}
@@ -175,17 +177,17 @@ export default function QuestionsStep({
                 checked={isPrivacyAccepted}
                 onChange={(e) => onPrivacyChange(e.target.checked)}
                 className="mt-0.5 size-4 shrink-0 cursor-pointer accent-copper"
-                aria-describedby={fieldErrors.privacy ? "privacy-error" : undefined}
+                {...fieldErrorProps("privacy", fieldErrors.privacy)}
               />
               <span className="text-sm text-white/80">
                 {t("publicJobs:application.privacyConsentCheckbox")}
               </span>
             </label>
-            {fieldErrors.privacy && (
-              <p id="privacy-error" className="mt-2 text-xs text-danger">
-                {fieldErrors.privacy}
-              </p>
-            )}
+            <FieldError
+              id={fieldErrorId("privacy")}
+              error={fieldErrors.privacy}
+              className="mt-2 text-xs text-danger"
+            />
           </div>
         </>
       )}
