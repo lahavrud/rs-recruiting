@@ -1,15 +1,15 @@
 import { useTranslation } from "react-i18next";
 
 import { SUPPORT_EMAIL, supportMailto } from "@/constants/contact";
-import PolicyLayout from "@/pages/public/components/PolicyLayout";
 import {
   LAST_AUDITED,
-  RESPONSE_WORKING_DAYS,
+  FIX_MAX_DAYS,
+  formatStatementDate,
   STATEMENT_SECTIONS,
   STATEMENT_UPDATED,
   type StatementSection,
 } from "@/pages/public/accessibilityStatement";
-import { formatDateLong } from "@/utils/formatDate";
+import PolicyLayout from "@/pages/public/components/PolicyLayout";
 
 const HEADING_CLS = "text-base font-semibold text-white/85";
 const TEXT_CLS = "text-sm leading-7 text-white/60";
@@ -18,7 +18,7 @@ const LINK_CLS =
 
 /**
  * הצהרת נגישות (`/accessibility`). The content is data: the dates and the
- * response time in `accessibilityStatement.ts`, the text and the lists in
+ * fix deadline in `accessibilityStatement.ts`, the text and the lists in
  * `legal.json` → `accessibility`.
  */
 export default function AccessibilityStatementPage() {
@@ -27,7 +27,7 @@ export default function AccessibilityStatementPage() {
     <PolicyLayout
       title={t("legal:accessibility.title")}
       eyebrow={t("legal:accessibility.updated", {
-        date: formatDateLong(STATEMENT_UPDATED),
+        date: formatStatementDate(STATEMENT_UPDATED),
       })}
       description={t("legal:accessibility.description")}
       canonicalPath="/accessibility"
@@ -60,7 +60,7 @@ function StatementList({ listKey }: { listKey: string }) {
   const { t, i18n } = useTranslation("legal");
   const items = t(`${listKey}.items`, {
     returnObjects: true,
-    date: formatDateLong(LAST_AUDITED),
+    date: formatStatementDate(LAST_AUDITED),
   }) as string[];
   const introKey = `${listKey}.intro`;
   return (
@@ -84,7 +84,7 @@ function ContactBlock() {
         <a
           href={supportMailto(t("legal:accessibility.contact.mailSubject"))}
           dir="ltr"
-          className={LINK_CLS}
+          className={`${LINK_CLS} whitespace-nowrap`}
         >
           {SUPPORT_EMAIL}
         </a>
@@ -92,7 +92,7 @@ function ContactBlock() {
       </p>
       <p className={TEXT_CLS}>{t("legal:accessibility.contact.details")}</p>
       <p className={TEXT_CLS}>
-        {t("legal:accessibility.contact.response", { days: RESPONSE_WORKING_DAYS })}
+        {t("legal:accessibility.contact.response", { days: FIX_MAX_DAYS })}
       </p>
     </>
   );

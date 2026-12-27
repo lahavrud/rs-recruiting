@@ -3,16 +3,16 @@ import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import i18n from "@/i18n";
 import { PublicFooter } from "@/components/layout/AppShell";
 import { SUPPORT_EMAIL } from "@/constants/contact";
-import AccessibilityStatementPage from "@/pages/public/AccessibilityStatementPage";
+import i18n from "@/i18n";
 import {
-  RESPONSE_WORKING_DAYS,
+  FIX_MAX_DAYS,
+  formatStatementDate,
   STATEMENT_SECTIONS,
   STATEMENT_UPDATED,
 } from "@/pages/public/accessibilityStatement";
-import { formatDateLong } from "@/utils/formatDate";
+import AccessibilityStatementPage from "@/pages/public/AccessibilityStatementPage";
 
 const t = (key: string, options?: Record<string, unknown>) => i18n.t(key, options);
 const list = (key: string) => i18n.t(key, { returnObjects: true }) as string[];
@@ -40,9 +40,15 @@ describe("AccessibilityStatementPage", () => {
     await waitFor(() => expect(document.title).toContain(t("legal:accessibility.title")));
   });
 
+  it("shows the day as written, in any timezone", () => {
+    expect(formatStatementDate("2026-12-27")).toContain("27");
+  });
+
   it("shows the update date from the data file", () => {
     renderPage();
-    expect(screen.getByText(formatDateLong(STATEMENT_UPDATED), { exact: false })).toBeInTheDocument();
+    expect(
+      screen.getByText(t("legal:accessibility.updated", { date: formatStatementDate(STATEMENT_UPDATED) })),
+    ).toBeInTheDocument();
   });
 
   it("lists every adjustment and every known limitation from the locale file", () => {
@@ -54,16 +60,16 @@ describe("AccessibilityStatementPage", () => {
     }
   });
 
-  it("says how to report a problem: the support address and the response time", () => {
+  it("says how to report a problem: the support address, the reply time and the fix deadline", () => {
     renderPage();
     const link = screen.getByRole("link", { name: SUPPORT_EMAIL });
     expect(link.getAttribute("href")).toMatch(new RegExp(`^mailto:${SUPPORT_EMAIL}\\?subject=`));
     expect(
-      screen.getByText(t("legal:accessibility.contact.response", { days: RESPONSE_WORKING_DAYS })),
+      screen.getByText(t("legal:accessibility.contact.response", { days: FIX_MAX_DAYS })),
     ).toBeInTheDocument();
   });
 
-  it("names neither an accessibility coordinator nor an exemption (both are for the lawyer)", () => {
+  it("names no coordinator and claims no exemption: neither applies to this service", () => {
     renderPage();
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/רכז|רכזת|פטור/);
