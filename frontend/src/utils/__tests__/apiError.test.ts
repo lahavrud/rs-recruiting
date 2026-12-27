@@ -1,4 +1,4 @@
-import { apiErrorKey } from "@/utils/apiError";
+import { apiErrorKey, validationErrorFields } from "@/utils/apiError";
 
 // Statuses under test that aren't in the lint allow-list.
 const TEAPOT = 418;
@@ -49,5 +49,27 @@ describe("apiErrorKey", () => {
 
   it("override handles a status that has no built-in mapping", () => {
     expect(apiErrorKey(makeAxiosError(422), { 422: "form.invalid" })).toBe("form.invalid");
+  });
+});
+
+describe("validationErrorFields", () => {
+  const with422 = (detail: unknown) => ({
+    isAxiosError: true,
+    response: { status: 422, data: { detail } },
+  });
+
+  it("names each field a FastAPI 422 points at, once", () => {
+    const detail = [
+      { loc: ["body", "password"], msg: "x" },
+      { loc: ["body", "email"], msg: "y" },
+      { loc: ["body", "password"], msg: "z" },
+    ];
+    expect(validationErrorFields(with422(detail))).toEqual(["password", "email"]);
+  });
+
+  it("is empty for a string detail, another status or a non-axios error", () => {
+    expect(validationErrorFields(with422("terms_consent_required"))).toEqual([]);
+    expect(validationErrorFields({ isAxiosError: true, response: { status: 409 } })).toEqual([]);
+    expect(validationErrorFields(new Error("x"))).toEqual([]);
   });
 });

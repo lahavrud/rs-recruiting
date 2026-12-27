@@ -262,7 +262,9 @@ async def create_candidate_profile(
         # The fallback CV comes from the profile read under its lock, never
         # from the handler's earlier read: an admin replace in between could
         # have released that file (see ``lock_candidate_profile``).
-        locked = await lock_candidate_profile(session, user_id=candidate_user.id)
+        locked = await lock_candidate_profile(
+            session, user_id=candidate_user.id, refuse_erased=True
+        )
         if resume_file is None and locked is not None:
             fallback_resume_path = locked.resume_path
             fallback_resume_filename = locked.resume_filename

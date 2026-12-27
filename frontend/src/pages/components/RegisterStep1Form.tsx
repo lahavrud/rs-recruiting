@@ -7,6 +7,8 @@ import Eyebrow from "@/components/ui/Eyebrow";
 import Field from "@/components/ui/Field";
 import { INPUT_CLS } from "@/styles/forms";
 
+import { REGISTER_STEP_HEADING_ID } from "./registerStepUtils";
+
 interface FormState {
   email: string;
   password: string;
@@ -51,7 +53,7 @@ export default function RegisterStep1Form({
     <div className="space-y-4">
       {/* Company details */}
       <div className="rounded-xl border border-white/8 bg-card px-5 py-5">
-        <Eyebrow className="mb-4">{t("auth:register.companySection")}</Eyebrow>
+        <Eyebrow as="h2" id={REGISTER_STEP_HEADING_ID} tabIndex={-1} className="mb-4 outline-none">{t("auth:register.companySection")}</Eyebrow>
         <div className="space-y-3">
           <Field label={`${t("auth:register.companyName")} *`} error={fieldErrors.companyName}>
             <input
@@ -102,6 +104,7 @@ export default function RegisterStep1Form({
           <Field label={`${t("auth:register.logoLabel")} *`} error={fieldErrors.logo}>
             <input
               ref={logoInputRef}
+              name="logo"
               type="file"
               accept="image/*"
               onChange={onLogoChange}
@@ -113,7 +116,7 @@ export default function RegisterStep1Form({
 
       {/* Contact details */}
       <div className="rounded-xl border border-white/8 bg-card px-5 py-5">
-        <Eyebrow className="mb-4">
+        <Eyebrow as="h2" className="mb-4">
           {t("auth:register.contactSection", "איש קשר")}
         </Eyebrow>
         <div className="space-y-3">
@@ -190,7 +193,7 @@ export default function RegisterStep1Form({
 
       {/* Account credentials */}
       <div className="rounded-xl border border-white/8 bg-card px-5 py-5">
-        <Eyebrow className="mb-4">{t("auth:register.accountSection")}</Eyebrow>
+        <Eyebrow as="h2" className="mb-4">{t("auth:register.accountSection")}</Eyebrow>
         <div className="space-y-3">
           <Field label={`${t("auth:register.emailLabel")} *`} error={fieldErrors.email}>
             <input

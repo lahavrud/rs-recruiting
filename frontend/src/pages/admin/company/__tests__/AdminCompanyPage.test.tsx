@@ -220,6 +220,10 @@ describe("the company page", () => {
     expect(
       await screen.findByText("הכתובת הזו כבר משמשת חשבון אחר."),
     ).toBeInTheDocument();
+    // A screen reader hears the error with the field (Field links it), and focus lands there.
+    expect(email).toHaveAccessibleDescription(/^הכתובת הזו כבר משמשת חשבון אחר\./);
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(email).toHaveFocus());
     expect(mocks.toast.error).not.toHaveBeenCalled();
   });
 
