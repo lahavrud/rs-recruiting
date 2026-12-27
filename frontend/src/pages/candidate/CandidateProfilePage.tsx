@@ -37,6 +37,8 @@ export default function CandidateProfilePage() {
   // Settings group is collapsed by default — it's account controls
   // (password, GDPR export), secondary to the profile content above.
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // A password change ends every other session: the sessions card reads itself again.
+  const [sessionsKey, setSessionsKey] = useState(0);
 
   const { data: fetchedMe, loading, error: fetchError } = useFetch(getMe, []);
   useResetOnTrigger(fetchedMe, () => setMe(fetchedMe));
@@ -127,14 +129,14 @@ export default function CandidateProfilePage() {
                 cell beside the last one, and stretches the short export card
                 to the password card's height. */}
             <div className="grid items-start gap-3 pt-3 grid-cols-[minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <SecuritySection />
+              <SecuritySection onChanged={() => setSessionsKey((k) => k + 1)} />
               <div className="flex flex-col gap-3">
                 <DataExportSection />
                 <AccountDeletionSection />
               </div>
             </div>
             <div className="mt-3">
-              <SessionsSection />
+              <SessionsSection reloadKey={sessionsKey} />
             </div>
           </div>
         </div>

@@ -52,7 +52,7 @@
         "required": "שדה חובה",
         "error": "שמירת השדה נכשלה. נסו שוב.",
         "resumeError": "העלאת הקובץ נכשלה. נסו שוב.",
-        "resumeHint": "בחרו קובץ PDF / DOC / DOCX",
+        "resumeHint": "בחרו קובץ PDF או DOCX",
         "resumePick": "בחירת קובץ",
         "linkedinHint": "כתובת מלאה — לדוגמה https://linkedin.com/in/your-handle"
       }

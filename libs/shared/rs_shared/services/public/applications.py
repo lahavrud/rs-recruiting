@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from rs_shared.core.infrastructure.transactions import defer_after_commit
+from rs_shared.core.services.file_validation import clean_display_filename
 from rs_shared.core.services.storage import get_storage_provider
 
 # Re-export so existing tests that `@patch("rs_shared.services.public.applications.
@@ -84,7 +85,7 @@ async def _resolve_resume(
             )
         except Exception as e:
             raise ValueError(f"Failed to upload resume file: {e}") from e
-        return resume_path, resume_filename, resume_hash
+        return resume_path, clean_display_filename(resume_filename), resume_hash
     if fallback_resume_path is not None:
         return fallback_resume_path, fallback_resume_filename, fallback_resume_hash
     return None, resume_filename, None

@@ -10,6 +10,7 @@ through this barrel.
 """
 
 from rs_shared.schemas.admin_job_counts import JobApplicationCounts, NewCandidate
+from rs_shared.schemas.admin_profile import AdminProfileRead, AdminProfileUpdate
 from rs_shared.schemas.application_notes import (
     NOTE_MAX_LENGTH,
     ApplicationNoteBody,
@@ -92,6 +93,8 @@ from rs_shared.schemas.jobs import (
 )
 
 __all__ = [
+    "AdminProfileRead",
+    "AdminProfileUpdate",
     # admin job counts
     "JobApplicationCounts",
     "NewCandidate",
