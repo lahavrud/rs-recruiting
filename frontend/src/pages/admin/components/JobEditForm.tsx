@@ -113,7 +113,7 @@ export default function JobEditForm({
             value={form.location ?? ""}
             onChange={(e) => set("location", e.target.value)}
             placeholder={t("admin:jobs.placeholders.location")}
-            className="min-w-[4ch] flex-1 bg-transparent text-sm text-white/60 placeholder:text-white/20 outline-none [field-sizing:content] focus:text-white/80"
+            className="min-w-[4ch] flex-1 border-b border-transparent bg-transparent text-sm text-white/60 placeholder:text-white/20 outline-none [field-sizing:content] focus:border-line-strong focus:text-white/80"
           />
         </div>
         {errors.location && <p className="text-xs text-danger">{errors.location}</p>}
