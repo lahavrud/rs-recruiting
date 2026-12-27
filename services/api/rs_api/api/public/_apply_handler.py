@@ -15,7 +15,11 @@ from fastapi import HTTPException, Request, UploadFile, status
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_api.api.uploads import validate_upload
+from rs_api.api.uploads import (
+    RESUME_ALLOWED_TYPES,
+    RESUME_MAX_BYTES,
+    validate_upload,
+)
 from rs_api.infrastructure.dependencies import client_ip
 from rs_api.infrastructure.error_handling import service_exception_to_http
 from rs_shared.core.infrastructure.transactions import transactional
@@ -35,14 +39,6 @@ from rs_shared.services.public.applications import (
     create_candidate_profile,
     get_candidate_profile,
 )
-
-_RESUME_ALLOWED_TYPES = frozenset(
-    {
-        "application/pdf",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    }
-)
-_RESUME_MAX_BYTES = 10 * 1024 * 1024
 
 
 def validate_optional_password(
@@ -117,7 +113,7 @@ async def apply_to_job(
     resume_filename: str | None = None
     if resume is not None:
         resume_file = await validate_upload(
-            resume, _RESUME_ALLOWED_TYPES, _RESUME_MAX_BYTES
+            resume, RESUME_ALLOWED_TYPES, RESUME_MAX_BYTES
         )
         resume_filename = resume.filename
 

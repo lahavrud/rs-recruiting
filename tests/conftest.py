@@ -409,6 +409,31 @@ def _locks_or_writes(sql: str) -> bool:
     )
 
 
+def assert_profile_lock_first(statements: list[str]) -> None:
+    """The CV flow's first statement that locks or writes is the candidate
+    profile's ``FOR UPDATE`` (``lock_candidate_profile``): profile before any
+    application row, so CV flows serialize per candidate and never deadlock."""
+    acting = [s for s in statements if _locks_or_writes(s)]
+    assert acting, statements
+    first = acting[0]
+    assert "FROM candidateprofile" in first and first.endswith(" FOR UPDATE"), acting
+
+
+@asynccontextmanager
+async def hold_profile_lock(profile_id: int) -> AsyncIterator[None]:
+    """Hold ``candidateprofile`` row ``profile_id`` FOR UPDATE on a second
+    connection while the block runs, as a concurrent CV flow would."""
+    async with TestSessionLocal() as other:
+        await other.execute(
+            text("SELECT id FROM candidateprofile WHERE id = :id FOR UPDATE"),
+            {"id": profile_id},
+        )
+        try:
+            yield
+        finally:
+            await other.rollback()
+
+
 def assert_session_lock_first(statements: list[str], mode: str) -> None:
     """The session lock is the flow's first statement that locks or writes,
     and a refreshtoken write follows it. Taking a token-row lock first

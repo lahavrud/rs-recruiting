@@ -18,6 +18,10 @@ from rs_shared.enums import (
 )
 from rs_shared.models import Application, CandidateProfile, Job, User
 from rs_shared.services.utils.audit import record_audit_event
+from rs_shared.services.utils.resume_upload import (
+    candidate_resume_keys,
+    discard_resume_files,
+)
 
 CANDIDATE_RETENTION_DAYS = 365  # 12 months per privacy policy
 
@@ -54,8 +58,9 @@ async def purge_expired_candidates(session: AsyncSession) -> int:
     payroll / dispute resolution. New candidates with no applications at
     all are also preserved (no expiry has started).
 
-    Resume files are best-effort deleted from storage before the DB row
-    is removed; storage failures are logged and ignored so a partial S3
+    Every CV file the candidate held (the profile's and each application's)
+    is deleted from storage after commit, best-effort, unless another row
+    still uses it; storage failures are logged and ignored so a partial S3
     outage cannot block compliance deletions.
 
     Each purged candidate's backing User (if any) is deleted too, so the
@@ -103,20 +108,11 @@ async def purge_expired_candidates(session: AsyncSession) -> int:
     purged = 0
     for candidate in candidates:
         candidate_id = candidate.id
-        if candidate.resume_path:
-            try:
-                deleted = await storage.delete_file(candidate.resume_path)
-                if not deleted:
-                    _logger.warning(
-                        "Storage delete returned False for resume %s during purge — "
-                        "file may remain in bucket; check IAM permissions",
-                        candidate.resume_path,
-                    )
-            except Exception:
-                _logger.exception(
-                    "Failed to delete candidate resume file %s during purge",
-                    candidate.resume_path,
-                )
+        resume_keys = await candidate_resume_keys(
+            candidate_id,  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
+            candidate.resume_path,
+            session,
+        )
         await session.execute(
             delete(Application).where(Application.candidate_id == candidate.id)  # pyright: ignore[reportArgumentType]
         )
@@ -129,6 +125,10 @@ async def purge_expired_candidates(session: AsyncSession) -> int:
             user = await session.get(User, user_id)
             if user is not None:
                 await session.delete(user)
+        await session.flush()
+        await discard_resume_files(
+            resume_keys, storage, session, logger=_logger, context="retention purge"
+        )
         # Audit trail: candidate id only (no PII) — needed to prove the
         # 12-month deletion to a privacy auditor.
         _logger.info("retention.purge candidate_id=%d", candidate_id)

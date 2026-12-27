@@ -67,7 +67,7 @@ export default function JobEditForm({
           <button
             type="button"
             onClick={() => navigate(`/admin/companies/${job.company_id}`)}
-            className="rounded border border-copper/30 bg-copper/8 px-2.5 py-1 text-copper/85 transition hover:border-copper/55 hover:bg-copper/15 hover:text-copper active:scale-[0.97] sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:hover:bg-transparent sm:hover:underline"
+            className="rounded border border-copper/30 bg-copper/8 px-2.5 py-1 text-copper-light transition hover:border-copper/55 hover:bg-copper/15 hover:text-copper-light active:scale-[0.97] sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:hover:bg-transparent sm:hover:underline"
           >
             {companyName ?? t("admin:jobs.companyLabel", { id: job.company_id })}
           </button>
@@ -76,13 +76,13 @@ export default function JobEditForm({
               <button
                 type="button"
                 onClick={() => navigate(jobPath(job.id))}
-                className="rounded border border-white/12 bg-white/4 px-2.5 py-1 text-white/55 transition hover:border-copper/30 hover:bg-copper/8 hover:text-copper active:scale-[0.97] sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-white/40 sm:hover:bg-transparent sm:hover:text-copper sm:hover:underline"
+                className="rounded border border-white/12 bg-white/4 px-2.5 py-1 text-white/55 transition hover:border-copper/30 hover:bg-copper/8 hover:text-copper-light active:scale-[0.97] sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-white/50 sm:hover:bg-transparent sm:hover:text-copper-light sm:hover:underline"
               >
                 {appCount.isCapped ? `${appCount.n}+` : appCount.n}{" "}
                 {t("admin:jobs.candidatesLabel")}
               </button>
             ) : (
-              <span className="px-2.5 py-1 text-white/30 sm:px-0 sm:py-0">
+              <span className="px-2.5 py-1 text-white/50 sm:px-0 sm:py-0">
                 {appCount.isCapped ? `${appCount.n}+` : appCount.n} {t("admin:jobs.candidatesLabel")}
               </span>
             ))}
@@ -94,7 +94,7 @@ export default function JobEditForm({
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 0 16 16"
             fill="currentColor"
-            className="size-3.5 shrink-0 text-white/30"
+            className="size-3.5 shrink-0 text-white/50"
             aria-hidden="true"
           >
             <path
@@ -113,7 +113,7 @@ export default function JobEditForm({
             value={form.location ?? ""}
             onChange={(e) => set("location", e.target.value)}
             placeholder={t("admin:jobs.placeholders.location")}
-            className="min-w-[4ch] flex-1 bg-transparent text-sm text-white/60 placeholder:text-white/20 outline-none [field-sizing:content] focus:text-white/80"
+            className="min-w-[4ch] flex-1 bg-transparent text-sm text-white/60 placeholder:text-placeholder outline-none [field-sizing:content] focus:text-white/80"
           />
         </div>
         {errors.location && <p className="text-xs text-danger">{errors.location}</p>}
@@ -128,10 +128,10 @@ export default function JobEditForm({
 
         {currentStatus === JobStatus.CLOSED && job.status !== JobStatus.CLOSED && (
           <div className="rounded-sm bg-warning/8 px-2.5 py-2 text-xs leading-relaxed">
-            <p className="font-medium text-warning/85">
+            <p className="font-medium text-warning">
               {t("admin:jobs.notifyClosingWarning")}
             </p>
-            <ul className="mt-1 space-y-0.5 text-warning/65">
+            <ul className="mt-1 space-y-0.5 text-warning">
               {(["board", "company", "applications"] as const).map((k) => (
                 <li key={k} className="flex items-start gap-1.5">
                   <span
@@ -146,7 +146,7 @@ export default function JobEditForm({
         )}
 
         {job.status === JobStatus.PUBLISHED && (
-          <p className="rounded-sm bg-info/5 px-2 py-1 text-xs leading-relaxed text-info/55">
+          <p className="rounded-sm bg-info/5 px-2 py-1 text-xs leading-relaxed text-info">
             {t("admin:jobs.notifyPublishedHint")}
           </p>
         )}

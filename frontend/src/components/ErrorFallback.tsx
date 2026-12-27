@@ -11,7 +11,7 @@ export default function ErrorFallback() {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="mt-6 rounded-sm bg-copper px-6 py-2.5 text-sm font-medium text-white transition hover:bg-gold"
+        className="mt-6 rounded-sm bg-action px-6 py-2.5 text-sm font-medium text-on-action transition hover:bg-action-hover"
       >
         רענן דף
       </button>

@@ -31,7 +31,7 @@ function RelationRow({ label, value, onClick }: RelationRowProps) {
         </p>
         <div className="mt-0.5 truncate text-body font-medium text-fg">{value}</div>
       </div>
-      <IconArrowRight className="size-4 shrink-0 -scale-x-100 text-white/25 transition group-hover:text-copper" />
+      <IconArrowRight className="size-4 shrink-0 -scale-x-100 text-white/50 transition group-hover:text-copper" />
     </button>
   );
 }

@@ -50,7 +50,7 @@ export default function LandingSectors() {
                 className="brass-hairline absolute -bottom-px inset-x-0 h-px origin-right scale-x-0 transition-transform duration-700 ease-out group-hover:scale-x-100"
               />
 
-              <span className="font-display text-sm font-medium tabular-nums text-copper/50 transition-colors duration-500 group-hover:text-copper sm:w-12 sm:shrink-0">
+              <span className="font-display text-sm font-medium tabular-nums text-copper transition-colors duration-500 group-hover:text-copper-light sm:w-12 sm:shrink-0">
                 {String(i + 1).padStart(2, "0")}
               </span>
 
@@ -58,7 +58,7 @@ export default function LandingSectors() {
                 {t(titleKey)}
               </h3>
 
-              <p className="text-sm leading-relaxed text-white/40 transition-colors duration-500 group-hover:text-white/70 sm:max-w-sm sm:text-base md:max-w-md">
+              <p className="text-sm leading-relaxed text-white/50 transition-colors duration-500 group-hover:text-white/70 sm:max-w-sm sm:text-base md:max-w-md">
                 {t(subKey)
                   .split(",")
                   .map((role) => role.trim())
