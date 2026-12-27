@@ -14,6 +14,7 @@ from rs_shared.services.utils.resume_upload import (
     resume_file_in_use,
     validate_and_upload_resume,
 )
+from tests.conftest import make_docx, make_docx_bomb
 
 _PDF_BYTES = b"%PDF-1.4" + b"\x00" * 50
 
@@ -47,6 +48,22 @@ async def test_oversize_file_rejected():
     oversize = b"%PDF-1.4" + b"\x00" * (_MAX_RESUME_BYTES + 1)
     with pytest.raises(ValueError, match="exceeds maximum"):
         await validate_and_upload_resume(oversize, "resume.pdf", _fake_storage())
+
+
+@pytest.mark.asyncio
+async def test_a_docx_zip_bomb_is_rejected_before_upload():
+    """289 KB of this took the worker past its 512 MB when summarized."""
+    storage = _fake_storage()
+    with pytest.raises(ValueError, match="does not match the declared file type"):
+        await validate_and_upload_resume(make_docx_bomb(), "cv.docx", storage)
+    storage.upload_file.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_a_real_docx_uploads():
+    storage = _fake_storage("resumes/cv.docx")
+    key, _ = await validate_and_upload_resume(make_docx(), "cv.docx", storage)
+    assert key == "resumes/cv.docx"
 
 
 @pytest.mark.asyncio

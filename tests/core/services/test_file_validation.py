@@ -4,6 +4,7 @@ from rs_shared.core.services.file_validation import (
     is_valid_document_magic_bytes,
     is_valid_image_magic_bytes,
 )
+from tests.conftest import make_docx, make_docx_bomb
 
 # ── Real magic byte headers ───────────────────────────────────────────────────
 
@@ -14,7 +15,7 @@ _GIF89_HEADER = b"GIF89a" + b"\x00" * 100
 _WEBP_HEADER = b"RIFF\x00\x00\x00\x00WEBP" + b"\x00" * 100
 _PDF_HEADER = b"%PDF-1.4" + b"\x00" * 100
 _DOC_HEADER = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 100
-_DOCX_HEADER = b"PK\x03\x04" + b"\x00" * 100
+_DOCX_HEADER = make_docx()
 
 _EXE_HEADER = b"MZ" + b"\x00" * 100  # Windows PE
 
@@ -128,3 +129,12 @@ def test_webp_wrong_type():
 
 def test_webp_too_short():
     assert is_valid_image_magic_bytes(b"RIFF", "image/webp") is False
+
+
+def test_a_zip_header_alone_is_not_a_docx():
+    """A ZIP header says nothing about the contents (any archive passed)."""
+    assert is_valid_document_magic_bytes(b"PK\x03\x04" + b"\x00" * 100, "docx") is False
+
+
+def test_a_docx_zip_bomb_is_rejected():
+    assert is_valid_document_magic_bytes(make_docx_bomb(), "docx") is False

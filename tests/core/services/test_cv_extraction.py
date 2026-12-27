@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 from docx import Document
 
 from rs_shared.core.services.cv_extraction import extract_text
+from tests.conftest import make_docx_bomb
 
 
 def _make_docx(text: str) -> bytes:
@@ -68,3 +69,12 @@ def test_extract_text_unknown_extension_returns_empty():
 def test_extract_text_corrupt_docx_returns_empty():
     # Not a real zip/docx — extraction raises and is swallowed.
     assert extract_text(b"not a real docx", "docx") == ""
+
+
+def test_extract_text_refuses_a_zip_bomb_without_inflating_it():
+    """Files stored before the upload check reach here too. The guard runs
+    before python-docx, which would inflate every member in memory, and the
+    refusal is soft: no text, so no summary, and the task acks."""
+    with patch("rs_shared.core.services.cv_extraction.Document") as document:
+        assert extract_text(make_docx_bomb(), "docx") == ""
+    document.assert_not_called()

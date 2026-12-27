@@ -18,6 +18,8 @@ import re
 from docx import Document
 from pypdf import PdfReader
 
+from rs_shared.core.services.docx_guard import docx_problem
+
 logger = logging.getLogger(__name__)
 
 # Resumes are well under this; cap defensively so a pathological file can't
@@ -49,7 +51,16 @@ def _extract_pdf(content: bytes) -> str:
     return "\n".join(parts)
 
 
+class UnsafeDocxError(ValueError):
+    """The DOCX would be unsafe to inflate (``docx_guard``)."""
+
+
 def _extract_docx(content: bytes) -> str:
+    # Again here, not only at upload: files stored before the upload check
+    # existed reach this too, and python-docx inflates every member in memory.
+    problem = docx_problem(content)
+    if problem is not None:
+        raise UnsafeDocxError(problem)
     document = Document(io.BytesIO(content))
     return "\n".join(p.text for p in document.paragraphs)
 
@@ -69,6 +80,11 @@ def extract_text(content: bytes, ext: str) -> str:
         raw = (
             _extract_pdf(content) if normalized_ext == "pdf" else _extract_docx(content)
         )
+    except UnsafeDocxError as e:
+        # Not inflated: no text, so no summary, and the task still acks (a
+        # raise would only redeliver the same file to the same refusal).
+        logger.warning("cv_extract_unsafe_docx", extra={"reason": str(e)})
+        return ""
     except Exception:
         # Corrupt/encrypted file — don't fail the whole match run.
         logger.warning(

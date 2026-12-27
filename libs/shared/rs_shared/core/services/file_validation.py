@@ -8,6 +8,12 @@ guard (`UploadFile` → bytes, size/MIME checks raising `HTTPException`) lives i
 `services/api/rs_api/api/uploads.py` so the worker never imports the web stack.
 """
 
+import logging
+
+from rs_shared.core.services.docx_guard import docx_problem
+
+logger = logging.getLogger(__name__)
+
 _JPEG = b"\xff\xd8\xff"
 _PNG = b"\x89PNG\r\n\x1a\n"
 _GIF87 = b"GIF87a"
@@ -43,5 +49,13 @@ def is_valid_document_magic_bytes(data: bytes, extension: str) -> bool:
     if extension == "doc":
         return data.startswith(_DOC)
     if extension == "docx":
-        return data.startswith(_DOCX_ZIP)
+        if not data.startswith(_DOCX_ZIP):
+            return False
+        # A ZIP header says nothing about what's inside: a zip bomb, a
+        # macro-enabled .docm or any other archive would pass it alone.
+        problem = docx_problem(data)
+        if problem is not None:
+            logger.warning("docx_rejected", extra={"reason": problem})
+            return False
+        return True
     return False
