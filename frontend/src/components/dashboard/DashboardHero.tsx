@@ -44,7 +44,7 @@ export function Hero({
       <Eyebrow>{today}</Eyebrow>
       <h1 className="mt-3 text-2xl font-semibold text-white/90 sm:text-3xl">
         {t(greetingKey)}
-        {firstName && <span className="text-copper/85">{`, ${firstName}`}</span>}
+        {firstName && <span className="text-copper">{`, ${firstName}`}</span>}
       </h1>
       <p className="mt-2 max-w-prose text-sm text-white/55">
         {t("dashboard:heroSubtitle.candidate")}
@@ -89,13 +89,13 @@ function Stat({
 }) {
   return (
     <div className="bg-card p-4 sm:p-5">
-      <dt className="text-[10px] font-medium uppercase tracking-widest text-white/40">
+      <dt className="text-[10px] font-medium uppercase tracking-widest text-white/50">
         {label}
       </dt>
       <dd className="mt-1 font-wordmark text-3xl text-copper sm:text-4xl">
         {value}
       </dd>
-      {hint && <p className="mt-1 text-xs text-white/40">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-white/50">{hint}</p>}
     </div>
   );
 }

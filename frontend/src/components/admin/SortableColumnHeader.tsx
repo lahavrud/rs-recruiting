@@ -29,7 +29,7 @@ export default function SortableColumnHeader({
     >
       <span>{label}</span>
       {rank != null && (
-        <sup className="text-xs font-semibold text-copper/70">{rank}</sup>
+        <sup className="text-xs font-semibold text-copper">{rank}</sup>
       )}
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -40,7 +40,7 @@ export default function SortableColumnHeader({
         strokeLinecap="round"
         strokeLinejoin="round"
         className={`h-2.5 w-2.5 shrink-0 self-center transition-all duration-200 ease-in-out ${
-          active ? "text-copper" : "text-white/20"
+          active ? "text-copper" : "text-white/50"
         } ${order === "asc" ? "rotate-180" : ""}`}
         aria-hidden="true"
       >

@@ -38,7 +38,7 @@ function ModalShell({
           <button
             type="button"
             onClick={onClose}
-            className="text-white/40 transition hover:text-white/70"
+            className="text-white/50 transition hover:text-white/70"
             aria-label={t("auth:register.agreementClose")}
           >
             ✕
