@@ -89,14 +89,14 @@ export function ProfileCompletion({
       <div className="absolute inset-y-0 start-0 w-0.5 bg-copper/70" />
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 ps-4 pe-3 py-2.5">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-white/40">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-white/50">
           {t("dashboard:candidate.profileCompletion.title")}{" "}
           <span className="text-white/55">
             {slots.length - missing.length}/{slots.length}
           </span>
         </p>
 
-        <span className="text-xs text-white/35">·</span>
+        <span className="text-xs text-white/50">·</span>
 
         <ul className="flex flex-wrap items-center gap-1.5">
           {missing.map((s) => (
@@ -107,8 +107,8 @@ export function ProfileCompletion({
                 aria-expanded={expanded === s.key}
                 className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] transition-all duration-150 ease-out ${
                   expanded === s.key
-                    ? "bg-copper/15 text-copper"
-                    : "text-white/55 hover:bg-copper/10 hover:text-copper/85"
+                    ? "bg-copper/15 text-copper-light"
+                    : "text-white/55 hover:bg-copper/10 hover:text-copper-light"
                 }`}
               >
                 <span

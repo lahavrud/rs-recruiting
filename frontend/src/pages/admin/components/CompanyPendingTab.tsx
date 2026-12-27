@@ -250,8 +250,8 @@ export default function CompanyPendingTab({ query }: { query: string }) {
                     )}
                     {linkExpiredNote(row)}
                   </div>
-                  <p className="truncate text-xs text-white/45">{row.user.email}</p>
-                  <p className="mt-1 text-xs text-white/35">
+                  <p className="truncate text-xs text-white/50">{row.user.email}</p>
+                  <p className="mt-1 text-xs text-white/50">
                     {t("admin:companies.contactLabel")}:{" "}
                     {row.company_profile.contact_first_name}{" "}
                     {row.company_profile.contact_last_name} ·{" "}

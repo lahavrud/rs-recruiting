@@ -27,7 +27,7 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
 const STATUS_COLOR: Record<string, string> = {
   PENDING_APPROVAL: "bg-warning/10 text-warning",
   PUBLISHED: "bg-success/10 text-success",
-  CLOSED: "bg-white/8 text-white/40",
+  CLOSED: "bg-white/8 text-white/50",
 };
 
 // ─── Stats row ────────────────────────────────────────────────────────────────
@@ -116,9 +116,9 @@ export default function CompanyJobsPage() {
       {error && <div className={`mb-4 ${errorAlertCls}`}>{error}</div>}
 
       {loading ? (
-        <div className="flex justify-center py-16 text-white/25">{t("company:jobs.loading")}</div>
+        <div className="flex justify-center py-16 text-white/50">{t("company:jobs.loading")}</div>
       ) : jobs.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/10 py-20 text-center text-sm text-white/25">
+        <div className="rounded-xl border border-dashed border-white/10 py-20 text-center text-sm text-white/50">
           {t("company:jobs.empty")}
         </div>
       ) : (
@@ -143,12 +143,12 @@ export default function CompanyJobsPage() {
                     colorCls={STATUS_COLOR[job.status] ?? ""}
                   />
                 </div>
-                <p className="text-sm text-white/45">{job.location}</p>
+                <p className="text-sm text-white/50">{job.location}</p>
                 <div
                   className="flex items-center justify-between pt-0.5"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <p className="text-xs text-white/30">{formatDate(job.created_at)}</p>
+                  <p className="text-xs text-white/50">{formatDate(job.created_at)}</p>
                   <div className="flex gap-1">
                     {canEdit && (
                       <Button
@@ -179,7 +179,7 @@ export default function CompanyJobsPage() {
         {/* Desktop table */}
         <div className="hidden sm:block overflow-hidden rounded-xl border border-white/8">
           <table className="min-w-full divide-y divide-white/6 text-sm">
-            <thead className="bg-well text-xs font-medium uppercase tracking-wide text-white/35">
+            <thead className="bg-well text-xs font-medium uppercase tracking-wide text-white/50">
               <tr>
                 <th className="px-4 py-3 text-start">{t("company:jobs.table.title")}</th>
                 <th className="px-4 py-3 text-start">{t("company:jobs.table.location")}</th>
@@ -201,14 +201,14 @@ export default function CompanyJobsPage() {
                     className="cursor-pointer transition hover:bg-white/3"
                   >
                     <td className="px-4 py-3 font-medium text-white/90">{job.title}</td>
-                    <td className="px-4 py-3 text-white/45">{job.location}</td>
+                    <td className="px-4 py-3 text-white/50">{job.location}</td>
                     <td className="px-4 py-3">
                       <StatusBadge
                         label={t(STATUS_LABEL_KEYS[job.status] ?? "")}
                         colorCls={STATUS_COLOR[job.status] ?? ""}
                       />
                     </td>
-                    <td className="px-4 py-3 text-white/40">{formatDate(job.created_at)}</td>
+                    <td className="px-4 py-3 text-white/50">{formatDate(job.created_at)}</td>
                     <td
                       className="px-4 py-3 text-end"
                       onClick={(e) => e.stopPropagation()}
@@ -244,7 +244,7 @@ export default function CompanyJobsPage() {
 
         {/* Shared infinite-scroll sentinel — must be outside display:none containers */}
         {(hasMore || isFetchingMore) && (
-          <div ref={sentinelRef} className="py-2 text-center text-xs text-white/25">
+          <div ref={sentinelRef} className="py-2 text-center text-xs text-white/50">
             {isFetchingMore ? t("common:loading") : ""}
           </div>
         )}

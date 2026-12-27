@@ -55,7 +55,7 @@ export default function JobBoardHero({ initialQuery, onSearch }: JobBoardHeroPro
         <div className="h-px w-8 bg-copper/45" style={ruleDraw("0.1s")} />
         <div className="mt-3 overflow-hidden">
           <p
-            className="text-[10px] font-semibold uppercase tracking-widest text-copper/75"
+            className="text-[10px] font-semibold uppercase tracking-widest text-copper"
             style={rise("0.2s", "0.55s")}
           >
             RS Recruiting
@@ -74,7 +74,7 @@ export default function JobBoardHero({ initialQuery, onSearch }: JobBoardHeroPro
 
         {/* Subtitle */}
         <p
-          className="mt-3 max-w-xl text-sm leading-relaxed text-white/45"
+          className="mt-3 max-w-xl text-sm leading-relaxed text-white/50"
           style={revealUp("0.5s")}
         >
           {t("publicJobs:board.subtitle")}

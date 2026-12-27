@@ -19,7 +19,7 @@ export default function JobApplicationHeader({
     <>
       <Link
         to={`/jobs/${jobId}`}
-        className="mb-6 inline-flex items-center gap-1.5 text-sm text-white/35 transition hover:text-copper"
+        className="mb-6 inline-flex items-center gap-1.5 text-sm text-white/50 transition hover:text-copper"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -45,7 +45,7 @@ export default function JobApplicationHeader({
             {job?.title}
           </h1>
           {job?.location && (
-            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-white/40">
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-white/50">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 16 16"

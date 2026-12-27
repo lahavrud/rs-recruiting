@@ -101,7 +101,7 @@ export default function ClaimAccountSection({
                 {shownPasswordError}
               </p>
             ) : (
-              <p id="claim_password-hint" className="mt-1 text-xs text-white/35">
+              <p id="claim_password-hint" className="mt-1 text-xs text-white/50">
                 {t("publicJobs:application.claim.passwordHint")}
               </p>
             )}

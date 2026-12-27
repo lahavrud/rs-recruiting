@@ -57,7 +57,7 @@ export default function SplitPaneLayout({
         {/* Vertical separator line */}
         <div className="absolute inset-y-0 start-1/2 w-px -translate-x-1/2 bg-white/8 transition-colors duration-200 group-hover/toggle:bg-copper/40" />
         {/* Chevron pill — fades in on hover */}
-        <div className="absolute top-1/2 start-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-transparent bg-transparent text-transparent transition-all duration-200 group-hover/toggle:border-white/12 group-hover/toggle:bg-card-raised group-hover/toggle:text-white/45">
+        <div className="absolute top-1/2 start-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-transparent bg-transparent text-transparent transition-all duration-200 group-hover/toggle:border-white/12 group-hover/toggle:bg-card-raised group-hover/toggle:text-white/50">
           <RailToggleIcon className="size-3.5" flipped={collapsed} />
         </div>
       </button>
