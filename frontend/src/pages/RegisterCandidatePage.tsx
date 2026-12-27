@@ -1,17 +1,21 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 
+import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import Button from "@/components/ui/Button";
 import Eyebrow from "@/components/ui/Eyebrow";
 import Field from "@/components/ui/Field";
+import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
+import FieldError from "@/components/ui/FieldError";
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { registerCandidate } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
-import { apiErrorKey } from "@/utils/apiError";
+import { apiErrorKey, validationErrorFields } from "@/utils/apiError";
+import { focusFirstError } from "@/utils/focusFirstError";
 import { isPasswordTooLong } from "@/utils/passwordComplexity";
 import { EMAIL_RE } from "@/utils/validators";
 
@@ -26,6 +30,24 @@ type FieldName =
   | "terms";
 
 type FieldErrors = Partial<Record<FieldName, string>>;
+
+// Visual order, for focusing the first invalid field on a refused submit.
+const FIELD_ORDER: readonly FieldName[] = [
+  "fullName",
+  "email",
+  "password",
+  "passwordConfirm",
+  "terms",
+  "privacy",
+];
+
+// A server 422 names the request's fields; each maps to the form field and
+// the message its client rule would have shown.
+const SERVER_FIELDS: Record<string, [FieldName, string]> = {
+  full_name: ["fullName", "auth:registerCandidate.validation.fullNameMin"],
+  email: ["email", "auth:register.validation.emailInvalid"],
+  password: ["password", "auth:registerCandidate.validation.passwordComplexity"],
+};
 
 const PASSWORD_RE = {
   upper: /[A-Z]/,
@@ -140,7 +162,24 @@ export default function RegisterCandidatePage() {
         : t("auth:register.validation.termsRequired"),
     };
     setFieldErrors(errs);
+    focusFirstError(errs, FIELD_ORDER);
     return Object.values(errs).every((v) => !v);
+  }
+
+  /** Puts a refusal the server pins on fields under them; false if it doesn't. */
+  function showServerFieldErrors(err: unknown): boolean {
+    const errs: FieldErrors = {};
+    if (axios.isAxiosError(err) && err.response?.status === 409) {
+      errs.email = t("auth:registerCandidate.errors.emailExists");
+    }
+    for (const field of validationErrorFields(err)) {
+      const mapped = SERVER_FIELDS[field];
+      if (mapped) errs[mapped[0]] = t(mapped[1]);
+    }
+    if (Object.keys(errs).length === 0) return false;
+    setFieldErrors((prev) => ({ ...prev, ...errs }));
+    focusFirstError(errs, FIELD_ORDER);
+    return true;
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -158,6 +197,7 @@ export default function RegisterCandidatePage() {
       });
       setIsSubmitted(true);
     } catch (err) {
+      if (showServerFieldErrors(err)) return;
       setFormError(
         t(
           apiErrorKey(err, {
@@ -216,7 +256,11 @@ export default function RegisterCandidatePage() {
           onSubmit={handleSubmit}
           noValidate
         >
-          {formError && <div className={errorAlertCls}>{formError}</div>}
+          {formError && (
+            <div role="alert" className={errorAlertCls}>
+              {formError}
+            </div>
+          )}
 
           <Field
             label={t("auth:registerCandidate.fullNameLabel")}
@@ -297,6 +341,7 @@ export default function RegisterCandidatePage() {
               {t("auth:register.agreementSection")}
             </Eyebrow>
             <AgreementCard
+              name="terms"
               title={t("auth:register.agreementSectionSiteTerms")}
               readFullLabel={t("auth:register.agreementReadFull")}
               onOpen={() => setIsTermsOpen(true)}
@@ -310,6 +355,7 @@ export default function RegisterCandidatePage() {
             />
             <div className="mt-2">
               <AgreementCard
+                name="privacy"
                 title={t("auth:register.agreementSectionPrivacy")}
                 readFullLabel={t("auth:register.agreementReadFull")}
                 onOpen={() => setIsPrivacyOpen(true)}
@@ -380,6 +426,7 @@ export default function RegisterCandidatePage() {
 
 /** Agreement card with eyebrow title, "read full" link, and a checkbox. */
 function AgreementCard({
+  name,
   title,
   readFullLabel,
   onOpen,
@@ -388,6 +435,8 @@ function AgreementCard({
   onChange,
   error,
 }: {
+  /** `data-field` key and id prefix, for focusFirstError and the error link. */
+  name: FieldName;
   title: string;
   readFullLabel: string;
   onOpen: () => void;
@@ -397,7 +446,7 @@ function AgreementCard({
   error?: string;
 }) {
   return (
-    <div className="rounded-lg border border-white/6 bg-card-raised px-4 py-3">
+    <div data-field={name} className="rounded-lg border border-white/6 bg-card-raised px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-medium text-white/65">{title}</p>
         <button
@@ -414,10 +463,11 @@ function AgreementCard({
           checked={isChecked}
           onChange={(e) => onChange(e.target.checked)}
           className="accent-copper"
+          {...fieldErrorProps(name, error)}
         />
         <span>{checkboxLabel}</span>
       </label>
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
+      <FieldError id={fieldErrorId(name)} error={error} className="mt-1 text-xs text-danger" />
     </div>
   );
 }

@@ -7,6 +7,8 @@ import AutoGrowTextarea from "@/components/ui/AutoGrowTextarea";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Eyebrow from "@/components/ui/Eyebrow";
+import { fieldErrorId, fieldErrorProps, fieldHintId } from "@/components/ui/fieldA11y";
+import FieldError from "@/components/ui/FieldError";
 import JobRequirementsInput from "@/components/ui/JobRequirementsInput";
 import JobTagsInput from "@/components/ui/JobTagsInput";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
@@ -168,6 +170,8 @@ export default function JobCreateDialog({
             <div className="flex items-start gap-2">
               <AutoGrowTextarea
                 id="title"
+                aria-label={t("admin:jobs.fields.title")}
+                {...fieldErrorProps("title", errors.title)}
                 value={form.title ?? ""}
                 onChange={(v) => set("title", v.replace(/\n/g, ""))}
                 minRows={1}
@@ -179,7 +183,7 @@ export default function JobCreateDialog({
                 onToggleRequest={() => set("is_featured", !(form.is_featured ?? false))}
               />
             </div>
-            {errors.title && <p className="mt-1 text-xs text-danger">{errors.title}</p>}
+            <FieldError id={fieldErrorId("title")} error={errors.title} className="mt-1 text-xs text-danger" />
             {form.is_featured && (
               <p className="mt-1 text-xs text-white/50">
                 {t("admin:jobs.featuredSetMessage")}
@@ -254,6 +258,7 @@ export default function JobCreateDialog({
               <input
                 id="location"
                 name="location"
+                {...fieldErrorProps("location", errors.location)}
                 type="text"
                 value={form.location ?? ""}
                 onChange={(e) => set("location", e.target.value)}
@@ -261,9 +266,7 @@ export default function JobCreateDialog({
                 className="min-w-[4ch] flex-1 border-b-2 border-transparent bg-transparent text-sm text-white/60 placeholder:text-placeholder outline-none [field-sizing:content] focus:border-focus focus:text-white/80"
               />
             </div>
-            {errors.location && (
-              <p className="text-xs text-danger">{errors.location}</p>
-            )}
+            <FieldError id={fieldErrorId("location")} error={errors.location} className="text-xs text-danger" />
 
             {/* Status */}
             <StatusPills
@@ -305,6 +308,7 @@ export default function JobCreateDialog({
               <input
                 id="short_description"
                 name="short_description"
+                {...fieldErrorProps("short_description", errors.short_description, { hasHint: true })}
                 type="text"
                 maxLength={JOB_SHORT_DESC_MAX}
                 value={form.short_description ?? ""}
@@ -312,15 +316,13 @@ export default function JobCreateDialog({
                 placeholder={t("admin:jobs.placeholders.shortDescription")}
                 className={ghostInputCls}
               />
-              <p className="mt-1 text-xs text-fg-muted">
+              <p id={fieldHintId("short_description")} className="mt-1 text-xs text-fg-muted">
                 <bdi>
                   {(form.short_description ?? "").length} / {JOB_SHORT_DESC_MAX}
                 </bdi>{" "}
                 {t("admin:jobs.fields.shortDescriptionHint")}
               </p>
-              {errors.short_description && (
-                <p className="mt-1 text-xs text-danger">{errors.short_description}</p>
-              )}
+              <FieldError id={fieldErrorId("short_description")} error={errors.short_description} className="mt-1 text-xs text-danger" />
             </div>
 
             <div>
@@ -328,15 +330,15 @@ export default function JobCreateDialog({
                 {t("admin:jobs.fields.description")}
               </label>
               <AutoGrowTextarea
+                id="description"
+                {...fieldErrorProps("description", errors.description)}
                 value={form.description ?? ""}
                 onChange={(v) => set("description", v)}
                 minRows={5}
                 placeholder={t("admin:jobs.placeholders.description")}
                 className={ghostInputCls}
               />
-              {errors.description && (
-                <p className="mt-1 text-xs text-danger">{errors.description}</p>
-              )}
+              <FieldError id={fieldErrorId("description")} error={errors.description} className="mt-1 text-xs text-danger" />
             </div>
           </div>
 
