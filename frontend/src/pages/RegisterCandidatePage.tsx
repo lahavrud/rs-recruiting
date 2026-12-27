@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { useTranslation } from "react-i18next";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import Button from "@/components/ui/Button";
 import Eyebrow from "@/components/ui/Eyebrow";
@@ -42,9 +42,12 @@ const PASSWORD_RE = {
 export default function RegisterCandidatePage() {
   const { t } = useTranslation(['auth', 'common', 'http', 'legal']);
   const { isAuthenticated } = useAuth();
+  // `?email=` comes from the already-applied screen: an account opened with
+  // the address on the application is linked to it at activation.
+  const [searchParams] = useSearchParams();
   const [form, setForm] = useState({
     fullName: "",
-    email: "",
+    email: searchParams.get("email")?.trim() ?? "",
     password: "",
     passwordConfirm: "",
   });

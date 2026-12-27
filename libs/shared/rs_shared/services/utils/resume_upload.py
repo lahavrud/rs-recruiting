@@ -87,3 +87,42 @@ async def discard_resume_file(
     defer_after_commit(
         lambda: delete_file_best_effort(storage, key, logger, context=context)
     )
+
+
+async def candidate_resume_keys(
+    candidate_id: int, profile_resume_path: str | None, session: AsyncSession
+) -> list[str]:
+    """Every stored CV a candidate holds: the profile's and each application's.
+
+    An application can hold its own file (a signed-in apply with a new
+    upload, an edit, an admin replace), so the profile's path alone misses
+    them. Read before the rows are cleared or deleted.
+    """
+    snapshots = await session.scalars(
+        select(Application.resume_path).where(
+            Application.candidate_id == candidate_id,  # pyright: ignore[reportArgumentType]
+            Application.resume_path.is_not(None),  # type: ignore[union-attr]
+        )
+    )
+    keys = {key for key in snapshots if key}
+    if profile_resume_path:
+        keys.add(profile_resume_path)
+    return sorted(keys)
+
+
+async def discard_resume_files(
+    keys: list[str],
+    storage: StorageProvider,
+    session: AsyncSession,
+    *,
+    logger: Logger,
+    context: str,
+) -> None:
+    """``discard_resume_file`` for each key: after commit, unless still in use.
+
+    For erasing a candidate: call it once their rows no longer point at the
+    keys, so a file another candidate's row uses stays and a rollback never
+    leaves a row pointing at a deleted file.
+    """
+    for key in keys:
+        await discard_resume_file(key, storage, session, logger=logger, context=context)

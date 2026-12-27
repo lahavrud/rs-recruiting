@@ -119,6 +119,12 @@ export default function ApplicationPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // The server refused a second application (409): say how to update the
+  // one already sent instead of an error over a form that cannot be sent.
+  const [refusedAsDuplicate, setRefusedAsDuplicate] = useState<{
+    applicationId: number | null;
+    editable: boolean;
+  } | null>(null);
   const submitErrorRef = useRef<HTMLDivElement>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -459,19 +465,25 @@ export default function ApplicationPage() {
       setIsSuccess(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
-      // 409 already_applied_editable carries an application_id — redirect
-      // the candidate straight to their existing application's editor (lands
-      // in #610). For now navigate to the placeholder candidate-applications
-      // route; if it 404s, the message in submitError still informs them.
+      // A 409 for an application already sent. A signed-in candidate with
+      // one still new goes straight to its editor. Anyone else gets the
+      // already-applied screen: a guest's editor is behind a login they do
+      // not have, and a locked application has no editor at all.
       if (axios.isAxiosError(err) && err.response?.status === 409) {
         const detail = err.response?.data?.detail;
-        if (
-          detail &&
-          typeof detail === "object" &&
-          detail.error_code === "already_applied_editable" &&
-          typeof detail.application_id === "number"
-        ) {
-          navigate(`/candidate/applications/${detail.application_id}`);
+        const code = detail && typeof detail === "object" ? detail.error_code : null;
+        if (code === "already_applied_editable" && typeof detail.application_id === "number") {
+          if (isLoggedInCandidate) {
+            navigate(`/candidate/applications/${detail.application_id}`);
+            return;
+          }
+          setRefusedAsDuplicate({ applicationId: detail.application_id, editable: true });
+          window.scrollTo({ top: 0 });
+          return;
+        }
+        if (code === "already_applied_locked") {
+          setRefusedAsDuplicate({ applicationId: null, editable: false });
+          window.scrollTo({ top: 0 });
           return;
         }
       }
@@ -507,8 +519,24 @@ export default function ApplicationPage() {
     return (
       <AlreadyApplied
         jobId={job.id}
+        jobTitle={job.title}
         applicationId={job.my_application.id}
         isEditable={job.my_application.editable}
+        isSignedIn={isLoggedInCandidate}
+        email={loggedInCandidateEmail ?? undefined}
+      />
+    );
+  }
+
+  if (job && refusedAsDuplicate) {
+    return (
+      <AlreadyApplied
+        jobId={job.id}
+        jobTitle={job.title}
+        applicationId={refusedAsDuplicate.applicationId}
+        isEditable={refusedAsDuplicate.editable}
+        isSignedIn={isLoggedInCandidate}
+        email={form.email.trim() || undefined}
       />
     );
   }
