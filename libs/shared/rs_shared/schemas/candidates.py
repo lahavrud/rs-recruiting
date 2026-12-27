@@ -15,7 +15,10 @@ from pydantic import (
     field_validator,
 )
 
-from rs_shared.core.services.file_validation import has_invisible_chars
+from rs_shared.core.services.file_validation import (
+    UNSAFE_FILENAME_CHARS,
+    has_invisible_chars,
+)
 from rs_shared.enums import ApplicationStatus, CandidateApplicationState
 from rs_shared.schemas.jobs import JobRead
 
@@ -309,7 +312,7 @@ class CandidateMeUpdate(BaseModel):
         # plus a small set of locale punctuation. Reject obvious shell metas,
         # and control and format characters: a bidi override makes
         # ``cv<U+202E>fdp.exe`` read as ``cvexe.pdf``.
-        unsafe = any(c in stripped for c in '<>:"|?*')
+        unsafe = any(c in stripped for c in UNSAFE_FILENAME_CHARS)
         if unsafe or has_invisible_chars(stripped):
             raise ValueError("resume_filename contains unsafe characters")
         return stripped

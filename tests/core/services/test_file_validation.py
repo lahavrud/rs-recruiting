@@ -163,6 +163,8 @@ _RLO = "\u202e"
         ("", "resume"),
         (".pdf", "resume.pdf"),
         (f"{_RLO}", "resume"),
+        ('CV: "Dana" <final>?.pdf', "CV Dana final.pdf"),
+        ("cv...v2..pdf", "cv.v2.pdf"),
     ],
 )
 def test_clean_display_filename(raw, clean):
@@ -173,6 +175,17 @@ def test_clean_display_filename_caps_the_length_and_keeps_the_extension():
     cleaned = clean_display_filename("א" * 250 + ".docx")
     assert len(cleaned) == MAX_DISPLAY_FILENAME_LEN
     assert cleaned.endswith(".docx")
+
+
+@pytest.mark.parametrize(
+    "raw", ["CV: Dana.pdf", f"a{_RLO}b.pdf", "x" * 99 + "..pdf", "a..b.pdf", "../c.pdf"]
+)
+def test_a_cleaned_label_is_accepted_back_by_a_rename(raw):
+    """The label shown is what a rename PATCH submits back: never a 422."""
+    from rs_shared.schemas import CandidateMeUpdate
+
+    cleaned = clean_display_filename(raw)
+    assert CandidateMeUpdate(resume_filename=cleaned).resume_filename == cleaned
 
 
 def test_has_invisible_chars():
