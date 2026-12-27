@@ -11,6 +11,9 @@ def as_utc(ts: datetime) -> datetime:
     with an aware value raises ``TypeError`` (the admin counts 500 of
     2026-12-26). Everything we write is UTC, so naive means UTC. A naive value
     would also serialize without an offset, which a browser reads as local time.
+
+    Migration ``48a1f1562519`` converts prod's naive columns; once prod is on
+    it (check ``information_schema``), this can go in the release after.
     """
     return ts.replace(tzinfo=timezone.utc) if ts.tzinfo is None else ts
 
