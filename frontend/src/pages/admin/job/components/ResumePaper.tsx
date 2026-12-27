@@ -7,7 +7,7 @@ import Icon from "@/components/ui/Icon";
 import { ResumeViewer } from "@/components/ui/ResumeViewer";
 import { isIOS } from "@/utils/resume";
 
-import { loadResume } from "../resumeCache";
+import { isMissingFile, loadResume } from "../resumeCache";
 import CvPane from "./CvPane";
 
 /** The sheet: a nested paper theme (design/theme-paper.css), so it paints with the semantic tokens. */
@@ -37,18 +37,43 @@ function LoadingCue({ visible }: { visible: boolean }) {
 }
 
 /** Full-screen reader, opened by the margin button (wide) or the sheet's action (phone). */
-function useReader(resumePath: string, name: string) {
+function useReader(resumePath: string, name: string, onNotFound?: () => void) {
   const [open, setOpen] = useState(false);
   return {
     open: () => setOpen(true),
-    viewer: open ? <ResumeViewer resumePath={resumePath} candidateName={name} onClose={() => setOpen(false)} /> : null,
+    viewer: open ? (
+      <ResumeViewer resumePath={resumePath} candidateName={name} onClose={() => setOpen(false)} onNotFound={onNotFound} />
+    ) : null,
   };
+}
+
+/**
+ * The application names a file that storage no longer has (an earlier bug deleted files still in use).
+ * Said quietly on the sheet, with nothing to open; the replace action sits just below it.
+ */
+function MissingSheet() {
+  const { t } = useTranslation("admin");
+  return (
+    <div data-theme="paper" role="status" className={`${SHEET} flex min-h-40 items-center p-6`}>
+      <p className="text-body text-fg-muted">{t("admin:jobPage.cv.missing")}</p>
+    </div>
+  );
 }
 
 /** Phones and files that cannot render inline: the sheet offers only the full-screen reader. */
 function PaperPanel({ resumePath, name, message }: { resumePath: string; name: string; message?: string }) {
   const { t } = useTranslation("admin");
-  const reader = useReader(resumePath, name);
+  // A phone does not download the CV until asked, so it learns the file is gone from the reader.
+  const [missing, setMissing] = useState(false);
+  const reader = useReader(resumePath, name, () => setMissing(true));
+  if (missing) {
+    return (
+      <>
+        <MissingSheet />
+        {reader.viewer}
+      </>
+    );
+  }
   return (
     <div data-theme="paper" className={`${SHEET} flex min-h-40 flex-col items-start justify-center gap-3 p-6`}>
       {message && <p className="text-body text-fg-muted">{message}</p>}
@@ -71,9 +96,9 @@ function PaperPanel({ resumePath, name, message }: { resumePath: string; name: s
  */
 function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
   const { t } = useTranslation(["admin", "common"]);
-  const [state, setState] = useState<{ kind: "loading" } | { kind: "ready"; url: string; blob: Blob } | { kind: "fallback" }>({
-    kind: "loading",
-  });
+  const [state, setState] = useState<
+    { kind: "loading" } | { kind: "ready"; url: string; blob: Blob } | { kind: "fallback" } | { kind: "missing" }
+  >({ kind: "loading" });
   const [engine, setEngine] = useState<"pdfjs" | "iframe">("pdfjs");
   const [loaded, setLoaded] = useState(false);
   const [shown, setShown] = useState(false);
@@ -87,8 +112,8 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
       .then((src) => {
         if (!cancelled) setState(src.kind === "pdf" ? { kind: "ready", url: src.url, blob: src.blob } : { kind: "fallback" });
       })
-      .catch(() => {
-        if (!cancelled) setState({ kind: "fallback" });
+      .catch((err: unknown) => {
+        if (!cancelled) setState({ kind: isMissingFile(err) ? "missing" : "fallback" });
       });
     return () => {
       cancelled = true;
@@ -116,6 +141,7 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
     };
   }, [loaded]);
 
+  if (state.kind === "missing") return <MissingSheet />;
   if (state.kind === "fallback") {
     return <PaperPanel resumePath={resumePath} name={name} message={t("admin:jobPage.cv.unavailable")} />;
   }
@@ -186,6 +212,6 @@ export default function ResumePaper({
       </div>
     );
   }
-  if (!isWide || isIOS()) return <PaperPanel resumePath={resumePath} name={name} />;
+  if (!isWide || isIOS()) return <PaperPanel key={resumePath} resumePath={resumePath} name={name} />;
   return <InlinePdf key={resumePath} resumePath={resumePath} name={name} />;
 }

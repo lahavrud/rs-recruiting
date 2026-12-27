@@ -6,7 +6,11 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from pydantic import ValidationError as PydanticValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_api.api.uploads import validate_upload
+from rs_api.api.uploads import (
+    RESUME_ALLOWED_TYPES,
+    RESUME_MAX_BYTES,
+    validate_upload,
+)
 from rs_api.infrastructure.dependencies import client_ip, get_current_candidate
 from rs_shared.core.infrastructure.database import get_session
 from rs_shared.core.infrastructure.transactions import transactional
@@ -18,14 +22,6 @@ from rs_shared.services.candidate.profile import (
     remove_resume,
     replace_resume,
 )
-
-_RESUME_ALLOWED_TYPES = frozenset(
-    {
-        "application/pdf",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    }
-)
-_RESUME_MAX_BYTES = 10 * 1024 * 1024
 
 router = APIRouter(prefix="/api/candidate", tags=["candidate"])
 
@@ -112,7 +108,7 @@ async def upload_resume(
     session: AsyncSession = Depends(get_session),
 ) -> CandidateMeRead:
     """Upload (or replace) the candidate's profile-level resume."""
-    content = await validate_upload(resume, _RESUME_ALLOWED_TYPES, _RESUME_MAX_BYTES)
+    content = await validate_upload(resume, RESUME_ALLOWED_TYPES, RESUME_MAX_BYTES)
     filename = resume.filename or "resume"
     user, profile = current
     try:
