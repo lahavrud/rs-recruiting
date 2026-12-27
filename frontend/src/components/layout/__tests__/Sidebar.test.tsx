@@ -73,7 +73,7 @@ describe("Sidebar", () => {
       "/admin",
       "/admin/companies",
       "/admin/candidates",
-      "/admin/profile",
+      "/admin/settings",
     ]);
     expect(screen.getByRole("link", { name: "משרות, 5" })).toHaveAttribute("aria-current", "page");
     // A count of 0 shows no badge.
@@ -196,5 +196,14 @@ describe("person search", () => {
     expect(screen.queryByRole("button", { name: "חיפוש מועמד" })).not.toBeInTheDocument();
     renderWith(UserRole.COMPANY, "/company/jobs");
     expect(screen.queryByRole("button", { name: "חיפוש מועמד" })).not.toBeInTheDocument();
+  });
+
+  it("pins settings to the foot of the nav, apart from the work", () => {
+    renderWith(UserRole.ADMIN, "/admin/settings");
+    const settings = screen.getByRole("link", { name: "הגדרות" });
+    expect(settings).toHaveAttribute("aria-current", "page");
+    const foot = settings.closest("ul");
+    expect(foot).toHaveClass("mt-auto");
+    expect(foot?.querySelectorAll("a")).toHaveLength(1);
   });
 });

@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_shared.enums import InviteTokenStatus
 from rs_shared.models import ActivationToken, Application, CandidateProfile, Job, User
 from rs_shared.services.admin.overview import get_overview
 
@@ -153,3 +154,28 @@ async def test_get_overview_pending_companies_counts_only_unapproved(
     inbox = (await get_overview(session))["inbox"]
     assert inbox["pending_companies"] == 0
     assert inbox["oldest_pending_company_days"] is None
+
+
+@pytest.mark.asyncio
+async def test_pending_invites_counts_only_unexpired_pending(
+    session: AsyncSession, make_invite
+):
+    """An unused invite past its expiry is still PENDING in the DB, but not pending.
+
+    Regression: the companies page's invites header said "3 ממתינות" over 2
+    waiting and 1 expired, because the count read the status alone.
+    """
+    now = datetime.now(timezone.utc)
+    hour = timedelta(hours=1)
+    await make_invite("live", email="a@example.com", expires_at=now + hour)
+    await make_invite("expired", email="b@example.com", expires_at=now - hour)
+    await make_invite(
+        "used",
+        email="c@example.com",
+        status=InviteTokenStatus.USED,
+        expires_at=now + timedelta(hours=1),
+    )
+
+    result = await get_overview(session)
+
+    assert result["inbox"]["pending_invites"] == 1

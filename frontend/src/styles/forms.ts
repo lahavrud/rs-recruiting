@@ -14,10 +14,13 @@ export const ADMIN_TEXTAREA_CLS =
   "block w-full resize-y rounded-control border border-line bg-surface-sunken px-3 py-2.5 text-body text-fg sm:py-3 " +
   "placeholder:text-placeholder focus:border-fg/40 focus:outline-none";
 
-/** The admin's one-line input, on the same tokens as its textarea. */
+/**
+ * The admin's one-line input, on the semantic tokens: the control height, reading-size text and
+ * the theme's quiet focus border (`--input-*`, no copper glow). Pair it with `<Field>`.
+ */
 export const ADMIN_INPUT_CLS =
-  "block h-control-sm w-full rounded-control border border-line bg-surface-sunken px-3 text-body text-fg " +
-  "placeholder:text-placeholder focus:border-fg/40 focus:outline-none";
+  "block h-control w-full rounded-control border border-(--input-border) bg-surface-sunken px-3 text-(length:--text-body) text-fg " +
+  "placeholder:text-placeholder focus:border-(--input-focus-border) focus:outline-none aria-invalid:border-destructive";
 
 export const SELECT_CLS = INPUT_CLS;
 

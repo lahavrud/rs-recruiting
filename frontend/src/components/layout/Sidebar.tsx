@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { useModalFocus } from "@/hooks/useModalFocus";
 import { usePendingCompanies } from "@/hooks/usePendingCompanies";
-import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
+import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminSettingsPage } from "@/pages/admin/adminNavRoutes";
 import { isOldRecordState, isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
 import CandidateSearchTrigger from "@/pages/admin/search/CandidateSearchTrigger";
 import { UserRole } from "@/types/enums";
@@ -68,7 +68,7 @@ function NavRow({
 /** Where the sidebar stops being an off-canvas panel (`md`). */
 const MD_UP = "(min-width: 48rem)";
 
-// ─── Admin nav: four items, icon rail on the job page ────────────────────────
+// ─── Admin nav: the work above, settings at the foot; icon rail on the job page ─
 
 const ICON_PROPS = {
   viewBox: "0 0 24 24",
@@ -111,18 +111,20 @@ const ADMIN_NAV: (NavItemDef & { icon: ReactNode })[] = [
       </svg>
     ),
   },
-  {
-    labelKey: "nav:adminSettings",
-    to: "/admin/profile",
-    icon: (
-      <svg {...ICON_PROPS}>
-        <path d="M4.5 7h8M16.5 7h3M4.5 17h3M11.5 17h8" />
-        <circle cx="14.5" cy="7" r="2" />
-        <circle cx="9.5" cy="17" r="2" />
-      </svg>
-    ),
-  },
 ];
+
+/** Pinned to the foot of the nav, apart from the work: the admin's own settings. */
+const ADMIN_SETTINGS_NAV: (typeof ADMIN_NAV)[number] = {
+  labelKey: "nav:adminSettings",
+  to: "/admin/settings",
+  icon: (
+    <svg {...ICON_PROPS}>
+      <path d="M4.5 7h8M16.5 7h3M4.5 17h3M11.5 17h8" />
+      <circle cx="14.5" cy="7" r="2" />
+      <circle cx="9.5" cy="17" r="2" />
+    </svg>
+  ),
+};
 
 function AdminNavRow({
   item,
@@ -232,10 +234,10 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     { labelKey: "nav:myProfile", to: "/candidate/profile" },
   ];
 
-  // The four pages this nav links to load before the first click on them, not on it.
+  // The pages this nav links to load before the first click on them, not on it.
   useEffect(() => {
     if (!isAdminUser) return;
-    return preloadOnIdle([AdminHomePage, AdminCompaniesPage, AdminCandidatesPage, AdminProfilePage]);
+    return preloadOnIdle([AdminHomePage, AdminCompaniesPage, AdminCandidatesPage, AdminSettingsPage]);
   }, [isAdminUser]);
 
   const flatNav = user?.role === UserRole.CANDIDATE ? candidateNav : companyNav;
@@ -255,23 +257,30 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   });
 
   const navContent = (
-    <nav className={`flex-1 p-3 ${isCollapsed ? "md:px-0" : ""}`}>
+    <nav className={`flex flex-1 flex-col p-3 ${isCollapsed ? "md:px-0" : ""}`}>
       {user?.role === UserRole.ADMIN ? (
-        <ul className="space-y-0.5">
-          <li className="pb-2">
-            <CandidateSearchTrigger variant="nav" isCollapsed={isCollapsed} onOpen={onClose} />
-          </li>
-          {ADMIN_NAV.map((item) => (
-            <li key={item.to}>
-              <AdminNavRow
-                item={item}
-                isCollapsed={isCollapsed}
-                badge={badges[item.to] ?? null}
-                onClose={onClose}
-              />
+        <>
+          <ul className="space-y-0.5">
+            <li className="pb-2">
+              <CandidateSearchTrigger variant="nav" isCollapsed={isCollapsed} onOpen={onClose} />
             </li>
-          ))}
-        </ul>
+            {ADMIN_NAV.map((item) => (
+              <li key={item.to}>
+                <AdminNavRow
+                  item={item}
+                  isCollapsed={isCollapsed}
+                  badge={badges[item.to] ?? null}
+                  onClose={onClose}
+                />
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-auto border-t border-line pt-3">
+            <li>
+              <AdminNavRow item={ADMIN_SETTINGS_NAV} isCollapsed={isCollapsed} badge={null} onClose={onClose} />
+            </li>
+          </ul>
+        </>
       ) : (
         <div className="space-y-0.5">
           {flatNav.map((item) => (
