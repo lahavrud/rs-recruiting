@@ -15,7 +15,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    * Nothing to do right now (a Save on a clean form): the variant's inactive look, announced as
    * unavailable (`aria-disabled`), clicks and Enter/Space ignored, and focus kept. Never `disabled`,
    * which would drop focus to <body> when it turns on under the user. Not `pending`: that keeps
-   * the variant's full look, so the two are separate attributes (`data-inactive`, `data-pending`).
+   * the variant's full look, so `pending` wins when both are set (`data-pending`, no `data-inactive`).
+   * Every variant cancels its hover and press changes while inactive.
    */
   inactive?: boolean;
   children: ReactNode;
@@ -27,11 +28,13 @@ export default function Button({
   size = "md",
   className = "",
   pending,
-  inactive,
+  inactive: inactiveProp,
   children,
   onClick,
   ...props
 }: ButtonProps) {
+  // Pending wins: a request in flight keeps the variant's full look, so it is never also inactive.
+  const inactive = inactiveProp && !pending;
   return (
     <button
       className={`${buttonClass({ variant, size })} ${className}`}

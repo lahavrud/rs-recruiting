@@ -26,7 +26,7 @@ export type ButtonSize = "xs" | "sm" | "md" | "lg" | "control" | "control-sm" | 
 const variantCls: Record<ButtonVariant, string> = {
   primary:
     // Disabled is a neutral fill, not faded copper: brown-on-brown text read ~2:1.
-    "bg-action font-medium text-on-action hover:bg-action-hover active:bg-action-hover disabled:cursor-not-allowed disabled:bg-action-disabled disabled:text-on-action-disabled disabled:hover:bg-action-disabled disabled:active:bg-action-disabled data-pending:hover:bg-action data-pending:active:bg-action data-inactive:cursor-not-allowed data-inactive:bg-action-disabled data-inactive:text-on-action-disabled data-inactive:hover:bg-action-disabled data-inactive:active:bg-action-disabled",
+    "bg-action font-medium text-on-action hover:bg-action-hover active:bg-action-hover disabled:cursor-not-allowed disabled:bg-action-disabled disabled:text-on-action-disabled disabled:hover:bg-action-disabled disabled:active:bg-action-disabled data-pending:hover:bg-action data-pending:active:bg-action",
   // Roles, painted with semantic tokens (a theme scope remaps them; see design/tokens.css).
   secondary:
     "border border-line-strong text-fg-muted hover:border-fg/40 hover:text-fg disabled:cursor-not-allowed disabled:opacity-60",
@@ -48,20 +48,40 @@ const variantCls: Record<ButtonVariant, string> = {
   // Hover lightens the tint: a deeper one put the text under 4.5:1 (/25 read 3.8).
   success:
     "bg-success/15 font-medium text-success hover:bg-success/10 disabled:cursor-not-allowed disabled:opacity-50",
-  // At a limit (a zoom at its last level): dimmed, and no wash or colour change on hover or press.
-  // Opt-in through `data-limit`, set beside `aria-disabled` (not `disabled`: a focused button that turns
-  // `disabled` drops focus to <body>). `aria-disabled` alone is no trigger: a pending Button and a
-  // confirmed ActionButton carry it too, and keep their full look.
   quiet:
-    "text-fg-muted hover:bg-wash-hover hover:text-fg active:bg-wash-selected disabled:cursor-default data-limit:opacity-40 data-limit:hover:bg-transparent data-limit:hover:text-fg-muted data-limit:active:bg-transparent",
+    "text-fg-muted hover:bg-wash-hover hover:text-fg active:bg-wash-selected disabled:cursor-default",
   outline: "border border-fg/20 text-fg hover:bg-wash-hover active:bg-wash-selected disabled:cursor-default",
   link: "text-fg underline decoration-fg/30 underline-offset-4 hover:bg-wash-hover active:bg-wash-selected disabled:cursor-default",
   // Dark text on copper-light at 85%: 4.6:1 at worst (copper at 75% read 3.5:1).
   confirmed: "bg-copper-light/85 font-medium text-on-action disabled:cursor-default",
 };
 
-/** `Button inactive` on the other variants: dimmed like their `disabled:` look (primary has its own neutral fill above). */
-const INACTIVE_CLS = "data-inactive:cursor-not-allowed data-inactive:opacity-60";
+/**
+ * `Button inactive` (focusable, unavailable): the variant's resting look, dimmed, with every hover
+ * and press change cancelled, so the control never answers the hand. Set beside `aria-disabled`,
+ * never `disabled` (a focused button that turns `disabled` drops focus to <body>). `aria-disabled`
+ * alone is no trigger: a pending Button and a confirmed ActionButton carry it too and keep their
+ * full look. Each entry mirrors the `hover:`/`active:` rules of its variant above.
+ */
+const INACTIVE = "data-inactive:cursor-not-allowed";
+const DIM = `${INACTIVE} data-inactive:opacity-60`;
+const inactiveCls: Record<ButtonVariant, string> = {
+  // Its neutral fill is the `disabled:` look, not a dim.
+  primary: `${INACTIVE} data-inactive:bg-action-disabled data-inactive:text-on-action-disabled data-inactive:hover:bg-action-disabled data-inactive:active:bg-action-disabled`,
+  secondary: `${DIM} data-inactive:hover:border-line-strong data-inactive:hover:text-fg-muted`,
+  destructive: `${DIM} data-inactive:hover:border-destructive/40`,
+  dismiss: `${DIM} data-inactive:hover:border-(--dismiss-border) data-inactive:hover:bg-transparent data-inactive:hover:text-(--dismiss-fg) data-inactive:active:bg-transparent`,
+  ghost: `${DIM} data-inactive:hover:border-white/20 data-inactive:hover:text-white/60`,
+  "ghost-dim": `${DIM} data-inactive:hover:border-white/20 data-inactive:hover:bg-transparent data-inactive:hover:text-white/60`,
+  "ghost-danger": `${DIM} data-inactive:hover:border-white/10 data-inactive:hover:text-white/50`,
+  danger: `${DIM} data-inactive:hover:bg-transparent`,
+  success: `${DIM} data-inactive:hover:bg-success/15`,
+  // At a limit (a zoom at its last level): dimmer than the rest, as it always was.
+  quiet: `${INACTIVE} data-inactive:opacity-40 data-inactive:hover:bg-transparent data-inactive:hover:text-fg-muted data-inactive:active:bg-transparent`,
+  outline: `${DIM} data-inactive:hover:bg-transparent data-inactive:active:bg-transparent`,
+  link: `${DIM} data-inactive:hover:bg-transparent data-inactive:active:bg-transparent`,
+  confirmed: DIM,
+};
 
 const sizeCls: Record<ButtonSize, string> = {
   xs: "px-2 py-1 text-(length:--fs-label)",
@@ -93,6 +113,5 @@ export const interactiveOverlay = interactive.overlay;
  * buttons use this instead of copying classes; `Button` itself is built on it.
  */
 export function buttonClass({ variant = "primary", size = "md" }: { variant?: ButtonVariant; size?: ButtonSize } = {}): string {
-  const inactive = variant === "primary" ? "" : INACTIVE_CLS;
-  return `inline-flex items-center justify-center rounded-control outline-offset-2 ${pressGive} data-pending:cursor-default ${variantCls[variant]} ${inactive} ${sizeCls[size]}`.replace(/ {2,}/g, " ");
+  return `inline-flex items-center justify-center rounded-control outline-offset-2 ${pressGive} data-pending:cursor-default ${variantCls[variant]} ${inactiveCls[variant]} ${sizeCls[size]}`;
 }
