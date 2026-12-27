@@ -12,7 +12,15 @@ import { describe, expect, it } from "vitest";
 import "@/i18n";
 import Dialog from "@/components/ui/Dialog";
 
-function Harness({ withField = false, inMenu = false }: { withField?: boolean; inMenu?: boolean }) {
+function Harness({
+  withField = false,
+  inMenu = false,
+  initialFocus,
+}: {
+  withField?: boolean;
+  inMenu?: boolean;
+  initialFocus?: "field" | "dialog";
+}) {
   const [open, setOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(inMenu);
   const opener = (
@@ -46,6 +54,7 @@ function Harness({ withField = false, inMenu = false }: { withField?: boolean; i
         open={open}
         onOpenChange={setOpen}
         title="Title"
+        initialFocus={initialFocus}
         footer={<button type="button">delete</button>}
       >
         {withField && <input aria-label="name" />}
@@ -66,6 +75,13 @@ describe("Dialog focus", () => {
     render(<Harness withField />);
     open();
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "name" }));
+  });
+
+  it('with initialFocus="dialog", starts on the dialog even when it has a field', () => {
+    // The job dialogs: their first field is a borderless title, where focus showed only a caret.
+    render(<Harness withField initialFocus="dialog" />);
+    open();
+    expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Title" }));
   });
 
   it("without a field, starts on the dialog itself (announced by its title), not a button", () => {

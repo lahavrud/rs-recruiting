@@ -30,6 +30,13 @@ interface DialogProps {
    * title accessible.
    */
   headerContent?: ReactNode;
+  /**
+   * Where focus lands on open. "field" (default): the first field, so typing can start at once.
+   * "dialog": the dialog itself, announced by its title. Use it when the first field is an
+   * inline, borderless one (the job dialogs' big title): focus there showed only a caret, and
+   * the first key edited the title.
+   */
+  initialFocus?: "field" | "dialog";
 }
 
 // What a dialog's opening focus lands on: its first field, so typing can start at once.
@@ -71,6 +78,7 @@ export default function Dialog({
   size = "md",
   preventOutsideClose = false,
   headerContent,
+  initialFocus = "field",
 }: DialogProps) {
   const { t } = useTranslation(['common', 'http']);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -92,7 +100,7 @@ export default function Dialog({
             e.preventDefault();
             openerRef.current = openerOf(document.activeElement);
             const content = contentRef.current;
-            const field = content?.querySelector<HTMLElement>(FIRST_FIELD);
+            const field = initialFocus === "field" ? content?.querySelector<HTMLElement>(FIRST_FIELD) : null;
             (field ?? content)?.focus();
           }}
           // Radix returns focus to whatever had it at open, which is gone when that
