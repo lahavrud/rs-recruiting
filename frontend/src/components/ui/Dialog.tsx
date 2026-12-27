@@ -30,6 +30,11 @@ interface DialogProps {
    * title accessible.
    */
   headerContent?: ReactNode;
+  /**
+   * Keep the footer's actions in view while a long body scrolls under them (a dialog whose
+   * content can outgrow the screen, such as an email preview).
+   */
+  stickyFooter?: boolean;
 }
 
 const sizeCls: Record<Size, string> = {
@@ -53,6 +58,7 @@ export default function Dialog({
   size = "md",
   preventOutsideClose = false,
   headerContent,
+  stickyFooter = false,
 }: DialogProps) {
   const { t } = useTranslation(['common', 'http']);
   return (
@@ -115,7 +121,18 @@ export default function Dialog({
           </div>
           {children && <div className="mt-4">{children}</div>}
           {footer && (
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2 *:flex-1 *:whitespace-nowrap">{footer}</div>
+            <div
+              className={[
+                "mt-6 flex flex-wrap items-center justify-center gap-2 *:flex-1 *:whitespace-nowrap",
+                // Pinned to the dialog's bottom edge (its padding is the scroll container's, so the
+                // offset and margins undo it), on the dialog's own surface.
+                stickyFooter
+                  ? "sticky -bottom-4 -mx-4 -mb-4 border-t border-line bg-surface-raised px-4 pt-3 pb-4 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6"
+                  : "",
+              ].join(" ")}
+            >
+              {footer}
+            </div>
           )}
         </RadixDialog.Content>
       </RadixDialog.Portal>

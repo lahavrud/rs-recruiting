@@ -13,4 +13,11 @@ describe("EmailFrame", () => {
     // Same origin only so the page can read the height; without allow-scripts nothing inside runs.
     expect(frame.getAttribute("sandbox")).toBe("allow-same-origin");
   });
+
+  it("keeps a set height when asked, instead of growing to the email", () => {
+    render(<EmailFrame html="<p>x</p>" title="המייל" fixedHeight={420} />);
+    const frame = screen.getByTitle("המייל");
+    frame.dispatchEvent(new Event("load"));
+    expect(frame).toHaveStyle({ height: "420px" });
+  });
 });

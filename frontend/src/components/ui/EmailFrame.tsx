@@ -12,14 +12,27 @@ const INITIAL_HEIGHT_PX = 480;
  * off, nothing inside can use it. The email keeps its own light colours: it is a preview of the
  * real thing, not themed.
  */
-export default function EmailFrame({ html, title, className }: { html: string; title: string; className?: string }) {
+export default function EmailFrame({
+  html,
+  title,
+  className,
+  fixedHeight,
+}: {
+  html: string;
+  title: string;
+  className?: string;
+  /** A set height (px) the email scrolls inside, instead of growing to its content once loaded. */
+  fixedHeight?: number;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
-  const [height, setHeight] = useState(INITIAL_HEIGHT_PX);
+  const [measured, setMeasured] = useState(INITIAL_HEIGHT_PX);
+  const height = fixedHeight ?? measured;
 
   const measure = useCallback(() => {
+    if (fixedHeight !== undefined) return;
     const doc = frame.current?.contentDocument;
-    if (doc?.documentElement) setHeight(doc.documentElement.scrollHeight);
-  }, []);
+    if (doc?.documentElement) setMeasured(doc.documentElement.scrollHeight);
+  }, [fixedHeight]);
 
   // The frame's width follows the dialog (a phone rotating, a window resizing), and the email reflows.
   useEffect(() => {
