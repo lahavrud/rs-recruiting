@@ -129,7 +129,7 @@ def site_footer_html(site_url: str) -> str:
     )
     return (
         "<footer>\n"
-        f'  <nav aria-label="תחתית האתר">\n  <ul>\n{items}  </ul>\n  </nav>\n'
+        f"  <nav>\n  <ul>\n{items}  </ul>\n  </nav>\n"
         f"  <p>&copy; {datetime.now(UTC).year} {e(SITE_NAME)}. "
         f"{e(FOOTER_COPYRIGHT)}</p>\n"
         "</footer>\n"

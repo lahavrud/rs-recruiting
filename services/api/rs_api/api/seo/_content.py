@@ -24,7 +24,8 @@ DISALLOWED_PATHS = (
 # Hebrew copy for prerendered pages. Mirrors the SPA's `landing.seo.*` and
 # `publicJobs.board.*` i18n keys — duplicated here because the prerender
 # endpoints run server-side without access to the frontend's locale bundle.
-# Keep in sync with frontend/src/locales/he.json when wording changes.
+# Keep in sync with frontend/src/locales/he/*.json when wording changes
+# (tests/api/test_seo_locale_sync.py checks the landing and nav copy).
 HOME_TITLE = "RS Recruiting — גיוס ניהול ותפעול נכסים"
 HOME_HEADLINE = "גיוס לתפקידי ניהול ותפעול מבנים ונכסים"
 HOME_DESCRIPTION = (
@@ -89,7 +90,7 @@ ARTICLES_DESCRIPTION = (
     "מדריכים, ניתוחי שוק וטיפים לתפקידים בתחום ניהול ותפעול מבנים ונכסים בישראל."
 )
 
-# /about — mirrors frontend/src/locales/he.json `about.*`.
+# /about — mirrors frontend/src/locales/he/about.json.
 ABOUT_TITLE = "RS Recruiting — אודות"
 ABOUT_DESCRIPTION = (
     "הכירו את RS Recruiting — משרד גיוס והשמה בוטיקי המתמחה בניהול ותפעול נכסים ומבנים."

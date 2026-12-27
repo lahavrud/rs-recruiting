@@ -1,0 +1,96 @@
+"""The prerender's Hebrew copy must equal the SPA's locale strings.
+
+Reads frontend/ on purpose, and must fail (never skip) if a file is missing:
+a skipped drift check is a silent one.
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from rs_api.api.seo import _content as c
+
+_LOCALES = Path(__file__).parents[2] / "frontend/src/locales/he"
+
+
+def _load(name: str) -> dict:
+    return json.loads((_LOCALES / f"{name}.json").read_text(encoding="utf-8"))
+
+
+_LANDING = _load("landing")
+_NAV = _load("nav")
+
+
+def _landing(path: str) -> str:
+    node = _LANDING
+    for part in path.split("."):
+        node = node[part]
+    return node
+
+
+# (landing.json key path, _content constant or tuple index)
+_LANDING_SCALARS = {
+    "hero.eyebrow": c.HOME_EYEBROW,
+    "hero.allJobs": c.HOME_ALL_JOBS,
+    "hero.companiesPrompt": c.HOME_EMPLOYERS_PROMPT,
+    "hero.companiesLink": c.HOME_EMPLOYERS_LINK,
+    "sectors.eyebrow": c.HOME_SECTORS_EYEBROW,
+    "sectors.title": c.HOME_SECTORS_TITLE,
+    "featuredJobs.title": c.HOME_FEATURED_TITLE,
+    "featuredJobs.subtitle": c.HOME_FEATURED_SUBTITLE,
+    "featuredJobs.viewAll": c.HOME_FEATURED_VIEW_ALL,
+    "closing.title": c.HOME_CLOSING_TITLE,
+    "closing.subtitle": c.HOME_CLOSING_SUBTITLE,
+    "closing.companiesNote": c.HOME_CLOSING_COMPANIES_NOTE,
+    "closing.companiesLink": c.HOME_CLOSING_COMPANIES_LINK,
+    "footer.copyright": c.FOOTER_COPYRIGHT,
+    "seo.description": c.HOME_DESCRIPTION,
+}
+
+_LANDING_TUPLES = {
+    "HOME_STATEMENT": (
+        c.HOME_STATEMENT,
+        ["hero.statementLine1", "hero.statementLine2", "hero.statementKicker"],
+    ),
+    "HOME_TAGLINE": (c.HOME_TAGLINE, ["hero.tagline", "hero.taglineMore"]),
+}
+
+# nav.json key -> _content constant
+_NAV_KEYS = {
+    "jobs": c.NAV_JOBS,
+    "articles": c.NAV_ARTICLES,
+    "about": c.NAV_ABOUT,
+    "contact": c.NAV_CONTACT,
+    "privacy-policy": c.NAV_PRIVACY,
+    "terms": c.NAV_TERMS,
+}
+
+
+@pytest.mark.parametrize(("key", "value"), _LANDING_SCALARS.items())
+def test_landing_scalar_matches_locale(key: str, value: str):
+    assert value == _landing(key)
+
+
+@pytest.mark.parametrize("name", _LANDING_TUPLES)
+def test_landing_tuple_matches_locale(name: str):
+    value, keys = _LANDING_TUPLES[name]
+    assert list(value) == [_landing(k) for k in keys]
+
+
+def test_home_sectors_match_locale():
+    expected = tuple(
+        (_landing(f"sectors.s{i}Title"), _landing(f"sectors.s{i}Sub"))
+        for i in (1, 2, 3)
+    )
+    assert c.HOME_SECTORS == expected
+
+
+def test_home_headline_matches_locale_seo_h1():
+    # landing.seo.h1 is "<HOME_HEADLINE> - RS Recruiting".
+    assert _landing("seo.h1") == f"{c.HOME_HEADLINE} - {c.SITE_NAME}"
+
+
+@pytest.mark.parametrize(("key", "value"), _NAV_KEYS.items())
+def test_nav_label_matches_locale(key: str, value: str):
+    assert value == _NAV[key]
