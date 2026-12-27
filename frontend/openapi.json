@@ -442,6 +442,18 @@
             "title": "Created At",
             "type": "string"
           },
+          "decline_emailed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decline Emailed At"
+          },
           "growth_area": {
             "anyOf": [
               {
@@ -634,6 +646,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "decline_emailed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decline Emailed At"
           },
           "growth_area": {
             "anyOf": [
@@ -3023,6 +3047,43 @@
         "title": "CursorPage[PendingCompanyRead]",
         "type": "object"
       },
+      "DeclineEmailPreview": {
+        "description": "RS's decline email for one application, as it would be sent now.",
+        "properties": {
+          "decline_emailed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decline Emailed At"
+          },
+          "html_body": {
+            "title": "Html Body",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "html_body",
+          "decline_emailed_at"
+        ],
+        "title": "DeclineEmailPreview",
+        "type": "object"
+      },
       "ForgotPasswordRequest": {
         "description": "Schema for requesting a password reset email.\n\n`email` is a plain `str` (not `EmailStr`) so malformed addresses produce\nthe same 200-OK as valid ones \u2014 Pydantic's 422 on `EmailStr` would\ndistinguish \"well-formed unknown email\" from \"malformed input\" and leak\na signal back to an attacker.",
         "properties": {
@@ -4962,6 +5023,54 @@
         ]
       }
     },
+    "/api/admin/applications/{application_id}/decline-email": {
+      "get": {
+        "description": "The decline email this candidate would get now, rendered from the real\ntemplate, and when they last got one for this application. Sends nothing.",
+        "operationId": "get_decline_email_preview_api_admin_applications__application_id__decline_email_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeclineEmailPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Decline Email Preview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/applications/{application_id}/notes": {
       "get": {
         "description": "Notes on an application, newest first (a plain list: there are few).",
@@ -5301,7 +5410,7 @@
     },
     "/api/admin/applications/{application_id}/status": {
       "put": {
-        "description": "Update application status. Emails (if any) queued in the same transaction.",
+        "description": "Update application status.\n\nA fresh RS decline (to REJECTED_BY_ADMIN) emails the candidate, queued in\nthe same transaction. With `expected_status`, `notify_candidate: false`\nsends nothing (audited as \"(no email)\").",
         "operationId": "update_application_status_endpoint_api_admin_applications__application_id__status_put",
         "parameters": [
           {

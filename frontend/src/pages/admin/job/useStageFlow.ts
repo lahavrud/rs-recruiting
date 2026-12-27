@@ -29,6 +29,11 @@ interface Pending {
   follow?: JobStageKey;
 }
 
+/** How a move goes out. `notify` is the decline step's choice: false declines without the email. */
+export interface MoveOptions {
+  notify?: boolean;
+}
+
 /** An action that can be taken back for a while ("approved for a call: <name>", "Undo"). */
 export interface UndoSpec {
   appId: number;
@@ -62,10 +67,11 @@ interface Args {
  * The move / settle / undo state machine of the job page: pressing an action,
  * the name travelling to its stage, the confirmation hold, moving on to the
  * next candidate (only if the admin is still on this one), the offer when the
- * stage is empty, and undo that refuses to overwrite a later change. PR 4's and
- * PR 5's actions (contact, decline with reason) go through `move` and `offerUndo`.
- * A reopen (out of "closed") is guarded by `expected_status`, offers its undo,
- * and keeps the admin on the candidate, now in their new stage.
+ * stage is empty, and undo that refuses to overwrite a later change. PR 4's
+ * actions (contact) go through `move` and `offerUndo`. A reopen (out of
+ * "closed") and a decline from the decline step are guarded by
+ * `expected_status`; the decline carries the admin's email choice. A reopen
+ * offers its undo and keeps the admin on the candidate, now in their new stage.
  */
 export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, allJobs, reloadCounts, show, measureRow }: Args) {
   const { t } = useTranslation("admin");
@@ -125,7 +131,7 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
       startTransition(() => {
         updateItem(
           (a) => a.id === u.appId,
-          (prev) => ({ ...prev, status: res.status, updated_at: res.updated_at }),
+          (prev) => ({ ...prev, status: res.status, updated_at: res.updated_at, decline_emailed_at: res.decline_emailed_at }),
         );
         setArriving(null);
         live.current.show(u.appId, stageOf(u.previous));
@@ -163,14 +169,21 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
     }
   }
 
-  async function move(app: ApplicationWithDetails, to: ApplicationStatus) {
+  async function move(app: ApplicationWithDetails, to: ApplicationStatus, { notify }: MoveOptions = {}) {
     const before = applicationsOfStage(live.current.items, stageOf(app.status));
     const previous = app.status;
     const reopening = stageOf(previous) === "closed";
-    // A reopen applies only to the decline the admin is looking at (409 if it changed meanwhile).
+    // A reopen, or a decline with the admin's email choice, applies only to the status the admin is
+    // looking at (409 if it changed meanwhile). The server honours `notify_candidate` only with it.
+    const body =
+      notify !== undefined
+        ? { status: to, expected_status: previous, notify_candidate: notify }
+        : reopening
+          ? { status: to, expected_status: previous }
+          : { status: to };
     let res;
     try {
-      res = await updateApplicationStatus(app.id, reopening ? { status: to, expected_status: previous } : { status: to });
+      res = await updateApplicationStatus(app.id, body);
     } catch (err) {
       // Changed meanwhile (409): show what it is now, so the page stops offering a move from a stale status.
       if (errorKeyFor(err) === "changed") void refreshOne(app.id);
@@ -204,7 +217,7 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
     }
     updateItem(
       (a) => a.id === app.id,
-      (prev) => ({ ...prev, status: res.status, updated_at: res.updated_at }),
+      (prev) => ({ ...prev, status: res.status, updated_at: res.updated_at, decline_emailed_at: res.decline_emailed_at }),
     );
     reloadCounts();
     const undoKey = reopening

@@ -24,6 +24,9 @@ vi.mock("@/services/adminApplications", () => ({
   updateApplicationStatus: mockUpdateStatus,
   getApplicationActivity: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
   getApplicationNotes: vi.fn().mockResolvedValue([]),
+  getDeclineEmailPreview: vi
+    .fn()
+    .mockResolvedValue({ to: "1@example.com", subject: "עדכון", html_body: "<p>x</p>", decline_emailed_at: null }),
 }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "1", email: "admin@example.com", role: "ADMIN" } }) }));
 vi.mock("@/services/adminJobs", () => ({
@@ -248,7 +251,11 @@ describe("AdminJobPage", () => {
     const alert = await within(page).findByRole("alert");
     fireEvent.click(within(alert).getByRole("button", { name: "נסו שוב" }));
     await waitFor(() => expect(mockUpdateStatus).toHaveBeenCalledTimes(2));
-    expect(mockUpdateStatus).toHaveBeenLastCalledWith(1, { status: ApplicationStatus.REJECTED_BY_ADMIN });
+    expect(mockUpdateStatus).toHaveBeenLastCalledWith(1, {
+      status: ApplicationStatus.REJECTED_BY_ADMIN,
+      expected_status: ApplicationStatus.PENDING_ADMIN_REVIEW,
+      notify_candidate: true,
+    });
   });
 
   it("switching job opens the new job's first candidate and none of the old job's remain", async () => {
@@ -360,11 +367,16 @@ describe("AdminJobPage", () => {
     const page = await screen.findByRole("article", { name: "דנה אחת" });
     fireEvent.click(within(page).getByRole("button", { name: "דחייה" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/מייל דחייה יישלח אל דנה אחת/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/המועמדות של דנה אחת תעבור לסגורות/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/יישלח אל 1@example.com מיד עם הדחייה/)).toBeInTheDocument();
     expect(mockUpdateStatus).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "דחייה ושליחת מייל" }));
     await waitFor(() =>
-      expect(mockUpdateStatus).toHaveBeenCalledWith(1, { status: ApplicationStatus.REJECTED_BY_ADMIN }),
+      expect(mockUpdateStatus).toHaveBeenCalledWith(1, {
+        status: ApplicationStatus.REJECTED_BY_ADMIN,
+        expected_status: ApplicationStatus.PENDING_ADMIN_REVIEW,
+        notify_candidate: true,
+      }),
     );
   });
 

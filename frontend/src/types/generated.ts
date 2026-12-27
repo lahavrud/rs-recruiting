@@ -78,6 +78,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/applications/{application_id}/decline-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Decline Email Preview
+         * @description The decline email this candidate would get now, rendered from the real
+         *     template, and when they last got one for this application. Sends nothing.
+         */
+        get: operations["get_decline_email_preview_api_admin_applications__application_id__decline_email_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/applications/{application_id}/notes": {
         parameters: {
             query?: never;
@@ -166,7 +187,11 @@ export interface paths {
         get?: never;
         /**
          * Update Application Status Endpoint
-         * @description Update application status. Emails (if any) queued in the same transaction.
+         * @description Update application status.
+         *
+         *     A fresh RS decline (to REJECTED_BY_ADMIN) emails the candidate, queued in
+         *     the same transaction. With `expected_status`, `notify_candidate: false`
+         *     sends nothing (audited as "(no email)").
          */
         put: operations["update_application_status_endpoint_api_admin_applications__application_id__status_put"];
         post?: never;
@@ -1941,6 +1966,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Decline Emailed At */
+            decline_emailed_at?: string | null;
             /** Growth Area */
             growth_area: string | null;
             /** Id */
@@ -2051,6 +2078,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Decline Emailed At */
+            decline_emailed_at?: string | null;
             /** Growth Area */
             growth_area: string | null;
             /** Id */
@@ -2838,6 +2867,20 @@ export interface components {
             items: components["schemas"]["PendingCompanyRead"][];
             /** Next Cursor */
             next_cursor?: string | null;
+        };
+        /**
+         * DeclineEmailPreview
+         * @description RS's decline email for one application, as it would be sent now.
+         */
+        DeclineEmailPreview: {
+            /** Decline Emailed At */
+            decline_emailed_at: string | null;
+            /** Html Body */
+            html_body: string;
+            /** Subject */
+            subject: string;
+            /** To */
+            to: string;
         };
         /**
          * ForgotPasswordRequest
@@ -3654,6 +3697,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CursorPage_AuditLogRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_decline_email_preview_api_admin_applications__application_id__decline_email_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeclineEmailPreview"];
                 };
             };
             /** @description Validation Error */

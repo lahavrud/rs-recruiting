@@ -20,6 +20,8 @@ import ReplaceResume from "./ReplaceResume";
 import ResumePaper from "./ResumePaper";
 import Verdict from "./Verdict";
 
+import type { MoveOptions } from "../useStageFlow";
+
 interface Props {
   app: ApplicationWithDetails;
   isWide: boolean;
@@ -31,7 +33,7 @@ interface Props {
   canReopen: boolean;
   /** The admin replaced the CV: the updated application. */
   onReplaced: (app: ApplicationWithDetails) => void;
-  onMove: (to: ApplicationStatus) => Promise<void>;
+  onMove: (to: ApplicationStatus, options?: MoveOptions) => Promise<void>;
   onSettled: () => boolean;
 }
 

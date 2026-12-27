@@ -68,11 +68,11 @@ _EMAIL_TASK_TARGETS = [
     "rs_shared.services.admin.company_approval.queue_email",
     "rs_shared.services.admin.invites.queue_email",
     "rs_shared.services.admin._job_close.queue_email",
+    "rs_shared.services.admin.decline_email.queue_email",
     "rs_shared.services.admin.jobs_workflow.queue_email",
     "rs_shared.services.company.jobs.queue_email",
     "rs_shared.services.public.applications.queue_email",
     "rs_shared.services.public._application_helpers.queue_email",
-    "rs_api.api.admin.applications.queue_email",
     "rs_api.api.auth.activation.queue_email",
 ]
 
