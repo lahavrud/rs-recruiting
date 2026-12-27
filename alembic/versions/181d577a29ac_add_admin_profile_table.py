@@ -1,7 +1,7 @@
 """add admin_profile table (an admin's name and phone)
 
 Revision ID: 181d577a29ac
-Revises: a6d2f0c94e17
+Revises: 48a1f1562519
 Create Date: 2026-12-26 12:00:00.000000
 
 Expand-only: one new table, nothing existing changes. No backfill: a missing
@@ -28,7 +28,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "181d577a29ac"
-down_revision: Union[str, None] = "a6d2f0c94e17"
+down_revision: Union[str, None] = "48a1f1562519"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
