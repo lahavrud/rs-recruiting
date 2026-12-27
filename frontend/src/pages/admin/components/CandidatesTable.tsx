@@ -154,9 +154,10 @@ export default function CandidatesTable({
                       href={sanitizeLinkedInUrl(c.linkedin_url)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={t("common:labelFor", { label: "LinkedIn", name: c.full_name })}
                       className="text-copper hover:text-gold"
                     >
-                      LinkedIn ↗
+                      LinkedIn <span aria-hidden="true">↗</span>
                     </a>
                   ) : (
                     <span className="text-white/50">—</span>

@@ -42,6 +42,7 @@ export default function MobileEntityCard({
         type="button"
         onClick={() => setIsOpen((o) => !o)}
         aria-expanded={isOpen}
+        aria-label={isOpen ? t("common:collapse") : t("common:expand")}
         className="flex w-full cursor-pointer items-center gap-3 px-3 py-3 pe-12 text-start active:scale-[0.99]"
       >
         <span

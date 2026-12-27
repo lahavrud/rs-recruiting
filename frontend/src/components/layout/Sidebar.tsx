@@ -155,7 +155,7 @@ function AdminNavRow({
       // The name is the visible label and count (WCAG 2.5.3: a voice user says what they
       // see). Collapsed, both stay in the accessibility tree; the tooltip names the icon.
       title={isCollapsed ? label : undefined}
-      className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-(length:--text-body) ${pressGive} focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
+      className={`relative isolate flex h-10 items-center gap-3 rounded-sm px-3 text-(length:--text-body) ${pressGive} focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
         isCollapsed ? "md:justify-center md:px-0" : ""
       } ${
         isActive
@@ -170,7 +170,7 @@ function AdminNavRow({
           data-indicator="nav"
           aria-hidden="true"
           transition={reduced ? { duration: 0 } : SPRING}
-          className="absolute inset-0 rounded-sm bg-surface-row"
+          className="absolute inset-0 -z-10 rounded-sm bg-surface-row"
         />
       )}
       <span className="relative flex">

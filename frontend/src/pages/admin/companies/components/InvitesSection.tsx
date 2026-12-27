@@ -72,7 +72,7 @@ function InviteRow({
         })}
       </p>
       <div className="col-start-2 row-span-3 row-start-1 wide:col-start-auto wide:row-span-1 wide:row-start-auto">
-        <RowMenu label={t("admin:companiesList.moreFor", { name: invite.email })}>
+        <RowMenu label={t("common:moreFor", { name: invite.email })}>
           {canResend && (
             <DropdownMenuItem
               onSelect={() => void invites.resend(invite)}

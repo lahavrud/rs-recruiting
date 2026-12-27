@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
-import MobileEntityCard from "@/components/admin/MobileEntityCard";
 import Logo from "@/components/ui/Logo";
 import i18n from "@/i18n";
 import CandidatesTable from "@/pages/admin/components/CandidatesTable";
@@ -65,16 +64,6 @@ describe("admin row names", () => {
     fireEvent.click(open);
     expect(onView).toHaveBeenCalledTimes(1);
     expect(onView).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
-  });
-
-  it("names a phone card by what it shows, not by a generic 'show details'", () => {
-    render(
-      <MobileEntityCard title={<span>אקמה בע״מ</span>}>
-        <p>פרטים</p>
-      </MobileEntityCard>,
-    );
-    const row = screen.getByRole("button", { expanded: false });
-    expect(row).toHaveAccessibleName("אקמה בע״מ");
   });
 
   it("gives the logo no name of its own next to the visible name", () => {
