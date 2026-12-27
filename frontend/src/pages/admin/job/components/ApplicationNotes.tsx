@@ -88,9 +88,9 @@ export default function ApplicationNotes({ appId }: { appId: number }) {
           {/* Hidden while the composer is open: a touch leaves the + hovered, and the tip would cover the field. */}
           {!composing && <Tip label={t("admin:jobPage.notes.add")} align="start" />}
         </button>
-        <h2 className={count > 0 || composing ? "text-body font-medium text-fg" : "sr-only"}>
+        <h3 className={count > 0 || composing ? "text-body font-medium text-fg" : "sr-only"}>
           {t("admin:jobPage.notes.label")}
-        </h2>
+        </h3>
         {notes && count === 0 && !composing && (
           <p className="text-body text-fg-muted">{t("admin:jobPage.notes.empty")}</p>
         )}

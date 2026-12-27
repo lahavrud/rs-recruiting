@@ -22,6 +22,8 @@ class JobApplicationCounts(BaseModel):
     job_id: int
     title: str
     job_status: JobStatus
+    # The companies list groups a company's jobs by it.
+    company_id: int
     company_name: str
     # Every active status is present (zeros included), so the UI can render a
     # fixed pipeline without defaulting missing keys.

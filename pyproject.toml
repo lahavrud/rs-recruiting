@@ -110,6 +110,34 @@ type = "forbidden"
 source_modules = ["rs_shared"]
 forbidden_modules = ["rs_api", "rs_worker"]
 
+# The CV extraction child runs under a ~190 MB address-space limit. Importing
+# rs_shared.core runs its __init__ (the DB stack, ~90 MB), after which large
+# legitimate CVs would silently lose their text (the task acks), so the child's
+# package stays off it.
+[[tool.importlinter.contracts]]
+name = "CV extraction child stays off the DB stack"
+type = "forbidden"
+source_modules = ["rs_shared.extraction"]
+forbidden_modules = [
+    "rs_shared.core",
+    "rs_shared.models",
+    "rs_shared.services",
+    "rs_shared.schemas",
+    "sqlalchemy",
+    "sqlmodel",
+    "asyncpg",
+    "boto3",
+    "aioboto3",
+]
+
+# Callers go through the async, limited cv_extraction, never the parsers
+# themselves in-process.
+[[tool.importlinter.contracts]]
+name = "Nobody parses CVs in-process"
+type = "forbidden"
+source_modules = ["rs_api", "rs_worker", "rs_shared.services"]
+forbidden_modules = ["rs_shared.extraction.text", "rs_shared.extraction.pdf"]
+
 # The five actor domains are modules of the modular monolith: none may import
 # another. Shared logic lives in the kernel (rs_shared.services.utils) or is
 # inverted behind a Protocol injected at the composition root (rs_api) — see

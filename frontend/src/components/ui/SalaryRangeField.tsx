@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
+import FieldError from "@/components/ui/FieldError";
 import RangeSlider from "@/components/ui/RangeSlider";
 
 const RADIX = 10;
@@ -19,6 +21,8 @@ const MIN_INTER_BUBBLE_GAP_PX = 8;
 const MIN_GAP_PCT_FALLBACK = 16;
 // Vertical distance (px) from the bubble-container bottom to the thumb centre.
 const CARET_REACH_PX = 18;
+/** Its error is `salary-error`, which the forms' tests and focus order know. */
+const SALARY_FIELD = "salary";
 // Half-height of the SVG arrowhead polygon.
 const ARROWHEAD_H = 4;
 
@@ -36,6 +40,7 @@ interface SalaryBubbleProps {
   onChange: (v: string) => void;
   onBlur: () => void;
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => void;
+  errorProps: ReturnType<typeof fieldErrorProps>;
 }
 
 function SalaryBubble({
@@ -48,6 +53,7 @@ function SalaryBubble({
   onChange,
   onBlur,
   onKeyDown,
+  errorProps,
 }: SalaryBubbleProps) {
   const tipX = caretOffsetPx;
   const tipY = CARET_REACH_PX;
@@ -67,6 +73,7 @@ function SalaryBubble({
           onBlur={onBlur}
           onKeyDown={onKeyDown}
           aria-label={ariaLabel}
+          {...errorProps}
           className="w-[6ch] bg-transparent text-center text-copper outline-none"
         />
       </div>
@@ -173,8 +180,13 @@ export default function SalaryRangeField({
   const inputBoxCls =
     "flex items-center gap-1 rounded-md border border-copper/30 bg-card px-2.5 py-2 text-sm shadow-sm shadow-black/40 focus-within:border-copper/60";
 
+  // Every bound's input reads the one error below (both layouts).
+  const errorProps = fieldErrorProps(SALARY_FIELD, error);
+
+  // `data-field` for focusFirstError: either bound's error focuses the field.
   return (
-    <div className="mt-1">
+    <div className="mt-1" data-field="salary_min">
+    <div className="contents" data-field="salary_max">
       {/* Mobile (< sm): two labeled inputs side by side */}
       <div className="mb-3 grid grid-cols-2 gap-2 sm:hidden">
         <div>
@@ -193,6 +205,7 @@ export default function SalaryRangeField({
                 if (e.key === "Escape") setDraftLo(null);
               }}
               aria-label={t("common:salaryMin")}
+              {...errorProps}
               className="min-w-0 flex-1 bg-transparent text-center text-copper outline-none"
             />
           </div>
@@ -213,6 +226,7 @@ export default function SalaryRangeField({
                 if (e.key === "Escape") setDraftHi(null);
               }}
               aria-label={t("common:salaryMax")}
+              {...errorProps}
               className="min-w-0 flex-1 bg-transparent text-center text-copper outline-none"
             />
           </div>
@@ -228,6 +242,7 @@ export default function SalaryRangeField({
             pct={displayLoPct}
             caretOffsetPx={loCaretOffsetPx}
             ariaLabel={t("common:salaryMin")}
+            errorProps={errorProps}
             onFocus={() => { if (draftLo === null) setDraftLo(String(lo)); }}
             onChange={setDraftLo}
             onBlur={commitLo}
@@ -242,6 +257,7 @@ export default function SalaryRangeField({
             pct={displayHiPct}
             caretOffsetPx={hiCaretOffsetPx}
             ariaLabel={t("common:salaryMax")}
+            errorProps={errorProps}
             onFocus={() => { if (draftHi === null) setDraftHi(String(hi)); }}
             onChange={setDraftHi}
             onBlur={commitHi}
@@ -270,7 +286,8 @@ export default function SalaryRangeField({
         <span>₪{SALARY_FORM_MAX.toLocaleString("he-IL")}</span>
       </div>
       <p className="text-start text-(length:--fs-label) text-white/50">{t("common:salaryPerMonth")}</p>
-      {error && <p className="text-xs text-danger">{error}</p>}
+      <FieldError id={fieldErrorId(SALARY_FIELD)} error={error} className="text-xs text-danger" />
+    </div>
     </div>
   );
 }

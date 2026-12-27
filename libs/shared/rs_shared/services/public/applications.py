@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from rs_shared.core.infrastructure.transactions import defer_after_commit
+from rs_shared.core.services.file_validation import clean_display_filename
 from rs_shared.core.services.storage import get_storage_provider
 
 # Re-export so existing tests that `@patch("rs_shared.services.public.applications.
@@ -30,6 +31,7 @@ from rs_shared.services.public._application_helpers import (
     upsert_candidate_and_application,
 )
 from rs_shared.services.utils.audit import record_audit_event
+from rs_shared.services.utils.candidate_profiles import lock_candidate_profile
 from rs_shared.services.utils.candidate_provisioning import CandidateProvisioner
 from rs_shared.services.utils.legal import (
     CURRENT_PRIVACY_POLICY_VERSION,
@@ -83,7 +85,7 @@ async def _resolve_resume(
             )
         except Exception as e:
             raise ValueError(f"Failed to upload resume file: {e}") from e
-        return resume_path, resume_filename, resume_hash
+        return resume_path, clean_display_filename(resume_filename), resume_hash
     if fallback_resume_path is not None:
         return fallback_resume_path, fallback_resume_filename, fallback_resume_hash
     return None, resume_filename, None
@@ -255,6 +257,16 @@ async def create_candidate_profile(
         candidate_data = candidate_data.model_copy(
             update={"email": candidate_user.email}
         )
+
+    if candidate_user is not None:
+        # The fallback CV comes from the profile read under its lock, never
+        # from the handler's earlier read: an admin replace in between could
+        # have released that file (see ``lock_candidate_profile``).
+        locked = await lock_candidate_profile(session, user_id=candidate_user.id)
+        if resume_file is None and locked is not None:
+            fallback_resume_path = locked.resume_path
+            fallback_resume_filename = locked.resume_filename
+            fallback_resume_hash = locked.resume_hash
 
     resume_path, resume_filename, resume_hash = await _resolve_resume(
         resume_file,

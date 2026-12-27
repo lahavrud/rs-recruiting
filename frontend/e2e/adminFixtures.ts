@@ -31,6 +31,7 @@ const NOW = new Date().toISOString();
 export const APPLICATION_COUNTS: Schemas["JobApplicationCounts"][] = [
   {
     job_id: 1,
+    company_id: 1,
     title: "מנהל מתקנים בכיר",
     job_status: "PUBLISHED",
     company_name: "פתרונות מתקנים בע״מ",
@@ -52,6 +53,7 @@ export const APPLICATION_COUNTS: Schemas["JobApplicationCounts"][] = [
   },
   {
     job_id: 2,
+    company_id: 2,
     title: "אחראי משמרת",
     job_status: "PUBLISHED",
     company_name: "מבני הצפון",

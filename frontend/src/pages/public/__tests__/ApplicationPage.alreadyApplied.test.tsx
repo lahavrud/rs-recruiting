@@ -62,15 +62,22 @@ describe("ApplicationPage for a job the candidate already applied to", () => {
     expect(mockTrack).not.toHaveBeenCalledWith("apply_start", expect.anything());
   });
 
-  it("links a locked application to its page to view it", async () => {
+  it("sends a locked application's new CV to support, and still links to the application", async () => {
     mockGetJob.mockResolvedValue(job({ id: 43, editable: false }));
     renderPage();
 
-    expect(await screen.findByText(t("publicJobs:alreadyApplied.lockedDescription"))).toBeInTheDocument();
+    expect(await screen.findByText(/ההגשה כבר בטיפול/)).toHaveTextContent("support@rs-recruiting.com");
+    const mail = screen.getByRole("link", { name: t("publicJobs:alreadyApplied.mailCv") });
+    const href = mail.getAttribute("href") ?? "";
+    expect(href.startsWith("mailto:support@rs-recruiting.com?")).toBe(true);
+    const params = new URLSearchParams(href.split("?")[1]);
+    expect(params.get("subject")).toBe("עדכון קורות חיים: מנהל אחזקה");
+    expect(params.get("body")).toContain("dana@example.com");
     expect(screen.getByRole("link", { name: t("publicJobs:alreadyApplied.viewApplication") })).toHaveAttribute(
       "href",
       "/candidate/applications/43",
     );
+    expect(screen.queryByRole("link", { name: t("publicJobs:detail.editYourApplication") })).toBeNull();
   });
 
   it("still shows the form when there is no application for this job", async () => {

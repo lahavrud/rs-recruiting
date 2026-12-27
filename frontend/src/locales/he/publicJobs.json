@@ -33,7 +33,15 @@
   "alreadyApplied": {
     "title": "כבר הגשתם מועמדות למשרה הזו",
     "editableDescription": "ההגשה שמורה אצלנו. אפשר לעדכן בה את התשובות ואת קורות החיים.",
-    "lockedDescription": "ההגשה שמורה אצלנו, ואין צורך להגיש שוב.",
+    "lockedDescription": "ההגשה כבר בטיפול. צריך לעדכן את קורות החיים? אפשר לשלוח את הקובץ המעודכן אל <email>{{email}}</email>, ונצרף אותו להגשה.",
+    "guestDescription": "ההגשה שמורה אצלנו. כדי לעדכן את קורות החיים, אפשר לפתוח חשבון עם אותה כתובת אימייל: ההגשה תופיע באזור האישי, ושם אפשר להחליף את הקובץ.",
+    "openAccount": "פתיחת חשבון",
+    "orMail": "או לשלוח את הקובץ המעודכן אל",
+    "mailCv": "שליחת קורות חיים מעודכנים",
+    "mail": {
+      "subject": "עדכון קורות חיים: {{title}}",
+      "body": "מצורפים קורות חיים מעודכנים.\nכתובת האימייל שבהגשה: {{email}}"
+    },
     "viewApplication": "לצפייה בהגשה"
   },
   "detail": {
@@ -77,7 +85,7 @@
     },
     "submitText": "שליחת מועמדות",
     "submittingText": "שולח...",
-    "fileHint": "PDF, DOC או DOCX — מקסימום \u2066{{maxSize}} MB\u2069",
+    "fileHint": "PDF או DOCX — מקסימום \u2066{{maxSize}} MB\u2069",
     "steps": {
       "identity": "זהות",
       "resume": "קורות חיים",
@@ -123,7 +131,7 @@
     },
     "resumeErrors": {
       "required": "קורות חיים נדרשים להגשת מועמדות.",
-      "invalidExtension": "רק קבצי PDF, DOC או DOCX מותרים.",
+      "invalidExtension": "רק קבצי PDF או DOCX מותרים.",
       "fileTooBig": "הקובץ חייב להיות קטן מ-\u2066{{maxSize}} MB\u2069."
     },
     "errors": {

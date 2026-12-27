@@ -83,7 +83,9 @@ export default function CandidatesTable({
                   onClick={() => onSort("created_at")}
                 />
               </th>
-              <th className="px-4 py-3 text-end" aria-hidden />
+              <th className="px-4 py-3 text-end">
+                <span className="sr-only">{t("admin:candidates.table.actions")}</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/6">

@@ -10,13 +10,17 @@ import type { ApplicationWithDetails } from "@/types/candidates";
 import type { ApplicationStatus } from "@/types/enums";
 import { formatTimeAgo } from "@/utils/formatDate";
 
+import { resumeOf } from "../jobPageUtils";
 import AnswersLine from "./AnswersLine";
 import ApplicationRecord from "./ApplicationRecord";
 import ContactIcons from "./ContactIcons";
 import NextOffer, { type NextOfferTarget } from "./NextOffer";
 import OtherApplications from "./OtherApplications";
+import ReplaceResume from "./ReplaceResume";
 import ResumePaper from "./ResumePaper";
 import Verdict from "./Verdict";
+
+import type { MoveOptions } from "../useStageFlow";
 
 interface Props {
   app: ApplicationWithDetails;
@@ -27,7 +31,9 @@ interface Props {
   onBack: () => void;
   /** A declined candidate can be reopened (the job still takes candidates). */
   canReopen: boolean;
-  onMove: (to: ApplicationStatus) => Promise<void>;
+  /** The admin replaced the CV: the updated application. */
+  onReplaced: (app: ApplicationWithDetails) => void;
+  onMove: (to: ApplicationStatus, options?: MoveOptions) => Promise<void>;
   onSettled: () => boolean;
 }
 
@@ -38,7 +44,7 @@ interface Props {
  * the job page, so it does not fade with this page. A page that is fading out
  * is inert and keeps what it showed.
  */
-export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, canReopen, onMove, onSettled }: Props) {
+export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, canReopen, onReplaced, onMove, onSettled }: Props) {
   const { t } = useTranslation("admin");
   const present = useIsPresent();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -65,13 +71,13 @@ export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, 
         </div>
       )}
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 pt-3 wide:pt-8">
-        <h1
+        <h2
           ref={heading}
           tabIndex={-1}
           className="text-headline leading-tight font-bold text-fg outline-none wide:text-display"
         >
           {c.full_name}
-        </h1>
+        </h2>
         <div className="max-wide:order-last max-wide:col-span-2 max-wide:mt-2">
           <ContactIcons app={app} />
         </div>
@@ -87,7 +93,8 @@ export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, 
 
       <AnswersLine app={app} />
       <div className="mt-4">
-        <ResumePaper resumePath={c.resume_path} name={c.full_name} isWide={isWide} />
+        <ResumePaper resumePath={resumeOf(app)} name={c.full_name} isWide={isWide} />
+        <ReplaceResume app={app} hasResume={resumeOf(app) != null} onReplaced={onReplaced} />
       </div>
       <ApplicationRecord app={app} />
     </article>

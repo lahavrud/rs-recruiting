@@ -1,3 +1,5 @@
+import axios from "axios";
+
 import { fetchResumeBlob } from "@/services/adminCandidates";
 import { isInlinePreviewable } from "@/utils/resume";
 
@@ -49,6 +51,11 @@ export function loadResume(resumePath: string): Promise<ResumeSource> {
   cache.set(key, request);
   evict();
   return request;
+}
+
+/** The row names a file that storage no longer has (a 404 from the resume endpoint), as opposed to a failed fetch. */
+export function isMissingFile(err: unknown): boolean {
+  return axios.isAxiosError(err) && err.response?.status === 404;
 }
 
 /** Fetch ahead of need; errors are ignored (the page will try again). */

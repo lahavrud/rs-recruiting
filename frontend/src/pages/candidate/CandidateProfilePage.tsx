@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/ui/PageHeader";
 import SessionsSection from "@/components/ui/SessionsSection";
 import { useFetch } from "@/hooks/useFetch";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
 import { getMe, type CandidateMeRead } from "@/services/candidate";
 import { errorAlertClsLg } from "@/styles/forms";
@@ -33,10 +34,13 @@ import SecuritySection from "./components/SecuritySection";
  */
 export default function CandidateProfilePage() {
   const { t } = useTranslation('candidate');
+  usePageTitle(t("candidate:profile.eyebrow"));
   const [me, setMe] = useState<CandidateMeRead | null>(null);
   // Settings group is collapsed by default — it's account controls
   // (password, GDPR export), secondary to the profile content above.
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // A password change ends every other session: the sessions card reads itself again.
+  const [sessionsKey, setSessionsKey] = useState(0);
 
   const { data: fetchedMe, loading, error: fetchError } = useFetch(getMe, []);
   useResetOnTrigger(fetchedMe, () => setMe(fetchedMe));
@@ -127,14 +131,14 @@ export default function CandidateProfilePage() {
                 cell beside the last one, and stretches the short export card
                 to the password card's height. */}
             <div className="grid items-start gap-3 pt-3 grid-cols-[minmax(0,1fr)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-              <SecuritySection />
+              <SecuritySection onChanged={() => setSessionsKey((k) => k + 1)} />
               <div className="flex flex-col gap-3">
                 <DataExportSection />
                 <AccountDeletionSection />
               </div>
             </div>
             <div className="mt-3">
-              <SessionsSection />
+              <SessionsSection reloadKey={sessionsKey} />
             </div>
           </div>
         </div>

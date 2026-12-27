@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
@@ -9,11 +9,15 @@ import { pressGive } from "@/components/ui/interaction";
 import { SPRING } from "@/design/motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
+import { useModalFocus } from "@/hooks/useModalFocus";
 import { usePendingCompanies } from "@/hooks/usePendingCompanies";
-import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
-import { isOldRecordState, isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
+import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminSettingsPage } from "@/pages/admin/adminNavRoutes";
+import { isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
+import CandidateSearchTrigger from "@/pages/admin/search/CandidateSearchTrigger";
 import { UserRole } from "@/types/enums";
 import { preloadOnIdle } from "@/utils/lazyWithRetry";
+
+import { SIDEBAR_ID } from "./sidebarId";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -61,7 +65,10 @@ function NavRow({
   );
 }
 
-// ─── Admin nav: four items, icon rail on the job page ────────────────────────
+/** Where the sidebar stops being an off-canvas panel (`md`). */
+const MD_UP = "(min-width: 48rem)";
+
+// ─── Admin nav: the work above, settings at the foot; icon rail on the job page ─
 
 const ICON_PROPS = {
   viewBox: "0 0 24 24",
@@ -104,18 +111,20 @@ const ADMIN_NAV: (NavItemDef & { icon: ReactNode })[] = [
       </svg>
     ),
   },
-  {
-    labelKey: "nav:adminSettings",
-    to: "/admin/profile",
-    icon: (
-      <svg {...ICON_PROPS}>
-        <path d="M4.5 7h8M16.5 7h3M4.5 17h3M11.5 17h8" />
-        <circle cx="14.5" cy="7" r="2" />
-        <circle cx="9.5" cy="17" r="2" />
-      </svg>
-    ),
-  },
 ];
+
+/** Pinned to the foot of the nav, apart from the work: the admin's own settings. */
+const ADMIN_SETTINGS_NAV: (typeof ADMIN_NAV)[number] = {
+  labelKey: "nav:adminSettings",
+  to: "/admin/settings",
+  icon: (
+    <svg {...ICON_PROPS}>
+      <path d="M4.5 7h8M16.5 7h3M4.5 17h3M11.5 17h8" />
+      <circle cx="14.5" cy="7" r="2" />
+      <circle cx="9.5" cy="17" r="2" />
+    </svg>
+  ),
+};
 
 function AdminNavRow({
   item,
@@ -211,9 +220,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   // it knows it leads nowhere (not found, failed), the nav opens again.
   const isCollapsed =
     matchPath("/admin/jobs/:id", pathname) != null ||
-    (matchPath("/admin/applications/:id", pathname) != null &&
-      !isOldRecordState(state) &&
-      !isUnresolvedRecordState(state));
+    (matchPath("/admin/applications/:id", pathname) != null && !isUnresolvedRecordState(state));
 
   const companyNav: NavItemDef[] = [
     { labelKey: "nav:dashboard", to: "/dashboard" },
@@ -228,37 +235,53 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     { labelKey: "nav:myProfile", to: "/candidate/profile" },
   ];
 
-  // The four pages this nav links to load before the first click on them, not on it.
+  // The pages this nav links to load before the first click on them, not on it.
   useEffect(() => {
     if (!isAdminUser) return;
-    return preloadOnIdle([AdminHomePage, AdminCompaniesPage, AdminCandidatesPage, AdminProfilePage]);
+    return preloadOnIdle([AdminHomePage, AdminCompaniesPage, AdminCandidatesPage, AdminSettingsPage]);
   }, [isAdminUser]);
 
   const flatNav = user?.role === UserRole.CANDIDATE ? candidateNav : companyNav;
 
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  // Below md the sidebar is an off-canvas panel (the menu button opens it; it is never open
+  // wider): while open it is modal, focus starts on its close button, Escape closes it and
+  // focus goes back to the menu button.
+  const asideRef = useRef<HTMLElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useModalFocus({
+    open: isOpen,
+    onClose,
+    keep: [asideRef, scrimRef],
+    initialFocus: () => closeRef.current,
+    closeWhen: MD_UP,
+  });
 
   const navContent = (
-    <nav aria-label={t("nav:mainNavigation")} className={`flex-1 p-3 ${isCollapsed ? "md:px-0" : ""}`}>
+    <nav aria-label={t("nav:mainNavigation")} className={`flex flex-1 flex-col p-3 ${isCollapsed ? "md:px-0" : ""}`}>
       {user?.role === UserRole.ADMIN ? (
-        <ul className="space-y-0.5">
-          {ADMIN_NAV.map((item) => (
-            <li key={item.to}>
-              <AdminNavRow
-                item={item}
-                isCollapsed={isCollapsed}
-                badge={badges[item.to] ?? null}
-                onClose={onClose}
-              />
+        <>
+          <ul className="space-y-0.5">
+            <li className="pb-2">
+              <CandidateSearchTrigger variant="nav" isCollapsed={isCollapsed} onOpen={onClose} />
             </li>
-          ))}
-        </ul>
+            {ADMIN_NAV.map((item) => (
+              <li key={item.to}>
+                <AdminNavRow
+                  item={item}
+                  isCollapsed={isCollapsed}
+                  badge={badges[item.to] ?? null}
+                  onClose={onClose}
+                />
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-auto border-t border-line pt-3">
+            <li>
+              <AdminNavRow item={ADMIN_SETTINGS_NAV} isCollapsed={isCollapsed} badge={null} onClose={onClose} />
+            </li>
+          </ul>
+        </>
       ) : (
         <div className="space-y-0.5">
           {flatNav.map((item) => (
@@ -273,23 +296,29 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     <>
       {isOpen && (
         <div
+          ref={scrimRef}
           className="fixed inset-0 z-20 bg-black/50 md:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
       )}
+      {/* Closed below md it is off-screen and invisible, so its links are no Tab stops;
+          visibility is in the transition so it hides only after sliding out. */}
       <aside
         aria-label={t("nav:sidebar")}
+        ref={asideRef}
+        id={SIDEBAR_ID}
         className={`
           fixed inset-y-0 start-0 z-30 flex w-52 flex-col overflow-hidden ${isCollapsed ? "md:w-14" : ""} border-e border-white/8
-          bg-void transition-transform duration-200 ease-in-out
-          md:static md:translate-x-0
-          ${isOpen ? "translate-x-0" : "max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"}
+          bg-void transition-[transform,visibility] duration-200 ease-in-out
+          md:static md:visible md:translate-x-0
+          ${isOpen ? "translate-x-0" : "max-md:invisible max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"}
         `}
       >
         <div className="flex items-center justify-between border-b border-white/8 px-4 py-3 md:hidden">
           <span className="text-sm text-white/50">{t("nav:menu")}</span>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
             className="rounded-sm p-1 text-white/50 transition hover:bg-white/5 hover:text-white/60"

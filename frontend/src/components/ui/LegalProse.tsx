@@ -17,7 +17,10 @@ export default function LegalProse({ bodyKey }: { bodyKey: string }) {
           const body = rest.join("\n");
           const isSection = SECTION_HEADING_RE.test(first);
           return (
-            <section key={i} className="space-y-2">
+            // wrap-anywhere: a long unbroken URL (the gov.il link in the privacy policy's §15)
+            // widened the page to 403px at 320. It also lowers the min-content width, which
+            // break-words alone doesn't.
+            <section key={i} className="space-y-2 wrap-anywhere">
               {isSection ? (
                 <h2 className="text-sm font-semibold text-white/80">{first}</h2>
               ) : (

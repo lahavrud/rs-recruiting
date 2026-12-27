@@ -4,8 +4,9 @@ import { useTranslation } from "react-i18next";
 
 import SeoHead from "@/components/ui/SeoHead";
 import { SITE_URL } from "@/components/ui/SeoHeadUtils";
+import { SUPPORT_EMAIL } from "@/constants/contact";
 
-const EMAIL = "support@rs-recruiting.com";
+const EMAIL = SUPPORT_EMAIL;
 
 function rise(delay = "0s", duration = "0.85s"): CSSProperties {
   return { animation: `text-rise ${duration} cubic-bezier(0.16, 1, 0.3, 1) ${delay} both` };

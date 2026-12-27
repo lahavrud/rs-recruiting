@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 import Field from "@/components/ui/Field";
 import { patchMe, type CandidateMeRead } from "@/services/candidate";
 import { INPUT_CLS } from "@/styles/forms";
+import { focusFirstError } from "@/utils/focusFirstError";
 
 function initialsFor(name: string, email: string): string {
   const source = name?.trim() || email?.split("@", 1)[0] || "";
@@ -15,6 +16,8 @@ function initialsFor(name: string, email: string): string {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+
+const MIN_NAME_LENGTH = 2;
 
 export default function IdentitySection({
   me,
@@ -28,9 +31,21 @@ export default function IdentitySection({
   const [submitting, setSubmitting] = useState(false);
   const [state, setState] = useState<"idle" | "saved" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    const trimmed = fullName.trim();
+    const invalid = !trimmed
+      ? t("candidate:profile.identity.errors.fullNameRequired")
+      : trimmed.length < MIN_NAME_LENGTH
+        ? t("candidate:profile.identity.errors.fullNameMin")
+        : null;
+    setNameError(invalid);
+    if (invalid) {
+      focusFirstError({ full_name: invalid }, ["full_name"]);
+      return;
+    }
     setSubmitting(true);
     setState("idle");
     setError(null);
@@ -63,7 +78,10 @@ export default function IdentitySection({
         aria-hidden="true"
         className="pointer-events-none absolute -top-12 -end-12 size-32 rounded-full bg-copper/10 blur-3xl"
       />
+      {/* noValidate: the browser's own bubble is in its UI language and would take the
+          place of the Hebrew error under the field. */}
       <form
+        noValidate
         onSubmit={handleSubmit}
         className="relative flex flex-col gap-4 sm:flex-row sm:items-center"
       >
@@ -77,13 +95,18 @@ export default function IdentitySection({
             doesn't actually constrain to the parent flex column and
             the whole row overflows the viewport on narrow screens. */}
         <div className="min-w-0 flex-1 space-y-2">
-          <Field label={t("candidate:profile.identity.fullName")}>
+          <Field
+            name="full_name"
+            label={t("candidate:profile.identity.fullName")}
+            error={nameError ?? undefined}
+          >
             <input
               type="text"
               value={fullName}
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setFullName(e.target.value)
-              }
+              onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                setFullName(e.target.value);
+                if (nameError) setNameError(null);
+              }}
               className={INPUT_CLS}
               required
               minLength={2}

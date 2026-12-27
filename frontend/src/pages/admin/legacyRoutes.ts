@@ -6,6 +6,7 @@
  *
  * None of these carried a job and a candidate, so there is no `?stage=` or
  * `?candidate=` to keep: `/admin/jobs/:jobId` already is the new job page.
+ * The old applications list could carry a job (`?job=`), and leads to its page.
  *
  * The old application record, `/admin/applications/:id`, is not in this list:
  * its new place (the job page with the candidate open) depends on the
@@ -20,18 +21,6 @@ export interface LegacyRoute {
   path: string;
   /** The new place for this URL, from its query string. */
   to: (search: URLSearchParams) => string;
-}
-
-/**
- * Navigation state of the links inside the old applications pages: with it,
- * `/admin/applications/:id` still opens the old record (until PR 5b removes
- * it) instead of redirecting to the job page. An emailed or bookmarked link
- * carries no state, so it redirects.
- */
-export const OLD_RECORD_STATE = { oldRecord: true } as const;
-
-export function isOldRecordState(state: unknown): boolean {
-  return typeof state === "object" && state !== null && (state as { oldRecord?: unknown }).oldRecord === true;
 }
 
 /**
@@ -65,5 +54,18 @@ export const LEGACY_ADMIN_ROUTES: LegacyRoute[] = [
       if (tab === "companies") return "/admin/companies?view=pending";
       return "/admin";
     },
+  },
+  {
+    // The old applications list; `?job=` filtered it to one job, `?status=` to one status.
+    path: "/admin/applications",
+    to: (q) => {
+      const job = q.get("job");
+      return job != null && /^\d+$/.test(job) ? `/admin/jobs/${job}` : "/admin";
+    },
+  },
+  {
+    // The old account page, now the settings page (its profile tab).
+    path: "/admin/profile",
+    to: () => "/admin/settings",
   },
 ];

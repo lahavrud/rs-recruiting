@@ -44,6 +44,43 @@
         "title": "ActiveCompanyRead",
         "type": "object"
       },
+      "AdminCompanyPage": {
+        "description": "``GET /api/admin/companies/profile/{profile_id}/page``.",
+        "properties": {
+          "account": {
+            "enum": [
+              "no_account",
+              "awaiting_approval",
+              "link_expired",
+              "invited",
+              "active"
+            ],
+            "title": "Account",
+            "type": "string"
+          },
+          "delete_impact": {
+            "$ref": "#/components/schemas/CompanyDeleteImpact"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyPageJob"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/CompanyProfileRead"
+          }
+        },
+        "required": [
+          "profile",
+          "account",
+          "jobs",
+          "delete_impact"
+        ],
+        "title": "AdminCompanyPage",
+        "type": "object"
+      },
       "AdminInboxCounts": {
         "properties": {
           "new_applications": {
@@ -126,6 +163,76 @@
           "pulse"
         ],
         "title": "AdminOverviewRead",
+        "type": "object"
+      },
+      "AdminProfileRead": {
+        "description": "The calling admin's login email and details. Empty until first saved.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "email",
+          "full_name",
+          "phone"
+        ],
+        "title": "AdminProfileRead",
+        "type": "object"
+      },
+      "AdminProfileUpdate": {
+        "additionalProperties": false,
+        "description": "A partial update: only the fields sent change; null or blank clears one.\n\nThe name is trimmed. The phone is an Israeli mobile (05X-XXXXXXX), the\nsame rule as a candidate's. Any other key is a 422: the email and the\naccount are not editable here, and a client sending them should hear so.",
+        "properties": {
+          "full_name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "title": "AdminProfileUpdate",
         "type": "object"
       },
       "AdminPulse": {
@@ -329,25 +436,6 @@
         "title": "ApplicationNoteRead",
         "type": "object"
       },
-      "ApplicationNotesUpdate": {
-        "description": "Schema for updating only the admin_notes field on an application.",
-        "properties": {
-          "admin_notes": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Notes"
-          }
-        },
-        "title": "ApplicationNotesUpdate",
-        "type": "object"
-      },
       "ApplicationRead": {
         "description": "Schema for reading application data.",
         "properties": {
@@ -371,6 +459,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "decline_emailed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decline Emailed At"
           },
           "growth_area": {
             "anyOf": [
@@ -565,6 +665,18 @@
             "title": "Created At",
             "type": "string"
           },
+          "decline_emailed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decline Emailed At"
+          },
           "growth_area": {
             "anyOf": [
               {
@@ -597,6 +709,17 @@
               }
             ],
             "title": "Pushed By Admin Id"
+          },
+          "resume_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Path"
           },
           "salary_expectations": {
             "anyOf": [
@@ -1148,6 +1271,20 @@
           "logo"
         ],
         "title": "Body_register_auth_register_post",
+        "type": "object"
+      },
+      "Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put": {
+        "properties": {
+          "resume": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Resume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "resume"
+        ],
+        "title": "Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put",
         "type": "object"
       },
       "Body_upload_resume_api_candidate_me_resume_post": {
@@ -1925,6 +2062,102 @@
         "title": "CandidateRegisterRequest",
         "type": "object"
       },
+      "CandidateSearchApplication": {
+        "description": "One application of a search hit: enough to show it as a job chip.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "integer"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          }
+        },
+        "required": [
+          "id",
+          "job_id",
+          "job_title",
+          "status"
+        ],
+        "title": "CandidateSearchApplication",
+        "type": "object"
+      },
+      "CandidateSearchHit": {
+        "description": "A person found by the admin's search: who, how to reach, where they applied.",
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateSearchApplication"
+            },
+            "title": "Applications",
+            "type": "array"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "linkedin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linkedin Url"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "resume_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Path"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "phone",
+          "email",
+          "linkedin_url",
+          "resume_path",
+          "applications"
+        ],
+        "title": "CandidateSearchHit",
+        "type": "object"
+      },
       "ChangePasswordRequest": {
         "description": "Authenticated in-session password change.\n\nDistinct from the forgot-password flow:\n* forgot-password issues an email reset link (anonymous-initiated).\n* this endpoint requires the existing session's access token AND the\n  candidate's current password, then revokes every other refresh token\n  so a stolen credential can no longer ride existing sessions.",
         "properties": {
@@ -1933,6 +2166,19 @@
             "minLength": 1,
             "title": "Current Password",
             "type": "string"
+          },
+          "mfa_code": {
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "minLength": 6,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Code"
           },
           "new_password": {
             "maxLength": 128,
@@ -2083,6 +2329,72 @@
           "jobs"
         ],
         "title": "CompanyDataExport",
+        "type": "object"
+      },
+      "CompanyDeleteImpact": {
+        "description": "What deleting the company takes with it (the DB cascades).",
+        "properties": {
+          "applications": {
+            "title": "Applications",
+            "type": "integer"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "jobs",
+          "applications",
+          "users"
+        ],
+        "title": "CompanyDeleteImpact",
+        "type": "object"
+      },
+      "CompanyPageJob": {
+        "description": "One of the company's jobs. Its stage counts come from the shared counts\nendpoint (``/api/admin/jobs/application-counts``), which the page reads too.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "published_at",
+          "created_at"
+        ],
+        "title": "CompanyPageJob",
         "type": "object"
       },
       "CompanyProfileAdminCreate": {
@@ -2819,6 +3131,43 @@
         "title": "CursorPage[PendingCompanyRead]",
         "type": "object"
       },
+      "DeclineEmailPreview": {
+        "description": "RS's decline email for one application, as it would be sent now.",
+        "properties": {
+          "decline_emailed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decline Emailed At"
+          },
+          "html_body": {
+            "title": "Html Body",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "html_body",
+          "decline_emailed_at"
+        ],
+        "title": "DeclineEmailPreview",
+        "type": "object"
+      },
       "ForgotPasswordRequest": {
         "description": "Schema for requesting a password reset email.\n\n`email` is a plain `str` (not `EmailStr`) so malformed addresses produce\nthe same 200-OK as valid ones \u2014 Pydantic's 422 on `EmailStr` would\ndistinguish \"well-formed unknown email\" from \"malformed input\" and leak\na signal back to an attacker.",
         "properties": {
@@ -3301,6 +3650,10 @@
       "JobApplicationCounts": {
         "description": "One job's active-pipeline counts plus its pending candidates.",
         "properties": {
+          "company_id": {
+            "title": "Company Id",
+            "type": "integer"
+          },
           "company_name": {
             "title": "Company Name",
             "type": "string"
@@ -3354,6 +3707,7 @@
           "job_id",
           "title",
           "job_status",
+          "company_id",
           "company_name",
           "counts",
           "new_candidates",
@@ -4591,45 +4945,6 @@
       }
     },
     "/api/admin/applications/{application_id}": {
-      "delete": {
-        "description": "Delete an application record. The candidate profile is preserved.",
-        "operationId": "delete_application_endpoint_api_admin_applications__application_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "application_id",
-            "required": true,
-            "schema": {
-              "title": "Application Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Delete Application Endpoint",
-        "tags": [
-          "admin"
-        ]
-      },
       "get": {
         "description": "Get a single application with full details.",
         "operationId": "get_application_detail_api_admin_applications__application_id__get",
@@ -4753,6 +5068,54 @@
         ]
       }
     },
+    "/api/admin/applications/{application_id}/decline-email": {
+      "get": {
+        "description": "The decline email this candidate would get now, rendered from the real\ntemplate, and when they last got one for this application. Sends nothing.",
+        "operationId": "get_decline_email_preview_api_admin_applications__application_id__decline_email_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeclineEmailPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Decline Email Preview",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/applications/{application_id}/notes": {
       "get": {
         "description": "Notes on an application, newest first (a plain list: there are few).",
@@ -4856,62 +5219,6 @@
           }
         ],
         "summary": "Create Application Note Endpoint",
-        "tags": [
-          "admin"
-        ]
-      },
-      "put": {
-        "description": "Update only the admin_notes field. Does not change status or send email.",
-        "operationId": "update_application_notes_endpoint_api_admin_applications__application_id__notes_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "application_id",
-            "required": true,
-            "schema": {
-              "title": "Application Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApplicationNotesUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Update Application Notes Endpoint",
         "tags": [
           "admin"
         ]
@@ -5032,9 +5339,67 @@
         ]
       }
     },
+    "/api/admin/applications/{application_id}/resume": {
+      "put": {
+        "description": "Replace the application's CV (and the profile's when it is the same file).\n\nSame checks as a candidate's own upload: PDF or DOCX by extension, never\nby the declared type (422 ``unsupported_file_type``), up to 10 MB (413\n``file_too_large``), and the bytes must be what the extension says (400\n``invalid_resume``, including an unsafe DOCX). 409 when the application is\nwithdrawn or the candidate was deleted. No rate limit: admins only.",
+        "operationId": "replace_application_resume_endpoint_api_admin_applications__application_id__resume_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationWithDetails"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replace Application Resume Endpoint",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/applications/{application_id}/status": {
       "put": {
-        "description": "Update application status. Emails (if any) queued in the same transaction.",
+        "description": "Update application status.\n\nA fresh RS decline (to REJECTED_BY_ADMIN) emails the candidate, queued in\nthe same transaction. With `expected_status`, `notify_candidate: false`\nsends nothing (audited as \"(no email)\").",
         "operationId": "update_application_status_endpoint_api_admin_applications__application_id__status_put",
         "parameters": [
           {
@@ -5223,6 +5588,60 @@
           }
         ],
         "summary": "Get Candidates",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/candidates/search": {
+      "get": {
+        "description": "Find people by name or phone for the admin's search, with their applications.\n\nThe same match as `GET /candidates?q=`: name/email as a case-insensitive\nsubstring, the phone on digits only (+972 equal to a leading 0, at least 4\ndigits). At most 10 people, by name; deleted candidates are never returned.",
+        "operationId": "search_candidates_endpoint_api_admin_candidates_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 2,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CandidateSearchHit"
+                  },
+                  "title": "Response Search Candidates Endpoint Api Admin Candidates Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Search Candidates Endpoint",
         "tags": [
           "admin"
         ]
@@ -6021,6 +6440,54 @@
         ]
       }
     },
+    "/api/admin/companies/profile/{profile_id}/page": {
+      "get": {
+        "description": "One company for the admin's company page, by its profile id.\n\n`account` says where its sign-in account stands (none, awaiting approval,\napproval link expired, invited, active). `delete_impact` counts what a\ndelete takes with it: its jobs, every application on them, and its account.",
+        "operationId": "get_admin_company_page_api_admin_companies_profile__profile_id__page_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCompanyPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Admin Company Page",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/companies/{company_user_id}": {
       "delete": {
         "description": "Hard-delete a company and all its jobs and applications.",
@@ -6755,6 +7222,78 @@
         ]
       }
     },
+    "/api/admin/me/profile": {
+      "get": {
+        "description": "The calling admin's email, name and phone (empty until first saved).",
+        "operationId": "read_my_profile_api_admin_me_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProfileRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read My Profile",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Save the calling admin's name and phone; fields left out keep their value.\n\nThe email is the login and is not changed here.",
+        "operationId": "update_my_profile_api_admin_me_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProfileRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update My Profile",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/overview": {
       "get": {
         "description": "Aggregated counts for the admin dashboard inbox and stats panels.",
@@ -7396,7 +7935,7 @@
         ]
       },
       "post": {
-        "description": "Upload (or replace) the candidate's profile-level resume.",
+        "description": "Upload (or replace) the candidate's profile-level resume.\n\n10 CV uploads an hour per account, shared with the application edit.",
         "operationId": "upload_resume_api_candidate_me_resume_post",
         "requestBody": {
           "content": {
@@ -8512,7 +9051,7 @@
     },
     "/auth/me/password": {
       "post": {
-        "description": "Change the authenticated user's password.\n\nWrong ``current_password`` \u2192 401. On success, every other refresh\ntoken for this user is revoked; the cookie carrying the current\nsession is preserved so the request that submitted the change\ncontinues working.",
+        "description": "Change the authenticated user's password.\n\nWrong ``current_password`` \u2192 401 ``current_password_incorrect``. A user\nwith MFA on must also send ``mfa_code``: missing or wrong \u2192 401\n``invalid_mfa_code``, locked \u2192 429 ``mfa_locked`` with ``Retry-After``.\nOn success, every other refresh token for this user is revoked; the\ncookie carrying the current session is preserved so the request that\nsubmitted the change continues working.",
         "operationId": "change_password_auth_me_password_post",
         "requestBody": {
           "content": {

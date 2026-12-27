@@ -27,6 +27,7 @@ function job(over: Partial<JobApplicationCounts>): JobApplicationCounts {
     job_id: 1,
     title: "משרה",
     job_status: "PUBLISHED",
+    company_id: 1,
     company_name: "חברה",
     counts: {},
     new_candidates: [],
@@ -68,6 +69,16 @@ describe("AdminHomePage", () => {
     resetPendingCompaniesCache();
   });
 
+  it("titles the tab with the page, not the greeting, and focuses the greeting h1", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue(JOBS);
+    renderPage();
+    await screen.findByText("מנהל מבצעי ביטחון");
+    expect(document.title).toBe("משרות — RS Recruiting");
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.textContent).not.toBe("משרות");
+    expect(h1).toHaveFocus();
+  });
+
   it("lists jobs in API order, waiting jobs before quiet ones", async () => {
     vi.mocked(getJobApplicationCounts).mockResolvedValue(JOBS);
     renderPage();
@@ -100,9 +111,9 @@ describe("AdminHomePage", () => {
     expect(screen.getByRole("link", { name: /ליאת פרץ/ })).toHaveTextContent("היום");
 
     // Company stage sums sent + interviewing + offer (1 + 1 here).
-    const company = screen.getByRole("link", { name: "2 הועברו לחברה" });
+    const company = screen.getByRole("link", { name: "הועברו לחברה: 2" });
     expect(company).toHaveAttribute("href", "/admin/jobs/7?stage=APPROVED_BY_ADMIN");
-    expect(screen.getByRole("link", { name: "2 חדשים" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "חדשים: 2" })).toHaveAttribute(
       "href",
       "/admin/jobs/7?stage=PENDING_ADMIN_REVIEW",
     );

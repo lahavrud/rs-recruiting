@@ -33,8 +33,10 @@ import {
 import AlreadyApplied from "./components/AlreadyApplied";
 import ApplicationStatus from "./components/ApplicationStatus";
 import {
+  applyFieldErrors,
   checkClaimPasswords,
   normalizeLinkedInUrl,
+  STEP_HEADING_ID,
   validateField,
   describeServerError,
   type ClaimSubmitError,
@@ -71,6 +73,7 @@ const STEP_3_FIELDS = [
   "strength",
   "growth_area",
 ] as const;
+const STEP_NAME_KEYS = { 1: "identity", 2: "resume", 3: "questions" } as const;
 // Visual order of step 3, for focusing the first invalid field on submit.
 const STEP_3_FOCUS_ORDER = [
   ...STEP_3_FIELDS,
@@ -119,6 +122,12 @@ export default function ApplicationPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // The server refused a second application (409): say how to update the
+  // one already sent instead of an error over a form that cannot be sent.
+  const [refusedAsDuplicate, setRefusedAsDuplicate] = useState<{
+    applicationId: number | null;
+    editable: boolean;
+  } | null>(null);
   const submitErrorRef = useRef<HTMLDivElement>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -160,18 +169,20 @@ export default function ApplicationPage() {
         }
       }
       setFieldErrors(errors);
+      if (!ok && focusInvalid) focusFirstError(errors, STEP_1_FIELDS);
       return ok;
     }
 
     if (target === 2) {
       // A new upload OR the saved-profile-resume affordance both satisfy
       // the "every live application has a resume" backend rule.
+      let error = resumeError;
       if (!resumeFile && !savedResumeFilename) {
-        setResumeError(t("publicJobs:application.resumeErrors.required"));
-        return false;
+        error = t("publicJobs:application.resumeErrors.required");
+        setResumeError(error);
       }
-      if (resumeError) return false;
-      return true;
+      if (error && focusInvalid) focusFirstError({ resume: error }, ["resume"]);
+      return !error;
     }
 
     // Step 3 fields are optional — only validate maxlen + consent.
@@ -365,41 +376,51 @@ export default function ApplicationPage() {
 
   // ── Step navigation ─────────────────────────────────────────────────────
 
-  function handleNext() {
-    if (!validateStep(step)) return;
-    const next = Math.min(step + 1, TOTAL_STEPS) as Step;
-    setStep(next);
-    if (next > maxStep) setMaxStep(next);
+  // A step change the candidate asked for (continue, back, the stepper) moves
+  // focus to the new step's heading, so a screen reader says where they are;
+  // focus left on "המשך" announced nothing. A step change forced by a failed
+  // check instead focuses the invalid field (`validateStep(…, true)`).
+  const isHeadingFocusPending = useRef(false);
+  useEffect(() => {
+    if (!isHeadingFocusPending.current) return;
+    isHeadingFocusPending.current = false;
+    document.getElementById(STEP_HEADING_ID)?.focus({ preventScroll: true });
+  }, [step]);
+
+  function goToStep(target: Step) {
+    isHeadingFocusPending.current = true;
+    setStep(target);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function handleNext() {
+    if (!validateStep(step, true)) return;
+    const next = Math.min(step + 1, TOTAL_STEPS) as Step;
+    goToStep(next);
+    if (next > maxStep) setMaxStep(next);
+  }
+
   function handleBack() {
-    if (step > 1) {
-      setStep((s) => (s - 1) as Step);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+    if (step > 1) goToStep((step - 1) as Step);
   }
 
   function jumpTo(target: Step) {
     if (target === step || target > maxStep) return;
     // Backward jumps are always free — the user can edit any reached step.
     if (target < step) {
-      setStep(target);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      goToStep(target);
       return;
     }
     // Forward jumps must clear validation for every intermediate step;
     // otherwise the candidate could re-break a field on step 1, click
     // step 3 in the stepper, and skip past the invalid state.
     for (let s = step; s < target; s++) {
-      if (!validateStep(s as Step)) {
+      if (!validateStep(s as Step, true)) {
         setStep(s as Step);
-        window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
     }
-    setStep(target);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    goToStep(target);
   }
 
   // The form's onSubmit is ONLY allowed to perform the real network submit,
@@ -421,11 +442,11 @@ export default function ApplicationPage() {
     // bug. Bail out instead of POSTing a half-filled application.
     if (step !== TOTAL_STEPS) return;
     // Re-validate everything before final submit.
-    if (!validateStep(1)) {
+    if (!validateStep(1, true)) {
       setStep(1);
       return;
     }
-    if (!validateStep(2)) {
+    if (!validateStep(2, true)) {
       setStep(2);
       return;
     }
@@ -459,21 +480,34 @@ export default function ApplicationPage() {
       setIsSuccess(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
-      // 409 already_applied_editable carries an application_id — redirect
-      // the candidate straight to their existing application's editor (lands
-      // in #610). For now navigate to the placeholder candidate-applications
-      // route; if it 404s, the message in submitError still informs them.
+      // A 409 for an application already sent. A signed-in candidate with
+      // one still new goes straight to its editor. Anyone else gets the
+      // already-applied screen: a guest's editor is behind a login they do
+      // not have, and a locked application has no editor at all.
       if (axios.isAxiosError(err) && err.response?.status === 409) {
         const detail = err.response?.data?.detail;
-        if (
-          detail &&
-          typeof detail === "object" &&
-          detail.error_code === "already_applied_editable" &&
-          typeof detail.application_id === "number"
-        ) {
-          navigate(`/candidate/applications/${detail.application_id}`);
+        const code = detail && typeof detail === "object" ? detail.error_code : null;
+        if (code === "already_applied_editable" && typeof detail.application_id === "number") {
+          if (isLoggedInCandidate) {
+            navigate(`/candidate/applications/${detail.application_id}`);
+            return;
+          }
+          setRefusedAsDuplicate({ applicationId: detail.application_id, editable: true });
+          window.scrollTo({ top: 0 });
           return;
         }
+        if (code === "already_applied_locked") {
+          setRefusedAsDuplicate({ applicationId: null, editable: false });
+          window.scrollTo({ top: 0 });
+          return;
+        }
+      }
+      // A refusal the server pins on a field is shown under that field, on
+      // its step, and focus goes there, like a client-side check.
+      const pinned = applyFieldErrors(t, err);
+      if (pinned.length > 0) {
+        showServerFieldErrors(pinned);
+        return;
       }
       setSubmitError(describeServerError(t, err));
       // The alert renders at the top of the form, far above the sticky submit
@@ -485,6 +519,22 @@ export default function ApplicationPage() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function showServerFieldErrors(pinned: ReturnType<typeof applyFieldErrors>) {
+    const first = pinned[0];
+    const errors: Record<string, string> = {};
+    for (const { field, message } of pinned) {
+      if (field === "resume") setResumeError(message);
+      else if (field === "claim_password_confirm") setClaimError({ field, message });
+      else errors[field] = message;
+    }
+    setFieldErrors((prev) => ({ ...prev, ...errors }));
+    if (first.step !== step) setStep(first.step);
+    focusFirstError(
+      Object.fromEntries(pinned.map(({ field, message }) => [field, message])),
+      pinned.map(({ field }) => field),
+    );
   }
 
   // ── Early returns ───────────────────────────────────────────────────────
@@ -507,8 +557,24 @@ export default function ApplicationPage() {
     return (
       <AlreadyApplied
         jobId={job.id}
+        jobTitle={job.title}
         applicationId={job.my_application.id}
         isEditable={job.my_application.editable}
+        isSignedIn={isLoggedInCandidate}
+        email={loggedInCandidateEmail ?? undefined}
+      />
+    );
+  }
+
+  if (job && refusedAsDuplicate) {
+    return (
+      <AlreadyApplied
+        jobId={job.id}
+        jobTitle={job.title}
+        applicationId={refusedAsDuplicate.applicationId}
+        isEditable={refusedAsDuplicate.editable}
+        isSignedIn={isLoggedInCandidate}
+        email={form.email.trim() || undefined}
       />
     );
   }
@@ -538,6 +604,12 @@ export default function ApplicationPage() {
             ? "privacy"
             : null;
 
+  // The tab title names the step too, so it changes as the candidate moves on.
+  const stepTitle = `${t("publicJobs:application.steps.indicator", {
+    current: step,
+    total: TOTAL_STEPS,
+  })}: ${t(`publicJobs:application.steps.${STEP_NAME_KEYS[step]}`)}`;
+
   const stepHint =
     step === 1
       ? t("publicJobs:application.identityStepHint")
@@ -551,11 +623,11 @@ export default function ApplicationPage() {
     <div className="flex-1 overflow-auto">
     <div className="mx-auto max-w-2xl px-6 pt-24 pb-8">
       <SeoHead
-        title={
+        title={`${stepTitle} · ${
           job
             ? `${t("publicJobs:application.applyFor")} ${job.title}`
             : t("publicJobs:application.applyFor")
-        }
+        }`}
         description={`${t("publicJobs:application.applyFor")}${job ? ` ${job.title}` : ""} ב-RS Recruiting.`}
         canonical={`${SITE_URL}/jobs/${jobId}/apply`}
         noIndex

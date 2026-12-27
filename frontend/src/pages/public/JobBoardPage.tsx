@@ -267,6 +267,8 @@ export default function JobBoardPage() {
                   <button
                     type="button"
                     onClick={() => setIsDrawerOpen(true)}
+                    aria-haspopup="dialog"
+                    aria-expanded={isDrawerOpen}
                     className="relative inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/15 bg-card-raised/40 px-3 text-sm font-medium text-white/75 transition hover:border-copper/40 hover:text-white lg:hidden"
                     aria-label={t("publicJobs:board.openFilters")}
                   >

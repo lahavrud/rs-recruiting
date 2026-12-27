@@ -34,7 +34,6 @@
     "unit": "₪",
     "unitPerMonth": "₪/חודש"
   },
-  "noResultsHeadline": "אין תוצאות",
   "discardTitle": "לצאת ללא שמירה?",
   "discardMessage": "השינויים שביצעת לא יישמרו.",
   "discard": "צא ללא שמירה",
@@ -66,7 +65,6 @@
   "viewJob": "צפייה במשרה",
   "viewCompany": "צפייה בחברה",
   "viewApplication": "צפייה במועמדות",
-  "filteredByJob": "מסונן לפי משרה",
   "breadcrumb": "מיקום בעמוד",
   "moreFor": "פעולות נוספות: {{name}}"
 }

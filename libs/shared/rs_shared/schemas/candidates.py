@@ -15,6 +15,10 @@ from pydantic import (
     field_validator,
 )
 
+from rs_shared.core.services.file_validation import (
+    UNSAFE_FILENAME_CHARS,
+    has_invisible_chars,
+)
 from rs_shared.enums import ApplicationStatus, CandidateApplicationState
 from rs_shared.schemas.jobs import JobRead
 
@@ -218,6 +222,28 @@ class CandidateAdminRead(BaseModel):
     user_is_active: bool | None = None
 
 
+class CandidateSearchApplication(BaseModel):
+    """One application of a search hit: enough to show it as a job chip."""
+
+    id: int
+    job_id: int
+    job_title: str
+    status: ApplicationStatus
+
+
+class CandidateSearchHit(BaseModel):
+    """A person found by the admin's search: who, how to reach, where they applied."""
+
+    id: int
+    full_name: str
+    phone: str | None
+    email: str
+    linkedin_url: str | None
+    # The storage key the admin resume endpoint takes; None when no CV was uploaded.
+    resume_path: str | None
+    applications: list[CandidateSearchApplication]
+
+
 class CandidateMeRead(BaseModel):
     """Self-service candidate profile read.
 
@@ -305,9 +331,11 @@ class CandidateMeUpdate(BaseModel):
         if "/" in stripped or "\\" in stripped or ".." in stripped:
             raise ValueError("resume_filename cannot contain path separators")
         # Allow letters/digits/space/dot/hyphen/underscore/parentheses
-        # plus a small set of locale punctuation. Reject control bytes
-        # and obvious shell metas.
-        if any(c in stripped for c in '<>:"|?*\x00'):
+        # plus a small set of locale punctuation. Reject obvious shell metas,
+        # and control and format characters: a bidi override makes
+        # ``cv<U+202E>fdp.exe`` read as ``cvexe.pdf``.
+        unsafe = any(c in stripped for c in UNSAFE_FILENAME_CHARS)
+        if unsafe or has_invisible_chars(stripped):
             raise ValueError("resume_filename contains unsafe characters")
         return stripped
 
@@ -349,16 +377,21 @@ class ApplicationStatusUpdate(BaseModel):
     notify_candidate: bool = True
 
 
+class DeclineEmailPreview(BaseModel):
+    """RS's decline email for one application, as it would be sent now."""
+
+    to: str
+    subject: str
+    html_body: str
+    # When the candidate was last sent a decline for this application (kept
+    # across a reopen); null if never.
+    decline_emailed_at: datetime | None
+
+
 class ApplicationUpdate(BaseModel):
     """Schema for updating an application."""
 
     status: ApplicationStatus | None = None
-    admin_notes: str | None = Field(None, max_length=2000)
-
-
-class ApplicationNotesUpdate(BaseModel):
-    """Schema for updating only the admin_notes field on an application."""
-
     admin_notes: str | None = Field(None, max_length=2000)
 
 
@@ -382,6 +415,9 @@ class ApplicationRead(BaseModel):
     strength: str | None
     growth_area: str | None
     pushed_by_admin_id: int | None
+    # When RS's decline email was last sent for this application (a reopen
+    # keeps it); null if never.
+    decline_emailed_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -406,6 +442,12 @@ class ApplicationWithDetails(BaseModel):
     strength: str | None
     growth_area: str | None
     pushed_by_admin_id: int | None
+    # When RS's decline email was last sent for this application (a reopen
+    # keeps it); null if never.
+    decline_emailed_at: datetime | None = None
+    # The CV sent with this application (its own snapshot); None on legacy
+    # rows, where the profile's ``candidate.resume_path`` is the only one.
+    resume_path: str | None = None
     created_at: datetime
     updated_at: datetime
     job: JobRead

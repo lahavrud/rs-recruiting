@@ -35,10 +35,14 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
       {WORKSPACE_STAGES.map((stage) => {
         const n = stageCount(counts, stage);
         const label = t(stageLabelKey(stage.key));
-        const short = t(stageLabelKey(stage.key, "short"));
+        // Below wide the caption is the stage's only visible name, so it is the full label, first in
+        // the DOM and placed under the circle (`order-last`): the link's visible text then reads in its
+        // name's order ("הועברו לחברה 12" in "הועברו לחברה: 12"). The short form ("הועברו") or the
+        // number first failed WCAG 2.5.3 (axe label-content-name-mismatch). Wide shows the short form
+        // once, in the column heads.
         const caption = (
-          <small className={`mt-1.5 text-meta ${stage.hue.text} wide:hidden`}>
-            {short}
+          <small className={`order-last mt-1.5 text-center text-meta ${stage.hue.text} wide:hidden`}>
+            {label}
           </small>
         );
         if (n === 0) {
@@ -47,11 +51,11 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
               key={stage.key}
               className="relative grid min-h-9 content-start justify-items-center"
             >
+              {caption}
               <i
                 aria-hidden="true"
                 className="m-[14.5px] size-[7px] rounded-full border border-white/16 bg-surface"
               />
-              {caption}
             </span>
           );
         }
@@ -61,19 +65,15 @@ export default function StagePipeline({ jobId, counts, variant }: Props) {
           <Link
             key={stage.key}
             to={jobPath(jobId, { status: stage.linkStatus })}
-            // Count first, as it reads on screen ("10" over "חדשים"): the name has to
-            // contain the visible text in its order (WCAG 2.5.3).
             aria-label={t("admin:workspace.stageLink", { stage: label, count: n })}
             className="group/node pointer-events-auto relative grid min-h-9 cursor-pointer content-start justify-items-center focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35"
           >
+            {caption}{" "}
             <i
               className={`grid place-items-center rounded-full border font-bold tabular-nums not-italic transition duration-100 ease-calm group-hover/node:brightness-125 group-active/node:scale-95 motion-reduce:group-active/node:scale-100 ${size} ${tone}`}
             >
               <RollingNumber value={n} />
             </i>
-            {/* A grid ignores this space; the text checks don't, so "10" and the
-                caption read as two words, as the name has them. */}{" "}
-            {caption}
           </Link>
         );
       })}

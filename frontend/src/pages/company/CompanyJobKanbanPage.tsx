@@ -6,6 +6,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Button from "@/components/ui/Button";
 import PageHeader from "@/components/ui/PageHeader";
 import StatusBadge from "@/components/ui/StatusBadge";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import JobKanban from "@/pages/company/components/JobKanban";
 import { deleteJob, getCompanyJob } from "@/services/companyJobs";
 import { JobStatus } from "@/types/enums";
@@ -31,6 +32,7 @@ export default function CompanyJobKanbanPage() {
   const jobId = Number(jobIdParam);
 
   const [job, setJob] = useState<JobRead | null>(null);
+  usePageTitle(job?.title ?? t("company:jobs.title"));
   const [loadError, setLoadError] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
@@ -74,7 +76,8 @@ export default function CompanyJobKanbanPage() {
 
   return (
     <div>
-      <PageHeader eyebrow={t("company:jobs.title")} />
+      {/* The job's title is the page's h1 once it loads; until then the section name holds it. */}
+      <PageHeader isPageTitle={!job} eyebrow={t("company:jobs.title")} />
 
       <button
         type="button"
@@ -96,7 +99,7 @@ export default function CompanyJobKanbanPage() {
           <div className="mb-5 flex items-start justify-between gap-3">
             <div>
               <div className="mb-1 flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-white/90">{job.title}</h2>
+                <h1 className="text-base font-semibold text-white/90">{job.title}</h1>
                 <StatusBadge
                   label={t(STATUS_LABEL_KEYS[job.status] ?? "")}
                   colorCls={STATUS_COLOR[job.status] ?? ""}
