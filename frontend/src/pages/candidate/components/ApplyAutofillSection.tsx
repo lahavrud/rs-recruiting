@@ -59,7 +59,7 @@ export default function ApplyAutofillSection({
         <h2 className="text-base font-semibold text-white/85">
           {t("candidate:profile.autofill.title")}
         </h2>
-        <p className="mt-1 text-xs text-white/45">
+        <p className="mt-1 text-xs text-white/50">
           {t("candidate:profile.autofill.subtitle")}
         </p>
       </header>

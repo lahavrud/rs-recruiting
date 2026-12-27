@@ -32,7 +32,7 @@ export function PublicFooter() {
         <Link to="/" className="shrink-0">
           <Logo size={24} />
         </Link>
-        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/30">
+        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/50">
           <Link to="/jobs" className="transition hover:text-white/60">
             {t("nav:jobs")}
           </Link>
@@ -55,9 +55,9 @@ export function PublicFooter() {
             {t("cookies:settingsLink")}
           </button>
         </nav>
-        <p className="text-xs text-white/20">
+        <p className="text-xs text-white/50">
           &copy; {new Date().getFullYear()}{" "}
-          <span className="text-copper/60">RS Recruiting</span>.{" "}
+          <span className="text-copper">RS Recruiting</span>.{" "}
           {t("landing:footer.copyright")}
         </p>
       </div>
@@ -147,7 +147,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
             <Logo size={26} />
-            <span className="font-wordmark text-[15px] tracking-widest text-gold/60 transition hover:text-gold/90">
+            <span className="font-wordmark text-[15px] tracking-widest text-gold/80 transition hover:text-gold">
               RS Recruiting
             </span>
           </Link>
@@ -163,7 +163,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
                   className={`relative py-1 text-sm transition after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-center after:bg-copper after:transition-transform after:duration-300 ${
                     isActive
                       ? "text-white/90 after:scale-x-100"
-                      : "text-white/45 after:scale-x-0 hover:text-white/80 hover:after:scale-x-100"
+                      : "text-white/50 after:scale-x-0 hover:text-white/80 hover:after:scale-x-100"
                   }`}
                 >
                   {l.label}
@@ -185,7 +185,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
             ) : (
               <Link
                 to="/login"
-                className="relative inline-flex items-center gap-2 bg-copper-dark px-5 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-white transition-colors duration-300 hover:bg-copper"
+                className="relative inline-flex items-center gap-2 bg-action px-5 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-on-action transition-colors duration-300 hover:bg-action-hover"
                 style={{
                   clipPath:
                     "polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
@@ -254,7 +254,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
               className="flex items-center gap-2.5"
             >
               <Logo size={26} />
-              <span className="font-wordmark text-[15px] font-light tracking-widest text-gold/55">
+              <span className="font-wordmark text-[15px] font-light tracking-widest text-gold/80">
                 RS Recruiting
               </span>
             </Link>
@@ -333,7 +333,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
               <Link
                 to="/login"
                 onClick={() => setIsMenuOpen(false)}
-                className="relative mt-8 inline-flex items-center gap-2 self-start bg-copper-dark px-7 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white transition-colors duration-300 hover:bg-copper"
+                className="relative mt-8 inline-flex items-center gap-2 self-start bg-action px-7 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-on-action transition-colors duration-300 hover:bg-action-hover"
                 style={{
                   clipPath:
                     "polygon(0 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px))",
@@ -352,7 +352,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
             )}
           </nav>
 
-          <p className="px-7 py-6 text-xs text-white/18">
+          <p className="px-7 py-6 text-xs text-white/50">
             &copy; {new Date().getFullYear()} RS Recruiting
           </p>
         </div>,

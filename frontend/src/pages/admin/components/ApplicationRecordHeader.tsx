@@ -139,7 +139,7 @@ export default function ApplicationRecordHeader({
           >
             <a
               href={`mailto:${c.email}`}
-              className="text-copper/85 transition hover:text-copper hover:underline"
+              className="text-copper transition hover:text-copper-light hover:underline"
             >
               {c.email}
             </a>
@@ -161,7 +161,7 @@ export default function ApplicationRecordHeader({
                 label={t("admin:applications.details.resume")}
               />
             ) : (
-              <span className="text-white/35">
+              <span className="text-white/50">
                 {t("admin:applications.details.resume")}:{" "}
                 {t("admin:applications.details.noFile")}
               </span>
@@ -288,7 +288,7 @@ function EntityLinkCard({
       className="group relative cursor-pointer rounded-xl border border-white/8 bg-card-raised p-4 pe-10 transition hover:border-white/15 hover:bg-card active:scale-[0.99]"
     >
       {children}
-      <IconArrowRight className="absolute end-3 top-1/2 size-4 -translate-y-1/2 -scale-x-100 text-white/25 transition group-hover:text-copper" />
+      <IconArrowRight className="absolute end-3 top-1/2 size-4 -translate-y-1/2 -scale-x-100 text-white/50 transition group-hover:text-copper" />
     </div>
   );
 }

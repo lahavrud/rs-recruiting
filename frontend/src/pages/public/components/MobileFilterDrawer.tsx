@@ -75,7 +75,7 @@ export default function MobileFilterDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-sm bg-copper py-2.5 text-sm font-medium text-white transition hover:bg-gold"
+            className="w-full rounded-sm bg-action py-2.5 text-sm font-medium text-on-action transition hover:bg-action-hover"
           >
             {t("publicJobs:board.showResults", { count: filteredCount })}
           </button>

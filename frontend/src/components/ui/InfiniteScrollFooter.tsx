@@ -19,7 +19,7 @@ export default function InfiniteScrollFooter({
     <>
       <div ref={sentinelRef} />
       {isFetchingMore && (
-        <p className="mt-4 text-center text-xs text-white/30">
+        <p className="mt-4 text-center text-xs text-white/50">
           {t("common:loading")}
         </p>
       )}

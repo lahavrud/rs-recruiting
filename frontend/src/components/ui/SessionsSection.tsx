@@ -130,7 +130,7 @@ export default function SessionsSection() {
       </p>
 
       {loading && (
-        <p role="status" className="text-xs text-white/30">
+        <p role="status" className="text-xs text-white/50">
           {t("ui:sessions.loading")}
         </p>
       )}
@@ -143,7 +143,7 @@ export default function SessionsSection() {
       )}
 
       {!loading && error == null && list.length === 0 && (
-        <p className="text-xs text-white/40">{t("ui:sessions.empty")}</p>
+        <p className="text-xs text-white/50">{t("ui:sessions.empty")}</p>
       )}
 
       {!loading && error == null && list.length > 0 && (
@@ -159,12 +159,12 @@ export default function SessionsSection() {
                     {parseDevice(s.user_agent, unknownDevice)}
                   </p>
                   {s.is_current && (
-                    <span className="shrink-0 rounded-full bg-copper/15 px-1.5 py-px text-(length:--fs-tag) font-medium text-copper">
+                    <span className="shrink-0 rounded-full bg-copper/15 px-1.5 py-px text-(length:--fs-tag) font-medium text-copper-light">
                       {t("ui:sessions.currentDevice")}
                     </span>
                   )}
                 </div>
-                <p className="mt-0.5 text-(length:--fs-label) text-white/35">
+                <p className="mt-0.5 text-(length:--fs-label) text-white/50">
                   {formatTimeAgo(s.created_at)}
                 </p>
               </div>

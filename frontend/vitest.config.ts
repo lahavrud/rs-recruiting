@@ -1,5 +1,5 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 import path from "path";
 
@@ -17,6 +17,8 @@ export default defineConfig({
     },
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
+    // e2e/ is Playwright's (npm run test:a11y), not vitest's.
+    exclude: [...configDefaults.exclude, "e2e/**"],
     fileParallelism: false,
     maxWorkers: 1,
   },

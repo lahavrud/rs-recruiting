@@ -63,7 +63,7 @@ export function RecentApplications({
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-white/8 bg-card-raised p-10 text-center">
-          <span className="flex size-14 items-center justify-center rounded-full border border-copper/25 bg-copper/8 text-copper">
+          <span className="flex size-14 items-center justify-center rounded-full border border-copper/25 bg-copper/8 text-copper-light">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -84,7 +84,7 @@ export function RecentApplications({
           </p>
           <Link
             to="/jobs"
-            className="mt-1 inline-flex items-center gap-2 rounded-sm bg-copper px-4 py-2 text-sm font-medium text-white transition hover:bg-gold"
+            className="mt-1 inline-flex items-center gap-2 rounded-sm bg-action px-4 py-2 text-sm font-medium text-on-action transition hover:bg-action-hover"
           >
             {t("dashboard:candidate.recentApplications.browseCta")}
             <IconArrow />
@@ -102,7 +102,7 @@ export function RecentApplications({
                   <span className="truncate text-sm font-medium text-copper">
                     {row.job.title}
                   </span>
-                  <span className="shrink-0 text-[11px] text-white/45">
+                  <span className="shrink-0 text-[11px] text-white/50">
                     {formatDaysAgo(row.submitted_at, t)}
                   </span>
                 </div>

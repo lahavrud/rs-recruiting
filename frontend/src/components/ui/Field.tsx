@@ -51,7 +51,7 @@ export default function Field({
   const labelRow = (
     <>
       <span>{label}</span>
-      {required && <span className="text-copper/80">*</span>}
+      {required && <span className="text-copper">*</span>}
       {optional && (
         <span className="text-(length:--fs-tag) text-(--field-hint)">({t("common:optional")})</span>
       )}

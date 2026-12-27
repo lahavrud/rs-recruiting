@@ -130,7 +130,7 @@ function SortableTag({
         onPointerDown={(e) => e.stopPropagation()}
         onClick={onRemove}
         aria-label={`${t("common:removeTag")} ${tag}`}
-        className="ms-0.5 inline-flex size-5 items-center justify-center rounded-full text-copper/70 transition hover:bg-copper/20 hover:text-copper"
+        className="ms-0.5 inline-flex size-5 items-center justify-center rounded-full text-copper-light transition hover:bg-copper/20 hover:text-copper-light"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -193,7 +193,7 @@ function AddTagPill({
           }}
           maxLength={JOB_TAG_MAX_LEN}
           placeholder={placeholder}
-          className="inline-block min-w-0 bg-transparent text-copper placeholder:text-copper/35 outline-none"
+          className="inline-block min-w-0 bg-transparent text-copper placeholder:text-placeholder outline-none"
           style={{ width: `${Math.max(draft.length + 1, TAG_EDIT_MIN_CHARS)}ch` }}
         />
       </span>
@@ -205,7 +205,7 @@ function AddTagPill({
       type="button"
       onClick={() => setIsEditing(true)}
       aria-label={t("common:addTag")}
-      className="inline-flex items-center gap-1 rounded-full border border-dashed border-copper/40 py-1 px-2 text-xs font-medium text-copper/70 transition hover:border-copper/65 hover:text-copper"
+      className="inline-flex items-center gap-1 rounded-full border border-dashed border-copper/40 py-1 px-2 text-xs font-medium text-copper transition hover:border-copper/65 hover:text-copper-light"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -298,7 +298,7 @@ export default function JobTagsInput({ value, onChange, error }: Props) {
           </div>
         </SortableContext>
       </DndContext>
-      <p className="mt-1.5 text-(length:--fs-label) text-white/30">
+      <p className="mt-1.5 text-(length:--fs-label) text-white/50">
         {t("common:tagHint", { max: JOB_TAG_MAX_COUNT })}
       </p>
       {error && <p className="mt-1 text-xs text-danger">{error}</p>}

@@ -121,7 +121,7 @@ export default function CandidateApplicationsPanel({ candidateId }: Props) {
                   />
                 </div>
 
-                <IconArrowRight className="absolute end-3 top-1/2 size-4 -translate-y-1/2 -scale-x-100 text-white/25 transition group-hover:text-copper" />
+                <IconArrowRight className="absolute end-3 top-1/2 size-4 -translate-y-1/2 -scale-x-100 text-white/50 transition group-hover:text-copper" />
               </Link>
             </li>
           ))}
