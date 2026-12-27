@@ -334,4 +334,26 @@ describe("the company page", () => {
       screen.getByRole("heading", { level: 2, name: "פרטי העסק" }),
     );
   });
+
+  it("focuses the account line after approving, and stays pending until the reload lands", async () => {
+    mocks.getCompanyPage.mockResolvedValueOnce(page({ account: "awaiting_approval" }));
+    mocks.approveCompany.mockResolvedValue({});
+    let land: (p: Page) => void = () => {};
+    mocks.getCompanyPage.mockReturnValueOnce(new Promise<Page>((r) => (land = r)));
+    renderAt();
+    const approve = await screen.findByRole("button", { name: "אישור החברה" });
+    approve.focus();
+    fireEvent.click(approve);
+    await waitFor(() => expect(mocks.approveCompany).toHaveBeenCalledTimes(1));
+    // The approval is in but the page hasn't reloaded: a second press must not send again.
+    await waitFor(() => expect(mocks.reloadPending).toHaveBeenCalled());
+    fireEvent.click(approve);
+    expect(approve).toHaveAttribute("aria-disabled", "true");
+    expect(mocks.approveCompany).toHaveBeenCalledTimes(1);
+
+    land(page({ account: "invited" }));
+    const status = await screen.findByText("אושרה. ממתינה להפעלת החשבון");
+    await waitFor(() => expect(document.activeElement).toBe(status));
+    expect(screen.queryByRole("button", { name: "אישור החברה" })).not.toBeInTheDocument();
+  });
 });

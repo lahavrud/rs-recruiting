@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -109,6 +109,7 @@ function AccountLine({ page, onApprove, onReject, onRejected }: Props) {
   const [approving, setApproving] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejecting, setRejecting] = useState(false);
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const { account } = page;
   const waiting = awaitsAdmin(account);
 
@@ -116,6 +117,8 @@ function AccountLine({ page, onApprove, onReject, onRejected }: Props) {
     setApproving(true);
     try {
       await onApprove();
+      // The buttons go with the new state: the status line, which says it, takes focus.
+      statusRef.current?.focus({ preventScroll: true });
       toast.success(
         t(
           account === "link_expired"
@@ -147,7 +150,9 @@ function AccountLine({ page, onApprove, onReject, onRejected }: Props) {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
       <p
-        className={`inline-flex items-center gap-2 text-small ${waiting ? `font-medium ${WAITING_HUE.text}` : "text-fg-muted"}`}
+        ref={statusRef}
+        tabIndex={-1}
+        className={`inline-flex items-center gap-2 text-small outline-none ${waiting ? `font-medium ${WAITING_HUE.text}` : "text-fg-muted"}`}
       >
         {waiting && (
           <span

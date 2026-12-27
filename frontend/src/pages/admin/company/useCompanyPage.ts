@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import axios from "axios";
+import { flushSync } from "react-dom";
 
 import { reloadJobCounts } from "@/hooks/useJobCounts";
 import { reloadPendingCompanies } from "@/hooks/usePendingCompanies";
@@ -62,8 +63,16 @@ export function useCompanyPage(profileId: number) {
     if (userId == null) return;
     await approveCompany(userId);
     reloadPendingCompanies();
-    reload();
-  }, [userId, reload]);
+    // Resolves only once the moved-on page is in, so the caller's buttons stay pending until
+    // then (a press in between would send a second link and kill the first).
+    try {
+      const fresh = await getCompanyPage(profileId);
+      // Flushed, so the status line already reads the new state when the caller focuses it.
+      flushSync(() => setState({ kind: "ready", page: fresh }));
+    } catch {
+      reload();
+    }
+  }, [userId, profileId, reload]);
 
   /** Rejecting deletes the registration (and emails the company): the page has nothing left. */
   const reject = useCallback(async () => {
