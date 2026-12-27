@@ -1,8 +1,9 @@
+import { useEffect, useRef } from "react";
+
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { UP_STATE } from "@/components/layout/routeDirection";
-import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import { buttonClass } from "@/components/ui/interaction";
 import Skeleton from "@/components/ui/Skeleton";
@@ -43,13 +44,24 @@ function CompanyPage({ profileId }: { profileId: number }) {
       ? state.page.profile.name
       : t("admin:companyPage.titleLoading"),
   );
+  // The load-error page has a heading but no title change to focus it (the title is "חברה" while
+  // loading too), so it takes focus itself.
+  const failedHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (state.kind === "failed") failedHeading.current?.focus({ preventScroll: true });
+  }, [state.kind]);
   const toList = () => navigate("/admin/companies", { replace: true, state: UP_STATE });
 
   if (state.kind === "missing") return <Missing />;
   if (state.kind === "failed") {
     return (
       <div className={PAGE_CLS}>
-        <h1 data-page-heading className="sr-only">
+        <h1
+          ref={failedHeading}
+          data-page-heading
+          tabIndex={-1}
+          className="sr-only outline-none"
+        >
           {t("admin:companyPage.titleLoading")}
         </h1>
         <ErrorState
@@ -101,10 +113,12 @@ function Missing() {
   const { t } = useTranslation("admin");
   usePageTitle(t("admin:companyPage.notFound"));
   return (
-    <EmptyState
-      variant="plain"
-      headline={t("admin:companyPage.notFound")}
-      action={
+    <div className={`${PAGE_CLS} py-14`}>
+      {/* The page's one h1 (EmptyState's plain variant renders an h2); usePageTitle focuses it. */}
+      <h1 data-page-heading className="text-title font-semibold text-fg outline-none">
+        {t("admin:companyPage.notFound")}
+      </h1>
+      <div className="mt-5">
         <Link
           to="/admin/companies"
           state={UP_STATE}
@@ -112,7 +126,7 @@ function Missing() {
         >
           {t("admin:companyPage.back")}
         </Link>
-      }
-    />
+      </div>
+    </div>
   );
 }

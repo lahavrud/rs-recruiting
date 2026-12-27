@@ -384,4 +384,28 @@ describe("the company page", () => {
     await waitFor(() => expect(document.activeElement).toBe(address));
     expect(mocks.toast.error).not.toHaveBeenCalled();
   });
+
+  it("gives the not-found page its h1, focused", async () => {
+    renderAt("abc");
+    const h1 = await screen.findByRole("heading", {
+      level: 1,
+      name: "החברה לא נמצאה. ייתכן שנמחקה.",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(h1));
+  });
+
+  it("gives the not-found page of a deleted company its h1, focused", async () => {
+    mocks.getCompanyPage.mockRejectedValueOnce(refused(404));
+    renderAt();
+    const h1 = await screen.findByRole("heading", { level: 1 });
+    expect(h1).toHaveTextContent("החברה לא נמצאה");
+    await waitFor(() => expect(document.activeElement).toBe(h1));
+  });
+
+  it("focuses the heading of the load-error page", async () => {
+    mocks.getCompanyPage.mockRejectedValueOnce(refused(500));
+    renderAt();
+    const h1 = await screen.findByRole("heading", { level: 1, name: "חברה" });
+    await waitFor(() => expect(document.activeElement).toBe(h1));
+  });
 });
