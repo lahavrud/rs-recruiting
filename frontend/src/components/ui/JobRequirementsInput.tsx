@@ -20,6 +20,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslation } from "react-i18next";
 
+import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
 import FieldError from "@/components/ui/FieldError";
 import { ghostInputCls } from "@/styles/forms";
 import {
@@ -28,6 +29,9 @@ import {
   JOB_REQ_TEXT_MAX,
   type JobRequirementItem,
 } from "@/types/jobs";
+
+/** `data-field` and the error's id (`requirements-error`). */
+const FIELD = "requirements";
 
 interface Props {
   value: JobRequirementItem[];
@@ -283,7 +287,7 @@ export default function JobRequirementsInput({ value, onChange, error }: Props) 
   };
 
   return (
-    <div data-field="requirements">
+    <div data-field={FIELD}>
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -329,16 +333,21 @@ export default function JobRequirementsInput({ value, onChange, error }: Props) 
             }}
             maxLength={JOB_REQ_TEXT_MAX}
             placeholder={placeholders[value.length % placeholders.length]}
+            {...fieldErrorProps(FIELD, error)}
             className={`${ghostInputCls} flex-1 cursor-text`}
           />
         </div>
       )}
 
       <div className="mt-2 flex items-center justify-between gap-3">
+        {/* The list's control: a refused save focuses it (data-error-focus), and it
+            reads the error, which is about how many requirements there are. */}
         <button
           type="button"
           onClick={add}
           disabled={!canAdd || draftNew !== null}
+          data-error-focus
+          aria-describedby={error ? fieldErrorId(FIELD) : undefined}
           className="flex items-center gap-2 text-sm text-copper transition hover:text-copper-light disabled:cursor-not-allowed disabled:opacity-30"
         >
           {/* Spacer matching the grip handle column so + and label align with the list */}
@@ -362,7 +371,7 @@ export default function JobRequirementsInput({ value, onChange, error }: Props) 
           })}
         </span>
       </div>
-      <FieldError id="requirements-error" error={error} className="mt-1 text-xs text-danger" />
+      <FieldError id={fieldErrorId(FIELD)} error={error} className="mt-1 text-xs text-danger" />
     </div>
   );
 }
