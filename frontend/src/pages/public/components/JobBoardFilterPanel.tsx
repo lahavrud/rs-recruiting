@@ -72,7 +72,7 @@ export default function JobBoardFilterPanel({
               className={[
                 "rounded-full px-3 py-1.5 text-xs font-medium transition",
                 selectedLocations.length === 0
-                  ? "bg-copper text-white"
+                  ? "bg-action text-on-action"
                   : "border border-white/15 text-white/55 hover:border-white/30 hover:text-white/85",
               ].join(" ")}
             >
@@ -94,7 +94,7 @@ export default function JobBoardFilterPanel({
                   className={[
                     "rounded-full px-3 py-1.5 text-xs font-medium transition",
                     active
-                      ? "bg-copper text-white"
+                      ? "bg-action text-on-action"
                       : "border border-white/15 text-white/55 hover:border-white/30 hover:text-white/85",
                   ].join(" ")}
                 >
@@ -115,7 +115,7 @@ export default function JobBoardFilterPanel({
             <button
               type="button"
               onClick={onResetSalary}
-              className="text-[11px] text-copper/70 transition hover:text-copper"
+              className="text-[11px] text-copper transition hover:text-copper-light"
             >
               {t("publicJobs:board.resetSalary")}
             </button>

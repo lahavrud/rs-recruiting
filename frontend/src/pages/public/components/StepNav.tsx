@@ -60,7 +60,7 @@ export default function StepNav({
             // (ApplicationPage focuses the first unticked box) instead of a
             // dead button with no reason given.
             disabled={isSubmitting}
-            className="rounded-sm bg-copper px-6 py-2.5 text-sm font-medium text-white transition hover:bg-gold disabled:cursor-not-allowed disabled:opacity-50 sm:px-8 sm:py-3 sm:text-base"
+            className="rounded-sm bg-action px-6 py-2.5 text-sm font-medium text-on-action transition hover:bg-action-hover disabled:cursor-not-allowed disabled:opacity-50 sm:px-8 sm:py-3 sm:text-base"
           >
             {isSubmitting
               ? t("publicJobs:application.submittingText")
@@ -77,7 +77,7 @@ export default function StepNav({
               e.stopPropagation();
               onNext();
             }}
-            className="rounded-sm bg-copper px-6 py-2.5 text-sm font-medium text-white transition hover:bg-gold sm:px-8 sm:py-3 sm:text-base"
+            className="rounded-sm bg-action px-6 py-2.5 text-sm font-medium text-on-action transition hover:bg-action-hover sm:px-8 sm:py-3 sm:text-base"
           >
             {t("publicJobs:application.steps.continue")}
           </button>

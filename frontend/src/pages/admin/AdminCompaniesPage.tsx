@@ -143,14 +143,14 @@ export default function AdminCompaniesPage() {
               aria-pressed={active}
               className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition active:scale-[0.97] ${
                 active
-                  ? "bg-copper text-white shadow-sm shadow-black/30"
+                  ? "bg-action text-on-action shadow-sm shadow-black/30"
                   : "border border-white/12 text-white/60 hover:border-white/30 hover:text-white/85"
               }`}
             >
               <span>{t(`admin:companies.tabs.${key}`)}</span>
               <span
                 className={`inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
-                  active ? "bg-white/20 text-white" : "bg-white/8 text-white/55"
+                  active ? "bg-white/20 text-on-action" : "bg-white/8 text-white/55"
                 }`}
               >
                 {n == null ? "—" : String(n)}
