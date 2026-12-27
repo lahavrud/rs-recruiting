@@ -879,6 +879,7 @@
     "invitesMatching_other": "{{count}} תואמות לחיפוש",
     "inviteDates": "נשלחה ב־{{sent}} · בתוקף עד {{expires}}",
     "inviteDatesExpired": "נשלחה ב־{{sent}} · פג ב־{{expires}}",
+    "inviteDatesSent": "נשלחה ב־{{sent}}",
     "approvalSent_one": "אישור אחד נשלח",
     "approvalSent_two": "{{count}} אישורים נשלחו",
     "approvalSent_other": "{{count}} אישורים נשלחו"
