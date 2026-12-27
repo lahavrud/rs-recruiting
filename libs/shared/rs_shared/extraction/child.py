@@ -6,8 +6,13 @@ extracted text from stdout. The limit is set before anything heavy is
 imported, so it covers the parsers too.
 
 stdout carries only the text. Whatever else is printed is sent to stderr, and
-the only stderr lines the parent trusts are bare log-message tokens (see
+the only stderr lines the parent trusts are bare tokens (see
 ``_TokenHandler``): never CV content.
+
+Exit codes (the parent's contract, see ``cv_extraction``): 0 means the child
+ran and wrote the text (empty when the file is unreadable or refused);
+``EXIT_MEMORY_LIMIT`` means the address-space limit was hit. Anything else
+(an uncaught error, a failed import) means the child itself is broken.
 """
 
 from __future__ import annotations
@@ -19,13 +24,23 @@ import resource
 import signal
 import sys
 
+EXIT_MEMORY_LIMIT = 3
+# Extras of a log record that are fixed words (a DOCX guard reason, an
+# exception class name), safe to relay as ``key=value``. All other extras and
+# every traceback can carry parts of the file and are dropped.
+_RELAYED_EXTRAS = ("reason", "exc_type")
+
 
 class _TokenHandler(logging.Handler):
     """Writes each record's message (a fixed snake_case token) to stderr,
-    without its extras or traceback, which can carry parts of the file."""
+    plus the relayed extras, without any traceback."""
 
     def emit(self, record: logging.LogRecord) -> None:
-        os.write(2, record.getMessage().encode()[:80] + b"\n")
+        lines = [record.getMessage()]
+        for key in _RELAYED_EXTRAS:
+            if key in record.__dict__:
+                lines.append(f"{key}={record.__dict__[key]}")
+        os.write(2, "".join(f"{line[:80]}\n" for line in lines).encode())
 
 
 def _die_with_parent() -> None:
@@ -38,13 +53,10 @@ def _die_with_parent() -> None:
         pass
 
 
-def main(argv: list[str]) -> int:
-    ext, limit = argv[1], int(argv[2])
-    _die_with_parent()
-    resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
-
+def _run(ext: str) -> int:
     out_fd = os.dup(1)
-    sys.stdout = sys.stderr  # a stray print can't corrupt the result
+    os.dup2(2, 1)  # a stray print, even from C code, can't corrupt the result
+    sys.stdout = sys.stderr
 
     from rs_shared.extraction.text import extract_text
 
@@ -55,6 +67,17 @@ def main(argv: list[str]) -> int:
     with os.fdopen(out_fd, "wb") as out:
         out.write(text.encode())
     return 0
+
+
+def main(argv: list[str]) -> int:
+    ext, limit = argv[1], int(argv[2])
+    _die_with_parent()
+    resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+    try:
+        return _run(ext)
+    except MemoryError:  # past the limit before extraction could catch it
+        os.write(2, b"cv_extract_memory_limit\n")
+        return EXIT_MEMORY_LIMIT
 
 
 if __name__ == "__main__":

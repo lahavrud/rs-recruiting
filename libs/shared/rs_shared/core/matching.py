@@ -48,7 +48,9 @@ async def match_candidate_task(candidate_id: int) -> None:
     legacy ``.doc``), it clears ``parsed_text``/``resume_summary`` instead: a
     summary must describe the CV on file, never an earlier one. If the summary
     call fails the exception propagates, so the transaction rolls back and SQS
-    retries; the upload path has already cleared the old summary.
+    retries; the upload path has already cleared the old summary. The same goes
+    for a fault of the extraction child that is not the file's (see
+    ``cv_extraction``); a fault of the file itself yields no text.
 
     Before writing, the row is re-read under ``FOR UPDATE``. If the CV was
     removed or replaced, or the profile deleted, while this run downloaded and

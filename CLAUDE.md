@@ -72,12 +72,15 @@ Non-obvious constraints in `core/`:
 - CV text extraction (`core/services/cv_extraction.py`, `await extract_text`) runs
   in a child process with an address-space limit and a timeout, never in the worker:
   a file that is small to upload can still be expensive to parse, and the worker is
-  a 512 MB task whose event loop runs every other task. Any failure of the child
-  returns `""` (logged, no CV content), so the task acks. The parsing code is in
-  `rs_shared/extraction/` and must not import `rs_shared.core` (its `__init__`
-  pulls in the database stack, ~90 MB the child can't afford). The limits and
-  how they were sized are next to the constants. Don't call
-  `rs_shared.extraction.text.extract_text` from the worker or API.
+  a 512 MB task whose event loop runs every other task. A failure caused by
+  the file returns `""` (logged, no CV content), so the task acks; one that isn't
+  the file's (spawn error, a child that can't start, a SIGKILL we didn't send)
+  raises `CvExtractionError`, so SQS retries and the DLQ alerts. The parsing code is in
+  `rs_shared/extraction/` and must not import `rs_shared.core`, the models, services or the DB/AWS
+  libraries (an import-linter contract enforces it; `core/__init__` pulls in the
+  database stack, ~90 MB the child can't afford). The limits and
+  how they were sized are next to the constants. Callers use `cv_extraction`, never
+  `rs_shared.extraction.text` (also a contract).
 - `request_context.py` is framework-free on purpose — both services use it for
   log correlation.
 - Storage and email are ABC + provider factories (`storage_local` for dev/test,

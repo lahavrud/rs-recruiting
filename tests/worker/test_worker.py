@@ -220,20 +220,13 @@ async def test_the_back_off_ends_early_on_shutdown():
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "child_code",
-    [
-        "import os;os._exit(9)",  # crashed or killed by the kernel
-        "import time;time.sleep(60)",  # runs past the timeout
-    ],
-)
-async def test_a_cv_whose_extraction_fails_is_acked_not_redelivered(
-    test_db, monkeypatch, child_code
-):
+async def _poll_one_match_task(test_db, monkeypatch, child_code):
+    """Run one match_candidate message, whose CV extraction child is a stub
+    running ``child_code``. Returns (sqs, candidate_id)."""
     monkeypatch.setattr(
         cv_extraction, "_CHILD_COMMAND", (sys.executable, "-I", "-c", child_code)
     )
-    monkeypatch.setattr(cv_extraction, "_TIMEOUT_SECONDS", 0.5)
+    monkeypatch.setattr(cv_extraction, "_TIMEOUT_SECONDS", 1.0)
     async with TestSessionLocal() as s:
         c = CandidateProfile(
             full_name="Dana",
@@ -261,9 +254,42 @@ async def test_a_cv_whose_extraction_fails_is_acked_not_redelivered(
         ),
     ):
         await worker._poll_tasks(sqs, stop)
+    return sqs, candidate_id
+
+
+@pytest.mark.parametrize(
+    "child_code",
+    [
+        "import sys;sys.exit(3)",  # the child's memory-limit exit
+        "import time;time.sleep(60)",  # runs past the timeout
+        "import os,signal;os.kill(os.getpid(),signal.SIGSEGV)",  # crashed on the file
+    ],
+)
+async def test_a_cv_that_fails_extraction_is_acked_not_redelivered(
+    test_db, monkeypatch, child_code
+):
+    sqs, candidate_id = await _poll_one_match_task(test_db, monkeypatch, child_code)
 
     assert sqs.deleted == [("tasks-url", "receipt-0")]  # acked
     async with TestSessionLocal() as s:
         candidate = await s.get(CandidateProfile, candidate_id)
         assert candidate.parsed_text is None  # no text: the match_skipped path
         assert candidate.resume_summary is None
+
+
+@pytest.mark.parametrize(
+    "child_code",
+    [
+        "import os,signal;os.kill(os.getpid(),signal.SIGKILL)",  # not our kill
+        "import not_installed_module",  # the child can't start
+    ],
+)
+async def test_a_broken_extraction_child_leaves_the_message_for_redelivery(
+    test_db, monkeypatch, child_code
+):
+    sqs, candidate_id = await _poll_one_match_task(test_db, monkeypatch, child_code)
+
+    assert sqs.deleted == []  # SQS redelivers it; the DLQ catches a persistent fault
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.parsed_text == "from an earlier CV"  # rolled back
