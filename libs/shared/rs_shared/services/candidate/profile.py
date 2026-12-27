@@ -10,11 +10,11 @@ candidate edits live in ``src/services/admin/candidates.py``.
 from __future__ import annotations
 
 import logging
-import re
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.transactions import defer_after_commit
+from rs_shared.core.services.file_validation import clean_display_filename
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.models import CandidateProfile
 from rs_shared.schemas import CandidateMeUpdate
@@ -25,12 +25,6 @@ from rs_shared.services.utils.resume_upload import (
 )
 
 logger = logging.getLogger(__name__)
-
-_SAFE_FILENAME = re.compile(r"^[\w.\-]+$")
-# Display-label cap. Must match ``CandidateMeUpdate.resume_filename``'s
-# Pydantic max_length so an upload-captured name is never rejected by a
-# subsequent PATCH that just submits the same value back.
-_MAX_DISPLAY_FILENAME_LEN = 100
 
 
 _PATCHABLE_FIELDS = ("full_name", "phone", "linkedin_url", "resume_filename")
@@ -119,24 +113,6 @@ def _extension_of(name: str) -> str:
     return name.rsplit(".", 1)[-1]
 
 
-def _truncate_display_filename(name: str) -> str:
-    """Cap the display label at ``_MAX_DISPLAY_FILENAME_LEN`` chars while
-    preserving the file extension. Long uploads still succeed; the
-    label just gets the basename trimmed.
-
-    ``Milano-...-Dark-Blue.docx`` (53 chars) is left alone, but a
-    220-char filename would collapse to a 100-char display label that
-    still ends with the real extension.
-    """
-    if len(name) <= _MAX_DISPLAY_FILENAME_LEN:
-        return name
-    if "." not in name:
-        return name[:_MAX_DISPLAY_FILENAME_LEN]
-    base, ext = name.rsplit(".", 1)
-    suffix = "." + ext
-    return base[: _MAX_DISPLAY_FILENAME_LEN - len(suffix)] + suffix
-
-
 def _clear_derived_resume_data(profile: CandidateProfile) -> None:
     """Drop what was derived from the CV on file: its text, its summary, and
     any embedding left from the retired matching (dropped in a later
@@ -165,18 +141,14 @@ async def replace_resume(
     size). The previous file is removed best-effort AFTER the new upload
     succeeds so a failed upload doesn't leave the candidate with no resume.
     """
-    if not filename or not _SAFE_FILENAME.match(filename.replace(" ", "_")):
-        raise ValueError("Unsafe resume filename")
-
     new_key, new_hash = await validate_and_upload_resume(content, filename, storage)
 
     old_key = profile.resume_path
     profile.resume_path = new_key
-    # Stash the candidate's original filename as the display label,
-    # truncated to the policy cap so a 250-char filename can still
-    # upload but the displayed label stays sane. They can rename it
-    # later via PATCH (basename only — extension is locked).
-    profile.resume_filename = _truncate_display_filename(filename)
+    # The candidate's own filename is the display label, cleaned (no bidi
+    # overrides or control characters) and capped, so a 250-char name still
+    # uploads. They can rename it later via PATCH (extension locked).
+    profile.resume_filename = clean_display_filename(filename)
     profile.resume_hash = new_hash
     # What was derived from the old CV goes with it: the summary is a reading
     # aid for the CV on file (privacy policy section 5), so none is shown until

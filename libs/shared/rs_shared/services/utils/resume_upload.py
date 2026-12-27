@@ -59,7 +59,9 @@ async def validate_and_upload_resume(
     content_type = _MIME_BY_EXT[ext]
     storage_key = await storage.upload_file(
         file_content=resume_file,
-        file_name=f"resumes/{resume_filename}",
+        # Only the validated extension reaches the key (the provider adds a
+        # uuid): a name like ``a/b.pdf`` once made ``resumes/a/<uuid>.pdf``.
+        file_name=f"resumes/cv{dotted}",
         content_type=content_type,
     )
     return storage_key, hashlib.sha256(resume_file).hexdigest()

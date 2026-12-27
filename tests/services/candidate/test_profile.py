@@ -429,3 +429,25 @@ async def test_apply_identity_patch_noop_is_not_audited():
     await apply_identity_patch(profile, CandidateMeUpdate(full_name="Same"), session)
 
     assert _audit_rows_added(session) == []
+
+
+def test_a_rename_with_a_bidi_override_is_refused():
+    """``cv<U+202E>fdp.exe`` shows as ``cvexe.pdf``: refused at the schema."""
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError, match="unsafe characters"):
+        CandidateMeUpdate(resume_filename="cv‮fdp.pdf")
+
+
+@pytest.mark.asyncio
+async def test_replace_resume_cleans_the_display_name():
+    """The upload's own name becomes the label, without bidi or control
+    characters. A name with parentheses or spaces no longer fails the upload
+    (the key is the server's, so the name only needs to be safe to show)."""
+    profile = _make_profile(resume_path=None)
+    storage = AsyncMock()
+    storage.upload_file = AsyncMock(return_value="resumes/new.pdf")
+
+    await replace_resume(profile, _PDF_BYTES, "קו״ח (1)‮⁦.pdf", storage, _make_session())
+
+    assert profile.resume_filename == "קו״ח (1).pdf"

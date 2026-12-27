@@ -38,6 +38,22 @@ async def test_valid_pdf_uploads_and_returns_key_and_hash():
 
 
 @pytest.mark.asyncio
+async def test_the_key_never_carries_the_clients_filename():
+    """The provider keys on ``<parent>/<uuid><suffix>``: a name with a path in
+    it used to choose the parent. Only the checked extension gets through."""
+    storage = _fake_storage()
+    await validate_and_upload_resume(_PDF_BYTES, "a/../../x\u202e.PDF", storage)
+    assert storage.upload_file.await_args.kwargs["file_name"] == "resumes/cv.pdf"
+
+
+@pytest.mark.asyncio
+async def test_a_doc_is_no_longer_a_cv():
+    ole = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 100
+    with pytest.raises(ValueError, match="Invalid file type"):
+        await validate_and_upload_resume(ole, "cv.doc", _fake_storage())
+
+
+@pytest.mark.asyncio
 async def test_disallowed_extension_rejected():
     with pytest.raises(ValueError, match="Invalid file type"):
         await validate_and_upload_resume(_PDF_BYTES, "resume.exe", _fake_storage())

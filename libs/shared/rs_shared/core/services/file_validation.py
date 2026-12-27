@@ -9,6 +9,8 @@ guard (`UploadFile` → bytes, size/MIME checks raising `HTTPException`) lives i
 """
 
 import logging
+import re
+import unicodedata
 
 from rs_shared.core.services.docx_guard import docx_problem
 
@@ -59,3 +61,39 @@ def is_valid_document_magic_bytes(data: bytes, extension: str) -> bool:
             return False
         return True
     return False
+
+
+# Matches ``CandidateMeUpdate.resume_filename``'s max_length, so a label taken
+# from an upload is never refused when a PATCH submits it back.
+MAX_DISPLAY_FILENAME_LEN = 100
+_PATH_SEPARATORS = re.compile(r"[\\/]")
+
+
+def has_invisible_chars(name: str) -> bool:
+    """Whether ``name`` holds control or format characters (Unicode ``C*``):
+    NUL and newlines, and the bidi overrides and isolates (U+202A-U+202E,
+    U+2066-U+2069) that make ``cv<U+202E>fdp.exe`` read as ``cvexe.pdf``."""
+    return any(unicodedata.category(ch).startswith("C") for ch in name)
+
+
+def clean_display_filename(name: str) -> str:
+    """An uploaded file's name, made safe to show and to put in a header.
+
+    The storage key never comes from it; this is only the label the admin and
+    the candidate see. Drops any path, control and format characters (see
+    ``has_invisible_chars``), collapses whitespace and caps the length while
+    keeping the extension. Never empty: falls back to ``resume``.
+    """
+    name = unicodedata.normalize("NFC", name)
+    name = _PATH_SEPARATORS.split(name)[-1]
+    name = "".join(ch for ch in name if not unicodedata.category(ch).startswith("C"))
+    name = " ".join(name.split())
+    if not name or name.startswith("."):
+        name = "resume" + name
+    if len(name) <= MAX_DISPLAY_FILENAME_LEN:
+        return name
+    if "." not in name:
+        return name[:MAX_DISPLAY_FILENAME_LEN]
+    base_name, ext = name.rsplit(".", 1)
+    suffix = "." + ext[: MAX_DISPLAY_FILENAME_LEN // 2]
+    return base_name[: MAX_DISPLAY_FILENAME_LEN - len(suffix)] + suffix

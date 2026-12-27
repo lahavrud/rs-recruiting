@@ -1,6 +1,11 @@
 """Tests for magic byte file validation."""
 
+import pytest
+
 from rs_shared.core.services.file_validation import (
+    MAX_DISPLAY_FILENAME_LEN,
+    clean_display_filename,
+    has_invisible_chars,
     is_valid_document_magic_bytes,
     is_valid_image_magic_bytes,
 )
@@ -138,3 +143,39 @@ def test_a_zip_header_alone_is_not_a_docx():
 
 def test_a_docx_zip_bomb_is_rejected():
     assert is_valid_document_magic_bytes(make_docx_bomb(), "docx") is False
+
+
+# ── Display filenames ─────────────────────────────────────────────────────────
+
+_RLO = "\u202e"
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        (f"cv{_RLO}fdp.exe", "cvfdp.exe"),  # reads as "cvexe.pdf" when shown
+        ("\u2067קורות חיים\u2069.pdf", "קורות חיים.pdf"),  # isolates
+        ("cv\x00\r\nname.pdf", "cvname.pdf"),
+        ("cv\u200b.pdf", "cv.pdf"),  # zero-width space
+        ("C:\\Users\\dana\\cv.pdf", "cv.pdf"),
+        ("../../etc/cv.pdf", "cv.pdf"),
+        ("  my   cv (1).pdf ", "my cv (1).pdf"),
+        ("", "resume"),
+        (".pdf", "resume.pdf"),
+        (f"{_RLO}", "resume"),
+    ],
+)
+def test_clean_display_filename(raw, clean):
+    assert clean_display_filename(raw) == clean
+
+
+def test_clean_display_filename_caps_the_length_and_keeps_the_extension():
+    cleaned = clean_display_filename("א" * 250 + ".docx")
+    assert len(cleaned) == MAX_DISPLAY_FILENAME_LEN
+    assert cleaned.endswith(".docx")
+
+
+def test_has_invisible_chars():
+    assert has_invisible_chars(f"cv{_RLO}fdp.exe")
+    assert has_invisible_chars("cv\n.pdf")
+    assert not has_invisible_chars("קורות חיים (1).pdf")

@@ -146,7 +146,41 @@ async def test_create_candidate_profile_with_resume(
     mock_storage.upload_file.assert_called_once()
     call_kwargs = mock_storage.upload_file.call_args.kwargs
     assert call_kwargs["file_content"] == _PDF_BYTES
-    assert call_kwargs["file_name"] == "resumes/resume.pdf"
+    # The key never carries the client's filename, only the checked extension.
+    assert call_kwargs["file_name"] == "resumes/cv.pdf"
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+@patch("rs_shared.services.public.applications.get_storage_provider")
+async def test_apply_stores_a_cleaned_display_name(
+    mock_storage_provider,
+    mock_enqueue_email,
+    session: AsyncSession,
+    company_with_user,
+):
+    """The admin sees the applicant's filename: a bidi override in it would
+    make ``cv<U+202E>fdp.exe`` read as ``cvexe.pdf``. It is stored without."""
+    mock_enqueue_email.return_value = "test-job-id"
+    mock_storage_provider.return_value = AsyncMock(
+        upload_file=AsyncMock(return_value="resumes/u.pdf")
+    )
+    job = await _make_published_job(session, company_with_user)
+
+    candidate = await create_candidate_profile(
+        candidate_data=_default_candidate(email="bidi@example.com"),
+        job_id=job.id,
+        resume_file=_PDF_BYTES,
+        resume_filename="dana\u202e\u0000 cv.pdf",
+        session=session,
+    )
+
+    app_row = (
+        await session.execute(
+            select(Application).where(Application.candidate_id == candidate.id)  # pyright: ignore[reportArgumentType]
+        )
+    ).scalar_one()
+    assert app_row.resume_filename == "dana cv.pdf"
 
 
 # ── File-validation rejection paths ───────────────────────────────────────────
