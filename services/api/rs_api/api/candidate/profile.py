@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_api.api.uploads import read_resume_upload
 from rs_api.infrastructure.dependencies import client_ip, get_current_candidate
+from rs_api.infrastructure.limiter import enforce_cv_upload_limit
 from rs_shared.core.infrastructure.database import get_session
 from rs_shared.core.infrastructure.transactions import transactional
 from rs_shared.core.services.storage import get_storage_provider
@@ -103,10 +104,14 @@ async def upload_resume(
     current: tuple[User, CandidateProfile] = Depends(get_current_candidate),
     session: AsyncSession = Depends(get_session),
 ) -> CandidateMeRead:
-    """Upload (or replace) the candidate's profile-level resume."""
+    """Upload (or replace) the candidate's profile-level resume.
+
+    10 CV uploads an hour per account, shared with the application edit.
+    """
+    user, profile = current
+    enforce_cv_upload_limit(user.id)  # pyright: ignore[reportArgumentType]
     content = await read_resume_upload(resume)
     filename = resume.filename or "resume"
-    user, profile = current
     try:
         async with transactional(session):
             await replace_resume(

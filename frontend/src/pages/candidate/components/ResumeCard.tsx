@@ -11,6 +11,8 @@ import {
 } from "@/services/candidate";
 import { RESUME_ACCEPT } from "@/utils/resume";
 
+import { resumeUploadErrorKey } from "../resumeUploadError";
+
 /** Split a filename into editable basename + locked extension (no dot). */
 function splitFilename(name: string | null): { base: string; ext: string } {
   if (!name) return { base: "", ext: "" };
@@ -33,7 +35,7 @@ export default function ResumeCard({
   me: CandidateMeRead;
   onChange: (next: CandidateMeRead) => void;
 }) {
-  const { t } = useTranslation('candidate');
+  const { t } = useTranslation("candidate");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Rename UX: candidate clicks the displayed filename to swap into
@@ -52,9 +54,7 @@ export default function ResumeCard({
       onChange(updated);
     } catch (err) {
       setError(
-        axios.isAxiosError(err) && err.response?.status === 422
-          ? t("candidate:profile.resume.errors.invalidFile")
-          : t("candidate:profile.resume.errors.generic"),
+        t(resumeUploadErrorKey(err) ?? "candidate:profile.resume.errors.generic"),
       );
     } finally {
       setBusy(false);
@@ -83,7 +83,7 @@ export default function ResumeCard({
   const displayName = me.resume_filename
     ? me.resume_filename
     : me.resume_path
-      ? me.resume_path.split("/").pop() ?? me.resume_path
+      ? (me.resume_path.split("/").pop() ?? me.resume_path)
       : null;
   const { base: displayBase, ext: displayExt } = splitFilename(displayName);
 
@@ -158,10 +158,7 @@ export default function ResumeCard({
                 that auto-saves on blur (or Enter); Escape cancels. */}
             <div className="w-full min-w-0">
               {renaming ? (
-                <div
-                  className="flex items-center justify-center gap-1"
-                  dir="ltr"
-                >
+                <div className="flex items-center justify-center gap-1" dir="ltr">
                   <input
                     type="text"
                     value={renameValue}
@@ -178,9 +175,7 @@ export default function ResumeCard({
                     autoFocus
                     maxLength={Math.max(1, 100 - (displayExt.length + 1))}
                     className="min-w-0 max-w-full rounded-sm border border-copper/40 bg-well px-2 py-1 text-center text-sm font-medium text-white/90 focus:outline-none focus:ring-1 focus:ring-copper/50"
-                    aria-label={t(
-                      "candidate:profile.resume.renameInputLabel",
-                    )}
+                    aria-label={t("candidate:profile.resume.renameInputLabel")}
                   />
                   {displayExt && (
                     <span className="shrink-0 text-sm text-white/50">

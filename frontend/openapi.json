@@ -7396,7 +7396,7 @@
         ]
       },
       "post": {
-        "description": "Upload (or replace) the candidate's profile-level resume.",
+        "description": "Upload (or replace) the candidate's profile-level resume.\n\n10 CV uploads an hour per account, shared with the application edit.",
         "operationId": "upload_resume_api_candidate_me_resume_post",
         "requestBody": {
           "content": {

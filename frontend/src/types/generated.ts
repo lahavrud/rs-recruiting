@@ -925,6 +925,8 @@ export interface paths {
         /**
          * Upload Resume
          * @description Upload (or replace) the candidate's profile-level resume.
+         *
+         *     10 CV uploads an hour per account, shared with the application edit.
          */
         post: operations["upload_resume_api_candidate_me_resume_post"];
         /**

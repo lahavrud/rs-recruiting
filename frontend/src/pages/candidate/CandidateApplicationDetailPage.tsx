@@ -23,6 +23,8 @@ import { TEXTAREA_CLS } from "@/styles/forms";
 import { CandidateApplicationState } from "@/types/enums";
 import { RESUME_ACCEPT } from "@/utils/resume";
 
+import { resumeUploadErrorKey } from "./resumeUploadError";
+
 export default function CandidateApplicationDetailPage() {
   const { t } = useTranslation("candidate");
   const { id } = useParams();
@@ -138,6 +140,8 @@ export default function CandidateApplicationDetailPage() {
       ) {
         setSaveError(t("candidate:applications.edit.notEditable"));
         window.location.reload();
+      } else if (stagedResume && resumeUploadErrorKey(err)) {
+        setSaveError(t(resumeUploadErrorKey(err) ?? ""));
       } else {
         setSaveError(t("candidate:applications.errors.saveFailed"));
       }

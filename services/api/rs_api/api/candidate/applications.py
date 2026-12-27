@@ -26,6 +26,7 @@ from rs_api.api._resume_streaming import basename_from_storage_key, stream_resum
 from rs_api.api.uploads import read_resume_upload
 from rs_api.infrastructure.dependencies import client_ip, get_current_candidate
 from rs_api.infrastructure.error_handling import service_exception_to_http
+from rs_api.infrastructure.limiter import enforce_cv_upload_limit
 from rs_shared.core.infrastructure.database import get_session
 from rs_shared.core.infrastructure.pagination import (
     DEFAULT_LIMIT,
@@ -125,10 +126,13 @@ async def edit_application(
             status_code=status.HTTP_400_BAD_REQUEST, detail="empty_body"
         )
 
+    user, profile = current
+    if resume is not None:
+        # The CV-upload bucket, shared with the profile upload.
+        enforce_cv_upload_limit(user.id)  # pyright: ignore[reportArgumentType]
     resume_bytes = await read_resume_upload(resume) if resume else None
     resume_filename = resume.filename if resume else None
 
-    user, profile = current
     try:
         async with transactional(session):
             return await edit_my_application(
