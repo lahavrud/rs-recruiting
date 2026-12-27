@@ -10,10 +10,8 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import i18n from "@/i18n";
-import EditCompanyDialog from "@/pages/admin/components/EditCompanyDialog";
 import InviteFormDialog from "@/pages/admin/components/InviteFormDialog";
 import JobDialog from "@/pages/admin/components/JobDialog";
-import type { CompanyProfileRead } from "@/types/auth";
 import type { JobRead } from "@/types/jobs";
 
 const { mockUpdateCompany, mockCreateInvite, toast } = vi.hoisted(() => ({
@@ -42,18 +40,6 @@ function httpError(status: number, detail: unknown): AxiosError {
   });
 }
 
-const PROFILE = {
-  id: 7,
-  name: "אקמה",
-  company_id: "123456789",
-  address: "הרצל 1",
-  contact_email: "ops@acme.co.il",
-  contact_first_name: "דנה",
-  contact_last_name: "כהן",
-  contact_mobile_phone: "0501234567",
-  contact_landline_phone: null,
-} as unknown as CompanyProfileRead;
-
 // The salary slider measures itself; jsdom has no ResizeObserver.
 class NoopResizeObserver {
   observe() {}
@@ -68,65 +54,8 @@ beforeEach(() => {
   toast.error.mockReset();
 });
 
-describe("EditCompanyDialog", () => {
-  const renderDialog = () =>
-    render(<EditCompanyDialog profile={PROFILE} onClose={vi.fn()} onSaved={vi.fn()} />);
-  const save = () => fireEvent.click(screen.getByRole("button", { name: t("common:save") }));
-  const contactEmail = () => document.querySelector<HTMLInputElement>('[data-field="contact_email"] input')!;
-
-  it("focuses the first invalid field on save, described by its error", async () => {
-    renderDialog();
-    const name = document.querySelector<HTMLInputElement>('[data-field="name"] input')!;
-    fireEvent.change(name, { target: { value: "" } });
-    save();
-
-    await waitFor(() => expect(name).toHaveFocus());
-    expect(name).toBeInvalid();
-    expect(name).toHaveAccessibleDescription(t("common:validation.required"));
-    expect(mockUpdateCompany).not.toHaveBeenCalled();
-  });
-
-  it("puts 'email already used' under the contact email, not in a toast", async () => {
-    mockUpdateCompany.mockRejectedValueOnce(httpError(409, "email exists"));
-    renderDialog();
-    fireEvent.change(contactEmail(), { target: { value: "taken@acme.co.il" } });
-    save();
-
-    await waitFor(() => expect(contactEmail()).toHaveFocus());
-    expect(contactEmail()).toHaveAccessibleDescription(t("admin:companies.errors.emailExists"));
-    expect(toast.error).not.toHaveBeenCalled();
-  });
-
-  it("puts a 422 on the contact's names under those fields, not in a toast", async () => {
-    mockUpdateCompany.mockRejectedValueOnce(
-      httpError(422, [
-        { loc: ["body", "contact_first_name"], msg: "too short", type: "string_too_short" },
-        { loc: ["body", "contact_last_name"], msg: "too short", type: "string_too_short" },
-      ]),
-    );
-    renderDialog();
-    fireEvent.change(contactEmail(), { target: { value: "new@acme.co.il" } });
-    save();
-
-    const first = await screen.findByRole("textbox", { name: t("admin:companies.fields.contactFirstName") });
-    await waitFor(() => expect(first).toHaveFocus());
-    expect(first).toHaveAccessibleDescription(t("admin:companies.validation.contactFirstName"));
-    expect(
-      screen.getByRole("textbox", { name: t("admin:companies.fields.contactLastName") }),
-    ).toHaveAccessibleDescription(t("admin:companies.validation.contactLastName"));
-    expect(toast.error).not.toHaveBeenCalled();
-  });
-
-  it("still toasts a failure that belongs to no field", async () => {
-    mockUpdateCompany.mockRejectedValueOnce(httpError(500, "boom"));
-    renderDialog();
-    fireEvent.change(contactEmail(), { target: { value: "new@acme.co.il" } });
-    save();
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(t("admin:companies.errors.saveFailed")),
-    );
-  });
-});
+// The company edit form is the company page now: its field errors are covered in
+// pages/admin/company/__tests__/AdminCompanyPage.test.tsx.
 
 describe("InviteFormDialog", () => {
   const renderDialog = () =>

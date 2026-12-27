@@ -229,6 +229,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
             jobId={jobId}
             title={job?.title ?? countsRow?.title ?? null}
             company={countsRow?.company_name ?? null}
+            companyId={job?.company_id ?? null}
             location={job?.location ?? null}
             jobs={allJobs ?? []}
             onEdit={() => setEditOpen(true)}
