@@ -143,7 +143,7 @@ export default function CompanyPendingTab({ query }: { query: string }) {
   function renderRowActions(row: PendingCompanyRead) {
     return (
       <DropdownMenu
-        ariaLabel={t("admin:companies.rowActionsLabel")}
+        ariaLabel={t("common:moreFor", { name: row.company_profile.name })}
         trigger={<KebabButton onClick={(e) => e.stopPropagation()} />}
       >
         <DropdownMenuItem onSelect={() => setDetail(row.company_profile)}>

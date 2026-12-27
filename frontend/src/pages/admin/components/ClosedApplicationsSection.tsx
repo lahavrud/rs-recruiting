@@ -73,7 +73,7 @@ export default function ClosedApplicationsSection({
                   onClick={() => onView(app)}
                   actions={
                     <DropdownMenu
-                      ariaLabel={t("admin:applications.rowActionsLabel")}
+                      ariaLabel={t("common:moreFor", { name: app.candidate.full_name })}
                       trigger={<KebabButton />}
                     >
                       <DropdownMenuItem onSelect={() => onView(app)}>
@@ -142,7 +142,7 @@ export default function ClosedApplicationsSection({
                         onClick={(e) => e.stopPropagation()}
                       >
                         <DropdownMenu
-                          ariaLabel={t("admin:applications.rowActionsLabel")}
+                          ariaLabel={t("common:moreFor", { name: app.candidate.full_name })}
                           trigger={<KebabButton size="sm" />}
                         >
                           <DropdownMenuItem onSelect={() => onView(app)}>

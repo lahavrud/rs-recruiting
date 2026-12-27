@@ -147,7 +147,7 @@ export default function CompanyInvitesTab({
     const canResend = !isUsed;
     return (
       <DropdownMenu
-        ariaLabel={t("admin:companies.rowActionsLabel")}
+        ariaLabel={t("common:moreFor", { name: invite.email })}
         trigger={<KebabButton onClick={(e) => e.stopPropagation()} />}
       >
         {canResend && (

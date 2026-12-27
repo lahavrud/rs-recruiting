@@ -201,7 +201,7 @@ export default function CompanyActiveTab({
                   </button>
                   <div className="absolute end-1 top-2">
                     <DropdownMenu
-                      ariaLabel={t("admin:companies.rowActionsLabel")}
+                      ariaLabel={t("common:moreFor", { name: row.company_profile.name })}
                       trigger={<KebabButton onClick={(e) => e.stopPropagation()} />}
                     >
                       <DropdownMenuItem onSelect={() => setEditing(row.company_profile)}>
@@ -308,7 +308,7 @@ export default function CompanyActiveTab({
                       onClick={(e) => e.stopPropagation()}
                     >
                       <DropdownMenu
-                        ariaLabel={t("admin:companies.rowActionsLabel")}
+                        ariaLabel={t("common:moreFor", { name: row.company_profile.name })}
                         trigger={<KebabButton size="sm" />}
                       >
                         <DropdownMenuItem

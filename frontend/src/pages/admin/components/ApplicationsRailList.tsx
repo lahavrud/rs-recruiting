@@ -50,7 +50,7 @@ export default function ApplicationsRailList({
             onClick={() => onView(app)}
             actions={
               <DropdownMenu
-                ariaLabel={t("admin:applications.rowActionsLabel")}
+                ariaLabel={t("common:moreFor", { name: app.candidate.full_name })}
                 trigger={<KebabButton />}
               >
                 <DropdownMenuItem onSelect={() => onView(app)}>

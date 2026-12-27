@@ -85,8 +85,8 @@ export default function CompanyRecordPane({
               <button
                 type="button"
                 onClick={() => onDelete(profile)}
-                aria-label={t("admin:companies.deleteAction")}
-                title={t("admin:companies.deleteAction")}
+                aria-label={t("admin:companies.deleteNamed", { name: profile.name })}
+                title={t("admin:companies.deleteNamed", { name: profile.name })}
                 className="group inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-danger/30 text-danger transition hover:border-danger/50 hover:bg-danger/10 hover:text-danger"
               >
                 <TrashIcon className="size-4" />

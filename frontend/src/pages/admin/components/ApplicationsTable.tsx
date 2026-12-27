@@ -122,7 +122,7 @@ export default function ApplicationsTable({
                 onClick={(e) => e.stopPropagation()}
               >
                 <DropdownMenu
-                  ariaLabel={t("applications.rowActionsLabel")}
+                  ariaLabel={t("common:moreFor", { name: app.candidate.full_name })}
                   trigger={<KebabButton size="sm" />}
                 >
                   <DropdownMenuItem

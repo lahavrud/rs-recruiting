@@ -28,7 +28,7 @@
   "salaryMax": "שכר מקסימום",
   "salaryPerMonth": "₪ לחודש",
   "salaryFormat": {
-    "range": "\u2066{{min}}–{{max}}\u2069 {{unit}}",
+    "range": "⁦{{min}}–{{max}}⁩ {{unit}}",
     "from": "מ-{{amount}} {{unit}}",
     "upTo": "עד {{amount}} {{unit}}",
     "unit": "₪",
@@ -66,5 +66,7 @@
   "viewJob": "צפייה במשרה",
   "viewCompany": "צפייה בחברה",
   "viewApplication": "צפייה במועמדות",
-  "filteredByJob": "מסונן לפי משרה"
+  "filteredByJob": "מסונן לפי משרה",
+  "breadcrumb": "מיקום בעמוד",
+  "moreFor": "פעולות נוספות: {{name}}"
 }
