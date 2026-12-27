@@ -12,7 +12,7 @@ import logging
 import re
 import unicodedata
 
-from rs_shared.core.services.docx_guard import docx_problem
+from rs_shared.extraction.docx_guard import docx_problem
 
 logger = logging.getLogger(__name__)
 

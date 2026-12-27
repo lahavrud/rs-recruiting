@@ -21,6 +21,7 @@ SOURCE_TO_TEST_MAPPING = {
     "libs/shared/rs_shared/core": "tests/core",
     "libs/shared/rs_shared/core/infrastructure": "tests/core/infrastructure",
     "libs/shared/rs_shared/core/services": "tests/core/services",
+    "libs/shared/rs_shared/extraction": "tests/extraction",
     "libs/shared/rs_shared/models": "tests/models",
     "libs/shared/rs_shared/services": "tests/services",
     "libs/shared/rs_shared/templates": "tests/templates",
