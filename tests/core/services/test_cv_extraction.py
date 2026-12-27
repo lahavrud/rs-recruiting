@@ -1,16 +1,29 @@
-"""Tests for CV text extraction + job text rendering."""
+"""Tests for CV text extraction (in-process parsing and the isolating child)."""
 
+import asyncio
 import base64
 import io
+import logging
+import os
+import sys
+import time
 import zlib
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from docx import Document
 from pypdf import PageObject
 
-from rs_shared.core.services.cv_extraction import extract_text
+from rs_shared.core.services import cv_extraction
+from rs_shared.extraction import text as text_module
+from rs_shared.extraction.text import extract_text
 from tests.conftest import make_docx_bomb
+
+
+def _rss_mb() -> int:
+    with open("/proc/self/status") as f:
+        line = next(ln for ln in f if ln.startswith("VmRSS"))
+    return int(line.split()[1]) // 1024
 
 
 def _make_docx(text: str) -> bytes:
@@ -45,7 +58,7 @@ def test_extract_text_collapses_whitespace():
     page.extract_text.return_value = "Resume   text\n\n  here"
     reader = MagicMock()
     reader.pages = [page]
-    with patch("rs_shared.core.services.cv_extraction.PdfReader", return_value=reader):
+    with patch("rs_shared.extraction.text.PdfReader", return_value=reader):
         assert extract_text(b"%PDF-fake", "pdf") == "Resume text here"
 
 
@@ -57,7 +70,7 @@ def test_extract_text_strips_nul_bytes():
     page.extract_text.return_value = "Budgeting\x00 Performance\x00Analysis \x00"
     reader = MagicMock()
     reader.pages = [page]
-    with patch("rs_shared.core.services.cv_extraction.PdfReader", return_value=reader):
+    with patch("rs_shared.extraction.text.PdfReader", return_value=reader):
         assert extract_text(b"%PDF-fake", "pdf") == "Budgeting Performance Analysis"
 
 
@@ -79,7 +92,7 @@ def test_extract_text_refuses_a_zip_bomb_without_inflating_it():
     """Files stored before the upload check reach here too. The guard runs
     before python-docx, which would inflate every member in memory, and the
     refusal is soft: no text, so no summary, and the task acks."""
-    with patch("rs_shared.core.services.cv_extraction.Document") as document:
+    with patch("rs_shared.extraction.text.Document") as document:
         assert extract_text(make_docx_bomb(), "docx") == ""
     document.assert_not_called()
 
@@ -226,3 +239,201 @@ def test_a_page_tree_past_1000_entries_is_not_read():
     """pypdf builds every page object on the first read: 66,000 shared-stream
     pages in 10 MB took 367 MB before one page was read. Not a CV."""
     assert extract_text(_pdf([_stream(_ops("Dana"))], repeat=1_001), "pdf") == ""
+
+
+# --- the child process -----------------------------------------------------
+# ``cv_extraction.extract_text`` runs the parsing above in a limited child. The
+# failure tests swap the child for a stub that misbehaves on purpose, so none
+# of them needs a hostile file or hundreds of MB.
+
+
+def _stub_child(monkeypatch, code: str) -> None:
+    """Run ``code`` in place of the real child. Like it, it gets the extension
+    and the memory limit in bytes as sys.argv[1] and [2]."""
+    monkeypatch.setattr(
+        cv_extraction, "_CHILD_COMMAND", (sys.executable, "-I", "-c", code)
+    )
+
+
+_LIMIT_PRELUDE = (
+    "import resource,sys;"
+    "n=int(sys.argv[2]);resource.setrlimit(resource.RLIMIT_AS,(n,n));"
+)
+
+
+def _sleeper(pidfile) -> str:
+    """Stub child code: record its pid, then sleep."""
+    return (
+        "import os,time;"
+        f"open({str(pidfile)!r},'w').write(str(os.getpid()));time.sleep(60)"
+    )
+
+
+def _pid_alive(pid: int) -> bool:
+    """True while the process exists, zombie or not (killed but not reaped)."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+async def test_a_real_pdf_is_extracted_by_the_child():
+    pdf = _pdf([_stream(_ops("Dana Cohen"))])
+    assert await cv_extraction.extract_text(pdf, "pdf") == "Dana Cohen"
+
+
+async def test_a_real_docx_is_extracted_by_the_child():
+    text = await cv_extraction.extract_text(_make_docx("שלום\nhello"), ".DOCX")
+    assert text == "שלום hello"
+
+
+async def test_the_docx_guard_still_applies_in_the_child():
+    assert await cv_extraction.extract_text(make_docx_bomb(), "docx") == ""
+
+
+async def test_an_unsupported_extension_starts_no_process(monkeypatch):
+    _stub_child(monkeypatch, "raise SystemExit(99)")
+    spawn = AsyncMock()
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn)
+    assert await cv_extraction.extract_text(b"\xd0\xcf", "doc") == ""
+    spawn.assert_not_called()
+
+
+async def test_the_child_has_none_of_the_workers_environment(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://secret")
+    _stub_child(
+        monkeypatch,
+        "import os,sys;sys.stdout.write(str(sorted(os.environ)))",
+    )
+    out = await cv_extraction.extract_text(b"x", "pdf")
+    assert "DATABASE_URL" not in out
+    assert "MALLOC_ARENA_MAX" in out
+
+
+async def test_a_child_over_its_memory_limit_returns_empty_and_the_parent_is_unchanged(
+    monkeypatch, caplog
+):
+    """The stub asks for far more than its limit; the real kernel limit makes
+    that a MemoryError in the child. The test process does not grow."""
+    _stub_child(
+        monkeypatch,
+        _LIMIT_PRELUDE + "b=bytearray(2_000_000_000);sys.stdout.write('NOT REACHED')",
+    )
+    before = _rss_mb()
+    with caplog.at_level(logging.WARNING):
+        out = await cv_extraction.extract_text(
+            b"CV-CONTENT", "pdf", memory_limit=300 * 1024 * 1024
+        )
+    assert out == ""
+    assert _rss_mb() - before < 50
+    assert "cv_extract_child_failed" in caplog.text
+
+
+async def test_the_real_child_returns_empty_when_it_cannot_even_start(caplog):
+    """A limit below what the interpreter needs: the real child dies, and the
+    result is "" and a warning, not an exception."""
+    with caplog.at_level(logging.WARNING):
+        out = await cv_extraction.extract_text(
+            _pdf([_stream(_ops("Dana"))]), "pdf", memory_limit=20 * 1024 * 1024
+        )
+    assert out == ""
+    assert "cv_extract_child_failed" in caplog.text
+
+
+def test_a_memory_error_inside_extraction_is_reported_not_raised(monkeypatch, caplog):
+    def boom(_content):
+        raise MemoryError
+
+    monkeypatch.setattr(text_module, "_extract_pdf", boom)
+    with caplog.at_level(logging.WARNING):
+        assert extract_text(b"%PDF", "pdf") == ""
+    assert "cv_extract_memory_limit" in caplog.text
+
+
+async def test_a_child_past_the_timeout_is_killed_and_reaped(
+    monkeypatch, tmp_path, caplog
+):
+    pidfile = tmp_path / "pid"
+    _stub_child(
+        monkeypatch,
+        _sleeper(pidfile),
+    )
+    started = time.monotonic()
+    with caplog.at_level(logging.WARNING):
+        out = await cv_extraction.extract_text(b"CV-CONTENT", "pdf", timeout=0.7)
+    assert out == ""
+    assert time.monotonic() - started < 10
+    assert "cv_extract_timeout" in caplog.text
+    assert not _pid_alive(int(pidfile.read_text()))
+
+
+async def test_cancelling_the_caller_kills_and_reaps_the_child(monkeypatch, tmp_path):
+    pidfile = tmp_path / "pid"
+    _stub_child(
+        monkeypatch,
+        _sleeper(pidfile),
+    )
+    task = asyncio.create_task(cv_extraction.extract_text(b"x", "pdf", timeout=60))
+    for _ in range(100):
+        if pidfile.exists() and pidfile.read_text():
+            break
+        await asyncio.sleep(0.05)
+    pid = int(pidfile.read_text())
+    assert _pid_alive(pid)
+
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert not _pid_alive(pid)
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import os;os._exit(3)",  # a crash
+        "import os,signal;os.kill(os.getpid(),signal.SIGKILL)",  # OOM-killed
+        "import sys;sys.stdout.buffer.write(b'\\xff\\xfe');",  # not text
+        "raise RuntimeError('CV-CONTENT')",  # an uncaught error
+    ],
+)
+async def test_a_crashing_child_returns_empty_and_logs_no_content(
+    monkeypatch, caplog, code
+):
+    _stub_child(monkeypatch, code)
+    with caplog.at_level(logging.WARNING):
+        assert await cv_extraction.extract_text(b"CV-CONTENT", "pdf") == ""
+    assert "cv_extract_child" in caplog.text
+    assert "CV-CONTENT" not in caplog.text
+    assert not any("CV-CONTENT" in str(r.__dict__) for r in caplog.records)
+
+
+async def test_only_bare_tokens_on_the_childs_stderr_are_relayed(monkeypatch, caplog):
+    _stub_child(
+        monkeypatch,
+        "import sys;sys.stderr.write('some_token\\nsecret CV line\\n');"
+        "sys.stdout.write('ok')",
+    )
+    with caplog.at_level(logging.WARNING):
+        assert await cv_extraction.extract_text(b"x", "pdf") == "ok"
+    reported = [
+        r for r in caplog.records if r.getMessage() == "cv_extract_child_reported"
+    ]
+    assert reported[0].reasons == ["some_token"]
+    assert "secret" not in caplog.text
+
+
+async def test_the_event_loop_is_not_blocked_while_the_child_runs(monkeypatch):
+    _stub_child(monkeypatch, "import time;time.sleep(1);print('done')")
+    ticks = 0
+
+    async def ticker():
+        nonlocal ticks
+        while True:
+            await asyncio.sleep(0.05)
+            ticks += 1
+
+    t = asyncio.create_task(ticker())
+    assert await cv_extraction.extract_text(b"x", "pdf") == "done\n"
+    t.cancel()
+    assert ticks >= 10

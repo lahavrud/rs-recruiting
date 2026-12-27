@@ -79,7 +79,7 @@ async def match_candidate_task(candidate_id: int) -> None:
             else:
                 content = await get_storage_provider().download_file(resume_path)
                 ext = _extension_of(profile.resume_filename or resume_path)
-                text = extract_text(content, ext) or None
+                text = await extract_text(content, ext) or None
                 if text is None:
                     logger.info(
                         "match_skipped_no_text", extra={"candidate_id": candidate_id}
