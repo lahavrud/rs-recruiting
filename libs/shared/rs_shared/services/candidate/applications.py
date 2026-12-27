@@ -222,7 +222,11 @@ async def edit_my_application(
     """
     # Profile, then application (``lock_candidate_profile``): the old CV is
     # released below, and an apply in flight may be about to reuse it.
-    await lock_candidate_profile(session, profile_id=candidate_id)
+    locked = await lock_candidate_profile(session, profile_id=candidate_id)
+    if locked is None or locked.deleted_at is not None:
+        # Erased while this waited for the lock: nothing to edit, and no CV
+        # may be attached to it.
+        raise ApplicationNotFoundError("Application not found")
     query = (
         select(Application)
         .options(selectinload(Application.job))
