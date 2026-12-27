@@ -50,6 +50,8 @@ from rs_shared.schemas.candidates import (
     CandidateMeUpdate,
     CandidateProfileCreate,
     CandidateProfileRead,
+    CandidateSearchApplication,
+    CandidateSearchHit,
     DeclineEmailPreview,
 )
 from rs_shared.schemas.companies import (
@@ -168,6 +170,8 @@ __all__ = [
     "CandidateMeUpdate",
     "CandidateProfileCreate",
     "CandidateProfileRead",
+    "CandidateSearchApplication",
+    "CandidateSearchHit",
     # invites
     "InviteMetadataPublic",
     "InviteTokenCreate",
