@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { useTranslation } from "react-i18next";
 
@@ -54,6 +54,8 @@ export default function CompanyDetailsForm({
   const [form, setForm] = useState(saved);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const saveRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const update = detailsUpdate(saved, form);
   const isDirty = Object.keys(update).length > 0;
 
@@ -124,6 +126,11 @@ export default function CompanyDetailsForm({
     setIsSaving(true);
     try {
       const next = detailsOf(await onSave(update));
+      // The form turns clean, so Save disables itself: a focused disabled button drops focus on
+      // <body>. Hand focus to the section's heading first.
+      const active = document.activeElement;
+      if (active === saveRef.current || active === document.body)
+        headingRef.current?.focus({ preventScroll: true });
       setSaved(next);
       setForm(next);
       toast.success(t("admin:companyPage.details.saved"));
@@ -177,7 +184,12 @@ export default function CompanyDetailsForm({
       aria-labelledby="company-details"
       className="border-t border-line pt-8 pb-12"
     >
-      <h2 id="company-details" className="text-body font-bold text-fg">
+      <h2
+        id="company-details"
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-body font-bold text-fg outline-none"
+      >
         {t("admin:companyPage.details.title")}
       </h2>
       <form noValidate onSubmit={handleSubmit} className="mt-6 max-w-[46rem] space-y-8">
@@ -195,6 +207,7 @@ export default function CompanyDetailsForm({
         </fieldset>
         <div className="flex justify-end">
           <Button
+            ref={saveRef}
             type="submit"
             size="control-sm"
             pending={isSaving}

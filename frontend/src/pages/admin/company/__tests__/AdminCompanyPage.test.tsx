@@ -302,4 +302,36 @@ describe("the company page", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(document.activeElement).toBe(opener);
   });
+
+  it("keeps focus on the page after a save turns the form clean", async () => {
+    mocks.updateCompanyProfile.mockImplementation((_id: number, body: object) =>
+      Promise.resolve({ ...page().profile, ...body }),
+    );
+    renderAt();
+    const save = await screen.findByRole("button", { name: "שמירת השינויים" });
+    fireEvent.change(screen.getByLabelText("כתובת"), { target: { value: "ויצמן 2" } });
+    save.focus();
+    fireEvent.click(save);
+    await waitFor(() => expect(save).toBeDisabled());
+    // Not on a disabled button (which the browser drops to <body>): on the section's heading.
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 2, name: "פרטי העסק" }),
+    );
+  });
+
+  it("keeps focus on the page after a save turns the form clean", async () => {
+    mocks.updateCompanyProfile.mockImplementation((_id: number, body: object) =>
+      Promise.resolve({ ...page().profile, ...body }),
+    );
+    renderAt();
+    const save = await screen.findByRole("button", { name: "שמירת השינויים" });
+    fireEvent.change(screen.getByLabelText("כתובת"), { target: { value: "ויצמן 2" } });
+    save.focus();
+    fireEvent.click(save);
+    await waitFor(() => expect(save).toBeDisabled());
+    // Not on a disabled button (which the browser drops to <body>): on the section's heading.
+    expect(document.activeElement).toBe(
+      screen.getByRole("heading", { level: 2, name: "פרטי העסק" }),
+    );
+  });
 });
