@@ -70,6 +70,22 @@ def _extract_docx(content: bytes) -> str:
     return "\n".join(p.text for p in document.paragraphs)
 
 
+def load_parser(ext: str) -> None:
+    """Import the parser for ``ext``, and only that one (a DOCX never pays for
+    pypdf's import).
+
+    The child calls this before it reads the file, outside ``extract_text``'s
+    error handling: a parser that can't be imported is a broken image or a
+    limit set too low, not a bad file, so it must fail the child (and the
+    worker retries) instead of reading as "this file has no text".
+    """
+    normalized_ext = ext.lower().lstrip(".")
+    if normalized_ext == "pdf":
+        import rs_shared.extraction.pdf  # noqa: F401
+    elif normalized_ext == "docx":
+        import docx  # noqa: F401
+
+
 def extract_text(content: bytes, ext: str) -> str:
     """Extract plain text from a resume file's bytes.
 

@@ -111,14 +111,14 @@ async def test_a_child_over_its_memory_limit_returns_empty_and_the_parent_is_unc
     assert "cv_extract_child_failed" in caplog.text
 
 
-async def test_the_real_child_returns_empty_when_it_cannot_even_start(caplog):
-    """A limit below what the interpreter needs: the real child dies, and the
-    result is "" and a warning, not an exception."""
+async def test_the_real_child_raises_when_it_cannot_load_its_parser(caplog):
+    """A limit below what the parser's import needs: not the file's fault, so
+    it raises (SQS retries, the DLQ alerts) instead of reading as no text."""
     with caplog.at_level(logging.WARNING):
-        out = await cv_extraction.extract_text(
-            pdf([stream(ops("Dana"))]), "pdf", memory_limit=20 * 1024 * 1024
-        )
-    assert out == ""
+        with pytest.raises(CvExtractionError):
+            await cv_extraction.extract_text(
+                pdf([stream(ops("Dana"))]), "pdf", memory_limit=20 * 1024 * 1024
+            )
     assert "cv_extract_child_failed" in caplog.text
 
 

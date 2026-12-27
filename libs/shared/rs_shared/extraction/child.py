@@ -75,6 +75,12 @@ def main(argv: list[str]) -> int:
     ext, limit = argv[1], int(argv[2])
     _die_with_parent()
     resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+    # Before the file is read, and outside the handling below: a failure to
+    # import the parser (even a MemoryError) is the child's, not the file's,
+    # so it exits 1 with a traceback and the worker retries it as a fault.
+    from rs_shared.extraction.text import load_parser
+
+    load_parser(ext)
     try:
         return _run(ext)
     except MemoryError:  # past the limit before extraction could catch it
