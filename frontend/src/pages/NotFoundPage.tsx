@@ -15,8 +15,8 @@ export default function NotFoundPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-page">
       <SeoHead title={t("ui:notFound.title")} description="" noIndex />
-      <h1 className="text-6xl font-bold text-white/20">{t("ui:notFound.title")}</h1>
-      <p className="mt-4 text-lg text-white/45">{t("ui:notFound.message")}</p>
+      <h1 className="text-6xl font-bold text-white/50">{t("ui:notFound.title")}</h1>
+      <p className="mt-4 text-lg text-white/50">{t("ui:notFound.message")}</p>
       {isAuthenticated ? (
         <Button
           variant="primary"

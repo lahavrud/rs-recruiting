@@ -86,7 +86,7 @@ export default function InviteFormDialog({
     >
       <InviteFlowExplainer />
       <label className="block text-sm">
-        <span className="block text-xs text-white/45">
+        <span className="block text-xs text-white/50">
           {t("admin:companies.inviteForm.emailLabel")}
         </span>
         <input
@@ -203,7 +203,7 @@ function InviteFlowExplainer() {
         {steps.map((step, i) => (
           <li key={i} className="flex flex-1 items-start gap-1">
             <div className="flex flex-1 flex-col items-center text-center">
-              <div className="flex size-7 items-center justify-center rounded-full border border-copper/35 bg-copper/10 text-copper">
+              <div className="flex size-7 items-center justify-center rounded-full border border-copper/35 bg-copper/10 text-copper-light">
                 {step.icon}
               </div>
               <p className="mt-1.5 leading-tight text-xs text-white/65">
@@ -214,7 +214,7 @@ function InviteFlowExplainer() {
               <svg
                 viewBox="0 0 16 16"
                 fill="currentColor"
-                className="mt-2.5 size-3 shrink-0 text-white/25"
+                className="mt-2.5 size-3 shrink-0 text-white/50"
                 aria-hidden="true"
               >
                 <path

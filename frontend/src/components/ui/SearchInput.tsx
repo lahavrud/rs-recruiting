@@ -140,7 +140,7 @@ export default function SearchInput({
           onMouseDown={(e) => e.preventDefault()}
           onClick={handleClear}
           aria-label={t("common:clear")}
-          className={`absolute inset-y-0 ${CLEAR_SPOT} my-auto inline-flex size-6 items-center justify-center rounded-full text-white/45 transition hover:bg-white/8 hover:text-white/85`}
+          className={`absolute inset-y-0 ${CLEAR_SPOT} my-auto inline-flex size-6 items-center justify-center rounded-full text-white/50 transition hover:bg-white/8 hover:text-white/85`}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

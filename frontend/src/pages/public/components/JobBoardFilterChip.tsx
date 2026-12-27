@@ -8,13 +8,13 @@ interface JobBoardFilterChipProps {
 export default function JobBoardFilterChip({ label, onRemove }: JobBoardFilterChipProps) {
   const { t } = useTranslation(['common', 'http']);
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-copper/35 bg-copper/12 py-1 ps-3 pe-1 text-xs font-medium text-copper">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-copper/35 bg-copper/12 py-1 ps-3 pe-1 text-xs font-medium text-copper-light">
       <span className="max-w-[14rem] truncate">{label}</span>
       <button
         type="button"
         onClick={onRemove}
         aria-label={`${t("common:clear")} ${label}`}
-        className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-copper/80 transition hover:bg-copper/20 hover:text-copper"
+        className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-copper-light transition hover:bg-copper/20 hover:text-copper-light"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"

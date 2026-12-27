@@ -275,7 +275,7 @@ export default function AboutPage() {
 
           {/* Subtitle */}
           <p
-            className="mx-auto mt-10 max-w-xs text-sm leading-relaxed text-white/38"
+            className="mx-auto mt-10 max-w-xs text-sm leading-relaxed text-white/50"
             style={revealUp(true, "1.4s", "0.7s")}
           >
             {t("about:hero.subtitle")}
@@ -393,20 +393,27 @@ export default function AboutPage() {
                         {t(v.tk)}
                       </p>
                     </div>
-                    <p className="mt-2 leading-relaxed text-white/45">{t(v.bk)}</p>
+                    <p className="mt-2 leading-relaxed text-white/50">{t(v.bk)}</p>
                   </div>
                   <div className="w-14 shrink-0 self-end sm:w-20" style={slideDir(isValuesVisible, "left", v.d2)}>
-                    <span className="font-wordmark select-none text-6xl font-light leading-none text-copper/15 transition-colors duration-700 group-hover:text-copper/30 sm:text-8xl">
-                      {v.num}
-                    </span>
+                    {/* A watermark, not text: WCAG exempts pure decoration. aria-hidden keeps
+                        it from screen readers (they do read CSS content); drawing it as CSS
+                        content (from data-num) keeps axe from measuring it as text. */}
+                    <span
+                      aria-hidden="true"
+                      data-num={v.num}
+                      className="font-wordmark select-none text-6xl font-light leading-none text-copper/15 transition-colors duration-700 before:content-[attr(data-num)] group-hover:text-copper/30 sm:text-8xl"
+                    />
                   </div>
                 </>
               ) : (
                 <>
                   <div className="w-14 shrink-0 sm:w-20" style={slideDir(isValuesVisible, "right", v.d1)}>
-                    <span className="font-wordmark select-none text-6xl font-light leading-none text-copper/15 transition-colors duration-700 group-hover:text-copper/30 sm:text-8xl">
-                      {v.num}
-                    </span>
+                    <span
+                      aria-hidden="true"
+                      data-num={v.num}
+                      className="font-wordmark select-none text-6xl font-light leading-none text-copper/15 transition-colors duration-700 before:content-[attr(data-num)] group-hover:text-copper/30 sm:text-8xl"
+                    />
                   </div>
                   <div className="flex-1 pt-2" style={slideDir(isValuesVisible, "left", v.d2)}>
                     <div className="overflow-hidden">
@@ -415,7 +422,7 @@ export default function AboutPage() {
                         {t(v.tk)}
                       </p>
                     </div>
-                    <p className="mt-2 leading-relaxed text-white/45">{t(v.bk)}</p>
+                    <p className="mt-2 leading-relaxed text-white/50">{t(v.bk)}</p>
                   </div>
                 </>
               )}
@@ -467,7 +474,7 @@ export default function AboutPage() {
               <li key={s.num}
                 className="group relative ps-10 transition-transform duration-300 hover:-translate-y-1"
                 style={revealUp(isProcessVisible, s.d)}>
-                <span className="absolute start-0 top-0.5 flex size-6 items-center justify-center rounded-full border border-copper/40 text-[10px] font-semibold text-copper transition-colors duration-300 group-hover:border-copper group-hover:bg-copper/10">
+                <span className="absolute start-0 top-0.5 flex size-6 items-center justify-center rounded-full border border-copper/40 text-[10px] font-semibold text-copper-light transition-colors duration-300 group-hover:border-copper group-hover:bg-copper/10">
                   {s.num}
                 </span>
                 <div className="overflow-hidden">
@@ -476,7 +483,7 @@ export default function AboutPage() {
                     {t(s.tk)}
                   </p>
                 </div>
-                <p className="mt-1.5 text-sm leading-relaxed text-white/45">{t(s.bk)}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-white/50">{t(s.bk)}</p>
               </li>
             ))}
           </ol>
@@ -487,7 +494,7 @@ export default function AboutPage() {
       <div ref={statsRef} className="bg-card-raised px-6 py-16 sm:py-20">
         <div className="mx-auto max-w-4xl">
           <div className="overflow-hidden text-center">
-            <Eyebrow style={rise(isStatsVisible, "0s", "0.6s")}>
+            <Eyebrow color="copper-light" style={rise(isStatsVisible, "0s", "0.6s")}>
               {t("about:stats.eyebrow")}
             </Eyebrow>
           </div>
@@ -503,7 +510,7 @@ export default function AboutPage() {
                 className="border-s border-white/10 px-4 text-center first:border-s-0 sm:px-8"
                 style={revealUp(isStatsVisible, s.d, "0.9s")}>
                 <p className="text-5xl font-semibold text-white/75 sm:text-6xl">—</p>
-                <p className="mt-3 text-xs text-white/35">{t(s.lk)}</p>
+                <p className="mt-3 text-xs text-white/50">{t(s.lk)}</p>
               </div>
             ))}
           </div>
@@ -526,7 +533,8 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <dl className="mt-10">
+          {/* Not a <dl>: each question is a button, and a <dl> may hold only dt/dd groups. */}
+          <div className="mt-10">
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n, idx) => {
               const isOpen = openFaq === n;
               return (
@@ -541,11 +549,11 @@ export default function AboutPage() {
                     onClick={() => setOpenFaq(isOpen ? null : n)}
                     className="group flex w-full items-start justify-between gap-4 py-5 text-start"
                   >
-                    <dt className="text-sm font-medium leading-relaxed text-white/70 transition-colors duration-200 group-hover:text-white/90">
+                    <span className="text-sm font-medium leading-relaxed text-white/70 transition-colors duration-200 group-hover:text-white/90">
                       {t(`about:faq.q${n}`)}
-                    </dt>
+                    </span>
                     <span
-                      className="mt-0.5 shrink-0 text-copper/60 transition-all duration-300 group-hover:text-copper"
+                      className="mt-0.5 shrink-0 text-copper transition-all duration-300 group-hover:text-copper-light"
                       style={{ transform: isOpen ? "rotate(45deg)" : "rotate(0deg)" }}
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="size-4">
@@ -553,8 +561,8 @@ export default function AboutPage() {
                       </svg>
                     </span>
                   </button>
-                  <dd
-                    className="overflow-hidden text-sm leading-relaxed text-white/45"
+                  <div
+                    className="overflow-hidden text-sm leading-relaxed text-white/50"
                     style={{
                       maxHeight: isOpen ? "24rem" : "0",
                       opacity: isOpen ? 1 : 0,
@@ -565,19 +573,19 @@ export default function AboutPage() {
                     }}
                   >
                     {t(`about:faq.a${n}`)}
-                  </dd>
+                  </div>
                 </div>
               );
             })}
             <div className="border-t border-white/8" />
-          </dl>
+          </div>
         </div>
       </div>
 
       {/* ── CTA ──────────────────────────────────────────────────────────── */}
       <div className="texture-wave bg-void px-6 py-24 sm:py-32">
         <div className="mx-auto max-w-4xl text-center">
-          <p className="text-[clamp(1.4rem,3.5vw,2.2rem)] font-light text-white/45">
+          <p className="text-[clamp(1.4rem,3.5vw,2.2rem)] font-light text-white/50">
             {t("about:hero.subtitle")}
           </p>
           <Button
