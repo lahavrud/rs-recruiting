@@ -1233,6 +1233,7 @@ async def candidate_role_client() -> AsyncGenerator[AsyncClient, None]:
     async for client in _make_client():
         yield client
 
+
 # --- DOCX samples for the upload guard (``core/services/docx_guard.py``) ----
 
 
