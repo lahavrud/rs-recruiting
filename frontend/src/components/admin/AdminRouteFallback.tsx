@@ -5,7 +5,8 @@ import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
 import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_DESK_INNER_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
 import Skeleton from "@/components/ui/Skeleton";
 
-const JOB_PATH = /^\/admin\/jobs\/\d+$/;
+/** The job page, and the old application record's address, which lands on it (`ApplicationRecordRoute`). */
+const JOB_PATH = /^\/admin\/(jobs|applications)\/\d+$/;
 
 /**
  * What an admin route shows while its chunk loads: the page's own skeleton

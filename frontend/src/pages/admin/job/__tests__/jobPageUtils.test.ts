@@ -9,6 +9,7 @@ import {
   askKeyFor,
   errorKeyFor,
   isNoAccountError,
+  isRetryable,
   nextAfter,
   telHref,
   whatsappNumber,
@@ -46,6 +47,13 @@ describe("actionsFor", () => {
     expect(askKeyFor(ApplicationStatus.REJECTED_BY_ADMIN)).toBe("closed");
     expect(askKeyFor(ApplicationStatus.HIRED)).toBe("HIRED");
   });
+  it("reopens a decline at the start of the stage it came from, and nothing else that is closed", () => {
+    expect(actionsFor(ApplicationStatus.REJECTED_BY_ADMIN).reopen?.to).toBe(ApplicationStatus.PENDING_ADMIN_REVIEW);
+    expect(actionsFor(ApplicationStatus.REJECTED_BY_COMPANY).reopen?.to).toBe(ApplicationStatus.APPROVED_BY_ADMIN);
+    for (const s of [ApplicationStatus.WITHDRAWN, ApplicationStatus.HIRED, ApplicationStatus.JOB_CLOSED, ApplicationStatus.OFFER]) {
+      expect(actionsFor(s).reopen).toBeUndefined();
+    }
+  });
 });
 
 describe("helpers", () => {
@@ -56,7 +64,12 @@ describe("helpers", () => {
     expect(nextAfter([{ id: 1 }] as never[], 1)).toBeNull();
   });
   it("maps errors to i18n keys, never raw detail", () => {
+    const err = (status: number, detail?: string) =>
+      Object.assign(new Error("x"), { isAxiosError: true, response: { status, data: { detail } } });
     expect(errorKeyFor(new Error("x"))).toBe("generic");
+    expect(errorKeyFor(err(409, "application_status_conflict"))).toBe("changed");
+    expect(errorKeyFor(err(409, "application_not_editable"))).toBe("notAllowed");
+    expect(isRetryable(errorKeyFor(err(409, "application_status_conflict")))).toBe(false);
   });
   it("maps job approval errors: 400 means the job was already decided", () => {
     const err = (status: number) => Object.assign(new Error("x"), { isAxiosError: true, response: { status } });
