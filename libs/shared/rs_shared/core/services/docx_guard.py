@@ -20,12 +20,15 @@ Which parts are XML is decided the way python-docx decides, by content type
 extension), never by name: python-docx follows the relationships, so an 18 MB
 main part stored as ``word/document.bin`` or ``word/media/image1.png`` beside
 a decoy ``document.xml`` is still parsed as the document. A part with no type
-counts as XML.
+counts as XML. The one exception is relationship files: python-docx reads
+``<dir>/_rels/<name>.rels`` by name and parses it whatever its type says, so
+every ``*.rels`` member counts as XML.
 
 Used at upload (``is_valid_document_magic_bytes``) and again before
 extraction, for files stored before this check existed. Pure, bytes in.
 """
 
+import codecs
 import io
 import posixpath
 import zipfile
@@ -48,6 +51,12 @@ _DOCX_MAIN = (
 # A macro-enabled document (.docm) renamed to .docx.
 _MACRO_MARKERS = ("macroenabled", "vbaproject")
 _INFLATE_OK = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+_WIDE_BOMS = (
+    codecs.BOM_UTF16_LE,
+    codecs.BOM_UTF16_BE,
+    codecs.BOM_UTF32_LE,
+    codecs.BOM_UTF32_BE,
+)
 _NS = "{http://schemas.openxmlformats.org/package/2006/content-types}"
 
 
@@ -68,7 +77,12 @@ def _content_types(raw: bytes) -> tuple[dict[str, str], dict[str, str]] | None:
     """``(defaults by extension, overrides by part name)``, lower-cased, or
     None when it isn't a plain content-types document. A DTD is refused
     before parsing: nothing in a real one needs it, and entities are how XML
-    turns a few KB into gigabytes."""
+    turns a few KB into gigabytes. The check is on raw bytes, so anything that
+    isn't plain ASCII-compatible text (a UTF-16/32 BOM, NUL bytes) is refused:
+    expat would decode it and the substring check would never see the DTD.
+    (defusedxml is not a dependency.)"""
+    if raw.startswith(_WIDE_BOMS) or b"\x00" in raw:
+        return None
     if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
         return None
     try:
@@ -97,7 +111,13 @@ def _xml_bytes(
         name = info.filename.lower()
         ext = posixpath.splitext(name)[1].lstrip(".")
         content_type = overrides.get("/" + name) or defaults.get(ext)
-        if content_type is None or content_type.endswith("xml"):
+        # python-docx finds relationship files by name, never by content
+        # type, so a .rels typed as an image still gets parsed.
+        if (
+            name.endswith(".rels")
+            or content_type is None
+            or content_type.endswith("xml")
+        ):
             total += info.file_size
     return total
 

@@ -105,6 +105,57 @@ def test_content_types_with_a_dtd_are_refused():
     assert docx_problem(data) == "content_types"
 
 
+def test_utf16_content_types_with_a_dtd_are_refused():
+    """expat honours the BOM, so the raw-bytes DTD check alone is blind to it."""
+    types = zipfile.ZipFile(io.BytesIO(make_docx())).read("[Content_Types].xml")
+    text = '<!DOCTYPE t [<!ENTITY a "aaaa">]>' + types.decode()
+    wide = text.encode("utf-16")
+    assert wide.startswith((b"\xff\xfe", b"\xfe\xff"))
+    data = _rezip(make_docx(), drop={"[Content_Types].xml"})
+    data = _rezip(data, add={"[Content_Types].xml": wide})
+    assert docx_problem(data) == "content_types"
+
+
+def _big_rels() -> str:
+    """6 MB of external hyperlink relationships for the main part."""
+    rel = (
+        '<Relationship Id="r%d" Type="http://schemas.openxmlformats.org/'
+        'officeDocument/2006/relationships/hyperlink" Target="http://e.x/%d" '
+        'TargetMode="External"/>'
+    )
+    parts, n, i = [], 0, 0
+    while n < 6 * 1024 * 1024:
+        parts.append(rel % (i, i * 7919))
+        n += len(parts[-1])
+        i += 1
+    return "".join(parts)
+
+
+def _with_big_rels(insert: str) -> bytes:
+    """A document whose main rels file is oversized, typed by ``insert``."""
+    path = "word/_rels/document.xml.rels"
+    rels = zipfile.ZipFile(io.BytesIO(make_docx())).read(path).decode()
+    rels = rels.replace("</Relationships>", _big_rels() + "</Relationships>")
+    data = _rezip(make_docx(), drop={path}, add={path: rels})
+    return _types(data, insert)
+
+
+def test_rels_typed_non_xml_by_an_override_count_as_xml():
+    """python-docx reads ``*.rels`` by name, never by content type: 18 MB of
+    relationships typed image/png was parsed (+206 MB RSS) and skipped."""
+    data = _with_big_rels(
+        '<Override PartName="/word/_rels/document.xml.rels" ContentType="image/png"/>'
+    )
+    assert docx_problem(data) == "xml_size"
+
+
+def test_rels_typed_non_xml_by_a_default_count_as_xml():
+    data = _with_big_rels(
+        '<Default Extension="rels" ContentType="application/octet-stream"/>'
+    )
+    assert docx_problem(data) == "xml_size"
+
+
 def test_oversized_content_types_are_refused():
     filler = "<!-- " + "x" * 70_000 + " -->"
     assert docx_problem(_types(make_docx(), filler)) == "content_types"
