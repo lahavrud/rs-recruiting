@@ -161,6 +161,8 @@ export default function JobCreateDialog({
         open={open}
         onOpenChange={(o) => !o && onClose()}
         title={t("admin:jobs.newJobModalTitle")}
+        // The first field is the borderless title: open on the dialog, not in the title.
+        initialFocus="dialog"
         headerContent={
           <div className="pt-2 sm:pt-3">
             <div className="flex items-start gap-2">
@@ -256,7 +258,7 @@ export default function JobCreateDialog({
                 value={form.location ?? ""}
                 onChange={(e) => set("location", e.target.value)}
                 placeholder={t("admin:jobs.placeholders.location")}
-                className="min-w-[4ch] flex-1 bg-transparent text-sm text-white/60 placeholder:text-placeholder outline-none [field-sizing:content] focus:text-white/80"
+                className="min-w-[4ch] flex-1 border-b border-transparent bg-transparent text-sm text-white/60 placeholder:text-placeholder outline-none [field-sizing:content] focus:border-line-strong focus:text-white/80"
               />
             </div>
             {errors.location && (

@@ -175,6 +175,8 @@ export default function JobDialog({
         open={job != null}
         onOpenChange={(o) => !o && handleClose()}
         title={job.title}
+        // The first field is the borderless title: open on the dialog, not in the title.
+        initialFocus="dialog"
         headerContent={
           <div className="pt-2 sm:pt-3">
             <div className="flex items-start gap-2">

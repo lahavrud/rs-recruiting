@@ -1,8 +1,10 @@
 {
   "heading": "עוגיות",
+  "regionLabel": "הסכמה לעוגיות",
   "banner": "אנחנו משתמשים בעוגיות לניתוח תנועה ושיפור החוויה. אפשר לבחור מה לאשר.",
   "acceptAll": "אישור הכל",
   "essentialOnly": "חיוניות בלבד",
+  "settingsLink": "הגדרות עוגיות",
   "settings": "הגדרות",
   "alwaysOn": "חובה",
   "savePreferences": "שמירה",
