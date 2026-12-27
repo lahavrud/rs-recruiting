@@ -113,6 +113,9 @@ function SortableReqItem({
     <li
       ref={setNodeRef}
       {...attributes}
+      // dnd-kit makes the sortable a role=button, which a <ul> may not hold, and its
+      // remove button would then sit inside a button. It stays a focusable list item.
+      role="listitem"
       {...listeners}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={`group flex cursor-grab items-center gap-2 py-0.5 active:cursor-grabbing ${isDragging ? "relative z-50 opacity-50" : "touch:active:scale-[0.98]"}`}
