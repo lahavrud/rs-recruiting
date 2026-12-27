@@ -131,6 +131,32 @@ async def test_create_invite_pending_in_another_case_raises(session: AsyncSessio
 
 
 @pytest.mark.asyncio
+async def test_create_invite_pending_legacy_mixed_case_row_raises(
+    session: AsyncSession,
+):
+    """An older row holds the address as typed ("Dana@X.com"). It still blocks a
+    new invite for the lowercased address, so the query must lowercase the column."""
+    admin_id = await _make_admin(session)
+    session.add(
+        InviteToken(
+            token_hash="legacy-mixed-case-hash",
+            email="Dana@X.com",
+            status=InviteTokenStatus.PENDING,
+            created_by_admin_id=admin_id,
+            expires_at=datetime(2099, 1, 1, tzinfo=timezone.utc),
+        )
+    )
+    await session.commit()
+
+    with pytest.raises(InvitePendingForEmailError):
+        await create_invite(
+            admin_user_id=admin_id,
+            data=_invite_data("dana@x.com"),
+            session=session,
+        )
+
+
+@pytest.mark.asyncio
 async def test_create_invite_stores_the_address_lowercased(session: AsyncSession):
     """New invites can't start another mixed-case row: the address is stored
     as the pending check compares it."""

@@ -321,8 +321,9 @@ async def test_register_with_pending_invite_consumes_it(
 async def test_register_accepts_an_invite_stored_in_mixed_case(
     client: AsyncClient, make_invite
 ):
-    """Older invite rows hold the address as typed. Registering with that
-    address in any case consumes the invite and stores the user lowercased."""
+    """An invite's stored case doesn't matter: registration finds it by token,
+    not by email, so a mixed-case row is consumed all the same, and the user is
+    stored lowercased."""
     await make_invite("mixed-case-invite", email="Dana.Levi@Example.com")
 
     response = await client.post(
