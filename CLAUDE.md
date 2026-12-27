@@ -65,8 +65,9 @@ Non-obvious constraints in `core/`:
 - `file_validation.py` does magic-byte validation on uploads (blocks
   extension-spoofing, e.g. `malware.exe` renamed to `resume.pdf`). The FastAPI
   `UploadFile` wrapper over it is `rs_api/api/uploads.py`. A DOCX is a ZIP, so
-  its check is `docx_guard.py` (entry count, declared sizes, ratio, a real Word
-  main part, no macros), run at upload **and** again before CV extraction: a
+  its check is `docx_guard.py` (entry count, declared sizes, ratio, XML counted
+  by content type as python-docx resolves it, never by name, a real Word main
+  part, no macros), run at upload **and** again before CV extraction: a
   289 KB zip bomb once took the 512 MB worker down on every redelivery.
 - `request_context.py` is framework-free on purpose — both services use it for
   log correlation.

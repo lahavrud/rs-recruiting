@@ -41,12 +41,73 @@ def test_the_total_is_capped_even_at_a_low_ratio(monkeypatch):
 
 
 def test_xml_is_capped_below_the_total():
-    """XML is what costs memory once parsed (~20 MB RSS per MB): 6 MB of
+    """XML is what costs memory once parsed (~20-24 MB RSS per MB): 6 MB of
     barely compressible XML is refused though the total is under 20 MB."""
     rnd = random.Random(0)
     words = "".join(rnd.choices(string.ascii_letters, k=6 * 1024 * 1024))
     data = _rezip(make_docx(), add={"word/footer9.xml": words})
     assert docx_problem(data) == "xml_size"
+
+
+def _types(data: bytes, insert: str = "", *, prefix: bytes = b"") -> bytes:
+    """``data`` with ``insert`` added to its ``[Content_Types].xml``."""
+    types = zipfile.ZipFile(io.BytesIO(data)).read("[Content_Types].xml")
+    types = prefix + types.replace(b"</Types>", insert.encode() + b"</Types>")
+    data = _rezip(data, drop={"[Content_Types].xml"})
+    return _rezip(data, add={"[Content_Types].xml": types})
+
+
+_MAIN = (
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
+)
+
+
+def _noise(mb: int) -> str:
+    rnd = random.Random(mb)
+    return "".join(rnd.choices(string.ascii_letters, k=mb * 1024 * 1024))
+
+
+def test_a_main_part_under_another_name_counts_as_xml():
+    """a00b018's bypass: python-docx follows the relationships and content
+    types, not names, so an 18 MB main part as ``word/document.bin`` beside a
+    decoy ``document.xml`` was parsed (516 MB RSS). Counted by type now."""
+    data = _rezip(make_docx(), add={"word/document.bin": _noise(6)})
+    data = _types(
+        data, f'<Override PartName="/word/document.bin" ContentType="{_MAIN}"/>'
+    )
+    assert docx_problem(data) == "xml_size"
+
+
+def test_an_xml_part_named_like_an_image_counts_as_xml():
+    data = _rezip(make_docx(), add={"word/media/image1.png": _noise(6)})
+    data = _types(
+        data, f'<Override PartName="/word/media/image1.png" ContentType="{_MAIN}"/>'
+    )
+    assert docx_problem(data) == "xml_size"
+
+
+def test_a_real_image_is_not_counted_as_xml():
+    data = _types(
+        _rezip(make_docx(), add={"word/media/photo.png": _noise(6)}),
+        '<Default Extension="png" ContentType="image/png"/>',
+    )
+    assert docx_problem(data) is None
+
+
+def test_a_part_with_no_content_type_counts_as_xml():
+    data = _rezip(make_docx(), add={"word/blob.zzz": _noise(6)})
+    assert docx_problem(data) == "xml_size"
+
+
+def test_content_types_with_a_dtd_are_refused():
+    """Entities are how a few KB of XML become gigabytes."""
+    data = _types(make_docx(), prefix=b'<!DOCTYPE t [<!ENTITY a "aaaa">]>')
+    assert docx_problem(data) == "content_types"
+
+
+def test_oversized_content_types_are_refused():
+    filler = "<!-- " + "x" * 70_000 + " -->"
+    assert docx_problem(_types(make_docx(), filler)) == "content_types"
 
 
 def test_too_many_entries():

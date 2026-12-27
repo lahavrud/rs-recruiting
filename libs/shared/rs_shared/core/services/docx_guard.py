@@ -12,15 +12,24 @@ output at its declared ``file_size`` (and python-docx reads through
 inflate in bounded chunks. Word writes nothing else.
 
 The caps, against CVs: Word's own default parts are about 1 MB of XML, a long
-CV a few MB with images. XML is what costs memory, about 20 MB of RSS per MB
-of short paragraphs (measured), so it has its own, lower cap.
+CV a few MB with images. XML is what costs memory, about 20-24 MB of RSS per
+MB depending on its shape (measured), so it has its own, lower cap.
+
+Which parts are XML is decided the way python-docx decides, by content type
+(``[Content_Types].xml``: an Override for the part, else the Default for its
+extension), never by name: python-docx follows the relationships, so an 18 MB
+main part stored as ``word/document.bin`` or ``word/media/image1.png`` beside
+a decoy ``document.xml`` is still parsed as the document. A part with no type
+counts as XML.
 
 Used at upload (``is_valid_document_magic_bytes``) and again before
 extraction, for files stored before this check existed. Pure, bytes in.
 """
 
 import io
+import posixpath
 import zipfile
+from xml.etree import ElementTree
 
 MAX_ENTRIES = 500
 MAX_TOTAL_BYTES = 20 * 1024 * 1024
@@ -30,15 +39,16 @@ MAX_RATIO = 100
 # compress well, and the totals above bound the small ones anyway.
 _RATIO_FLOOR = 1024 * 1024
 _CONTENT_TYPES = "[Content_Types].xml"
+# Word's is about 2 KB; parsed in full, so bounded on its own.
+_MAX_CONTENT_TYPES_BYTES = 64 * 1024
 _MAIN_PART = "word/document.xml"
-_DOCX_MAIN = b"wordprocessingml.document.main+xml"
+_DOCX_MAIN = (
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
+)
 # A macro-enabled document (.docm) renamed to .docx.
-_MACRO_MARKERS = (b"macroEnabled", b"vbaProject")
+_MACRO_MARKERS = ("macroenabled", "vbaproject")
 _INFLATE_OK = (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
-
-
-def _is_xml(name: str) -> bool:
-    return name.endswith((".xml", ".rels"))
+_NS = "{http://schemas.openxmlformats.org/package/2006/content-types}"
 
 
 def _member_problem(info: zipfile.ZipInfo) -> str | None:
@@ -52,6 +62,44 @@ def _member_problem(info: zipfile.ZipInfo) -> str | None:
     if info.file_size > _RATIO_FLOOR and ratio > MAX_RATIO:
         return "ratio"
     return None
+
+
+def _content_types(raw: bytes) -> tuple[dict[str, str], dict[str, str]] | None:
+    """``(defaults by extension, overrides by part name)``, lower-cased, or
+    None when it isn't a plain content-types document. A DTD is refused
+    before parsing: nothing in a real one needs it, and entities are how XML
+    turns a few KB into gigabytes."""
+    if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
+        return None
+    try:
+        root = ElementTree.fromstring(raw)
+    except ElementTree.ParseError:
+        return None
+    defaults = {
+        el.get("Extension", "").lower(): el.get("ContentType", "").lower()
+        for el in root.iter(f"{_NS}Default")
+    }
+    overrides = {
+        el.get("PartName", "").lower(): el.get("ContentType", "").lower()
+        for el in root.iter(f"{_NS}Override")
+    }
+    return defaults, overrides
+
+
+def _xml_bytes(
+    infos: list[zipfile.ZipInfo], defaults: dict[str, str], overrides: dict[str, str]
+) -> int:
+    """Declared size of every part python-docx may parse as XML."""
+    total = 0
+    for info in infos:
+        if info.is_dir():
+            continue
+        name = info.filename.lower()
+        ext = posixpath.splitext(name)[1].lstrip(".")
+        content_type = overrides.get("/" + name) or defaults.get(ext)
+        if content_type is None or content_type.endswith("xml"):
+            total += info.file_size
+    return total
 
 
 def docx_problem(data: bytes) -> str | None:
@@ -70,17 +118,24 @@ def docx_problem(data: bytes) -> str | None:
                 return problem
         if sum(i.file_size for i in infos) > MAX_TOTAL_BYTES:
             return "total_size"
-        if sum(i.file_size for i in infos if _is_xml(i.filename)) > MAX_XML_BYTES:
-            return "xml_size"
         names = {i.filename for i in infos}
         if _CONTENT_TYPES not in names or _MAIN_PART not in names:
             return "not_a_docx"
+        if archive.getinfo(_CONTENT_TYPES).file_size > _MAX_CONTENT_TYPES_BYTES:
+            return "content_types"
         try:
-            content_types = archive.read(_CONTENT_TYPES)
+            raw = archive.read(_CONTENT_TYPES)
         except (zipfile.BadZipFile, ValueError, OSError):
             return "not_a_zip"
-    if any(marker in content_types for marker in _MACRO_MARKERS):
+    parsed = _content_types(raw)
+    if parsed is None:
+        return "content_types"
+    defaults, overrides = parsed
+    types = [*defaults.values(), *overrides.values()]
+    if any(marker in t for t in types for marker in _MACRO_MARKERS):
         return "macros"
-    if _DOCX_MAIN not in content_types:
+    if _DOCX_MAIN not in overrides.values():
         return "not_a_docx"
+    if _xml_bytes(infos, defaults, overrides) > MAX_XML_BYTES:
+        return "xml_size"
     return None
