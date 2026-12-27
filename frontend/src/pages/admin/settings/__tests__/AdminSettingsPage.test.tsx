@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import AdminSettingsPage from "@/pages/admin/settings/AdminSettingsPage";
@@ -83,40 +83,67 @@ describe("AdminSettingsPage", () => {
     await screen.findByText("admin@rs.co");
   });
 
-  it("opens at a hash's section, again as the cards above it load, until the reader scrolls", async () => {
+  describe("a link to a section (#sessions)", () => {
     let onResize: () => void = () => {};
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(callback: () => void) {
-          onResize = callback;
-        }
-        observe() {}
-        disconnect() {
-          onResize = () => {};
-        }
-      },
-    );
-    window.history.replaceState(null, "", "/admin/settings#sessions");
-    renderPage();
-    const sessions = document.getElementById("sessions") as HTMLElement;
-    const scrolls = () => vi.mocked(sessions.scrollIntoView).mock.contexts.filter((el) => el === sessions).length;
-    expect(scrolls()).toBe(1);
+    beforeEach(() => {
+      onResize = () => {};
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            onResize = callback;
+          }
+          observe() {}
+          disconnect() {
+            onResize = () => {};
+          }
+        },
+      );
+      window.history.replaceState(null, "", "/admin/settings#sessions");
+    });
+    afterEach(() => vi.unstubAllGlobals());
 
-    // The profile card loads and pushes the section down: the page follows it.
-    await screen.findByText("admin@rs.co");
-    onResize();
-    expect(scrolls()).toBe(2);
-    // Scrolling the page meanwhile doesn't move the index off the hash's section.
-    fireEvent.scroll(document);
-    const nav = screen.getByRole("navigation", { name: "חלקי ההגדרות" });
-    expect(within(nav).getByRole("link", { name: "מכשירים מחוברים" })).toHaveAttribute("aria-current", "location");
+    const sessionsScrolls = (el: HTMLElement) =>
+      vi.mocked(el.scrollIntoView).mock.contexts.filter((ctx) => ctx === el).length;
 
-    // Once the reader scrolls, the page is theirs.
-    fireEvent.wheel(window);
-    onResize();
-    expect(scrolls()).toBe(2);
-    vi.unstubAllGlobals();
+    it("follows the section while the cards above it load, then focuses it", async () => {
+      let profileLoaded: (value: unknown) => void = () => {};
+      mocks.getMyAdminProfile.mockReturnValue(new Promise((resolve) => (profileLoaded = resolve)));
+      renderPage();
+      const sessions = document.getElementById("sessions") as HTMLElement;
+      const before = sessionsScrolls(sessions);
+      expect(before).toBeGreaterThanOrEqual(1);
+
+      // Slow data: the profile is still loading, so the page keeps following the section,
+      // and scrolling meanwhile doesn't move the index off it.
+      onResize();
+      expect(sessionsScrolls(sessions)).toBe(before + 1);
+      fireEvent.scroll(document);
+      const nav = screen.getByRole("navigation", { name: "חלקי ההגדרות" });
+      expect(within(nav).getByRole("link", { name: "מכשירים מחוברים" })).toHaveAttribute("aria-current", "location");
+      expect(document.activeElement).not.toBe(sessions);
+
+      // Everything loaded: one last scroll, and focus moves into the section (Tab continues there).
+      profileLoaded({ email: "admin@rs.co", full_name: null, phone: null });
+      await screen.findByText("admin@rs.co");
+      await waitFor(() => expect(document.activeElement).toBe(sessions));
+      const settled = sessionsScrolls(sessions);
+      onResize();
+      expect(sessionsScrolls(sessions)).toBe(settled);
+    });
+
+    it("lets the reader take over before the cards have loaded", async () => {
+      mocks.getMyAdminProfile.mockReturnValue(new Promise(() => {}));
+      renderPage();
+      const sessions = document.getElementById("sessions") as HTMLElement;
+
+      fireEvent.wheel(window);
+      const after = sessionsScrolls(sessions);
+      onResize();
+      expect(sessionsScrolls(sessions)).toBe(after);
+      // The section still takes focus, so a Tab that took over starts inside it.
+      expect(document.activeElement).toBe(sessions);
+    });
   });
 
   it("saves only the profile fields that changed", async () => {

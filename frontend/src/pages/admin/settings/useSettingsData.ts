@@ -28,9 +28,10 @@ export function usePasswordChange() {
 
 /** Unused recovery codes (a hint: null until known, or when it fails) and a fresh set. */
 export function useMfaRecovery() {
-  const { data } = useFetch(getMfaStatus, []);
+  const { data, loading } = useFetch(getMfaStatus, []);
   return {
     remaining: data ? data.recovery_codes_remaining : null,
+    loading,
     regenerate: useCallback(async (code: string) => (await regenerateRecoveryCodes(code)).recovery_codes, []),
   };
 }

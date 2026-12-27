@@ -126,7 +126,7 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: Ses
       </p>
 
       {loading && (
-        <p role="status" className="text-(length:--text-small) text-fg-muted">
+        <p role="status" aria-busy="true" className="text-(length:--text-small) text-fg-muted">
           {t("ui:sessions.loading")}
         </p>
       )}

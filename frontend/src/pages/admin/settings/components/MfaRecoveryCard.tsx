@@ -18,7 +18,7 @@ const LOW_CODES = 3;
 /** Replace the MFA recovery codes; needs a current authenticator code. */
 export default function MfaRecoveryCard({ id }: { id?: string }) {
   const { t } = useTranslation("admin");
-  const { remaining: loaded, regenerate } = useMfaRecovery();
+  const { remaining: loaded, loading, regenerate } = useMfaRecovery();
   const [code, setCode] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +67,8 @@ export default function MfaRecoveryCard({ id }: { id?: string }) {
       <p className="mb-3 max-w-[62ch] text-(length:--text-small) text-fg-muted">
         {t("admin:mfa.recovery.body")}
       </p>
+      {/* The count is still on its way: a link to this section waits for it (useSectionSpy). */}
+      {loading && <span aria-busy="true" hidden />}
       {remaining !== null && !codes && (
         <p
           className={`mb-4 flex items-center gap-2 text-(length:--text-small) ${isLow ? "text-warning" : "text-fg-muted"}`}
