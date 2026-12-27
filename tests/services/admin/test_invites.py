@@ -96,6 +96,21 @@ async def test_create_invite_pending_in_another_case_raises(session: AsyncSessio
 
 
 @pytest.mark.asyncio
+async def test_create_invite_stores_the_address_lowercased(session: AsyncSession):
+    """New invites can't start another mixed-case row: the address is stored
+    as the pending check compares it."""
+    admin_id = await _make_admin(session)
+    created = await create_invite(
+        admin_user_id=admin_id,
+        data=_invite_data("New.Company@Example.COM"),
+        session=session,
+    )
+    assert created.email == "new.company@example.com"
+    stored = await session.get(InviteToken, created.id)
+    assert stored is not None and stored.email == "new.company@example.com"
+
+
+@pytest.mark.asyncio
 async def test_create_invite_existing_user_raises(session: AsyncSession):
     admin_id = await _make_admin(session)
     user = User(
