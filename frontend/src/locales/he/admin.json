@@ -968,12 +968,13 @@
     "moreJobs": "ועוד {{count}}",
     "registered": "נרשמה ב־{{date}}",
     "joined": "הצטרפה ב־{{date}}",
+    "added": "נוספה ב־{{date}}",
     "sort": {
       "label": "מיון",
       "nameAsc": "שם (א-ת)",
       "nameDesc": "שם (ת-א)",
-      "joinedDesc": "הצטרפות (החדשות ראשונות)",
-      "joinedAsc": "הצטרפות (הישנות ראשונות)"
+      "joinedDesc": "הצטרפות: מהחדשה לישנה",
+      "joinedAsc": "הצטרפות: מהישנה לחדשה"
     },
     "moreFor": "פעולות נוספות: {{name}}",
     "invitesTitle": "הזמנות שנשלחו",

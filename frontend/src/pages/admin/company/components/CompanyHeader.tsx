@@ -162,13 +162,14 @@ function AccountLine({ page, onApprove, onReject, onRejected }: Props) {
           />
         )}
         {t(`admin:companyPage.account.${account}`)}
+        {/* Only a company that has joined (active); the others show where they stand. */}
+        {account === "active" && (
+          <>
+            <span className="mx-1" aria-hidden="true"> · </span>
+            {t("admin:companyPage.account.joined", { date: formatDateLong(page.profile.created_at) })}
+          </>
+        )}
       </p>
-      {/* Only a company that has joined (active); the others show where they stand above. */}
-      {account === "active" && (
-        <p className="text-meta text-fg-muted">
-          {t("admin:companyPage.account.joined", { date: formatDateLong(page.profile.created_at) })}
-        </p>
-      )}
       {waiting && (
         <div className="flex gap-2">
           <Button

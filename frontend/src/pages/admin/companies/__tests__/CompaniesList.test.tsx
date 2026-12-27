@@ -56,7 +56,7 @@ function profile(id: number, name: string, over: Record<string, unknown> = {}) {
 }
 
 const ACTIVE: ActiveCompanyRead[] = [
-  { user: null, company_profile: profile(1, "מגן אבטחה") },
+  { user: { id: 101, email: "c1@test.com", is_active: true } as ActiveCompanyRead["user"], company_profile: profile(1, "מגן אבטחה") },
   { user: null, company_profile: profile(2, "ניקיון פלוס", { contact_first_name: "יוסי", contact_last_name: "ממן" }) },
 ];
 
@@ -183,7 +183,9 @@ describe("CompaniesList", () => {
   it("shows when each company joined", async () => {
     renderList();
     await screen.findByRole("link", { name: "מגן אבטחה" });
-    expect(screen.getAllByText("הצטרפה ב־14 במרץ 2026")).toHaveLength(2);
+    expect(screen.getAllByText(/הצטרפה ב־14 במרץ 2026/)).toHaveLength(1);
+    // The one with no account never joined: the team added it.
+    expect(screen.getByText(/נוספה ב־14 במרץ 2026/)).toBeInTheDocument();
   });
 
   it("asks the server for the companies by name, A to Z, unless the URL says otherwise", async () => {
@@ -197,7 +199,7 @@ describe("CompaniesList", () => {
     renderList("/admin/companies?sort=joined&order=asc");
     await screen.findByRole("link", { name: "מגן אבטחה" });
     expect(getActiveCompanies).toHaveBeenCalledWith({ cursor: null, sort: "created_at", order: "asc" });
-    expect(screen.getByRole("button", { name: "מיון" })).toHaveTextContent("הצטרפות (הישנות ראשונות)");
+    expect(screen.getByRole("button", { name: "מיון" })).toHaveTextContent("הצטרפות: מהישנה לחדשה");
   });
 
   it("sorts by join date, newest first, from the keyboard, and keeps it in the URL", async () => {
@@ -205,13 +207,13 @@ describe("CompaniesList", () => {
     await screen.findByRole("link", { name: "מגן אבטחה" });
     vi.mocked(getActiveCompanies).mockResolvedValue(page([ACTIVE[1], ACTIVE[0]]));
 
-    await chooseSort("הצטרפות (החדשות ראשונות)");
+    await chooseSort("הצטרפות: מהחדשה לישנה");
 
     await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("?sort=joined"));
     expect(getActiveCompanies).toHaveBeenLastCalledWith({ cursor: null, sort: "created_at", order: "desc" });
     const names = (await screen.findAllByRole("link", { name: /ניקיון פלוס|מגן אבטחה/ })).map((l) => l.textContent);
     expect(names).toEqual(["ניקיון פלוס", "מגן אבטחה"]);
-    expect(screen.getByRole("button", { name: "מיון" })).toHaveTextContent("הצטרפות (החדשות ראשונות)");
+    expect(screen.getByRole("button", { name: "מיון" })).toHaveTextContent("הצטרפות: מהחדשה לישנה");
 
     // Back to the default leaves no param behind.
     await chooseSort("שם (א-ת)");

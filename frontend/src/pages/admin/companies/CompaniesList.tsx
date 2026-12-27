@@ -72,7 +72,6 @@ export default function CompaniesList() {
     );
   }, [params, setParams]);
 
-  // The infinite lists' sentinels are taken apart: the hooks lint reads any object holding one as a ref.
   const { sort, order } = useMemo(() => readCompanySort(params), [params]);
   const setSort = (nextSort: CompanySort, nextOrder: CompanyOrder) =>
     setParams(
@@ -83,6 +82,7 @@ export default function CompaniesList() {
       },
       { replace: true },
     );
+  // The infinite lists' sentinels are taken apart: the hooks lint reads any object holding one as a ref.
   const { loadMoreAt, ...companies } = useCompanies(sort, order);
   const { loadMoreAt: pendingLoadMoreAt, ...pending } = usePendingCompanyList(() => {
     companies.reload();
