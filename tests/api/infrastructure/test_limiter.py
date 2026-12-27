@@ -2,6 +2,8 @@
 
 from unittest.mock import MagicMock
 
+import pytest
+from fastapi import HTTPException
 from slowapi import Limiter
 
 from rs_api.infrastructure.limiter import _limiter_key, get_limiter
@@ -111,3 +113,35 @@ class TestLimiterTestingMode:
         finally:
             settings.testing = original_testing
             settings.environment = original_env
+
+
+@pytest.fixture
+def cv_limiter_on():
+    from rs_api.infrastructure.limiter import limiter
+
+    limiter.enabled = True
+    limiter._storage.reset()
+    try:
+        yield
+    finally:
+        limiter._storage.reset()
+        limiter.enabled = False
+
+
+def test_cv_upload_limit_is_off_with_the_limiter():
+    from rs_api.infrastructure.limiter import enforce_cv_upload_limit
+
+    for _ in range(50):
+        enforce_cv_upload_limit(1)
+
+
+def test_cv_upload_limit_is_ten_an_hour_per_account(cv_limiter_on):
+    from rs_api.infrastructure.limiter import enforce_cv_upload_limit
+
+    for _ in range(10):
+        enforce_cv_upload_limit(1)
+    with pytest.raises(HTTPException) as exc:
+        enforce_cv_upload_limit(1)
+    assert exc.value.status_code == 429
+    assert exc.value.detail == "too_many_requests"
+    enforce_cv_upload_limit(2)  # another account has its own bucket

@@ -8,12 +8,19 @@ import Button from "@/components/ui/Button";
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { useFetch } from "@/hooks/useFetch";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { resetPassword, validateResetToken } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { apiErrorKey } from "@/utils/apiError";
 import { isPasswordTooLong } from "@/utils/passwordComplexity";
 
 import AuthShell from "./components/AuthShell";
+
+/** The tab title follows the page's heading: a dead link, done, or the form. */
+function resetTitleKey(tokenState: "checking" | "valid" | "invalid", isSuccess: boolean): string {
+  if (tokenState === "invalid") return "auth:resetPassword.invalidToken.title";
+  return isSuccess ? "auth:resetPassword.success.title" : "auth:resetPassword.title";
+}
 
 export default function ResetPasswordPage() {
   const { t } = useTranslation('auth');
@@ -37,6 +44,8 @@ export default function ResetPasswordPage() {
 
   const tokenState: "checking" | "valid" | "invalid" =
     tokenInvalidated || tokenError ? "invalid" : checking ? "checking" : "valid";
+
+  usePageTitle(t(resetTitleKey(tokenState, isSuccess)));
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 

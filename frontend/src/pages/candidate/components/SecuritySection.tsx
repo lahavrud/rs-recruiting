@@ -8,7 +8,8 @@ import SettingsCard from "@/components/ui/SettingsCard";
 import { changePassword } from "@/services/candidate";
 import { INPUT_CLS } from "@/styles/forms";
 
-export default function SecuritySection() {
+/** `onChanged` runs after a change the server accepted, which ended every other session. */
+export default function SecuritySection({ onChanged }: { onChanged?: () => void } = {}) {
   const { t } = useTranslation('candidate');
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -33,6 +34,7 @@ export default function SecuritySection() {
       setCurrent("");
       setNext("");
       setConfirmNext("");
+      onChanged?.();
     } catch (err) {
       setState("error");
       if (axios.isAxiosError(err) && err.response?.status === 401) {

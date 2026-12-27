@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import Button from "@/components/ui/Button";
 import Logo from "@/components/ui/Logo";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { logout as logoutService } from "@/services/auth";
 import { checkDeletionToken, confirmAccountDeletion } from "@/services/candidate";
 
@@ -42,6 +43,13 @@ const ERROR_COPY: Record<ErrorKind, { title: string; message: string }> = {
   },
 };
 
+/** The tab title follows the page's heading. */
+function deleteTitleKey(state: State, errorKind: ErrorKind): string {
+  if (state === "success") return "candidate:deleteConfirm.success.title";
+  if (state === "error") return ERROR_COPY[errorKind].title;
+  return "candidate:deleteConfirm.title";
+}
+
 export default function DeleteAccountConfirmPage() {
   const { t } = useTranslation("candidate");
   const navigate = useNavigate();
@@ -50,6 +58,7 @@ export default function DeleteAccountConfirmPage() {
   const [state, setState] = useState<State>(() => (token ? "checking" : "error"));
   const [errorKind, setErrorKind] = useState<ErrorKind>("invalid");
   const headingRef = useRef<HTMLHeadingElement>(null);
+  usePageTitle(t(deleteTitleKey(state, errorKind)));
 
   const runCheck = useCallback(() => {
     if (!token) return;

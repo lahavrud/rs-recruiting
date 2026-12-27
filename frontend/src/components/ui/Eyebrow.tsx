@@ -31,8 +31,8 @@ export default function Eyebrow({
   size?: Size;
   color?: Color;
   isDim?: boolean;
-  /** "h1": the eyebrow is the page title (PageHeader `isPageTitle`); same look. */
-  as?: "p" | "label" | "h1";
+  /** "h1": the eyebrow is the page title (PageHeader `isPageTitle`); "h2": a section's title. Same look. */
+  as?: "p" | "label" | "h1" | "h2";
   htmlFor?: string;
   className?: string;
   style?: CSSProperties;
@@ -47,6 +47,9 @@ export default function Eyebrow({
   }
   if (Tag === "h1") {
     return <h1 className={cls} style={style}>{children}</h1>;
+  }
+  if (Tag === "h2") {
+    return <h2 className={cls} style={style}>{children}</h2>;
   }
   return <p className={cls} style={style}>{children}</p>;
 }

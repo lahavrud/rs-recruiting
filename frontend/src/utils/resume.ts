@@ -1,6 +1,10 @@
 import { mimeToExt } from "@/utils/mime";
 
-export const RESUME_ALLOWED_EXTENSIONS = [".pdf", ".doc", ".docx"] as const;
+/** What a CV may be. The server decides by the extension and then the bytes;
+ * legacy `.doc` (macro-capable, no text extraction) is refused there too. */
+export const RESUME_ALLOWED_EXTENSIONS = [".pdf", ".docx"] as const;
+/** The file inputs' `accept`, from the same list. */
+export const RESUME_ACCEPT = RESUME_ALLOWED_EXTENSIONS.join(",");
 export const RESUME_MAX_FILE_SIZE_MB = 10;
 export const RESUME_MAX_FILE_SIZE_BYTES = RESUME_MAX_FILE_SIZE_MB * 1024 * 1024;
 

@@ -6,6 +6,7 @@ import type {
   ApplicationRead,
   ApplicationStatusUpdate,
   ApplicationWithDetails,
+  DeclineEmailPreview,
 } from "@/types/candidates";
 import type { ApplicationStatus } from "@/types/enums";
 export interface ApplicationListParams {
@@ -120,6 +121,18 @@ export async function updateApplicationStatus(
   const res = await api.put<ApplicationRead>(
     `/api/admin/applications/${appId}/status`,
     body,
+  );
+  return res.data;
+}
+
+/** The decline email this candidate would get now, from the real template. Sends nothing. */
+export async function getDeclineEmailPreview(
+  appId: number,
+  signal?: AbortSignal,
+): Promise<DeclineEmailPreview> {
+  const res = await api.get<DeclineEmailPreview>(
+    `/api/admin/applications/${appId}/decline-email`,
+    { signal },
   );
   return res.data;
 }

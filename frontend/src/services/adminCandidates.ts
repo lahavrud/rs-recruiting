@@ -1,7 +1,7 @@
 import type { CursorPage } from "@/hooks/useInfiniteList";
 import api from "@/services/api";
 import type { CandidateActivityEvent } from "@/types/audit";
-import type { CandidateAdminRead } from "@/types/candidates";
+import type { CandidateAdminRead, CandidateSearchHit } from "@/types/candidates";
 
 export interface CandidateListParams {
   cursor?: string | null;
@@ -32,6 +32,12 @@ export async function getCandidates(
     params: query,
     signal,
   });
+  return res.data;
+}
+
+/** The admin's person search: at most 10 people by name, each with their applications. */
+export async function searchCandidates(q: string, signal?: AbortSignal): Promise<CandidateSearchHit[]> {
+  const res = await api.get<CandidateSearchHit[]>("/api/admin/candidates/search", { params: { q }, signal });
   return res.data;
 }
 

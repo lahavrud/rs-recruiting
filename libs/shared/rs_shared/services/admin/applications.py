@@ -25,8 +25,10 @@ from rs_shared.services.admin._application_status import (
     update_application_status as update_application_status,
 )
 from rs_shared.services.admin._filters import (
+    LIKE_ESCAPE,
     candidate_matches_search,
     candidate_not_deleted,
+    contains_pattern,
 )
 from rs_shared.services.exceptions import ApplicationNotFoundError
 from rs_shared.services.utils.audit import list_audit_events
@@ -133,7 +135,7 @@ async def list_applications(
         base = base.join(Job, Application.job_id == Job.id).where(  # pyright: ignore[reportArgumentType]
             or_(
                 candidate_matches_search(term),
-                Job.title.ilike(f"%{term}%"),  # pyright: ignore[reportArgumentType]
+                Job.title.ilike(contains_pattern(term), escape=LIKE_ESCAPE),  # pyright: ignore[reportArgumentType]
             )
         )
 

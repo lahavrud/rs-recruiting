@@ -8,8 +8,9 @@ import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import CookieConsent from "@/components/ui/CookieConsent";
+import { openCookieSettings } from "@/components/ui/cookieConsentUtils";
 import i18n from "@/i18n";
-import { getConsent } from "@/utils/consent";
+import { getConsent, saveConsent } from "@/utils/consent";
 
 const t = (key: string) => i18n.t(key);
 const SHEET_VAR = "--cookie-sheet-h";
@@ -120,5 +121,76 @@ describe("CookieConsent", () => {
     renderAt("/jobs/11");
     expect(screen.getByRole("button", { name: t("cookies:acceptAll") })).toBeInTheDocument();
     expect(document.documentElement.style.getPropertyValue(SHEET_VAR)).toBe("");
+  });
+
+  // Audit P1: the collapsed settings panel's switch and save button were the first, hidden,
+  // Tab stops of every page; the banner had no name; "הגדרות" had no state; and the analytics
+  // switch was on before any consent.
+  it("is a named region", () => {
+    renderAt("/jobs/11");
+    expect(screen.getByRole("region", { name: t("cookies:regionLabel") })).toBeInTheDocument();
+  });
+
+  it("keeps the collapsed settings inert until opened, and says so on its button", () => {
+    renderAt("/jobs/11");
+    const settings = screen.getByRole("button", { name: t("cookies:settings") });
+    const panel = document.getElementById(settings.getAttribute("aria-controls") ?? "");
+    expect(settings).toHaveAttribute("aria-expanded", "false");
+    expect(panel).toHaveAttribute("inert");
+    expect(panel?.contains(screen.getByRole("switch", { name: t("cookies:analytics.title") }))).toBe(true);
+
+    fireEvent.click(settings);
+    expect(settings).toHaveAttribute("aria-expanded", "true");
+    expect(panel).not.toHaveAttribute("inert");
+  });
+
+  it("opening the settings takes focus to the analytics switch, which sits above the button", () => {
+    renderAt("/jobs/11");
+    const settings = screen.getByRole("button", { name: t("cookies:settings") });
+    expect(document.activeElement).not.toBe(screen.getByRole("switch", { name: t("cookies:analytics.title") }));
+    settings.focus();
+    fireEvent.click(settings);
+    expect(document.activeElement).toBe(screen.getByRole("switch", { name: t("cookies:analytics.title") }));
+  });
+
+  it("starts with analytics off, and saving untouched settings refuses it", () => {
+    renderAt("/jobs/11");
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:settings") }));
+    const analytics = screen.getByRole("switch", { name: t("cookies:analytics.title") });
+    expect(analytics).toHaveAttribute("aria-checked", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:savePreferences") }));
+    expect(getConsent()).toEqual({ analytics: false });
+  });
+
+  it("saves analytics on when the switch is turned on", () => {
+    renderAt("/jobs/11");
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:settings") }));
+    fireEvent.click(screen.getByRole("switch", { name: t("cookies:analytics.title") }));
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:savePreferences") }));
+    expect(getConsent()).toEqual({ analytics: true });
+  });
+
+  // Code review #1303: the privacy policy (§12) says the choice can be changed at any time, but
+  // once the banner closed nothing reopened it. The footer's "הגדרות עוגיות" does.
+  it("reopens on its settings with the stored choice, even on an auth page, and gives focus back", () => {
+    vi.useFakeTimers();
+    saveConsent({ analytics: true });
+    renderAt("/login");
+    expect(screen.queryByRole("region", { name: t("cookies:regionLabel") })).toBeNull();
+    const opener = screen.getByRole("button", { name: "to-jobs" });
+    opener.focus();
+
+    act(() => openCookieSettings());
+    const analytics = screen.getByRole("switch", { name: t("cookies:analytics.title") });
+    expect(analytics).toHaveAttribute("aria-checked", "true");
+    expect(document.activeElement).toBe(analytics);
+
+    fireEvent.click(analytics);
+    fireEvent.click(screen.getByRole("button", { name: t("cookies:savePreferences") }));
+    act(() => vi.advanceTimersByTime(300));
+    expect(getConsent()).toEqual({ analytics: false });
+    expect(screen.queryByRole("region", { name: t("cookies:regionLabel") })).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 });

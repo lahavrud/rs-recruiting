@@ -20,6 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.transactions import defer_after_commit
+from rs_shared.core.services.file_validation import clean_display_filename
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.enums import ApplicationStatus
 from rs_shared.models import Application
@@ -86,9 +87,11 @@ async def replace_application_resume(
         raise ApplicationNotEditableError("Application CV cannot be replaced")
 
     new_key, new_hash = await validate_and_upload_resume(content, filename, storage)
+    # The admin uploads a file the candidate sent: the name is still theirs.
+    label = clean_display_filename(filename)
     old_key = app.resume_path
     app.resume_path = new_key
-    app.resume_filename = filename
+    app.resume_filename = label
     app.resume_hash = new_hash
     await record_audit_event(
         session,
@@ -102,7 +105,7 @@ async def replace_application_resume(
     profile_follows = profile.resume_path is None or profile.resume_path == old_key
     if profile_follows:
         profile.resume_path = new_key
-        profile.resume_filename = filename
+        profile.resume_filename = label
         profile.resume_hash = new_hash
         clear_derived_resume_data(profile)
         await record_audit_event(

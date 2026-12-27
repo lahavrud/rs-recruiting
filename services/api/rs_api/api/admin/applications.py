@@ -14,7 +14,6 @@ from rs_shared.core.infrastructure.pagination import (
     CursorPage,
 )
 from rs_shared.core.infrastructure.transactions import transactional
-from rs_shared.core.tasks import queue_email
 from rs_shared.enums import ApplicationStatus
 from rs_shared.models import User
 from rs_shared.schemas import (
@@ -131,10 +130,15 @@ async def update_application_status_endpoint(
     current_admin: User = Depends(get_current_admin),
     session: AsyncSession = Depends(get_session),
 ) -> ApplicationRead:
-    """Update application status. Emails (if any) queued in the same transaction."""
+    """Update application status.
+
+    A fresh RS decline (to REJECTED_BY_ADMIN) emails the candidate, queued in
+    the same transaction. With `expected_status`, `notify_candidate: false`
+    sends nothing (audited as "(no email)").
+    """
     try:
         async with transactional(session):
-            result, email_payloads = await update_application_status(
+            result, _ = await update_application_status(
                 application_id,
                 body.status,
                 session,
@@ -144,8 +148,6 @@ async def update_application_status_endpoint(
                 actor_user_id=current_admin.id,
                 ip_address=client_ip(request),
             )
-            for payload in email_payloads:
-                await queue_email(session, **payload)
     except ApplicationNotFoundError as e:
         raise service_exception_to_http(e) from e
     except (ApplicationNotEditableError, ApplicationStatusConflictError) as e:

@@ -364,7 +364,7 @@ export default function JobDetailPage() {
 
           {/* About the role */}
           <div>
-            <Eyebrow className="mb-3">{t("publicJobs:detail.aboutRole")}</Eyebrow>
+            <Eyebrow as="h2" className="mb-3">{t("publicJobs:detail.aboutRole")}</Eyebrow>
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-white/65 sm:text-[15px]">
               {job.description}
             </p>
@@ -373,7 +373,7 @@ export default function JobDetailPage() {
           {/* Requirements */}
           {job.requirements.length > 0 && (
             <div className="mt-8">
-              <Eyebrow className="mb-3">{t("publicJobs:detail.requirements")}</Eyebrow>
+              <Eyebrow as="h2" className="mb-3">{t("publicJobs:detail.requirements")}</Eyebrow>
               <ul className="space-y-2 text-sm leading-relaxed text-white/65 sm:text-[15px]">
                 {job.requirements.map((req, i) => (
                   <li key={i} className="flex items-start gap-2">
@@ -392,7 +392,8 @@ export default function JobDetailPage() {
         {/* ── Sticky desktop sidebar (hidden on mobile — replaced by fixed bottom bar) ── */}
         <aside className="hidden lg:sticky lg:top-6 lg:mt-0 lg:block">
           <div className="rounded-xl border border-white/8 bg-card p-6">
-            <h2 className="font-medium text-white/90">{job.title}</h2>
+            {/* Not a heading: it repeats the page's h1 beside the apply button. */}
+            <p className="font-medium text-white/90">{job.title}</p>
             <p className="mt-1.5 flex items-center gap-1.5 text-sm text-white/50">
               <LocationIcon />
               {job.location}

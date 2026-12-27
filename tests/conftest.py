@@ -68,11 +68,11 @@ _EMAIL_TASK_TARGETS = [
     "rs_shared.services.admin.company_approval.queue_email",
     "rs_shared.services.admin.invites.queue_email",
     "rs_shared.services.admin._job_close.queue_email",
+    "rs_shared.services.admin.decline_email.queue_email",
     "rs_shared.services.admin.jobs_workflow.queue_email",
     "rs_shared.services.company.jobs.queue_email",
     "rs_shared.services.public.applications.queue_email",
     "rs_shared.services.public._application_helpers.queue_email",
-    "rs_api.api.admin.applications.queue_email",
     "rs_api.api.auth.activation.queue_email",
 ]
 
@@ -1207,3 +1207,64 @@ async def company_role_client(
     app.dependency_overrides[get_current_user] = _current_user
     async for client in _make_client():
         yield client
+
+
+@pytest.fixture
+async def candidate_role_client() -> AsyncGenerator[AsyncClient, None]:
+    """Client authenticated as a CANDIDATE-role user (NOT admin).
+
+    The candidate counterpart of ``company_role_client``, for admin-only
+    endpoints' 403 tests.
+    """
+    candidate = User(
+        email="cand@test.com",
+        hashed_password="x",
+        role=UserRole.CANDIDATE,
+        is_active=True,
+    )
+
+    async def _current_user(
+        credentials=None,  # noqa: ARG001
+        session=None,  # noqa: ARG001
+    ):
+        return candidate
+
+    app.dependency_overrides[get_current_user] = _current_user
+    async for client in _make_client():
+        yield client
+
+
+# --- DOCX samples for the upload guard (``extraction/docx_guard.py``) ----
+
+
+def make_docx(text: str = "Dana Cohen, product manager") -> bytes:
+    """A real Word document (python-docx), the kind a candidate uploads."""
+    import io
+
+    from docx import Document
+
+    document = Document()
+    document.add_paragraph(text)
+    buf = io.BytesIO()
+    document.save(buf)
+    return buf.getvalue()
+
+
+def make_docx_bomb(inflated_mb: int = 64) -> bytes:
+    """A structurally valid DOCX whose ``word/document.xml`` inflates to
+    ``inflated_mb`` MB from a few hundred KB: the shape that OOM-killed the
+    worker. Streamed, so building it costs no memory."""
+    import io
+    import zipfile
+
+    source = zipfile.ZipFile(io.BytesIO(make_docx()))
+    out = io.BytesIO()
+    chunk = b"<w:p><w:r><w:t>a</w:t></w:r></w:p>" * 30_000  # ~1 MB
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as bomb:
+        for info in source.infolist():
+            if info.filename != "word/document.xml":
+                bomb.writestr(info.filename, source.read(info.filename))
+        with bomb.open("word/document.xml", "w", force_zip64=True) as member:
+            for _ in range(inflated_mb):
+                member.write(chunk)
+    return out.getvalue()

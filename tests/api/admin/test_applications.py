@@ -7,7 +7,7 @@ from httpx import AsyncClient
 
 from rs_shared.enums import ApplicationStatus
 from rs_shared.models import Application, CandidateProfile, Job
-from tests.conftest import TestSessionLocal
+from tests.conftest import TestSessionLocal, audit_rows
 
 # ==================== GET /api/admin/applications ====================
 
@@ -517,7 +517,7 @@ async def test_reopen_and_undo_queue_no_email(
     nothing more."""
     url = f"/api/admin/applications/{application.id}/status"
     with patch(
-        "rs_api.api.admin.applications.queue_email", new_callable=AsyncMock
+        "rs_shared.services.admin.decline_email.queue_email", new_callable=AsyncMock
     ) as queued:
         declined = await admin_client.put(url, json={"status": "REJECTED_BY_ADMIN"})
         assert declined.status_code == 200
@@ -542,6 +542,56 @@ async def test_reopen_and_undo_queue_no_email(
         assert undone.status_code == 200
         assert undone.json()["status"] == "REJECTED_BY_ADMIN"
         assert queued.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_decline_without_email_is_audited_and_leaves_no_stamp(
+    admin_client: AsyncClient,
+    application: Application,
+):
+    """The decline step's "no email": nothing queued, no stamp, audited."""
+    with patch(
+        "rs_shared.services.admin.decline_email.queue_email", new_callable=AsyncMock
+    ) as queued:
+        response = await admin_client.put(
+            f"/api/admin/applications/{application.id}/status",
+            json={
+                "status": "REJECTED_BY_ADMIN",
+                "expected_status": "PENDING_ADMIN_REVIEW",
+                "notify_candidate": False,
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.json()["decline_emailed_at"] is None
+    queued.assert_not_awaited()
+    [row] = await audit_rows("application.status_change")
+    assert row.detail == "PENDING_ADMIN_REVIEW->REJECTED_BY_ADMIN (no email)"
+
+
+@pytest.mark.asyncio
+async def test_decline_email_stamp_survives_a_reopen(
+    admin_client: AsyncClient,
+    application: Application,
+):
+    """A sent decline is stamped, and the reopened application still says so:
+    that is what the job page's next decline step reads."""
+    url = f"/api/admin/applications/{application.id}/status"
+    declined = await admin_client.put(url, json={"status": "REJECTED_BY_ADMIN"})
+    stamp = declined.json()["decline_emailed_at"]
+    assert stamp is not None
+
+    reopened = await admin_client.put(
+        url,
+        json={"status": "PENDING_ADMIN_REVIEW", "expected_status": "REJECTED_BY_ADMIN"},
+    )
+    assert reopened.json()["decline_emailed_at"] == stamp
+    detail = await admin_client.get(f"/api/admin/applications/{application.id}")
+    assert detail.json()["decline_emailed_at"] == stamp
+    listed = await admin_client.get(
+        "/api/admin/applications", params={"job_id": application.job_id}
+    )
+    assert [a["decline_emailed_at"] for a in listed.json()["items"]] == [stamp]
 
 
 # ==================== removed endpoints ====================

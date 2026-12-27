@@ -63,4 +63,9 @@ export const LEGACY_ADMIN_ROUTES: LegacyRoute[] = [
       return job != null && /^\d+$/.test(job) ? `/admin/jobs/${job}` : "/admin";
     },
   },
+  {
+    // The old account page, now the settings page's sections.
+    path: "/admin/profile",
+    to: () => "/admin/settings",
+  },
 ];

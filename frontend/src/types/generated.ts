@@ -74,6 +74,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/applications/{application_id}/decline-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Decline Email Preview
+         * @description The decline email this candidate would get now, rendered from the real
+         *     template, and when they last got one for this application. Sends nothing.
+         */
+        get: operations["get_decline_email_preview_api_admin_applications__application_id__decline_email_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/applications/{application_id}/notes": {
         parameters: {
             query?: never;
@@ -134,10 +155,11 @@ export interface paths {
          * Replace Application Resume Endpoint
          * @description Replace the application's CV (and the profile's when it is the same file).
          *
-         *     Same checks as a candidate's own upload: PDF or DOCX by content type (422
-         *     ``unsupported_file_type``), up to 10 MB (413 ``file_too_large``), and the
-         *     bytes must match the extension (400 ``invalid_resume``). 409 when the
-         *     application is withdrawn or the candidate was deleted.
+         *     Same checks as a candidate's own upload: PDF or DOCX by extension, never
+         *     by the declared type (422 ``unsupported_file_type``), up to 10 MB (413
+         *     ``file_too_large``), and the bytes must be what the extension says (400
+         *     ``invalid_resume``, including an unsafe DOCX). 409 when the application is
+         *     withdrawn or the candidate was deleted. No rate limit: admins only.
          */
         put: operations["replace_application_resume_endpoint_api_admin_applications__application_id__resume_put"];
         post?: never;
@@ -157,7 +179,11 @@ export interface paths {
         get?: never;
         /**
          * Update Application Status Endpoint
-         * @description Update application status. Emails (if any) queued in the same transaction.
+         * @description Update application status.
+         *
+         *     A fresh RS decline (to REJECTED_BY_ADMIN) emails the candidate, queued in
+         *     the same transaction. With `expected_status`, `notify_candidate: false`
+         *     sends nothing (audited as "(no email)").
          */
         put: operations["update_application_status_endpoint_api_admin_applications__application_id__status_put"];
         post?: never;
@@ -184,6 +210,30 @@ export interface paths {
          *     `include_deleted` (default false) controls whether tombstoned rows appear.
          */
         get: operations["get_candidates_api_admin_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/candidates/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Candidates Endpoint
+         * @description Find people by name or phone for the admin's search, with their applications.
+         *
+         *     The same match as `GET /candidates?q=`: name/email as a case-insensitive
+         *     substring, the phone on digits only (+972 equal to a leading 0, at least 4
+         *     digits). At most 10 people, by name; deleted candidates are never returned.
+         */
+        get: operations["search_candidates_endpoint_api_admin_candidates_search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -650,6 +700,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read My Profile
+         * @description The calling admin's email, name and phone (empty until first saved).
+         */
+        get: operations["read_my_profile_api_admin_me_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update My Profile
+         * @description Save the calling admin's name and phone; fields left out keep their value.
+         *
+         *     The email is the login and is not changed here.
+         */
+        patch: operations["update_my_profile_api_admin_me_profile_patch"];
+        trace?: never;
+    };
     "/api/admin/overview": {
         parameters: {
             query?: never;
@@ -942,6 +1018,8 @@ export interface paths {
         /**
          * Upload Resume
          * @description Upload (or replace) the candidate's profile-level resume.
+         *
+         *     10 CV uploads an hour per account, shared with the application edit.
          */
         post: operations["upload_resume_api_candidate_me_resume_post"];
         /**
@@ -1409,10 +1487,12 @@ export interface paths {
          * Change Password
          * @description Change the authenticated user's password.
          *
-         *     Wrong ``current_password`` → 401. On success, every other refresh
-         *     token for this user is revoked; the cookie carrying the current
-         *     session is preserved so the request that submitted the change
-         *     continues working.
+         *     Wrong ``current_password`` → 401 ``current_password_incorrect``. A user
+         *     with MFA on must also send ``mfa_code``: missing or wrong → 401
+         *     ``invalid_mfa_code``, locked → 429 ``mfa_locked`` with ``Retry-After``.
+         *     On success, every other refresh token for this user is revoked; the
+         *     cookie carrying the current session is preserved so the request that
+         *     submitted the change continues working.
          */
         post: operations["change_password_auth_me_password_post"];
         delete?: never;
@@ -1754,6 +1834,32 @@ export interface components {
             pulse: components["schemas"]["AdminPulse"];
             stats: components["schemas"]["AdminStatsCounts"];
         };
+        /**
+         * AdminProfileRead
+         * @description The calling admin's login email and details. Empty until first saved.
+         */
+        AdminProfileRead: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string | null;
+            /** Phone */
+            phone: string | null;
+        };
+        /**
+         * AdminProfileUpdate
+         * @description A partial update: only the fields sent change; null or blank clears one.
+         *
+         *     The name is trimmed. The phone is an Israeli mobile (05X-XXXXXXX), the
+         *     same rule as a candidate's. Any other key is a 422: the email and the
+         *     account are not editable here, and a client sending them should hear so.
+         */
+        AdminProfileUpdate: {
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+        };
         /** AdminPulse */
         AdminPulse: {
             /** New Applications 7D */
@@ -1844,6 +1950,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Decline Emailed At */
+            decline_emailed_at?: string | null;
             /** Growth Area */
             growth_area: string | null;
             /** Id */
@@ -1954,6 +2062,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Decline Emailed At */
+            decline_emailed_at?: string | null;
             /** Growth Area */
             growth_area: string | null;
             /** Id */
@@ -2412,6 +2522,39 @@ export interface components {
             terms_accepted: boolean;
         };
         /**
+         * CandidateSearchApplication
+         * @description One application of a search hit: enough to show it as a job chip.
+         */
+        CandidateSearchApplication: {
+            /** Id */
+            id: number;
+            /** Job Id */
+            job_id: number;
+            /** Job Title */
+            job_title: string;
+            status: components["schemas"]["ApplicationStatus"];
+        };
+        /**
+         * CandidateSearchHit
+         * @description A person found by the admin's search: who, how to reach, where they applied.
+         */
+        CandidateSearchHit: {
+            /** Applications */
+            applications: components["schemas"]["CandidateSearchApplication"][];
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Id */
+            id: number;
+            /** Linkedin Url */
+            linkedin_url: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Resume Path */
+            resume_path: string | null;
+        };
+        /**
          * ChangePasswordRequest
          * @description Authenticated in-session password change.
          *
@@ -2424,6 +2567,8 @@ export interface components {
         ChangePasswordRequest: {
             /** Current Password */
             current_password: string;
+            /** Mfa Code */
+            mfa_code?: string | null;
             /** New Password */
             new_password: string;
         };
@@ -2708,6 +2853,20 @@ export interface components {
             next_cursor?: string | null;
         };
         /**
+         * DeclineEmailPreview
+         * @description RS's decline email for one application, as it would be sent now.
+         */
+        DeclineEmailPreview: {
+            /** Decline Emailed At */
+            decline_emailed_at: string | null;
+            /** Html Body */
+            html_body: string;
+            /** Subject */
+            subject: string;
+            /** To */
+            to: string;
+        };
+        /**
          * ForgotPasswordRequest
          * @description Schema for requesting a password reset email.
          *
@@ -2897,6 +3056,8 @@ export interface components {
          * @description One job's active-pipeline counts plus its pending candidates.
          */
         JobApplicationCounts: {
+            /** Company Id */
+            company_id: number;
             /** Company Name */
             company_name: string;
             /** Counts */
@@ -3504,6 +3665,37 @@ export interface operations {
             };
         };
     };
+    get_decline_email_preview_api_admin_applications__application_id__decline_email_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeclineEmailPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_application_notes_endpoint_api_admin_applications__application_id__notes_get: {
         parameters: {
             query?: never;
@@ -3730,6 +3922,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CursorPage_CandidateAdminRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_candidates_endpoint_api_admin_candidates_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateSearchHit"][];
                 };
             };
             /** @description Validation Error */
@@ -4593,6 +4816,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_my_profile_api_admin_me_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProfileRead"];
+                };
+            };
+        };
+    };
+    update_my_profile_api_admin_me_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProfileRead"];
+                };
             };
             /** @description Validation Error */
             422: {
