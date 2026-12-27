@@ -1,7 +1,7 @@
 """add decline_emailed_at to application
 
 Revision ID: 5127c2188b13
-Revises: a6d2f0c94e17
+Revises: 181d577a29ac
 Create Date: 2026-12-26 18:00:00.000000
 
 Adds a nullable ``decline_emailed_at`` timestamp to ``application``: when RS's
@@ -51,7 +51,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "5127c2188b13"
-down_revision: Union[str, Sequence[str], None] = "a6d2f0c94e17"
+down_revision: Union[str, Sequence[str], None] = "181d577a29ac"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

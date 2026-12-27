@@ -1273,6 +1273,7 @@ def test_email_suppression_renders_offline():
 # ---------------------------------------------------------------------------
 
 _DECLINE_EMAILED_REVISION = "5127c2188b13"
+_DECLINE_PARENT_REVISION = "181d577a29ac"  # the admin-profile table (#1301)
 _D0 = datetime(2026, 5, 20, 9, 0, tzinfo=timezone.utc)
 
 
@@ -1410,7 +1411,7 @@ def test_decline_emailed_renders_offline():
             "-m",
             "alembic",
             "upgrade",
-            f"{_SUPPRESSION_REVISION}:{_DECLINE_EMAILED_REVISION}",
+            f"{_DECLINE_PARENT_REVISION}:{_DECLINE_EMAILED_REVISION}",
             "--sql",
         ],
         cwd=root,
