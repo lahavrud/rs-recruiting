@@ -2,6 +2,7 @@ import type { CursorPage } from "@/hooks/useInfiniteList";
 import api from "@/services/api";
 import type { CandidateActivityEvent } from "@/types/audit";
 import type { CandidateAdminRead, CandidateSearchHit } from "@/types/candidates";
+import { apiErrorInfo } from "@/utils/mfa";
 
 export interface CandidateListParams {
   cursor?: string | null;
@@ -54,6 +55,24 @@ export async function getCandidate(
 export async function deleteCandidate(id: number): Promise<void> {
   await api.delete(`/api/admin/candidates/${id}`);
 }
+
+/**
+ * Where a failed erase stands. 409: another admin erased the candidate first;
+ * 404: the retention purge removed them. Neither can succeed on a retry.
+ */
+export function deleteFailureKind(error: unknown): "alreadyDeleted" | "notFound" | "failed" {
+  const { status } = apiErrorInfo(error);
+  if (status === 409) return "alreadyDeleted";
+  if (status === 404) return "notFound";
+  return "failed";
+}
+
+/** i18n key of the toast for a failed erase (see `deleteFailureKind`). */
+export const DELETE_FAILURE_KEYS = {
+  alreadyDeleted: "admin:candidates.errors.alreadyDeleted",
+  notFound: "admin:candidates.record.notFound",
+  failed: "admin:candidates.errors.deleteFailed",
+} as const;
 
 export async function getCandidateActivity(
   id: number,

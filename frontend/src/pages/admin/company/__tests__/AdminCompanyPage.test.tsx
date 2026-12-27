@@ -53,6 +53,7 @@ function page(over: Partial<Page> = {}): Page {
       contact_last_name: "לוי",
       contact_mobile_phone: "0501234567",
       contact_landline_phone: null,
+      created_at: "2026-03-14T08:00:00Z",
     },
     account: "active",
     jobs: [
@@ -134,7 +135,7 @@ describe("the company page", () => {
       "tel:0501234567",
       "mailto:dana@magen.co.il",
     ]);
-    expect(screen.getByText("חשבון פעיל")).toBeInTheDocument();
+    expect(screen.getByText(/חשבון פעיל/)).toBeInTheDocument();
 
     const jobs = screen.getByRole("region", { name: /משרות/ });
     const rows = within(jobs).getAllByRole("listitem");
@@ -151,6 +152,21 @@ describe("the company page", () => {
     );
   });
 
+  it("says when an active company joined, on the account line, and only then", async () => {
+    mocks.getCompanyPage.mockResolvedValueOnce(page());
+    const { unmount } = renderAt();
+    expect(await screen.findByText(/חשבון פעיל/)).toHaveTextContent("חשבון פעיל · הצטרפה ב־14 במרץ 2026");
+    unmount();
+
+    for (const account of ["awaiting_approval", "link_expired", "invited", "no_account"] as const) {
+      mocks.getCompanyPage.mockResolvedValueOnce(page({ account }));
+      const view = renderAt();
+      await screen.findByRole("heading", { level: 1, name: NAME });
+      expect(screen.queryByText(/הצטרפה ב/)).not.toBeInTheDocument();
+      view.unmount();
+    }
+  });
+
   it("approves a company that waits, and reloads its account", async () => {
     mocks.getCompanyPage.mockResolvedValueOnce(page({ account: "awaiting_approval" }));
     mocks.approveCompany.mockResolvedValue({});
@@ -158,7 +174,7 @@ describe("the company page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "אישור החברה" }));
     await waitFor(() => expect(mocks.approveCompany).toHaveBeenCalledWith(9));
     expect(mocks.reloadPending).toHaveBeenCalled();
-    expect(await screen.findByText("חשבון פעיל")).toBeInTheDocument();
+    expect(await screen.findByText(/חשבון פעיל/)).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "אישור החברה" }),
     ).not.toBeInTheDocument();

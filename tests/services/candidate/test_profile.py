@@ -47,7 +47,10 @@ def _make_session() -> AsyncMock:
     # No other row uses the old CV file (`resume_file_in_use` counts rows).
     session.scalar = AsyncMock(return_value=0)
     # The profile-row lock (``lock_candidate_profile``) reads a sync Result.
-    session.execute = AsyncMock(return_value=MagicMock())
+    # It returns a live (not erased) profile row.
+    locked = MagicMock()
+    locked.scalar_one_or_none.return_value = MagicMock(deleted_at=None)
+    session.execute = AsyncMock(return_value=locked)
     return session
 
 
@@ -478,3 +481,80 @@ async def test_replace_and_remove_lock_the_profile_first(session):
     with recorded_sql() as statements:
         await remove_resume(profile, storage, session)
     assert_profile_lock_first(statements)
+
+
+@pytest.mark.asyncio
+async def test_replace_resume_waiting_behind_an_erase_refuses_and_deletes_the_file(
+    session,
+):
+    """The upload reaches the profile lock while an admin erase holds it. When
+    the erase commits, the upload must not attach the CV to the erased profile:
+    it refuses, and the file it already stored is deleted."""
+    import asyncio
+    from unittest.mock import patch
+
+    from sqlalchemy import select
+
+    from rs_shared.core.infrastructure.security import get_password_hash
+    from rs_shared.core.infrastructure.transactions import transactional
+    from rs_shared.enums import UserRole
+    from rs_shared.models import User
+    from rs_shared.services.admin.candidates import admin_tombstone_candidate
+    from rs_shared.services.exceptions import CandidateNotFoundError
+    from tests.conftest import TestSessionLocal, wait_for_lock_waiter
+
+    user = User(
+        email="upload@test.com",
+        hashed_password=get_password_hash("Secret1!"),  # pragma: allowlist secret
+        role=UserRole.CANDIDATE,
+        is_active=True,
+    )
+    session.add(user)
+    await session.flush()
+    cand = CandidateProfile(
+        user_id=user.id, full_name="Up Load", email="upload@test.com", phone="050-1"
+    )
+    cand.resume_path = "resumes/old.pdf"
+    session.add(cand)
+    await session.commit()
+    cand_id, user_id = cand.id, user.id
+
+    upload_storage = MagicMock()
+    upload_storage.upload_file = AsyncMock(return_value="resumes/new.pdf")
+    upload_storage.delete_file = AsyncMock(return_value=True)
+    admin_storage = MagicMock()
+    admin_storage.delete_file = AsyncMock(return_value=True)
+
+    async def upload() -> None:
+        from rs_shared.core.infrastructure.transactions import transactional
+
+        async with TestSessionLocal() as s, transactional(s):
+            # The request's dependency loaded the profile before the erase.
+            profile = await s.get(CandidateProfile, cand_id)
+            await replace_resume(
+                profile,
+                _PDF_BYTES,
+                "Jane_Doe_CV.pdf",
+                upload_storage,
+                s,
+                actor_user_id=user_id,
+            )
+
+    with patch("rs_shared.core.tasks.enqueue_match_candidate_task", AsyncMock()) as q:
+        async with TestSessionLocal() as admin, transactional(admin):
+            await admin_tombstone_candidate(cand_id, admin, storage=admin_storage)
+            uploading = asyncio.create_task(upload())
+            await wait_for_lock_waiter()
+        with pytest.raises(CandidateNotFoundError):
+            await asyncio.wait_for(uploading, 10)
+        q.assert_not_called()
+
+    async with TestSessionLocal() as s:
+        row = (
+            await s.execute(
+                select(CandidateProfile).where(CandidateProfile.id == cand_id)  # pyright: ignore[reportArgumentType]
+            )
+        ).scalar_one()
+        assert row.deleted_at is not None
+        assert row.resume_path is None and row.resume_filename is None
+    upload_storage.delete_file.assert_awaited_once_with("resumes/new.pdf")

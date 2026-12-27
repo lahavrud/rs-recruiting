@@ -9,7 +9,9 @@ import {
   isInviteExpired,
   matchesQuery,
   openJobsByCompany,
+  readCompanySort,
   withoutReplacedInvites,
+  writeCompanySort,
 } from "../companiesUtils";
 
 function job(over: Partial<JobApplicationCounts>): JobApplicationCounts {
@@ -177,5 +179,32 @@ describe("withoutReplacedInvites", () => {
     expect(
       withoutReplacedInvites([fresh, alone, used, revoked], now).map((i) => i.id),
     ).toEqual([3, 4, 5, 6]);
+  });
+});
+
+describe("company sort in the URL", () => {
+  const read = (qs: string) => readCompanySort(new URLSearchParams(qs));
+  const write = (qs: string, sort: "name" | "joined", order: "asc" | "desc") => {
+    const params = new URLSearchParams(qs);
+    writeCompanySort(params, sort, order);
+    return params.toString();
+  };
+
+  it("defaults to name A to Z, and ignores what it doesn't know", () => {
+    expect(read("")).toEqual({ sort: "name", order: "asc" });
+    expect(read("sort=bogus&order=sideways")).toEqual({ sort: "name", order: "asc" });
+  });
+
+  it("takes each sort's natural direction unless the URL says otherwise", () => {
+    expect(read("sort=joined")).toEqual({ sort: "joined", order: "desc" });
+    expect(read("sort=joined&order=asc")).toEqual({ sort: "joined", order: "asc" });
+    expect(read("sort=name&order=desc")).toEqual({ sort: "name", order: "desc" });
+  });
+
+  it("writes only what differs, and keeps other params", () => {
+    expect(write("x=1&sort=joined&order=asc", "name", "asc")).toBe("x=1");
+    expect(write("", "joined", "desc")).toBe("sort=joined");
+    expect(write("", "joined", "asc")).toBe("sort=joined&order=asc");
+    expect(write("", "name", "desc")).toBe("sort=name&order=desc");
   });
 });
