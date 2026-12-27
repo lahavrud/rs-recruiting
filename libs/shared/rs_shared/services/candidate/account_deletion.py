@@ -145,7 +145,12 @@ async def _load_active_deletion_token(
         AccountDeletionToken.token_hash  # pyright: ignore[reportArgumentType]
         == hash_token(raw_token)
     )
-    result = await session.execute(query.with_for_update() if lock else query)
+    if lock:
+        # ``populate_existing``: the unlocked pre-check already put the token in
+        # the identity map; without it the locked read keeps the stale
+        # ``used``/``expires_at`` and never sees a concurrent consume.
+        query = query.with_for_update().execution_options(populate_existing=True)
+    result = await session.execute(query)
     record = result.scalar_one_or_none()
     if record is None or record.used:
         logger.warning(
@@ -222,22 +227,23 @@ async def confirm_deletion(
             own_gone = True
         if locked is not None and locked.deleted_at is None:
             targets.append(locked)
-    if own_gone:
-        # The purge deleted it, and its token with it.
-        return
+    if not own_gone:
+        # Re-read under the locks. When the purge deleted the token's own
+        # profile, its token went with it: nothing to consume.
+        token = await _load_active_deletion_token(raw_token, session)
+        token.used = True
 
-    token = await _load_active_deletion_token(raw_token, session)
-    token.used = True
-
-    if all(t.id != profile.id for t in targets):
-        # Admin already tombstoned the token's own profile — acknowledge
-        # without re-running.
+    if not targets:
+        # Nothing live left under the address (purged or already erased).
         logger.info(
-            "account_deletion_confirm_noop_already_tombstoned",
-            extra={"profile_id": profile.id},
+            "account_deletion_confirm_noop_nothing_live",
+            extra={"profile_id": profile.id, "own_gone": own_gone},
         )
         return
 
+    # Every live locked profile is erased, even when the token's own profile
+    # is gone: a case variant the purge kept must not survive a confirm that
+    # reports success.
     for target in targets:
         await _tombstone(target, session, storage=storage, ip_address=ip_address)
 

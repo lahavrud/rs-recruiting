@@ -23,6 +23,7 @@ from rs_shared.models import (
     Job,
     User,
 )
+from rs_shared.services.admin import _candidates_purge
 from rs_shared.services.admin.application_resume import replace_application_resume
 from rs_shared.services.candidate.account_deletion import (
     check_deletion_token,
@@ -809,3 +810,127 @@ async def test_confirm_deletion_and_purge_do_not_deadlock(session, company_with_
 
     async with TestSessionLocal() as s:
         assert await s.get(CandidateProfile, profile_id) is None
+
+
+# ---------------------------------------------------------------------------
+# A confirm that waited behind another deletion
+# ---------------------------------------------------------------------------
+
+
+class _PausedPurgeLock:
+    """Wraps the purge's ``lock_candidate_profile``: once the real lock is taken,
+    signal ``locked`` and wait for ``gate``. Pauses the REAL purge function."""
+
+    def __init__(self) -> None:
+        self.real = _candidates_purge.lock_candidate_profile
+        self.locked = asyncio.Event()
+        self.gate = asyncio.Event()
+
+    async def __call__(self, session, **kw):
+        row = await self.real(session, **kw)
+        self.locked.set()
+        await self.gate.wait()
+        return row
+
+
+@pytest.mark.asyncio
+async def test_confirm_erases_the_case_variant_the_purge_kept(
+    session, company_with_user
+):
+    """The purge deletes the token's own profile while the confirm waits for its
+    lock; a case variant the purge kept (it has an active application) was
+    already locked by the confirm. The confirm still erases it: it must not
+    report success with the variant's data left."""
+    from rs_shared.enums import JobStatus
+    from rs_shared.services.admin.candidates import CANDIDATE_RETENTION_DAYS
+
+    own = await _make_profile(
+        session,
+        user=await _make_user(session, email="variant@test.com"),
+        email="variant@test.com",
+    )
+    guest = await _make_profile(session, email="Variant@Test.com")
+    expired = await _make_job(session, company_with_user)
+    expired.status = JobStatus.CLOSED
+    expired.closed_at = _NOW - timedelta(days=CANDIDATE_RETENTION_DAYS + 30)
+    open_job = await _make_job(session, company_with_user)
+    session.add(
+        Application(
+            job_id=expired.id,
+            candidate_id=own.id,
+            status=ApplicationStatus.JOB_CLOSED,
+        )
+    )
+    await _make_application(
+        session, profile=guest, job=open_job, resume_path="resumes/guest.pdf"
+    )
+    raw, rec = _make_deletion_token_row(own)
+    session.add(rec)
+    await session.commit()
+    own_id, guest_id = own.id, guest.id
+    assert own_id < guest_id
+
+    pause = _PausedPurgeLock()
+    storage = _mock_storage()
+
+    async def purge() -> int:
+        async with TestSessionLocal() as s, transactional(s):
+            return await _candidates_purge.purge_expired_candidates(s)
+
+    async def confirm() -> None:
+        async with TestSessionLocal() as s, transactional(s):
+            await confirm_deletion(raw, s, storage=storage)
+
+    with (
+        patch.object(_candidates_purge, "lock_candidate_profile", pause),
+        patch.object(
+            _candidates_purge, "get_storage_provider", lambda: _mock_storage()
+        ),
+    ):
+        purging = asyncio.create_task(purge())
+        await asyncio.wait_for(pause.locked.wait(), 5)
+        confirming = asyncio.create_task(confirm())
+        await wait_for_lock_waiter()
+        pause.gate.set()
+        assert await asyncio.wait_for(purging, 10) == 1
+        await asyncio.wait_for(confirming, 10)
+
+    async with TestSessionLocal() as s:
+        assert await s.get(CandidateProfile, own_id) is None
+        survivor = await s.get(CandidateProfile, guest_id)
+        assert survivor is not None and survivor.deleted_at is not None
+        assert survivor.email != "Variant@Test.com"
+        kept = (
+            await s.execute(
+                select(Application.resume_path).where(
+                    Application.candidate_id == guest_id  # pyright: ignore[reportArgumentType]
+                )
+            )
+        ).scalar_one()
+        assert kept is None
+    assert "resumes/guest.pdf" in {
+        c.args[0] for c in storage.delete_file.await_args_list
+    }
+
+
+@pytest.mark.asyncio
+async def test_second_confirm_of_one_token_is_refused(session):
+    """Two confirms of one link: the second waits for the profile lock, and
+    re-reads the token under it. It sees ``used`` from the first, which
+    committed meanwhile, and refuses (a stale read would let it through)."""
+    user = await _make_user(session, email="twice@test.com")
+    profile = await _make_profile(session, user=user, email="twice@test.com")
+    raw, rec = _make_deletion_token_row(profile)
+    session.add(rec)
+    await session.commit()
+
+    async def second() -> None:
+        async with TestSessionLocal() as s, transactional(s):
+            await confirm_deletion(raw, s, storage=_mock_storage())
+
+    async with TestSessionLocal() as first, transactional(first):
+        await confirm_deletion(raw, first, storage=_mock_storage())
+        retry = asyncio.create_task(second())
+        await wait_for_lock_waiter()
+    with pytest.raises(InvalidAccountDeletionTokenError):
+        await asyncio.wait_for(retry, 10)
