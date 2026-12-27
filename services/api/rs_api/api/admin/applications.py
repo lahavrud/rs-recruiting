@@ -17,15 +17,12 @@ from rs_shared.core.infrastructure.transactions import transactional
 from rs_shared.enums import ApplicationStatus
 from rs_shared.models import User
 from rs_shared.schemas import (
-    ApplicationNotesUpdate,
     ApplicationRead,
     ApplicationStatusUpdate,
     ApplicationWithDetails,
     AuditLogRead,
 )
-from rs_shared.services.admin.application_notes import update_application_notes
 from rs_shared.services.admin.applications import (
-    delete_application,
     get_application,
     get_application_activity,
     list_applications,
@@ -157,49 +154,3 @@ async def update_application_status_endpoint(
         raise service_exception_to_http(e) from e
 
     return result
-
-
-@router.put(
-    "/applications/{application_id}/notes",
-    response_model=ApplicationRead,
-    status_code=status.HTTP_200_OK,
-)
-async def update_application_notes_endpoint(
-    request: Request,
-    application_id: int,
-    body: ApplicationNotesUpdate,
-    current_admin: User = Depends(get_current_admin),
-    session: AsyncSession = Depends(get_session),
-) -> ApplicationRead:
-    """Update only the admin_notes field. Does not change status or send email."""
-    try:
-        async with transactional(session):
-            return await update_application_notes(
-                application_id,
-                body.admin_notes,
-                session,
-                current_admin.id,
-                client_ip(request),
-            )
-    except ApplicationNotFoundError as e:
-        raise service_exception_to_http(e) from e
-
-
-@router.delete("/applications/{application_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_application_endpoint(
-    application_id: int,
-    request: Request,
-    current_admin: User = Depends(get_current_admin),
-    session: AsyncSession = Depends(get_session),
-) -> None:
-    """Delete an application record. The candidate profile is preserved."""
-    try:
-        async with transactional(session):
-            await delete_application(
-                application_id,
-                session,
-                actor_user_id=current_admin.id,
-                ip_address=client_ip(request),
-            )
-    except ApplicationNotFoundError as e:
-        raise service_exception_to_http(e) from e

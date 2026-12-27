@@ -34,8 +34,9 @@ export function isMine(note: ApplicationNoteRead, userId: string | undefined): b
 
 /**
  * Can be edited and deleted here: the admin's own notes only, and never the
- * legacy row. The old record still writes `application.admin_notes` and the
- * backend mirrors it into that row, so an edit here would be overwritten there.
+ * legacy row. The backend mirrors `application.admin_notes` into that row
+ * (the status endpoint still accepts `admin_notes`), so an edit here could be
+ * overwritten there.
  */
 export function canChange(note: NoteView, userId: string | undefined): boolean {
   return !note.pending && !note.is_legacy && note.id > 0 && isMine(note, userId);

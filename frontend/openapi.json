@@ -399,25 +399,6 @@
         "title": "ApplicationNoteRead",
         "type": "object"
       },
-      "ApplicationNotesUpdate": {
-        "description": "Schema for updating only the admin_notes field on an application.",
-        "properties": {
-          "admin_notes": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Admin Notes"
-          }
-        },
-        "title": "ApplicationNotesUpdate",
-        "type": "object"
-      },
       "ApplicationRead": {
         "description": "Schema for reading application data.",
         "properties": {
@@ -4861,45 +4842,6 @@
       }
     },
     "/api/admin/applications/{application_id}": {
-      "delete": {
-        "description": "Delete an application record. The candidate profile is preserved.",
-        "operationId": "delete_application_endpoint_api_admin_applications__application_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "application_id",
-            "required": true,
-            "schema": {
-              "title": "Application Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Delete Application Endpoint",
-        "tags": [
-          "admin"
-        ]
-      },
       "get": {
         "description": "Get a single application with full details.",
         "operationId": "get_application_detail_api_admin_applications__application_id__get",
@@ -5174,62 +5116,6 @@
           }
         ],
         "summary": "Create Application Note Endpoint",
-        "tags": [
-          "admin"
-        ]
-      },
-      "put": {
-        "description": "Update only the admin_notes field. Does not change status or send email.",
-        "operationId": "update_application_notes_endpoint_api_admin_applications__application_id__notes_put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "application_id",
-            "required": true,
-            "schema": {
-              "title": "Application Id",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ApplicationNotesUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApplicationRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Update Application Notes Endpoint",
         "tags": [
           "admin"
         ]
