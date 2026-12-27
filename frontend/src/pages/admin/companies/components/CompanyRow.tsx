@@ -8,6 +8,7 @@ import Skeleton from "@/components/ui/Skeleton";
 import { interactive } from "@/design/interactive";
 import type { ActiveCompanyRead } from "@/types/companies";
 import type { JobApplicationCounts } from "@/types/jobs";
+import { formatDateLong } from "@/utils/formatDate";
 
 import { MAX_JOBS_SHOWN } from "../companiesUtils";
 import CompanyContact from "./CompanyContact";
@@ -81,6 +82,11 @@ export default function CompanyRow({
         </Link>
         <p className="mt-0.5 truncate text-small text-fg-muted">
           {person || t("admin:companiesList.noContact")}
+          <span className="mx-1" aria-hidden="true"> · </span>
+          {/* A company with no account never joined: the team added it. */}
+          {t(row.user == null ? "admin:companiesList.added" : "admin:companiesList.joined", {
+            date: formatDateLong(p.created_at),
+          })}
           {row.user == null && <span className="ms-3 text-meta">{t("admin:companies.noUserAccount")}</span>}
         </p>
       </div>

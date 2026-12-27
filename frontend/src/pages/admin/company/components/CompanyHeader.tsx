@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/useToast";
 import { ContactItem } from "@/pages/admin/job/components/ContactIcons";
 import { telHref, whatsappNumber } from "@/pages/admin/job/jobPageUtils";
 import type { AdminCompanyPage } from "@/types/companies";
+import { formatDateLong } from "@/utils/formatDate";
 
 import { awaitsAdmin, contactName } from "../companyPageUtils";
 
@@ -161,6 +162,13 @@ function AccountLine({ page, onApprove, onReject, onRejected }: Props) {
           />
         )}
         {t(`admin:companyPage.account.${account}`)}
+        {/* Only a company that has joined (active); the others show where they stand. */}
+        {account === "active" && (
+          <>
+            <span className="mx-1" aria-hidden="true"> · </span>
+            {t("admin:companyPage.account.joined", { date: formatDateLong(page.profile.created_at) })}
+          </>
+        )}
       </p>
       {waiting && (
         <div className="flex gap-2">
