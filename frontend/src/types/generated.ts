@@ -48,11 +48,7 @@ export interface paths {
         get: operations["get_application_detail_api_admin_applications__application_id__get"];
         put?: never;
         post?: never;
-        /**
-         * Delete Application Endpoint
-         * @description Delete an application record. The candidate profile is preserved.
-         */
-        delete: operations["delete_application_endpoint_api_admin_applications__application_id__delete"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -111,11 +107,7 @@ export interface paths {
          * @description Notes on an application, newest first (a plain list: there are few).
          */
         get: operations["list_application_notes_endpoint_api_admin_applications__application_id__notes_get"];
-        /**
-         * Update Application Notes Endpoint
-         * @description Update only the admin_notes field. Does not change status or send email.
-         */
-        put: operations["update_application_notes_endpoint_api_admin_applications__application_id__notes_put"];
+        put?: never;
         /**
          * Create Application Note Endpoint
          * @description Add a note authored by the calling admin.
@@ -1942,14 +1934,6 @@ export interface components {
             is_legacy: boolean;
         };
         /**
-         * ApplicationNotesUpdate
-         * @description Schema for updating only the admin_notes field on an application.
-         */
-        ApplicationNotesUpdate: {
-            /** Admin Notes */
-            admin_notes?: string | null;
-        };
-        /**
          * ApplicationRead
          * @description Schema for reading application data.
          */
@@ -3647,35 +3631,6 @@ export interface operations {
             };
         };
     };
-    delete_application_endpoint_api_admin_applications__application_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                application_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_application_activity_endpoint_api_admin_applications__application_id__activity_get: {
         parameters: {
             query?: {
@@ -3759,41 +3714,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationNoteRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_application_notes_endpoint_api_admin_applications__application_id__notes_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                application_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApplicationNotesUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApplicationRead"];
                 };
             };
             /** @description Validation Error */
