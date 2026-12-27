@@ -118,7 +118,7 @@ describe("CvPane zoom", () => {
     // At a limit, not `disabled`: a focused button that turns disabled drops focus to <body>.
     expect(screen.getByRole("button", { name: "התאמה לרוחב" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: "הקטנה" })).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByRole("button", { name: "הגדלה" })).toHaveAttribute("aria-disabled", "false");
+    expect(screen.getByRole("button", { name: "הגדלה" })).not.toHaveAttribute("aria-disabled");
   });
 
   it("draws the page again, sharp, at each level the controls ask for", async () => {
@@ -372,16 +372,16 @@ describe("CvPane: focus, render lifecycle and pinch", () => {
     expect(document.activeElement).toBe(fit); // a keyboard user's next Tab goes on from here
   });
 
-  it("marks only the buttons at their limit with data-limit, the opt-in for the quiet at-limit look", async () => {
+  it("marks only the buttons at their limit with data-inactive, the opt-in for the at-limit look", async () => {
     fakePdf();
     renderPane();
     const button = (name: string) => screen.getByRole("button", { name });
-    expect(button("התאמה לרוחב")).toHaveAttribute("data-limit");
-    expect(button("הקטנה")).toHaveAttribute("data-limit");
-    expect(button("הגדלה")).not.toHaveAttribute("data-limit");
+    expect(button("התאמה לרוחב")).toHaveAttribute("data-inactive");
+    expect(button("הקטנה")).toHaveAttribute("data-inactive");
+    expect(button("הגדלה")).not.toHaveAttribute("data-inactive");
     fireEvent.click(button("הגדלה"));
-    expect(button("התאמה לרוחב")).not.toHaveAttribute("data-limit");
-    expect(button("הגדלה")).not.toHaveAttribute("data-limit");
+    expect(button("התאמה לרוחב")).not.toHaveAttribute("data-inactive");
+    expect(button("הגדלה")).not.toHaveAttribute("data-inactive");
   });
 
   it("stops watching the pane's size and pixel ratio when it unmounts", async () => {

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import PageHeader from "@/components/ui/PageHeader";
 import SessionsSection from "@/components/ui/SessionsSection";
 import { useFetch } from "@/hooks/useFetch";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
 import { getMe, type CandidateMeRead } from "@/services/candidate";
 import { errorAlertClsLg } from "@/styles/forms";
@@ -33,6 +34,7 @@ import SecuritySection from "./components/SecuritySection";
  */
 export default function CandidateProfilePage() {
   const { t } = useTranslation('candidate');
+  usePageTitle(t("candidate:profile.eyebrow"));
   const [me, setMe] = useState<CandidateMeRead | null>(null);
   // Settings group is collapsed by default — it's account controls
   // (password, GDPR export), secondary to the profile content above.

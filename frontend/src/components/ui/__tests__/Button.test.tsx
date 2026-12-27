@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import "@/i18n";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import { buttonClass } from "@/components/ui/interaction";
+import { buttonClass, type ButtonVariant } from "@/components/ui/interaction";
 import ActionButton from "@/pages/admin/job/components/ActionButton";
 
 describe("a disabled primary Button in the admin theme", () => {
@@ -96,12 +96,31 @@ describe("Button pending", () => {
   });
 });
 
-describe("the quiet at-limit look", () => {
-  it("is opt-in through data-limit: aria-disabled alone dims nothing", () => {
-    const classes = buttonClass({ variant: "quiet", size: "icon" }).split(" ");
-    expect(classes).toContain("data-limit:opacity-40");
-    expect(classes.filter((c) => c.includes("opacity"))).toEqual(["data-limit:opacity-40"]);
+const VARIANTS: ButtonVariant[] = ["primary", "secondary", "quiet", "outline", "link", "confirmed", "destructive", "dismiss", "ghost", "ghost-dim", "ghost-danger", "danger", "success"];
+
+describe("the inactive look, on every variant", () => {
+  it.each(VARIANTS)("%s cancels each hover and press change it has, and never keys on bare aria-disabled", (variant) => {
+    const classes = buttonClass({ variant, size: "md" }).split(" ");
+    expect(classes).toContain("data-inactive:cursor-not-allowed");
+    for (const state of ["hover", "active"] as const) {
+      // Each property a base `hover:`/`active:` rule changes (bg, border, text) has a data-inactive reset.
+      const props = new Set(classes.filter((c) => c.startsWith(`${state}:`)).map((c) => c.split(":")[1].split("-")[0]));
+      // The press give (active:scale) is cancelled for every aria-disabled control by the press preset.
+      props.delete("scale");
+      for (const prop of props) {
+        expect(classes.some((c) => c.startsWith(`data-inactive:${state}:${prop}-`)), `${variant} ${state}:${prop}`).toBe(true);
+      }
+    }
     expect(classes.some((c) => c.startsWith("aria-disabled:") && !c.startsWith("aria-disabled:active:scale") && !c.startsWith("aria-disabled:cursor"))).toBe(false);
+    // Dimmed or neutral-filled, but only under data-inactive.
+    expect(classes.filter((c) => c.includes("opacity") && !c.startsWith("disabled:")).every((c) => c.startsWith("data-inactive:"))).toBe(true);
+  });
+
+  it("is what CvZoomBar's at-limit quiet buttons use: dimmer, no wash", () => {
+    const classes = buttonClass({ variant: "quiet", size: "icon" }).split(" ");
+    expect(classes).toContain("data-inactive:opacity-40");
+    expect(classes).toContain("data-inactive:hover:bg-transparent");
+    expect(classes).toContain("data-inactive:active:bg-transparent");
   });
 
   it("leaves a quiet ActionButton holding its confirmation at full opacity (the Verdict's company drop)", async () => {
@@ -115,11 +134,83 @@ describe("the quiet at-limit look", () => {
     fireEvent.click(btn);
     const done = await screen.findByRole("button", { name: /הוסר/ });
     expect(done).toHaveAttribute("aria-disabled", "true");
-    expect(done).not.toHaveAttribute("data-limit");
+    expect(done).not.toHaveAttribute("data-inactive");
     expect(done).not.toBeDisabled();
-    // jsdom applies no Tailwind, so check the rules: each one that dims needs data-limit or `disabled`,
-    // and the done button has neither.
+    // jsdom applies no Tailwind, so check the rules: each one that dims needs data-inactive or `disabled`,
+    // and the done button has neither (`data-inactive` is set only by `Button inactive`).
     const dimming = done.className.split(" ").filter((c) => c.includes("opacity"));
-    expect(dimming.every((c) => c.startsWith("data-limit:") || c.startsWith("disabled:"))).toBe(true);
+    expect(dimming.every((c) => c.startsWith("data-inactive:") || c.startsWith("disabled:"))).toBe(true);
+  });
+});
+
+describe("Button inactive", () => {
+  it("ignores activation (Enter and Space reach a button as a click), keeps focus, and says it is unavailable", () => {
+    let clicks = 0;
+    render(
+      <Button inactive onClick={() => clicks++}>
+        שמירה
+      </Button>,
+    );
+    const btn = screen.getByRole("button");
+    btn.focus();
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    expect(clicks).toBe(0);
+    expect(btn).toHaveFocus();
+    expect(btn).not.toBeDisabled();
+    expect(btn).toHaveAttribute("aria-disabled", "true");
+    expect(btn).toHaveAttribute("data-inactive");
+    expect(btn).not.toHaveAttribute("aria-busy");
+  });
+
+  it("is pressable again when it turns off", () => {
+    let clicks = 0;
+    const { rerender } = render(
+      <Button inactive onClick={() => clicks++}>
+        שמירה
+      </Button>,
+    );
+    rerender(<Button inactive={false} onClick={() => clicks++}>שמירה</Button>);
+    fireEvent.click(screen.getByRole("button"));
+    expect(clicks).toBe(1);
+    expect(screen.getByRole("button")).not.toHaveAttribute("data-inactive");
+    expect(screen.getByRole("button")).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("is a trigger of its own: a pending Button carries aria-disabled but not data-inactive, so keeps its look", () => {
+    render(<Button pending>שמירה</Button>);
+    const btn = screen.getByRole("button");
+    expect(btn).toHaveAttribute("aria-disabled", "true");
+    expect(btn).not.toHaveAttribute("data-inactive");
+    // The neutral fill is keyed on data-inactive, never on aria-disabled.
+    expect(btn.className).toContain("data-inactive:bg-action-disabled");
+    expect(btn.className).not.toContain("aria-disabled:bg-action-disabled");
+  });
+
+  it.each(VARIANTS)("%s: inactive ignores click, keeps focus, and pending wins when both are set", (variant) => {
+    let clicks = 0;
+    const { rerender } = render(
+      <Button variant={variant} inactive onClick={() => clicks++}>
+        x
+      </Button>,
+    );
+    const btn = screen.getByRole("button");
+    btn.focus();
+    fireEvent.click(btn);
+    expect(clicks).toBe(0);
+    expect(btn).toHaveFocus();
+    expect(btn).toHaveAttribute("data-inactive");
+    rerender(
+      <Button variant={variant} inactive pending onClick={() => clicks++}>
+        x
+      </Button>,
+    );
+    const both = screen.getByRole("button");
+    expect(both).toHaveAttribute("data-pending");
+    expect(both).toHaveAttribute("aria-busy", "true");
+    expect(both).not.toHaveAttribute("data-inactive");
+    expect(both).toHaveFocus();
+    fireEvent.click(both);
+    expect(clicks).toBe(0);
   });
 });

@@ -174,7 +174,9 @@ describe("AdminJobPage", () => {
   it("opens the stage and candidate named in the query params", async () => {
     renderPage("/admin/jobs/7?stage=PENDING_CONTACT&candidate=3");
     const page = await screen.findByRole("article", { name: "אבי שלוש" });
-    expect(within(page).getByRole("heading", { level: 1, name: "אבי שלוש" })).toBeInTheDocument();
+    // The job is the page's one h1; the candidate is the h2 under it.
+    expect(within(page).getByRole("heading", { level: 2, name: "אבי שלוש" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["מנהל מתקנים"]);
     expect(screen.getByRole("button", { name: /לשיחה/, expanded: true })).toBeInTheDocument();
     expect(screen.queryByText("דנה אחת")).not.toBeInTheDocument();
   });
@@ -494,7 +496,9 @@ describe("AdminJobPage", () => {
   it("says the job was not found, with a way back, when the job does not exist", async () => {
     mockGetJob.mockRejectedValue(Object.assign(new Error("nf"), { isAxiosError: true, response: { status: 404 } }));
     renderPage("/admin/jobs/999");
-    expect(await screen.findByRole("heading", { name: "המשרה לא נמצאה" })).toBeInTheDocument();
+    const h1 = await screen.findByRole("heading", { level: 1, name: "המשרה לא נמצאה" });
+    await waitFor(() => expect(h1).toHaveFocus());
+    expect(document.title).toBe("המשרה לא נמצאה — RS Recruiting");
     expect(screen.getByRole("link", { name: "כל המשרות" })).toHaveAttribute("href", "/admin");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });

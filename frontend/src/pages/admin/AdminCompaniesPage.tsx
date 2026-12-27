@@ -29,12 +29,13 @@ import EditCompanyDialog from "./components/EditCompanyDialog";
  */
 export default function AdminCompaniesPage() {
   const { t } = useTranslation(["admin", "common"]);
-  usePageTitle(t("admin:companies.title"));
   const toast = useToast();
   const navigate = useNavigate();
   const { id: rawId } = useParams<{ id?: string }>();
   const selectedId =
     rawId != null && !Number.isNaN(Number(rawId)) ? Number(rawId) : null;
+  // An open record titles the page with its name (RecordPane's pageTitle).
+  usePageTitle(selectedId == null ? t("admin:companies.title") : null);
 
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebounce(query, 200);
@@ -152,9 +153,7 @@ export default function AdminCompaniesPage() {
       hideListLabel={t("admin:companies.record.hideList")}
       rail={
         <>
-          <h1 data-page-heading className="sr-only">
-            {t("admin:companies.title")}
-          </h1>
+          {/* No list h1 here: the open record's name is the page's h1 (CompanyRecordPane). */}
           {header}
           <div className="mb-3">{searchBar}</div>
           {filterChips}
