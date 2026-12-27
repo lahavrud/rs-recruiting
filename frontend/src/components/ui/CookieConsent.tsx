@@ -5,7 +5,14 @@ import { useLocation } from "react-router-dom";
 
 import { getConsent, saveConsent, applyGtmConsent } from "@/utils/consent";
 
-import { COOKIE_SHEET_VAR, PHONE_QUERY, isConsentDeferredPath } from "./cookieConsentUtils";
+import {
+  COOKIE_SHEET_VAR,
+  OPEN_COOKIE_SETTINGS_EVENT,
+  PHONE_QUERY,
+  isConsentDeferredPath,
+} from "./cookieConsentUtils";
+
+const SETTINGS_ID = "cookie-settings";
 
 const CHOICE_BUTTON =
   "rounded-sm border border-white/15 px-2.5 py-1.5 text-(length:--fs-label) text-white/55 transition-colors hover:border-white/30 hover:text-white/80";
@@ -23,10 +30,36 @@ export default function CookieConsent() {
   const [isVisible, setIsVisible] = useState(() => getConsent() === null);
   const [isClosing, setIsClosing] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isAnalyticsEnabled, setIsAnalyticsEnabled] = useState(true);
+  // Off until the visitor turns it on: nothing is pre-ticked before consent.
+  const [isAnalyticsEnabled, setIsAnalyticsEnabled] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const switchRef = useRef<HTMLButtonElement>(null);
+  // The panel opens above the button that opened it, so the next Tab went on to the choices and
+  // the switch was reachable only with Shift+Tab: opening it takes focus to the switch.
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+    switchRef.current?.focus({ preventScroll: true });
+  }, [isSettingsOpen]);
 
-  const isShown = isVisible && !isConsentDeferredPath(pathname);
+  // Reopened from the footer: on the visitor's request, so no page defers it.
+  const [isReopened, setIsReopened] = useState(false);
+  // What had focus when the footer reopened it, to return to on close.
+  const reopenerRef = useRef<HTMLElement | null>(null);
+
+  const isShown = isVisible && (isReopened || !isConsentDeferredPath(pathname));
+
+  useEffect(() => {
+    function reopen() {
+      reopenerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setIsAnalyticsEnabled(getConsent()?.analytics === true);
+      setIsSettingsOpen(true);
+      setIsClosing(false);
+      setIsReopened(true);
+      setIsVisible(true);
+    }
+    window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, reopen);
+    return () => window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, reopen);
+  }, []);
 
   // Published only while the sheet is up: once it starts sliding away
   // (isClosing) the bars and the page's end follow it down, rather than
@@ -57,19 +90,29 @@ export default function CookieConsent() {
     saveConsent({ analytics: isAnalytics });
     applyGtmConsent(isAnalytics);
     setIsClosing(true);
-    setTimeout(() => setIsVisible(false), 260);
+    setTimeout(() => {
+      setIsVisible(false);
+      setIsSettingsOpen(false);
+      setIsReopened(false);
+      reopenerRef.current?.focus();
+      reopenerRef.current = null;
+    }, 260);
   }
 
   return (
-    <div
+    <section
       ref={sheetRef}
+      aria-label={t("cookies:regionLabel")}
       className={`fixed inset-x-0 bottom-0 sm:bottom-4 sm:inset-x-auto sm:end-4 sm:w-80 z-50 ${
         isClosing ? "animate-cookie-down" : "animate-cookie-up"
       }`}
     >
       <div className="overflow-hidden border-t border-white/10 bg-void shadow-2xl sm:rounded-xl sm:border sm:ring-1 sm:ring-white/5">
-        {/* Settings panel — animated expand/collapse */}
+        {/* Settings panel — animated expand/collapse. Collapsed it is inert, so its
+            switch and save button are no hidden Tab stops. */}
         <div
+          id={SETTINGS_ID}
+          inert={!isSettingsOpen}
           className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out ${
             isSettingsOpen ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
           }`}
@@ -81,11 +124,11 @@ export default function CookieConsent() {
                 <p className="text-xs font-semibold text-white/90">
                   {t("cookies:necessary.title")}
                 </p>
-                <p className="mt-1 text-(length:--fs-label) leading-relaxed text-white/45">
+                <p className="mt-1 text-(length:--fs-label) leading-relaxed text-white/50">
                   {t("cookies:necessary.description")}
                 </p>
               </div>
-              <span className="mt-0.5 shrink-0 whitespace-nowrap rounded-full bg-copper/20 px-2 py-0.5 text-(length:--fs-tag) font-medium text-copper">
+              <span className="mt-0.5 shrink-0 whitespace-nowrap rounded-full bg-copper/20 px-2 py-0.5 text-(length:--fs-tag) font-medium text-copper-light">
                 {t("cookies:alwaysOn")}
               </span>
             </div>
@@ -96,12 +139,13 @@ export default function CookieConsent() {
                 <p className="text-xs font-semibold text-white/90">
                   {t("cookies:analytics.title")}
                 </p>
-                <p className="mt-1 text-(length:--fs-label) leading-relaxed text-white/45">
+                <p className="mt-1 text-(length:--fs-label) leading-relaxed text-white/50">
                   {t("cookies:analytics.description")}
                 </p>
               </div>
               {/* dir="ltr" keeps thumb positioning physical so RTL layout doesn't offset it */}
               <button
+                ref={switchRef}
                 dir="ltr"
                 type="button"
                 role="switch"
@@ -123,7 +167,7 @@ export default function CookieConsent() {
             <button
               type="button"
               onClick={() => dismiss(isAnalyticsEnabled)}
-              className="w-full rounded-sm bg-copper/15 py-1.5 text-xs font-medium text-copper transition-colors hover:bg-copper/25"
+              className="w-full rounded-sm bg-copper/15 py-1.5 text-xs font-medium text-copper-light transition-colors hover:bg-copper/25"
             >
               {t("cookies:savePreferences")}
             </button>
@@ -178,7 +222,9 @@ export default function CookieConsent() {
             <button
               type="button"
               onClick={() => setIsSettingsOpen((v) => !v)}
-              className="shrink-0 text-(length:--fs-label) text-white/35 underline underline-offset-2 transition-colors hover:text-white/65"
+              aria-expanded={isSettingsOpen}
+              aria-controls={SETTINGS_ID}
+              className="shrink-0 text-(length:--fs-label) text-white/50 underline underline-offset-2 transition-colors hover:text-white/65"
             >
               {t("cookies:settings")}
             </button>
@@ -196,6 +242,6 @@ export default function CookieConsent() {
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

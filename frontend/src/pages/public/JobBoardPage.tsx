@@ -267,6 +267,8 @@ export default function JobBoardPage() {
                   <button
                     type="button"
                     onClick={() => setIsDrawerOpen(true)}
+                    aria-haspopup="dialog"
+                    aria-expanded={isDrawerOpen}
                     className="relative inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/15 bg-card-raised/40 px-3 text-sm font-medium text-white/75 transition hover:border-copper/40 hover:text-white lg:hidden"
                     aria-label={t("publicJobs:board.openFilters")}
                   >
@@ -285,7 +287,7 @@ export default function JobBoardPage() {
                     </svg>
                     {t("publicJobs:board.filters")}
                     {activeFilterCount > 0 && (
-                      <span className="inline-flex size-5 items-center justify-center rounded-full bg-copper text-[10px] font-semibold text-white">
+                      <span className="inline-flex size-5 items-center justify-center rounded-full bg-action text-[10px] font-semibold text-on-action">
                         {activeFilterCount}
                       </span>
                     )}
@@ -319,7 +321,7 @@ export default function JobBoardPage() {
                     />
                   )}
                 </div>
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-white/50">
                   {filtered.length === 1
                     ? t("publicJobs:board.resultsCount.one")
                     : t("publicJobs:board.resultsCount.other", {

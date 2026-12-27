@@ -6,7 +6,8 @@ interface EmptyStateProps {
   /** Required for the default card; the plain variant has none. */
   eyebrow?: string;
   headline: string;
-  description?: string;
+  /** Text, or text with inline elements (an address kept on one line, say). */
+  description?: ReactNode;
   action?: ReactNode;
   className?: string;
   /** "plain": no box, eyebrow or rule, just text on the page, in the theme's text tones. */
@@ -44,7 +45,7 @@ export default function EmptyState({
       <div className="mt-3 h-px w-8 bg-copper/40" />
       <h2 className="mt-5 text-xl font-semibold text-white/85">{headline}</h2>
       {description && (
-        <p className="mt-2 max-w-sm text-sm text-white/40">{description}</p>
+        <p className="mt-2 max-w-sm text-sm text-white/50">{description}</p>
       )}
       {action && <div className="mt-6">{action}</div>}
     </div>

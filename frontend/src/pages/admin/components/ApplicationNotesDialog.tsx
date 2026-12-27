@@ -70,7 +70,7 @@ export default function ApplicationNotesDialog({
         placeholder={t("admin:applications.modal.notesPlaceholder")}
       />
       {notes.length > 4800 && (
-        <p className="mt-1 text-xs text-white/35">{notes.length} / 5000</p>
+        <p className="mt-1 text-xs text-white/50">{notes.length} / 5000</p>
       )}
     </Dialog>
   );

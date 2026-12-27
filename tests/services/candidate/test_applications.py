@@ -17,7 +17,12 @@ from rs_shared.services.candidate.applications import (
     list_my_applications,
 )
 from rs_shared.services.exceptions import ApplicationNotFoundError, InvalidCursorError
-from tests.conftest import CANDIDATE_STATE_BY_STATUS, TestSessionLocal
+from tests.conftest import (
+    CANDIDATE_STATE_BY_STATUS,
+    TestSessionLocal,
+    assert_profile_lock_first,
+    recorded_sql,
+)
 
 
 async def _company_and_job(
@@ -355,3 +360,39 @@ async def test_list_and_detail_carry_coarse_state_only(test_db, status):
     for payload in (page.items[0].model_dump_json(), detail.model_dump_json()):
         assert status.value not in payload
         assert "status" not in payload.lower()
+
+
+@pytest.mark.asyncio
+async def test_edit_locks_the_profile_before_the_application(test_db):
+    """The edit releases the old CV: profile, then application, like every CV
+    flow (``lock_candidate_profile``)."""
+    from unittest.mock import AsyncMock
+
+    from rs_shared.services.candidate.applications import (
+        ApplicationEditData,
+        edit_my_application,
+    )
+
+    async with TestSessionLocal() as session:
+        job = await _company_and_job(session)
+        cand = await _candidate(session, "edit-lock@test.com")
+        app = await _app(session, candidate_id=cand.id, job_id=job.id)
+        await session.commit()
+
+        with recorded_sql() as statements:
+            await edit_my_application(
+                session,
+                candidate_id=cand.id,  # type: ignore[arg-type]
+                application_id=app.id,  # type: ignore[arg-type]
+                data=ApplicationEditData(
+                    service_concept="x",
+                    salary_expectations=None,
+                    strength=None,
+                    growth_area=None,
+                    resume_bytes=None,
+                    resume_filename=None,
+                ),
+                storage=AsyncMock(),
+            )
+        assert_profile_lock_first(statements)
+        await session.rollback()

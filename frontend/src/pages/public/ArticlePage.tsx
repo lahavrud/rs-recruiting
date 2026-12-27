@@ -30,7 +30,7 @@ function RelatedJobs() {
       <h2 className="mt-4 text-xl font-semibold text-white/90 sm:text-2xl">
         משרות פתוחות בתחום
       </h2>
-      <p className="mt-2 text-sm text-white/45">
+      <p className="mt-2 text-sm text-white/50">
         משרות אקטואליות שאנחנו מגייסים אליהן עכשיו בתחום ניהול ותפעול מבנים ונכסים.
       </p>
 
@@ -44,8 +44,8 @@ function RelatedJobs() {
                 className="block h-full rounded-xl border border-white/8 bg-card p-5 transition hover:border-copper/40 hover:bg-card-raised"
               >
                 <h3 className="text-sm font-semibold text-white/90">{j.title}</h3>
-                <p className="mt-1.5 text-xs text-white/45">{j.location}</p>
-                {salary && <p className="mt-2 text-xs text-copper/80">{salary}</p>}
+                <p className="mt-1.5 text-xs text-white/50">{j.location}</p>
+                {salary && <p className="mt-2 text-xs text-copper">{salary}</p>}
               </Link>
             </li>
           );
@@ -153,7 +153,7 @@ export default function ArticlePage() {
       <div className="mx-auto max-w-2xl px-6 pb-16">
         <Link
           to="/articles"
-          className={`${article.image ? "-mt-8 relative" : "mt-6"} mb-6 inline-flex items-center gap-1.5 text-sm text-white/45 transition hover:text-copper`}
+          className={`${article.image ? "-mt-8 relative" : "mt-6"} mb-6 inline-flex items-center gap-1.5 text-sm text-white/50 transition hover:text-copper`}
         >
           ← כל המאמרים
         </Link>

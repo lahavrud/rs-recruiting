@@ -22,14 +22,14 @@ const STATUS_LABEL: Record<string, string> = {
 
 const STATUS_COLOR: Record<string, string> = {
   [ApplicationStatus.PENDING_ADMIN_REVIEW]: "bg-info/15 text-info",
-  [ApplicationStatus.APPROVED_BY_ADMIN]: "bg-copper/15 text-copper",
+  [ApplicationStatus.APPROVED_BY_ADMIN]: "bg-copper/15 text-copper-light",
   [ApplicationStatus.INTERVIEWING]: "bg-info/15 text-info",
   [ApplicationStatus.OFFER]: "bg-warning/15 text-warning",
   [ApplicationStatus.HIRED]: "bg-hired/15 text-hired",
   [ApplicationStatus.REJECTED_BY_COMPANY]: "bg-danger/15 text-danger",
   [ApplicationStatus.REJECTED_BY_ADMIN]: "bg-danger/15 text-danger",
-  [ApplicationStatus.WITHDRAWN]: "bg-white/8 text-white/40",
-  [ApplicationStatus.JOB_CLOSED]: "bg-white/8 text-white/30",
+  [ApplicationStatus.WITHDRAWN]: "bg-white/8 text-white/50",
+  [ApplicationStatus.JOB_CLOSED]: "bg-white/8 text-white/50",
 };
 
 const STATUS_BAR_COLOR: Record<string, string> = {
@@ -61,13 +61,13 @@ function StatCard({ label, value, hint, to, accent = "copper" }: StatCardProps) 
   };
   const inner = (
     <div className="rounded-xl border border-white/8 bg-card p-5">
-      <p className="text-[11px] font-semibold uppercase tracking-widest text-white/35">
+      <p className="text-[11px] font-semibold uppercase tracking-widest text-white/50">
         {label}
       </p>
       <p className={`mt-2 text-3xl font-semibold tabular-nums ${accentCls[accent]}`}>
         {value}
       </p>
-      {hint && <p className="mt-1 text-xs text-white/35">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-white/50">{hint}</p>}
     </div>
   );
   if (to) {
@@ -153,7 +153,7 @@ export default function CompanyDashboard() {
             {totalByStatus.map(([status, count]) => (
               <div key={status} className="flex items-center gap-3">
                 <span
-                  className={`w-28 shrink-0 rounded-full px-2.5 py-0.5 text-center text-[10px] font-semibold uppercase tracking-wider ${STATUS_COLOR[status] ?? "bg-white/8 text-white/40"}`}
+                  className={`w-28 shrink-0 rounded-full px-2.5 py-0.5 text-center text-[10px] font-semibold uppercase tracking-wider ${STATUS_COLOR[status] ?? "bg-white/8 text-white/50"}`}
                 >
                   {STATUS_LABEL[status] ?? status}
                 </span>
@@ -185,7 +185,7 @@ export default function CompanyDashboard() {
             <p className="font-medium text-white/85 transition group-hover:text-white/95">
               {t("company:dashboard.manageJobs")}
             </p>
-            <p className="mt-1 text-sm text-white/45">
+            <p className="mt-1 text-sm text-white/50">
               {t("company:dashboard.manageJobsDesc")}
             </p>
           </Link>
@@ -196,7 +196,7 @@ export default function CompanyDashboard() {
             <p className="font-medium text-white/85 transition group-hover:text-white/95">
               {t("company:dashboard.companyProfile")}
             </p>
-            <p className="mt-1 text-sm text-white/45">
+            <p className="mt-1 text-sm text-white/50">
               {t("company:dashboard.companyProfileDesc")}
             </p>
           </Link>

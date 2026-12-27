@@ -175,6 +175,8 @@ export default function JobDialog({
         open={job != null}
         onOpenChange={(o) => !o && handleClose()}
         title={job.title}
+        // The first field is the borderless title: open on the dialog, not in the title.
+        initialFocus="dialog"
         headerContent={
           <div className="pt-2 sm:pt-3">
             <div className="flex items-start gap-2">
@@ -184,7 +186,7 @@ export default function JobDialog({
                 onChange={(v) => set("title", v.replace(/\n/g, ""))}
                 minRows={1}
                 placeholder={t("admin:jobs.placeholders.title")}
-                className="w-full bg-transparent text-3xl font-semibold leading-snug text-white/90 placeholder:text-white/25 outline-none"
+                className="w-full border-b border-transparent bg-transparent text-3xl font-semibold leading-snug text-white/90 placeholder:text-placeholder outline-none focus:border-line-strong"
               />
               <FeaturedStarButton
                 isActive={form.is_featured ?? false}

@@ -5,11 +5,15 @@ import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
 import { UserRole } from "@/types/enums";
 
+import { SIDEBAR_ID } from "./sidebarId";
+
 interface HeaderProps {
   onMenuToggle: () => void;
+  /** The phone's off-canvas sidebar is open (the menu button's `aria-expanded`). */
+  isMenuOpen?: boolean;
 }
 
-export default function Header({ onMenuToggle }: HeaderProps) {
+export default function Header({ onMenuToggle, isMenuOpen = false }: HeaderProps) {
   const { t } = useTranslation(['auth', 'nav', 'ui']);
   const { user, logout } = useAuth();
 
@@ -26,8 +30,10 @@ export default function Header({ onMenuToggle }: HeaderProps) {
         <button
           type="button"
           onClick={onMenuToggle}
-          className="rounded-sm p-1.5 text-white/30 transition hover:bg-white/5 hover:text-white/60 md:hidden"
+          className="rounded-sm p-1.5 text-white/50 transition hover:bg-white/5 hover:text-white/60 md:hidden"
           aria-label={t("nav:toggleNavigation")}
+          aria-expanded={isMenuOpen}
+          aria-controls={SIDEBAR_ID}
         >
           <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -40,15 +46,15 @@ export default function Header({ onMenuToggle }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-3 sm:gap-4">
-        <span className="hidden max-w-[160px] truncate text-sm text-white/35 sm:block">
+        <span className="hidden max-w-[160px] truncate text-sm text-white/50 sm:block">
           {user?.email}
         </span>
-        <span className="hidden rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-white/35 sm:inline-block">
+        <span className="hidden rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-white/50 sm:inline-block">
           {roleLabel}
         </span>
         <button
           onClick={logout}
-          className="rounded-sm border border-white/15 px-3 py-1.5 text-sm text-white/40 transition hover:border-white/30 hover:text-white/70"
+          className="rounded-sm border border-white/15 px-3 py-1.5 text-sm text-white/50 transition hover:border-white/30 hover:text-white/70"
         >
           {t("ui:header.logout")}
         </button>

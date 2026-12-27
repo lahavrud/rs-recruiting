@@ -43,7 +43,7 @@ export default function LandingClosingCta() {
           >
             <Link
               to="/jobs"
-              className="font-display block bg-copper px-12 py-4 text-base font-bold text-white shadow-lg transition-colors duration-300 hover:bg-gold"
+              className="font-display block bg-action px-12 py-4 text-base font-bold text-on-action shadow-lg transition-colors duration-300 hover:bg-action-hover"
             >
               {t("landing:closing.ctaJobs")}
             </Link>
@@ -56,7 +56,7 @@ export default function LandingClosingCta() {
           </motion.div>
         </div>
 
-        <motion.p variants={fadeRise} className="mt-16 text-sm text-white/35">
+        <motion.p variants={fadeRise} className="mt-16 text-sm text-white/50">
           {t("landing:closing.companiesNote")}{" "}
           <Link
             to="/contact"

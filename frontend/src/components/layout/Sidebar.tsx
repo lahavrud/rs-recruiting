@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
@@ -9,11 +9,14 @@ import { pressGive } from "@/components/ui/interaction";
 import { SPRING } from "@/design/motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
+import { useModalFocus } from "@/hooks/useModalFocus";
 import { usePendingCompanies } from "@/hooks/usePendingCompanies";
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminProfilePage } from "@/pages/admin/adminNavRoutes";
 import { isOldRecordState, isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
 import { UserRole } from "@/types/enums";
 import { preloadOnIdle } from "@/utils/lazyWithRetry";
+
+import { SIDEBAR_ID } from "./sidebarId";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -46,20 +49,23 @@ function NavRow({
       className={({ isActive }) =>
         `flex items-center justify-between rounded-sm px-3 py-2 text-sm transition ${
           isActive
-            ? "bg-copper/12 font-medium text-copper"
-            : "text-white/40 hover:bg-white/5 hover:text-white/70"
+            ? "bg-copper/12 font-medium text-copper-light"
+            : "text-white/50 hover:bg-white/5 hover:text-white/70"
         }`
       }
     >
       <span>{t(item.labelKey)}</span>
       {item.badge != null && item.badge > 0 && (
-        <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-copper px-1 py-px text-(length:--fs-tag) font-semibold text-white">
+        <span className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-action px-1 py-px text-(length:--fs-tag) font-semibold text-on-action">
           {item.badge}
         </span>
       )}
     </NavLink>
   );
 }
+
+/** Where the sidebar stops being an off-canvas panel (`md`). */
+const MD_UP = "(min-width: 48rem)";
 
 // ─── Admin nav: four items, icon rail on the job page ────────────────────────
 
@@ -233,13 +239,19 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const flatNav = user?.role === UserRole.CANDIDATE ? candidateNav : companyNav;
 
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  // Below md the sidebar is an off-canvas panel (the menu button opens it; it is never open
+  // wider): while open it is modal, focus starts on its close button, Escape closes it and
+  // focus goes back to the menu button.
+  const asideRef = useRef<HTMLElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useModalFocus({
+    open: isOpen,
+    onClose,
+    keep: [asideRef, scrimRef],
+    initialFocus: () => closeRef.current,
+    closeWhen: MD_UP,
+  });
 
   const navContent = (
     <nav className={`flex-1 p-3 ${isCollapsed ? "md:px-0" : ""}`}>
@@ -270,25 +282,31 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     <>
       {isOpen && (
         <div
+          ref={scrimRef}
           className="fixed inset-0 z-20 bg-black/50 md:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
       )}
+      {/* Closed below md it is off-screen and invisible, so its links are no Tab stops;
+          visibility is in the transition so it hides only after sliding out. */}
       <aside
+        ref={asideRef}
+        id={SIDEBAR_ID}
         className={`
           fixed inset-y-0 start-0 z-30 flex w-52 flex-col overflow-hidden ${isCollapsed ? "md:w-14" : ""} border-e border-white/8
-          bg-void transition-transform duration-200 ease-in-out
-          md:static md:translate-x-0
-          ${isOpen ? "translate-x-0" : "max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"}
+          bg-void transition-[transform,visibility] duration-200 ease-in-out
+          md:static md:visible md:translate-x-0
+          ${isOpen ? "translate-x-0" : "max-md:invisible max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"}
         `}
       >
         <div className="flex items-center justify-between border-b border-white/8 px-4 py-3 md:hidden">
-          <span className="text-sm text-white/45">{t("nav:menu")}</span>
+          <span className="text-sm text-white/50">{t("nav:menu")}</span>
           <button
+            ref={closeRef}
             type="button"
             onClick={onClose}
-            className="rounded-sm p-1 text-white/30 transition hover:bg-white/5 hover:text-white/60"
+            className="rounded-sm p-1 text-white/50 transition hover:bg-white/5 hover:text-white/60"
             aria-label={t("nav:closeNavigation")}
           >
             <svg

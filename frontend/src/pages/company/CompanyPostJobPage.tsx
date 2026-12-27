@@ -23,13 +23,13 @@ export default function CompanyPostJobPage() {
       <button
         type="button"
         onClick={() => navigate("/company/jobs")}
-        className="mb-6 flex items-center gap-1.5 text-sm text-white/40 transition hover:text-white/70"
+        className="mb-6 flex items-center gap-1.5 text-sm text-white/50 transition hover:text-white/70"
       >
         <span aria-hidden>→</span>
         {t("company:jobs.backToList")}
       </button>
 
-      <div className="mb-6 rounded-lg border border-copper/20 bg-copper/5 px-4 py-3 text-sm text-copper/75">
+      <div className="mb-6 rounded-lg border border-copper/20 bg-copper/5 px-4 py-3 text-sm text-copper-light">
         {t("company:jobs.postJobBanner")}
       </div>
 

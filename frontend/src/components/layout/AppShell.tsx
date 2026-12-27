@@ -1,14 +1,17 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 
+import { openCookieSettings } from "@/components/ui/cookieConsentUtils";
+import Icon from "@/components/ui/Icon";
 import Logo from "@/components/ui/Logo";
 import Toaster from "@/components/ui/Toaster";
 import { ToastProvider } from "@/contexts/ToastContext";
 import { useThemeScope } from "@/design/useThemeScope";
 import { useAuth } from "@/hooks/useAuth";
+import { firstFocusable, useModalFocus } from "@/hooks/useModalFocus";
 import { MFA_SETUP_PATH } from "@/services/api";
 
 import AdminRouteTransition from "./AdminRouteTransition";
@@ -22,14 +25,14 @@ interface Props {
 
 /* ── Public footer ───────────────────────────────────────────────────────── */
 export function PublicFooter() {
-  const { t } = useTranslation(["auth", "common", "http", "landing", "nav"]);
+  const { t } = useTranslation(["auth", "common", "cookies", "http", "landing", "nav"]);
   return (
     <footer className="border-t border-white/8 bg-void">
       <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 px-6 py-8 sm:flex-row sm:justify-between">
         <Link to="/" className="shrink-0">
           <Logo size={24} />
         </Link>
-        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/30">
+        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/50">
           <Link to="/jobs" className="transition hover:text-white/60">
             {t("nav:jobs")}
           </Link>
@@ -48,10 +51,13 @@ export function PublicFooter() {
           <Link to="/terms" className="transition hover:text-white/60">
             {t("nav:terms")}
           </Link>
+          <button type="button" onClick={openCookieSettings} className="transition hover:text-white/60">
+            {t("cookies:settingsLink")}
+          </button>
         </nav>
-        <p className="text-xs text-white/20">
+        <p className="text-xs text-white/50">
           &copy; {new Date().getFullYear()}{" "}
-          <span className="text-copper/60">RS Recruiting</span>.{" "}
+          <span className="text-copper">RS Recruiting</span>.{" "}
           {t("landing:footer.copyright")}
         </p>
       </div>
@@ -60,11 +66,33 @@ export function PublicFooter() {
 }
 
 /* ── Public header ───────────────────────────────────────────────────────── */
+/** The phone menu overlay's id, named by its button's `aria-controls`. */
+const PUBLIC_MENU_ID = "public-menu";
+
 export function PublicHeader({ isTransparent = false }: { isTransparent?: boolean }) {
   const { t } = useTranslation(["auth", "common", "http", "landing", "nav"]);
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // A route change closes the menu: browser Back left it open over the new page.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setIsMenuOpen(false);
+  }
+  // The phone menu is a full-screen overlay: while open it is modal, focus starts on its first
+  // link, Escape or its own close button closes it, and focus goes back to the menu button.
+  // Closed, it is inert. (The menu button can't serve as the close: the header is its own
+  // stacking context under the overlay, so the overlay covers it.)
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuNavRef = useRef<HTMLElement>(null);
+  useModalFocus({
+    open: isMenuOpen,
+    onClose: () => setIsMenuOpen(false),
+    keep: [menuRef],
+    initialFocus: () => firstFocusable(menuNavRef.current),
+    closeWhen: "(min-width: 40rem)", // `sm`, where the button is hidden
+  });
   // When isTransparent=true, track scroll to solidify the bar
   const [isScrolled, setIsScrolled] = useState(false);
 
@@ -119,7 +147,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
             <Logo size={26} />
-            <span className="font-wordmark text-[15px] tracking-widest text-gold/60 transition hover:text-gold/90">
+            <span className="font-wordmark text-[15px] tracking-widest text-gold/80 transition hover:text-gold">
               RS Recruiting
             </span>
           </Link>
@@ -135,7 +163,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
                   className={`relative py-1 text-sm transition after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-center after:bg-copper after:transition-transform after:duration-300 ${
                     isActive
                       ? "text-white/90 after:scale-x-100"
-                      : "text-white/45 after:scale-x-0 hover:text-white/80 hover:after:scale-x-100"
+                      : "text-white/50 after:scale-x-0 hover:text-white/80 hover:after:scale-x-100"
                   }`}
                 >
                   {l.label}
@@ -157,7 +185,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
             ) : (
               <Link
                 to="/login"
-                className="relative inline-flex items-center gap-2 bg-copper-dark px-5 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-white transition-colors duration-300 hover:bg-copper"
+                className="relative inline-flex items-center gap-2 bg-action px-5 py-2 text-xs font-semibold uppercase tracking-[0.15em] text-on-action transition-colors duration-300 hover:bg-action-hover"
                 style={{
                   clipPath:
                     "polygon(0 0, 100% 0, 100% 100%, 10px 100%, 0 calc(100% - 10px))",
@@ -171,9 +199,11 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
 
           {/* Mobile hamburger — morphs into an × when the menu is isMenuOpen */}
           <button
+            type="button"
             onClick={() => setIsMenuOpen((o) => !o)}
             aria-label={t("nav:menu")}
             aria-expanded={isMenuOpen}
+            aria-controls={PUBLIC_MENU_ID}
             className="relative z-[60] flex size-9 flex-col items-center justify-center gap-[5px] sm:hidden"
           >
             <span
@@ -200,6 +230,12 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
       {/* ── Mobile overlay — portal to document.body so it's never clipped ── */}
       {createPortal(
         <div
+          ref={menuRef}
+          id={PUBLIC_MENU_ID}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("nav:menu")}
+          inert={!isMenuOpen}
           className="fixed inset-0 z-50 flex flex-col bg-void"
           style={{
             opacity: isMenuOpen ? 1 : 0,
@@ -211,21 +247,29 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
           }}
         >
           {/* Top bar */}
-          <div className="flex items-center border-b border-white/8 px-5 py-3.5">
+          <div className="flex items-center justify-between border-b border-white/8 px-5 py-3.5">
             <Link
               to="/"
               onClick={() => setIsMenuOpen(false)}
               className="flex items-center gap-2.5"
             >
               <Logo size={26} />
-              <span className="font-wordmark text-[15px] font-light tracking-widest text-gold/55">
+              <span className="font-wordmark text-[15px] font-light tracking-widest text-gold/80">
                 RS Recruiting
               </span>
             </Link>
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen(false)}
+              aria-label={t("nav:closeNavigation")}
+              className="-me-1.5 flex size-9 items-center justify-center rounded-sm text-white/55 transition-colors hover:text-white"
+            >
+              <Icon name="close" />
+            </button>
           </div>
 
           {/* Links */}
-          <nav className="flex flex-1 flex-col justify-center px-7">
+          <nav ref={menuNavRef} className="flex flex-1 flex-col justify-center px-7">
             {links.map((l, i) => {
               const isActive = isLinkActive(l.to);
               return (
@@ -289,7 +333,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
               <Link
                 to="/login"
                 onClick={() => setIsMenuOpen(false)}
-                className="relative mt-8 inline-flex items-center gap-2 self-start bg-copper-dark px-7 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-white transition-colors duration-300 hover:bg-copper"
+                className="relative mt-8 inline-flex items-center gap-2 self-start bg-action px-7 py-3 text-xs font-semibold uppercase tracking-[0.15em] text-on-action transition-colors duration-300 hover:bg-action-hover"
                 style={{
                   clipPath:
                     "polygon(0 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px))",
@@ -308,7 +352,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
             )}
           </nav>
 
-          <p className="px-7 py-6 text-xs text-white/18">
+          <p className="px-7 py-6 text-xs text-white/50">
             &copy; {new Date().getFullYear()} RS Recruiting
           </p>
         </div>,
@@ -355,6 +399,12 @@ function ShellContent({ children }: Props) {
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  // A route change closes the phone drawer: browser Back left it open over the new page.
+  const [sidebarPath, setSidebarPath] = useState(pathname);
+  if (sidebarPath !== pathname) {
+    setSidebarPath(pathname);
+    setIsSidebarOpen(false);
+  }
   const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
   // The admin theme sits on <html>, so portals (dialogs, menus, toasts) inherit
   // it. Every signed-in /admin/* route, the bare MFA setup gate included.
@@ -399,7 +449,7 @@ function ShellContent({ children }: Props) {
             under the sheet. */}
         <div className="flex h-[calc(100vh-var(--cookie-sheet-h,0px))] flex-col">
           {!isAdminPath && <SkipLink />}
-          <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} />
+          <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} isMenuOpen={isSidebarOpen} />
           <div className="flex flex-1 overflow-hidden">
             <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
             <main
