@@ -31,7 +31,9 @@ Status tokens: `success`, `warning`, `danger`, `info`, `hired`, light enough to 
 - No copper or gold below full strength as text (`text-copper/70` read 3.1:1). Muted copper isn't possible: use `text-copper`, or `text-copper-light` on a tint or a raised surface. Gold at `/80` at least.
 - A copper fill is `bg-action text-on-action`: dark text on copper (5.2:1) and on the gold hover (8.6:1), site and admin alike. White on copper read 3.8:1.
 - Decoration (a watermark numeral) is exempt: mark it `aria-hidden` (screen readers do read CSS content), and draw it as CSS content (`before:content-[attr(data-num)]`) so axe doesn't measure it as text. Never use this for anything that carries meaning.
-- `npm run test:a11y` (CI job `a11y-smoke`) runs axe over the public pages at 1440 and 400 with the API mocked, failing on serious or critical.
+- `npm run test:a11y` (CI job `a11y-smoke`) runs axe over the public pages, and the admin home and candidates list as a signed-in admin (`e2e/adminFixtures.ts`: an unsigned token, which the SPA only decodes for routing), at 1440 and 400 with the API mocked, failing on serious or critical.
+
+**Names (WCAG 2.5.3, label in name):** a control's accessible name contains its visible text, in the same order, so a voice user can say what they see. Don't put an `aria-label` that rewords a visible label; let the content name it (`sr-only` for what only the icon rail hides), or keep the visible text whole inside the label (`מיון: החדשים קודם`). A selected row that opens a record is a `<button aria-current>`; `aria-selected` belongs to options, tabs and grid cells. A container that scrolls with nothing focusable inside takes `tabIndex={0}` and a region name.
 
 ### Typography
 - Inter (weights 300–600) for body and UI text.
