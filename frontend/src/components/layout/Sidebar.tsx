@@ -245,7 +245,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   }, [onClose]);
 
   const navContent = (
-    <nav className={`flex-1 p-3 ${isCollapsed ? "md:px-0" : ""}`}>
+    <nav aria-label={t("nav:mainNavigation")} className={`flex-1 p-3 ${isCollapsed ? "md:px-0" : ""}`}>
       {user?.role === UserRole.ADMIN ? (
         <ul className="space-y-0.5">
           {ADMIN_NAV.map((item) => (
@@ -279,6 +279,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         />
       )}
       <aside
+        aria-label={t("nav:sidebar")}
         className={`
           fixed inset-y-0 start-0 z-30 flex w-52 flex-col overflow-hidden ${isCollapsed ? "md:w-14" : ""} border-e border-white/8
           bg-void transition-transform duration-200 ease-in-out

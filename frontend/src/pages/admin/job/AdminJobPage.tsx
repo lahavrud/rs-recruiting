@@ -212,7 +212,10 @@ function JobWorkspace({ jobId }: { jobId: number }) {
       {showStages && (
         // Below wide: bleed 12px each side and pad it back, so the header's negative margins (hover wash, focus
       // outline) sit inside the scrollport instead of being clipped by its overflow.
-      <aside className={`min-h-0 overflow-y-auto pb-10 max-wide:-mx-3 max-wide:px-3 ${JOB_ASIDE_SURFACE_CLS}`}>
+      <aside
+        aria-label={t("admin:jobPage.jobColumnLabel")}
+        className={`min-h-0 overflow-y-auto pb-10 max-wide:-mx-3 max-wide:px-3 ${JOB_ASIDE_SURFACE_CLS}`}
+      >
           <JobHeader
             jobId={jobId}
             title={job?.title ?? countsRow?.title ?? null}

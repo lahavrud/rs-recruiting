@@ -116,7 +116,10 @@ export default function RecordPane<T>({
         {t("common:back")}
       </button>
 
-      <nav className="mb-4 hidden items-center gap-2 text-sm text-white/50 md:flex">
+      <nav
+        aria-label={t("common:breadcrumb")}
+        className="mb-4 hidden items-center gap-2 text-sm text-white/50 md:flex"
+      >
         <Link to={listPath} className="transition hover:text-copper">
           {listLabel}
         </Link>
