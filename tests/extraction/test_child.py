@@ -55,3 +55,22 @@ def test_going_over_the_memory_limit_exits_with_the_memory_code():
 def test_an_unsupported_extension_gives_no_text():
     done = _run("txt", b"hello")
     assert (done.returncode, done.stdout) == (0, b"")
+
+
+def test_text_that_is_not_valid_unicode_is_written_with_replacements():
+    # A parser can return a lone surrogate from a malformed text map; a strict
+    # encode would make the child exit 1, which the worker retries as a fault.
+    script = (
+        "import sys\n"
+        "import rs_shared.extraction.text as text\n"
+        "text.extract_text = lambda content, ext: 'a\\ud800b'\n"
+        "from rs_shared.extraction import child\n"
+        f"sys.exit(child.main(['child', 'pdf', '{_LIMIT}']))\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", script],
+        input=b"%PDF",
+        capture_output=True,
+        timeout=60,
+    )
+    assert (done.returncode, done.stdout) == (0, b"a?b")

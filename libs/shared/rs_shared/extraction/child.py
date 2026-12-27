@@ -65,7 +65,9 @@ def _run(ext: str) -> int:
     logging.getLogger("rs_shared").addHandler(handler)
     text = extract_text(sys.stdin.buffer.read(), ext)
     with os.fdopen(out_fd, "wb") as out:
-        out.write(text.encode())
+        # "replace": a lone surrogate from a malformed text map must not crash the
+        # child (exit 1 reads as a fault and is retried); it becomes "?".
+        out.write(text.encode("utf-8", "replace"))
     return 0
 
 
