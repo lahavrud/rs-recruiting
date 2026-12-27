@@ -82,6 +82,7 @@ async def test_admin_gets_counts_shape(
     assert item["job_id"] == published_job.id
     assert item["job_status"] == "PUBLISHED"
     assert item["company_name"] == "Approved Company"
+    assert item["company_id"] == published_job.company_id
     assert item["counts"]["PENDING_ADMIN_REVIEW"] == 1
     assert item["counts"]["OFFER"] == 0
     assert "WITHDRAWN" not in item["counts"]
