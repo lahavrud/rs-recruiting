@@ -101,7 +101,10 @@ export default function Dialog({
             openerRef.current = openerOf(document.activeElement);
             const content = contentRef.current;
             const field = initialFocus === "field" ? content?.querySelector<HTMLElement>(FIRST_FIELD) : null;
-            (field ?? content)?.focus();
+            field?.focus();
+            // A field that can't take focus (display:none, a visually hidden file input)
+            // leaves it where it was: fall back to the dialog itself.
+            if (!field || document.activeElement !== field) content?.focus();
           }}
           // Radix returns focus to whatever had it at open, which is gone when that
           // was a menu item (body then gets it). Return it to the opener instead.

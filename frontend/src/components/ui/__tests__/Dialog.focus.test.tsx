@@ -16,10 +16,12 @@ function Harness({
   withField = false,
   inMenu = false,
   initialFocus,
+  isFieldUnfocusable = false,
 }: {
   withField?: boolean;
   inMenu?: boolean;
   initialFocus?: "field" | "dialog";
+  isFieldUnfocusable?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(inMenu);
@@ -57,7 +59,15 @@ function Harness({
         initialFocus={initialFocus}
         footer={<button type="button">delete</button>}
       >
-        {withField && <input aria-label="name" />}
+        {withField && (
+          <input
+            aria-label="name"
+            // A field the browser won't focus (display:none, a visually hidden file input).
+            ref={(el) => {
+              if (el && isFieldUnfocusable) el.focus = () => {};
+            }}
+          />
+        )}
       </Dialog>
     </>
   );
@@ -80,6 +90,12 @@ describe("Dialog focus", () => {
   it('with initialFocus="dialog", starts on the dialog even when it has a field', () => {
     // The job dialogs: their first field is a borderless title, where focus showed only a caret.
     render(<Harness withField initialFocus="dialog" />);
+    open();
+    expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Title" }));
+  });
+
+  it("falls back to the dialog when its first field can't take focus", () => {
+    render(<Harness withField isFieldUnfocusable />);
     open();
     expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Title" }));
   });
