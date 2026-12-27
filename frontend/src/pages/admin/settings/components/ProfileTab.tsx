@@ -2,11 +2,10 @@ import { useState, type FormEvent } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import SettingsGroup from "@/components/admin/patterns/SettingsGroup";
+import SettingsRow from "@/components/admin/patterns/SettingsRow";
 import Button from "@/components/ui/Button";
 import ErrorState from "@/components/ui/ErrorState";
-import Field from "@/components/ui/Field";
-import Icon from "@/components/ui/Icon";
-import SettingsCard from "@/components/ui/SettingsCard";
 import Skeleton from "@/components/ui/Skeleton";
 import { useToast } from "@/hooks/useToast";
 import { ADMIN_INPUT_CLS } from "@/styles/forms";
@@ -15,14 +14,13 @@ import type { AdminProfile, AdminProfileUpdate } from "@/types/auth";
 import { profileErrors, profileUpdate } from "../settingsFormUtils";
 import { useAdminProfile } from "../useSettingsData";
 
-/** The admin's name and phone, with the login email shown (it is not changed here). */
-export default function ProfileCard({ id }: { id: string }) {
+/** The profile tab: the admin's name and phone, with the login email shown (it is not changed here). */
+export default function ProfileTab() {
   const { t } = useTranslation(["admin", "common"]);
   const { profile, loading, error, reload, save } = useAdminProfile();
 
-  let body;
   if (error != null && !profile) {
-    body = (
+    return (
       <ErrorState
         variant="plain"
         message={t("admin:settings.profile.loadError")}
@@ -30,23 +28,18 @@ export default function ProfileCard({ id }: { id: string }) {
         onRetry={reload}
       />
     );
-  } else if (loading || !profile) {
-    body = (
+  }
+  if (loading || !profile) {
+    return (
       <div role="status" aria-busy="true" className="space-y-4">
-        <Skeleton shape="line" className="h-5 w-56" />
+        <Skeleton shape="line" className="h-5 w-40" />
+        <Skeleton className="h-control w-full" />
         <Skeleton className="h-control w-full" />
         <Skeleton className="h-control w-full" />
       </div>
     );
-  } else {
-    body = <ProfileForm profile={profile} onSave={save} />;
   }
-
-  return (
-    <SettingsCard id={id} headingLevel={2} icon={<Icon name="account" size="sm" />} title={t("admin:settings.profile.title")}>
-      {body}
-    </SettingsCard>
-  );
+  return <ProfileForm profile={profile} onSave={save} />;
 }
 
 function ProfileForm({
@@ -86,18 +79,18 @@ function ProfileForm({
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <p className="text-(length:--fs-label) text-fg-muted">{t("admin:settings.profile.email")}</p>
-        <p className="mt-1 text-(length:--text-body) text-fg">
-          <bdi dir="ltr">{profile.email}</bdi>
-        </p>
-        <p className="mt-1 text-(length:--fs-label) text-fg-muted">{t("admin:settings.profile.emailHint")}</p>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          id="settings-name"
+    <form noValidate onSubmit={handleSubmit}>
+      <SettingsGroup
+        title={t("admin:settings.profile.group")}
+        footer={
+          <Button type="submit" size="control-sm" pending={isSaving} disabled={!isDirty}>
+            {t("admin:settings.profile.save")}
+          </Button>
+        }
+      >
+        <SettingsRow
           label={t("admin:settings.profile.name")}
+          htmlFor="settings-name"
           error={shown.name ? t(shown.name) : undefined}
         >
           <input
@@ -105,13 +98,14 @@ function ProfileForm({
             autoComplete="name"
             value={name}
             aria-invalid={shown.name ? true : undefined}
+            aria-describedby={shown.name ? "settings-name-error" : undefined}
             onChange={(e) => setName(e.target.value)}
             className={ADMIN_INPUT_CLS}
           />
-        </Field>
-        <Field
-          id="settings-phone"
+        </SettingsRow>
+        <SettingsRow
           label={t("admin:settings.profile.phone")}
+          htmlFor="settings-phone"
           error={shown.phone ? t(shown.phone) : undefined}
         >
           <input
@@ -122,16 +116,17 @@ function ProfileForm({
             placeholder="050-1234567"
             value={phone}
             aria-invalid={shown.phone ? true : undefined}
+            aria-describedby={shown.phone ? "settings-phone-error" : undefined}
             onChange={(e) => setPhone(e.target.value)}
             className={`text-end ${ADMIN_INPUT_CLS}`}
           />
-        </Field>
-      </div>
-      <div className="flex justify-end">
-        <Button type="submit" size="control-sm" pending={isSaving} disabled={!isDirty}>
-          {t("admin:settings.profile.save")}
-        </Button>
-      </div>
+        </SettingsRow>
+        <SettingsRow label={t("admin:settings.profile.email")} hint={t("admin:settings.profile.emailHint")}>
+          <p className="text-(length:--text-body) text-fg">
+            <bdi dir="ltr">{profile.email}</bdi>
+          </p>
+        </SettingsRow>
+      </SettingsGroup>
     </form>
   );
 }

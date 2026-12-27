@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 
 import { useTranslation } from "react-i18next";
 
@@ -54,7 +54,22 @@ function parseDevice(ua: string | null, fallback: string): string {
   return fallback;
 }
 
+/** The group look of the admin settings: a small title over the content, no card around it. */
+function GroupFrame({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+  const headingId = useId();
+  return (
+    <section id={id} tabIndex={id ? -1 : undefined} aria-labelledby={headingId} className="scroll-mt-6 focus:outline-none">
+      <h2 id={headingId} className="text-(length:--text-body) font-medium text-fg">
+        {title}
+      </h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
 interface SessionsSectionProps {
+  /** `card` (the default) is a bordered panel with an icon; `group` is the admin settings' titled group. */
+  variant?: "card" | "group";
   /** The anchor a settings index links to. */
   id?: string;
   headingLevel?: 2 | 3;
@@ -62,7 +77,7 @@ interface SessionsSectionProps {
   reloadKey?: number;
 }
 
-export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: SessionsSectionProps = {}) {
+export default function SessionsSection({ id, headingLevel, reloadKey = 0, variant = "card" }: SessionsSectionProps = {}) {
   const { t } = useTranslation("ui");
   const { logout } = useAuth();
   const [refreshTick, setRefreshTick] = useState(0);
@@ -114,13 +129,8 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: Ses
       : "confirmOthers";
   const unknownDevice = t("ui:sessions.unknownDevice");
 
-  return (
-    <SettingsCard
-      id={id}
-      headingLevel={headingLevel}
-      icon={<Icon name="desktop" size="sm" />}
-      title={t("ui:sessions.title")}
-    >
+  const body = (
+    <>
       <p className="mb-3 text-(length:--text-small) text-fg-muted">
         {t("ui:sessions.description")}
       </p>
@@ -218,6 +228,18 @@ export default function SessionsSection({ id, headingLevel, reloadKey = 0 }: Ses
         onConfirm={handleConfirm}
         isPending={busy}
       />
+    </>
+  );
+  if (variant === "group") {
+    return (
+      <GroupFrame id={id} title={t("ui:sessions.title")}>
+        {body}
+      </GroupFrame>
+    );
+  }
+  return (
+    <SettingsCard id={id} headingLevel={headingLevel} icon={<Icon name="desktop" size="sm" />} title={t("ui:sessions.title")}>
+      {body}
     </SettingsCard>
   );
 }
