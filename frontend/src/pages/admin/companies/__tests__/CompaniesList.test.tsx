@@ -50,6 +50,7 @@ function profile(id: number, name: string, over: Record<string, unknown> = {}) {
     contact_mobile_phone: "054-1234567",
     contact_landline_phone: null,
     contact_email: `c${id}@test.com`,
+    created_at: "2026-03-14T08:00:00Z",
     ...over,
   } as unknown as ActiveCompanyRead["company_profile"];
 }
@@ -96,6 +97,14 @@ function renderList(path = "/admin/companies") {
       <Search />
     </MemoryRouter>,
   );
+}
+
+/** The sort menu from the keyboard: Enter on the trigger opens it, Enter on an item picks it. */
+async function chooseSort(label: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: "מיון" }), { key: "Enter" });
+  const item = await screen.findByRole("menuitem", { name: label });
+  item.focus();
+  fireEvent.keyDown(item, { key: "Enter" });
 }
 
 const INVITE = {
@@ -169,6 +178,44 @@ describe("CompaniesList", () => {
       "href",
       expect.stringContaining("wa.me/972541234567"),
     );
+  });
+
+  it("shows when each company joined", async () => {
+    renderList();
+    await screen.findByRole("link", { name: "מגן אבטחה" });
+    expect(screen.getAllByText("הצטרפה ב־14 במרץ 2026")).toHaveLength(2);
+  });
+
+  it("asks the server for the companies by name, A to Z, unless the URL says otherwise", async () => {
+    renderList();
+    await screen.findByRole("link", { name: "מגן אבטחה" });
+    expect(getActiveCompanies).toHaveBeenLastCalledWith({ cursor: null, sort: "name", order: "asc" });
+    expect(screen.getByRole("button", { name: "מיון" })).toHaveTextContent("שם (א-ת)");
+  });
+
+  it("reads the sort from the URL and fetches that order from the first page", async () => {
+    renderList("/admin/companies?sort=joined&order=asc");
+    await screen.findByRole("link", { name: "מגן אבטחה" });
+    expect(getActiveCompanies).toHaveBeenCalledWith({ cursor: null, sort: "created_at", order: "asc" });
+    expect(screen.getByRole("button", { name: "מיון" })).toHaveTextContent("הצטרפות (הישנות ראשונות)");
+  });
+
+  it("sorts by join date, newest first, from the keyboard, and keeps it in the URL", async () => {
+    renderList();
+    await screen.findByRole("link", { name: "מגן אבטחה" });
+    vi.mocked(getActiveCompanies).mockResolvedValue(page([ACTIVE[1], ACTIVE[0]]));
+
+    await chooseSort("הצטרפות (החדשות ראשונות)");
+
+    await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("?sort=joined"));
+    expect(getActiveCompanies).toHaveBeenLastCalledWith({ cursor: null, sort: "created_at", order: "desc" });
+    const names = (await screen.findAllByRole("link", { name: /ניקיון פלוס|מגן אבטחה/ })).map((l) => l.textContent);
+    expect(names).toEqual(["ניקיון פלוס", "מגן אבטחה"]);
+    expect(screen.getByRole("button", { name: "מיון" })).toHaveTextContent("הצטרפות (החדשות ראשונות)");
+
+    // Back to the default leaves no param behind.
+    await chooseSort("שם (א-ת)");
+    await waitFor(() => expect(screen.getByTestId("search")).toBeEmptyDOMElement());
   });
 
   it("filters the loaded companies by name and contact", async () => {

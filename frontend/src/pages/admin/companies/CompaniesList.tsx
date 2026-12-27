@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import SortControl from "@/components/admin/SortControl";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
@@ -14,7 +15,15 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 
 import CreateCompanyDialog from "../components/CreateCompanyDialog";
 import InviteFormDialog from "../components/InviteFormDialog";
-import { matchesInvite, matchesPendingCompany, matchesQuery } from "./companiesUtils";
+import {
+  type CompanyOrder,
+  type CompanySort,
+  matchesInvite,
+  matchesPendingCompany,
+  matchesQuery,
+  readCompanySort,
+  writeCompanySort,
+} from "./companiesUtils";
 import CompanyRow, { COMPANY_COLS } from "./components/CompanyRow";
 import InvitesSection from "./components/InvitesSection";
 import PendingSection from "./components/PendingSection";
@@ -32,6 +41,8 @@ const SKELETON_ROWS = 5;
  *
  * `?view=pending` (the registration email, the home's status line) needs nothing: pending is
  * on top. `?view=invites` opens the invites; `?action=invite` also opens the invite form.
+ * `?sort=name|joined` (and `?order=asc|desc` when it isn't the sort's natural direction: names
+ * A to Z, join dates newest first) orders the active companies; with neither, by name.
  */
 export default function CompaniesList() {
   const { t } = useTranslation(["admin", "common"]);
@@ -62,7 +73,17 @@ export default function CompaniesList() {
   }, [params, setParams]);
 
   // The infinite lists' sentinels are taken apart: the hooks lint reads any object holding one as a ref.
-  const { loadMoreAt, ...companies } = useCompanies();
+  const { sort, order } = useMemo(() => readCompanySort(params), [params]);
+  const setSort = (nextSort: CompanySort, nextOrder: CompanyOrder) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        writeCompanySort(next, nextSort, nextOrder);
+        return next;
+      },
+      { replace: true },
+    );
+  const { loadMoreAt, ...companies } = useCompanies(sort, order);
   const { loadMoreAt: pendingLoadMoreAt, ...pending } = usePendingCompanyList(() => {
     companies.reload();
     companies.reloadCounts();
@@ -175,6 +196,21 @@ export default function CompaniesList() {
         <h2 id="companies-heading" className="sr-only">
           {t("admin:companies.tabs.active")}
         </h2>
+        {!companies.error && (companies.isLoading || companies.companies.length > 0) && (
+          <div className="mb-3 w-full sm:ms-auto sm:w-72">
+            <SortControl
+              ariaLabel={t("admin:companiesList.sort.label")}
+              value={`${sort}:${order}`}
+              onChange={(col, ord) => setSort(col as CompanySort, ord)}
+              options={[
+                { value: "name:asc", label: t("admin:companiesList.sort.nameAsc") },
+                { value: "name:desc", label: t("admin:companiesList.sort.nameDesc") },
+                { value: "joined:desc", label: t("admin:companiesList.sort.joinedDesc") },
+                { value: "joined:asc", label: t("admin:companiesList.sort.joinedAsc") },
+              ]}
+            />
+          </div>
+        )}
         {list}
       </section>
 

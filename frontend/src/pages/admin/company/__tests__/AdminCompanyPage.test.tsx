@@ -53,6 +53,7 @@ function page(over: Partial<Page> = {}): Page {
       contact_last_name: "לוי",
       contact_mobile_phone: "0501234567",
       contact_landline_phone: null,
+      created_at: "2026-03-14T08:00:00Z",
     },
     account: "active",
     jobs: [
@@ -149,6 +150,22 @@ describe("the company page", () => {
       "href",
       expect.stringContaining("/admin/jobs/11"),
     );
+  });
+
+  it("says when an active company joined, on the account line, and only then", async () => {
+    mocks.getCompanyPage.mockResolvedValueOnce(page());
+    const { unmount } = renderAt();
+    expect(await screen.findByText("חשבון פעיל")).toBeInTheDocument();
+    expect(screen.getByText("הצטרפה ב־14 במרץ 2026")).toBeInTheDocument();
+    unmount();
+
+    for (const account of ["awaiting_approval", "link_expired", "invited", "no_account"] as const) {
+      mocks.getCompanyPage.mockResolvedValueOnce(page({ account }));
+      const view = renderAt();
+      await screen.findByRole("heading", { level: 1, name: NAME });
+      expect(screen.queryByText(/הצטרפה ב/)).not.toBeInTheDocument();
+      view.unmount();
+    }
   });
 
   it("approves a company that waits, and reloads its account", async () => {

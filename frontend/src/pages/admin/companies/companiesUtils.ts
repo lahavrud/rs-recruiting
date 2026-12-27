@@ -9,6 +9,36 @@ import { phoneDigitTerms } from "@/utils/phoneSearch";
 // +972 or 00972 stands for the leading 0 (`_IL_PREFIX` in services/admin/_filters.py).
 const IL_PREFIX = /^(00)?972/;
 
+export type CompanySort = "name" | "joined";
+export type CompanyOrder = "asc" | "desc";
+
+/** The list's default: by name, A to Z (the order the admin finds a company by). */
+export const DEFAULT_COMPANY_SORT = { sort: "name", order: "asc" } as const satisfies {
+  sort: CompanySort;
+  order: CompanyOrder;
+};
+
+/** Each sort's natural direction: names A to Z, join dates newest first. */
+const NATURAL_ORDER: Record<CompanySort, CompanyOrder> = { name: "asc", joined: "desc" };
+
+/** The sort `?sort=name|joined` and `?order=asc|desc` name; anything else is the default. */
+export function readCompanySort(params: URLSearchParams): { sort: CompanySort; order: CompanyOrder } {
+  const rawSort = params.get("sort");
+  const sort: CompanySort = rawSort === "joined" || rawSort === "name" ? rawSort : DEFAULT_COMPANY_SORT.sort;
+  const rawOrder = params.get("order");
+  const order: CompanyOrder = rawOrder === "asc" || rawOrder === "desc" ? rawOrder : NATURAL_ORDER[sort];
+  return { sort, order };
+}
+
+/** Writes a sort into `?sort=&order=`, leaving out what the default or the sort's natural direction says. */
+export function writeCompanySort(params: URLSearchParams, sort: CompanySort, order: CompanyOrder): void {
+  params.delete("sort");
+  params.delete("order");
+  const isDefault = sort === DEFAULT_COMPANY_SORT.sort && order === DEFAULT_COMPANY_SORT.order;
+  if (!isDefault) params.set("sort", sort);
+  if (!isDefault && order !== NATURAL_ORDER[sort]) params.set("order", order);
+}
+
 /** A company row shows this many of its open jobs by name; the rest as "and N more". */
 export const MAX_JOBS_SHOWN = 3;
 

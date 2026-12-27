@@ -506,6 +506,61 @@ async def test_list_active_companies_sort_by_name(mock_email, session: AsyncSess
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("order", ["asc", "desc"])
+async def test_list_active_companies_join_date_order_is_stable_across_pages(
+    order: str, session: AsyncSession
+):
+    """The admin's "joined" sort is `created_at`: ties (profiles made in one
+    batch) fall back to the id in the same direction, so paging with a keyset
+    neither repeats nor skips a company."""
+    base = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    # Two pairs share a timestamp; ids follow creation order.
+    stamps = [0, 0, 5, 9, 9, 12, 12]
+    ids: list[int] = []
+    for i, days in enumerate(stamps):
+        created = await admin_create_company(
+            CompanyProfileAdminCreate(
+                name=f"Company {i}",
+                company_id=f"{100000000 + i}",
+                address="רח' כלשהי 1",
+                contact_email=f"join{i}@example.com",
+                contact_first_name="אורי",
+                contact_last_name="ישיר",
+                contact_mobile_phone="0501234567",
+            ),
+            session,
+        )
+        profile = (
+            await session.execute(
+                select(CompanyProfile).where(CompanyProfile.id == created.id)  # pyright: ignore[reportArgumentType]
+            )
+        ).scalar_one()
+        profile.created_at = base + timedelta(days=days)
+        ids.append(created.id)
+    await session.commit()
+
+    seen: list[int] = []
+    cursor = None
+    while True:
+        page = await list_active_companies(
+            session,
+            cursor=cursor,
+            limit=2,
+            sort="created_at",
+            order=order,  # pyright: ignore[reportArgumentType]
+        )
+        seen.extend(item.company_profile.id for item in page.items)
+        cursor = page.next_cursor
+        if cursor is None:
+            break
+
+    expected = sorted(
+        ids, key=lambda cid: (stamps[ids.index(cid)], cid), reverse=order == "desc"
+    )
+    assert seen == expected
+
+
+@pytest.mark.asyncio
 @patch("rs_shared.services.auth.registration.queue_email")
 async def test_list_active_companies_cursor_rejects_sort_change(
     mock_email, session: AsyncSession
