@@ -70,6 +70,13 @@ export function useCompanyPage(profileId: number) {
       // Flushed, so the status line already reads the new state when the caller focuses it.
       flushSync(() => setState({ kind: "ready", page: fresh }));
     } catch {
+      // The approval went through; only the reload failed. Show the account as invited (the buttons
+      // stay gone, so no second link) and retry the reload.
+      flushSync(() =>
+        setState((s) =>
+          s.kind === "ready" ? { kind: "ready", page: { ...s.page, account: "invited" } } : s,
+        ),
+      );
       reload();
     }
   }, [userId, profileId, reload]);

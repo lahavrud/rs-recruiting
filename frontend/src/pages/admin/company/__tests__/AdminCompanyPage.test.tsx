@@ -392,4 +392,18 @@ describe("the company page", () => {
     const h1 = await screen.findByRole("heading", { level: 1, name: "חברה" });
     await waitFor(() => expect(document.activeElement).toBe(h1));
   });
+
+  it("keeps the buttons gone when the reload after an approval fails", async () => {
+    mocks.getCompanyPage.mockResolvedValueOnce(page({ account: "awaiting_approval" }));
+    mocks.approveCompany.mockResolvedValue({});
+    mocks.getCompanyPage.mockRejectedValueOnce(refused(500));
+    let retry: (p: Page) => void = () => {};
+    mocks.getCompanyPage.mockReturnValueOnce(new Promise<Page>((r) => (retry = r)));
+    renderAt();
+    fireEvent.click(await screen.findByRole("button", { name: "אישור החברה" }));
+    expect(await screen.findByText("אושרה. ממתינה להפעלת החשבון")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "אישור החברה" })).not.toBeInTheDocument();
+    expect(mocks.approveCompany).toHaveBeenCalledTimes(1);
+    retry(page({ account: "invited" }));
+  });
 });

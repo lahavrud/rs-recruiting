@@ -60,7 +60,7 @@ function CompanyPage({ profileId }: { profileId: number }) {
           ref={failedHeading}
           data-page-heading
           tabIndex={-1}
-          className="sr-only outline-none"
+          className="mb-4 text-title font-semibold text-fg outline-none"
         >
           {t("admin:companyPage.titleLoading")}
         </h1>
@@ -113,7 +113,7 @@ function Missing() {
   const { t } = useTranslation("admin");
   usePageTitle(t("admin:companyPage.notFound"));
   return (
-    <div className={`${PAGE_CLS} py-14`}>
+    <div className="mx-auto w-full max-w-[1080px] py-14">
       {/* The page's one h1 (EmptyState's plain variant renders an h2); usePageTitle focuses it. */}
       <h1 data-page-heading className="text-title font-semibold text-fg outline-none">
         {t("admin:companyPage.notFound")}
