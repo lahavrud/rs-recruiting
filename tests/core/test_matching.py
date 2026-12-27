@@ -338,3 +338,39 @@ async def test_match_candidate_task_does_not_restore_a_scrubbed_profiles_summary
 )
 def test_extension_of(name, expected):
     assert _extension_of(name) == expected
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_skips_an_erased_profile_before_any_cv_read(
+    company_profile,
+):
+    """A profile erased while the task waited in the queue: its CV is neither
+    downloaded nor sent to the summary provider."""
+    from datetime import datetime, timezone
+
+    candidate_id = await _make_candidate_with_resume()
+    async with TestSessionLocal() as s:
+        c = await s.get(CandidateProfile, candidate_id)
+        c.deleted_at = datetime.now(timezone.utc)
+        await s.commit()
+    storage = _storage_returning(_make_resume_docx("Should never be read."))
+    generation = MagicMock()
+    generation.summarize_resume = AsyncMock(return_value="x")
+
+    with (
+        patch("rs_shared.core.matching.async_session", TestSessionLocal),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider", return_value=storage
+        ),
+        patch(
+            "rs_shared.core.services.generation.get_generation_provider",
+            return_value=generation,
+        ),
+    ):
+        await match_candidate_task(candidate_id)
+
+    storage.download_file.assert_not_called()
+    generation.summarize_resume.assert_not_called()
+    async with TestSessionLocal() as s:
+        c = await s.get(CandidateProfile, candidate_id)
+        assert c.parsed_text is None and c.resume_summary is None

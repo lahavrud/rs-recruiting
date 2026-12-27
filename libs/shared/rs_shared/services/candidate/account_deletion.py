@@ -34,6 +34,7 @@ from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.candidate_profiles import (
     find_candidate_by_email,
     find_case_variants,
+    lock_candidate_profile,
     scrub_candidate_pii,
 )
 from rs_shared.services.utils.resume_upload import (
@@ -133,17 +134,23 @@ async def request_account_deletion(
 
 
 async def _load_active_deletion_token(
-    raw_token: str, session: AsyncSession
+    raw_token: str, session: AsyncSession, *, lock: bool = True
 ) -> AccountDeletionToken:
-    """Load a deletion token only if it is still usable (not used, not expired)."""
-    result = await session.execute(
-        select(AccountDeletionToken)
-        .where(
-            AccountDeletionToken.token_hash  # pyright: ignore[reportArgumentType]
-            == hash_token(raw_token)
-        )
-        .with_for_update()
+    """Load a deletion token only if it is still usable (not used, not expired).
+
+    ``lock=False`` is the unlocked pre-check ``confirm_deletion`` runs before it
+    takes the profile locks; it re-loads the token locked afterwards.
+    """
+    query = select(AccountDeletionToken).where(
+        AccountDeletionToken.token_hash  # pyright: ignore[reportArgumentType]
+        == hash_token(raw_token)
     )
+    if lock:
+        # ``populate_existing``: the unlocked pre-check already put the token in
+        # the identity map; without it the locked read keeps the stale
+        # ``used``/``expires_at`` and never sees a concurrent consume.
+        query = query.with_for_update().execution_options(populate_existing=True)
+    result = await session.execute(query)
     record = result.scalar_one_or_none()
     if record is None or record.used:
         logger.warning(
@@ -190,20 +197,15 @@ async def confirm_deletion(
 
     Raises ``InvalidAccountDeletionTokenError`` if the token is unusable.
     """
-    token = await _load_active_deletion_token(raw_token, session)
-    token.used = True
-
+    # Lock order: the profiles (in id order), then the token. The retention
+    # purge locks a profile and then deletes it, which cascades to its token;
+    # a confirm that held the token first and then waited for the profile
+    # deadlocked with it. So the token is read unlocked here, and locked and
+    # validated again only once every profile it will erase is held.
+    token = await _load_active_deletion_token(raw_token, session, lock=False)
     profile = await session.get(CandidateProfile, token.candidate_profile_id)
     if profile is None:
         # FK CASCADE should have removed the token too; treat as success.
-        return
-
-    if profile.deleted_at is not None:
-        # Admin already tombstoned this profile — acknowledge without re-running.
-        logger.info(
-            "account_deletion_confirm_noop_already_tombstoned",
-            extra={"profile_id": profile.id},
-        )
         return
 
     # A request for an address deletes everything held under it: older data
@@ -213,9 +215,36 @@ async def confirm_deletion(
     variants = [
         p
         for p in await find_case_variants(profile.email, session)
-        if p.id != profile.id and p.deleted_at is None
+        if p.id != profile.id
     ]
+    targets: list[CandidateProfile] = []
+    own_gone = False
     for target in sorted([profile, *variants], key=lambda p: p.id or 0):
+        # ``populate_existing`` re-reads each under its lock, so a profile the
+        # admin erased or the purge deleted meanwhile is seen as such.
+        locked = await lock_candidate_profile(session, profile_id=target.id)
+        if target.id == profile.id and locked is None:
+            own_gone = True
+        if locked is not None and locked.deleted_at is None:
+            targets.append(locked)
+    if not own_gone:
+        # Re-read under the locks. When the purge deleted the token's own
+        # profile, its token went with it: nothing to consume.
+        token = await _load_active_deletion_token(raw_token, session)
+        token.used = True
+
+    if not targets:
+        # Nothing live left under the address (purged or already erased).
+        logger.info(
+            "account_deletion_confirm_noop_nothing_live",
+            extra={"profile_id": profile.id, "own_gone": own_gone},
+        )
+        return
+
+    # Every live locked profile is erased, even when the token's own profile
+    # is gone: a case variant the purge kept must not survive a confirm that
+    # reports success.
+    for target in targets:
         await _tombstone(target, session, storage=storage, ip_address=ip_address)
 
 
@@ -226,7 +255,7 @@ async def _tombstone(
     storage: StorageProvider,
     ip_address: str | None,
 ) -> None:
-    """Steps 2-6 of ``confirm_deletion`` for one profile."""
+    """Steps 2-6 of ``confirm_deletion`` for one profile, whose lock is held."""
     resume_keys = await candidate_resume_keys(profile.id, profile.resume_path, session)  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
     # NULL application resume snapshots and notes (rows themselves are kept).
     await session.execute(

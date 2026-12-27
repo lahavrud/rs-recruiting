@@ -22,6 +22,7 @@ from tests.conftest import (
     TestSessionLocal,
     assert_profile_lock_first,
     recorded_sql,
+    wait_for_lock_waiter,
 )
 
 
@@ -396,3 +397,72 @@ async def test_edit_locks_the_profile_before_the_application(test_db):
             )
         assert_profile_lock_first(statements)
         await session.rollback()
+
+
+@pytest.mark.asyncio
+async def test_edit_waiting_behind_an_erase_refuses_and_attaches_no_cv(
+    session: AsyncSession,
+):
+    """The edit reaches the profile lock while an admin erase holds it. After
+    the erase commits it must refuse (404) and store no CV, not point the
+    erased candidate's application at a new file."""
+    import asyncio
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    from rs_shared.core.infrastructure.transactions import transactional
+    from rs_shared.services.admin.candidates import admin_tombstone_candidate
+    from rs_shared.services.candidate.applications import (
+        ApplicationEditData,
+        edit_my_application,
+    )
+
+    job = await _company_and_job(session)
+    cand = await _candidate(session, "edit@test.com")
+    app = await _app(
+        session,
+        candidate_id=cand.id,
+        job_id=job.id,
+        resume_path="resumes/k.pdf",
+    )
+    await session.commit()
+    cand_id, app_id = cand.id, app.id
+
+    storage = MagicMock()
+    storage.delete_file = AsyncMock(return_value=True)
+    upload = AsyncMock(return_value=("resumes/n.pdf", "h"))
+
+    async def edit() -> None:
+        async with TestSessionLocal() as s, transactional(s):
+            await edit_my_application(
+                s,
+                candidate_id=cand_id,
+                application_id=app_id,
+                data=ApplicationEditData(
+                    service_concept=None,
+                    salary_expectations=None,
+                    strength=None,
+                    growth_area=None,
+                    resume_bytes=b"%PDF-1.4" + b"\x00" * 50,
+                    resume_filename="Jane_Doe_CV.pdf",
+                ),
+                storage=storage,
+            )
+
+    with patch(
+        "rs_shared.services.candidate.applications.validate_and_upload_resume", upload
+    ):
+        async with TestSessionLocal() as admin, transactional(admin):
+            await admin_tombstone_candidate(cand_id, admin, storage=storage)
+            editing = asyncio.create_task(edit())
+            await wait_for_lock_waiter()
+        with pytest.raises(ApplicationNotFoundError):
+            await asyncio.wait_for(editing, 10)
+
+    upload.assert_not_called()
+    async with TestSessionLocal() as s:
+        stored = (
+            await s.execute(
+                select(Application.resume_path).where(Application.id == app_id)  # pyright: ignore[reportArgumentType]
+            )
+        ).scalar_one()
+        assert stored is None

@@ -14,21 +14,28 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.models import Application, CandidateProfile
+from rs_shared.models import Application, CandidateProfile, User
 from rs_shared.schemas import CandidateProfileCreate
+from rs_shared.services.exceptions import CandidateNotFoundError
 
 logger = logging.getLogger(__name__)
 
 
 async def lock_candidate_profile(
-    session: AsyncSession, *, profile_id: int | None = None, user_id: int | None = None
+    session: AsyncSession,
+    *,
+    profile_id: int | None = None,
+    user_id: int | None = None,
+    refuse_erased: bool = False,
 ) -> CandidateProfile | None:
     """``SELECT … FOR UPDATE`` the candidate's profile, re-read from the row.
 
     Every flow that points a row at a CV file or releases one takes this lock
     first, then touches applications: apply (whose fallback CV is the
     profile's), the profile's own upload and removal, the application edit,
-    the admin replace and the candidate's missing-CV upload. Without it an
+    the admin replace, the candidate's missing-CV upload, and the three
+    deletions (the candidate's own, the admin erase, the retention purge),
+    which read the CV keys to delete only once they hold it. Without it an
     admin replace could delete a file an apply in flight was about to point a
     new application at (``discard_resume_file`` counts only committed rows),
     or overwrite a profile CV the candidate uploaded meanwhile. Always the
@@ -37,6 +44,13 @@ async def lock_candidate_profile(
     ``populate_existing`` refreshes an instance already in the session, so a
     value read before the lock (the request's dependency loaded the profile)
     is never used after it. Returns None when there is no such profile.
+
+    ``refuse_erased`` (with ``user_id``, for a flow that must not proceed on a
+    candidate erased while it waited for this lock): raise
+    ``CandidateNotFoundError`` for a tombstoned profile, or for a missing one
+    whose user is gone too (an erase deletes the user and clears the link). A
+    user with no linked profile yet (the apply links it by email) still gets
+    None back.
     """
     if (profile_id is None) == (user_id is None):
         raise ValueError("pass exactly one of profile_id, user_id")
@@ -48,7 +62,24 @@ async def lock_candidate_profile(
         .with_for_update()
         .execution_options(populate_existing=True)
     )
-    return result.scalar_one_or_none()
+    locked = result.scalar_one_or_none()
+    if refuse_erased:
+        await _refuse_if_erased(session, locked, user_id)
+    return locked
+
+
+async def _refuse_if_erased(
+    session: AsyncSession, locked: CandidateProfile | None, user_id: int | None
+) -> None:
+    if locked is not None:
+        erased = locked.deleted_at is not None
+    else:
+        erased = (
+            await session.scalar(select(User.id).where(User.id == user_id))  # pyright: ignore[reportArgumentType]
+            is None
+        )
+    if erased:
+        raise CandidateNotFoundError("Candidate not found")
 
 
 def scrub_candidate_pii(profile: CandidateProfile) -> None:
