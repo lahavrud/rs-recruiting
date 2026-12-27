@@ -50,7 +50,12 @@ function gtmPlugin(containerId: string): Plugin {
     transformIndexHtml: {
       order: "pre",
       handler(html) {
-        return html.replace("<head>", `<head>\n    ${headSnippet}`);
+        // Insert after <meta charset> and the viewport meta, not right after
+        // <head>: browsers only sniff an encoding declared in the first 1024
+        // bytes, and this snippet is ~1.3 kB. Hebrew page, so it matters.
+        const anchor = /<meta\s+name="viewport"[^>]*>/;
+        if (!anchor.test(html)) throw new Error("gtm-inject: viewport <meta> not found in index.html");
+        return html.replace(anchor, (m) => `${m}\n    ${headSnippet}`);
       },
     },
   };
