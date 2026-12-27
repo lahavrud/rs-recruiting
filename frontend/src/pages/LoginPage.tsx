@@ -46,6 +46,9 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [isRememberMeChecked, setIsRememberMeChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A refused sign-in names no field, so focus goes to the form's alert: otherwise it
+  // falls to <body> and a keyboard user starts again from the top.
+  const errorRef = useRef<HTMLDivElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({ email: "", password: "" });
   // When login fails with `account_pending_activation`, expose a resend link
@@ -172,6 +175,7 @@ export default function LoginPage() {
       } else {
         setError(t("auth:login.errors.unexpectedError"));
       }
+      requestAnimationFrame(() => errorRef.current?.focus());
     } finally {
       setIsSubmitting(false);
     }
@@ -197,9 +201,11 @@ export default function LoginPage() {
             onRestart={handleMfaRestart}
           />
         ) : (
-          <form className="space-y-5 px-6 sm:px-8" onSubmit={handleSubmit}>
+          // noValidate: the browser's own bubble ("Please fill out this field.", in the
+          // browser's language) would block the Hebrew errors and the first-field focus.
+          <form noValidate className="space-y-5 px-6 sm:px-8" onSubmit={handleSubmit}>
             {error && (
-              <div role="alert" className={errorAlertCls}>
+              <div ref={errorRef} role="alert" tabIndex={-1} className={`${errorAlertCls} outline-none`}>
                 {error}
                 {pendingActivationEmail && (
                   <div className="mt-2 text-xs text-white/60">

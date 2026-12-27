@@ -108,6 +108,27 @@ describe("LoginPage", () => {
     expect(password).toHaveAccessibleDescription(t("auth:login.validation.passwordMin"));
     expect(mockLogin).not.toHaveBeenCalled();
   });
+
+  it("turns off the browser's own check, so the Hebrew errors and the focus run", () => {
+    renderAt("/login", <LoginPage />);
+    const form = screen.getByLabelText(t("auth:login.emailLabel")).closest("form")!;
+    expect(form).toHaveAttribute("novalidate");
+  });
+
+  it("focuses the alert after a refused sign-in, which names no field", async () => {
+    mockLogin.mockRejectedValueOnce(httpError(401, "invalid_credentials"));
+    renderAt("/login", <LoginPage />);
+    fireEvent.change(screen.getByLabelText(t("auth:login.emailLabel")), {
+      target: { value: "dana@example.com" },
+    });
+    const password = screen.getByLabelText(t("auth:login.passwordLabel"));
+    fireEvent.change(password, { target: { value: "long-enough-1" } });
+    fireEvent.submit(password.closest("form")!);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(t("auth:login.errors.loginFailed"));
+    await waitFor(() => expect(alert).toHaveFocus());
+  });
 });
 
 describe("RegisterCandidatePage", () => {

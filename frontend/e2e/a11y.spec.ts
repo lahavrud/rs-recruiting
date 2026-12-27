@@ -98,6 +98,7 @@ test("the cookie banner has no serious or critical axe violations", async ({
 const ERROR_STATES = [
   { path: "/register-candidate", submit: "יצירת חשבון" },
   { path: "/forgot-password", submit: "שליחת קישור איפוס" },
+  { path: "/login", submit: "התחברות" },
   { path: `/jobs/${JOB.id}/apply`, submit: "המשך" },
 ];
 
