@@ -1,6 +1,7 @@
 import axios from "axios";
 
 import { checkPasswordComplexity } from "@/utils/passwordComplexity";
+import { RESUME_MAX_FILE_SIZE_MB } from "@/utils/resume";
 import { EMAIL_RE, MOBILE_RE } from "@/utils/validators";
 
 import type { TFunction } from "i18next";
@@ -131,6 +132,83 @@ const INVALID_FIELD_MESSAGES: Record<string, string> = {
   phone: "publicJobs:application.validation.phoneFormat",
   linkedin_url: "publicJobs:application.validation.urlLinkedin",
 };
+
+/** The apply wizard's step heading, focused on a step change. */
+export const STEP_HEADING_ID = "apply-step-heading";
+
+/**
+ * A refused submit that belongs to one field: the step it lives on and the
+ * message to show under it.
+ */
+export interface ApplyFieldError {
+  step: 1 | 2 | 3;
+  field: string;
+  message: string;
+}
+
+/**
+ * Maps a submit failure the server pins on a field (an identity field it
+ * rejected, the CV, a consent, the claim password's confirmation) to that
+ * field, so the wizard can show it there and move the candidate to it.
+ * Returns an empty list for anything else; `describeServerError` then gives
+ * the form-level message.
+ */
+export function applyFieldErrors(t: TFunction, err: unknown): ApplyFieldError[] {
+  if (!axios.isAxiosError(err)) return [];
+  const httpStatus = err.response?.status;
+  const detail = err.response?.data?.detail;
+  if (httpStatus === 422 && typeof detail === "object" && detail?.error_code === "invalid_fields") {
+    return ((detail.fields ?? []) as string[])
+      .filter((f) => INVALID_FIELD_MESSAGES[f])
+      .map((f) => ({ step: 1, field: f, message: t(INVALID_FIELD_MESSAGES[f]) }));
+  }
+  // The address belongs to an account: the fix is in step 1's email field (another
+  // address, or signing in), so the message goes there rather than above the form.
+  if (
+    httpStatus === 409 &&
+    typeof detail === "object" &&
+    detail?.error_code === "email_already_registered"
+  ) {
+    return [
+      { step: 1, field: "email", message: t("publicJobs:application.errors.emailAlreadyRegistered") },
+    ];
+  }
+  const resumeKey =
+    httpStatus === 413
+      ? "fileTooBig"
+      : detail === "unsupported_file_type"
+        ? "invalidExtension"
+        : detail === "resume_required"
+          ? "required"
+          : null;
+  if (resumeKey) {
+    return [
+      {
+        step: 2,
+        field: "resume",
+        message: t(`publicJobs:application.resumeErrors.${resumeKey}`, {
+          maxSize: RESUME_MAX_FILE_SIZE_MB,
+        }),
+      },
+    ];
+  }
+  if (httpStatus === 400 && detail === "privacy_consent_required") {
+    return [{ step: 3, field: "privacy", message: t("publicJobs:application.validation.privacyRequired") }];
+  }
+  if (httpStatus === 400 && detail === "terms_consent_required") {
+    return [{ step: 3, field: "terms", message: t("publicJobs:application.validation.termsRequired") }];
+  }
+  if (httpStatus === 400 && detail === "passwords_do_not_match") {
+    return [
+      {
+        step: 3,
+        field: "claim_password_confirm",
+        message: t("publicJobs:application.validation.passwordMismatch"),
+      },
+    ];
+  }
+  return [];
+}
 
 /**
  * Maps a FastAPI error response to a translated Hebrew message.

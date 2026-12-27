@@ -21,6 +21,7 @@ SOURCE_TO_TEST_MAPPING = {
     "libs/shared/rs_shared/core": "tests/core",
     "libs/shared/rs_shared/core/infrastructure": "tests/core/infrastructure",
     "libs/shared/rs_shared/core/services": "tests/core/services",
+    "libs/shared/rs_shared/extraction": "tests/extraction",
     "libs/shared/rs_shared/models": "tests/models",
     "libs/shared/rs_shared/services": "tests/services",
     "libs/shared/rs_shared/templates": "tests/templates",
@@ -55,11 +56,6 @@ EXCLUDED_SOURCE_FILES: set[str] = {
     # tests/api/public/test_applications.py respectively.
     "libs/shared/rs_shared/services/public/_application_helpers.py",
     "services/api/rs_api/api/public/_apply_handler.py",
-    # HTTP upload guard (UploadFile → bytes, MIME/size checks). A thin FastAPI
-    # wrapper split out of core/services/file_validation.py to keep the domain
-    # framework-free; exercised end-to-end via the four upload-endpoint tests
-    # (auth registration, candidate profile, candidate + public applications).
-    "services/api/rs_api/api/uploads.py",
     # Sprint 11 / #609 — shared resume-streaming helper imported by both
     # the admin (src/api/company/resumes.py) and candidate-facing
     # (src/api/candidate/applications.py) resume endpoints. Exercised

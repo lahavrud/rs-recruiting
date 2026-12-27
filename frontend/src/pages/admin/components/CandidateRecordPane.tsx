@@ -52,6 +52,7 @@ export default function CandidateRecordPane({ candidateId, candidate, onDeleted 
       listPath="/admin/candidates"
       listLabel={t("admin:candidates.title")}
       crumbLabel={(c) => c.full_name}
+      pageTitle={(c) => c.full_name}
       emptyHeadline={t("admin:candidates.record.emptyHeadline")}
       emptyDescription={t("admin:candidates.record.emptyDescription")}
       notFoundHeadline={t("admin:candidates.record.notFound")}
@@ -75,9 +76,9 @@ export default function CandidateRecordPane({ candidateId, candidate, onDeleted 
               <div className="min-w-0 flex-1">
                 <Eyebrow>{t("admin:candidates.record.eyebrow")}</Eyebrow>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-semibold text-white/95 @sm:text-2xl @lg:text-3xl">
+                  <h1 data-page-heading className="text-xl font-semibold text-white/95 @sm:text-2xl @lg:text-3xl">
                     {c.full_name}
-                  </h2>
+                  </h1>
                   {c.is_deleted ? (
                     <StatusBadge
                       label={t("admin:candidates.statusDeleted")}

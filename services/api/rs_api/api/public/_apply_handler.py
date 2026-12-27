@@ -15,11 +15,7 @@ from fastapi import HTTPException, Request, UploadFile, status
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_api.api.uploads import (
-    RESUME_ALLOWED_TYPES,
-    RESUME_MAX_BYTES,
-    validate_upload,
-)
+from rs_api.api.uploads import read_resume_upload
 from rs_api.infrastructure.dependencies import client_ip
 from rs_api.infrastructure.error_handling import service_exception_to_http
 from rs_shared.core.infrastructure.transactions import transactional
@@ -112,9 +108,7 @@ async def apply_to_job(
     resume_file: bytes | None = None
     resume_filename: str | None = None
     if resume is not None:
-        resume_file = await validate_upload(
-            resume, RESUME_ALLOWED_TYPES, RESUME_MAX_BYTES
-        )
+        resume_file = await read_resume_upload(resume)
         resume_filename = resume.filename
 
     # Every live application requires a resume. Logged-in candidates that

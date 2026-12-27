@@ -12,13 +12,12 @@ from rs_shared.models import (
     CandidateProfile,
     User,
 )
-from rs_shared.schemas import ApplicationRead
 from rs_shared.services.admin.application_notes import (
     create_application_note,
     delete_application_note,
     list_application_notes,
+    sync_legacy_note,
     update_application_note,
-    update_application_notes,
 )
 from rs_shared.services.admin.applications import update_application_status
 from rs_shared.services.exceptions import (
@@ -26,63 +25,6 @@ from rs_shared.services.exceptions import (
     ApplicationNotFoundError,
 )
 from tests.conftest import audit_rows
-
-
-@pytest.mark.asyncio
-async def test_update_application_notes_persists_text(
-    session: AsyncSession, application: Application
-):
-    """Overwrites admin_notes without changing status."""
-    result = await update_application_notes(
-        application.id, "Looks promising — schedule call.", session
-    )
-    await session.commit()
-
-    assert isinstance(result, ApplicationRead)
-    assert result.admin_notes == "Looks promising — schedule call."
-    assert result.status == ApplicationStatus.PENDING_ADMIN_REVIEW  # untouched
-
-
-@pytest.mark.asyncio
-async def test_update_application_notes_clears_to_none(
-    session: AsyncSession, application: Application
-):
-    await update_application_notes(application.id, "first pass", session)
-    await session.commit()
-    cleared = await update_application_notes(application.id, None, session)
-    await session.commit()
-    assert cleared.admin_notes is None
-
-
-@pytest.mark.asyncio
-async def test_update_application_notes_not_found(session: AsyncSession):
-    with pytest.raises(ApplicationNotFoundError):
-        await update_application_notes(99999, "x", session)
-
-
-@pytest.mark.asyncio
-async def test_notes_edit_is_audited_without_the_text(
-    session: AsyncSession, application: Application, admin_user: User
-):
-    await update_application_notes(
-        application.id, "private remark", session, admin_user.id
-    )
-    await session.commit()
-
-    [row] = await audit_rows("application.notes_update")
-    assert (row.target_type, row.target_id) == ("Application", application.id)
-    assert (row.actor_user_id, row.detail) == (admin_user.id, None)
-
-
-@pytest.mark.asyncio
-async def test_saving_unchanged_notes_writes_no_row(
-    session: AsyncSession, application: Application
-):
-    await update_application_notes(application.id, None, session, 9)
-    await session.commit()
-
-    assert await audit_rows("application.notes_update") == []
-
 
 # ==================== per-application notes (application_note) ====================
 
@@ -206,11 +148,10 @@ async def test_audit_rows_never_contain_a_note_body(
     note = await create_application_note(application.id, secret, session, 1)
     await update_application_note(application.id, note.id, secret + "2", session, 1)
     await delete_application_note(application.id, note.id, session, 1)
-    await update_application_notes(application.id, secret + "3", session, 1)
     await session.commit()
 
-    rows = await _audit_for_notes() + await audit_rows("application.notes_update")
-    assert len(rows) == 4
+    rows = await _audit_for_notes()
+    assert len(rows) == 3
     assert all("SECRET" not in (r.detail or "") for r in rows)
 
 
@@ -230,43 +171,41 @@ async def _legacy_rows(session: AsyncSession, application_id: int):
 
 
 @pytest.mark.asyncio
-async def test_legacy_write_mirrors_set_update_clear(
+async def test_legacy_mirror_set_update_clear(
     session: AsyncSession, application: Application, admin_user: User
 ):
-    await update_application_notes(application.id, " first \n", session, admin_user.id)
+    await sync_legacy_note(session, application, " first \n", admin_user.id)
     await session.commit()
     [row] = await _legacy_rows(session, application.id)
     assert row.body == " first \n"  # verbatim: the legacy mirror is not trimmed
     assert (row.author_user_id, row.edited_at) == (admin_user.id, None)
 
-    await update_application_notes(application.id, " first \n", session, 5)
+    await sync_legacy_note(session, application, " first \n", 5)
     await session.commit()
     session.expire_all()
     [row] = await _legacy_rows(session, application.id)
     assert row.edited_at is None  # unchanged text: not an edit
 
-    await update_application_notes(application.id, "second", session, 5)
+    await sync_legacy_note(session, application, "second", 5)
     await session.commit()
     session.expire_all()
     [row] = await _legacy_rows(session, application.id)
     assert row.body == "second" and row.edited_at is not None
     assert row.author_user_id == admin_user.id  # author kept
 
-    await update_application_notes(application.id, None, session, 5)
+    await sync_legacy_note(session, application, None, 5)
     await session.commit()
     session.expire_all()
     assert await _legacy_rows(session, application.id) == []
-    refreshed = await session.get(Application, application.id)
-    assert refreshed is not None and refreshed.admin_notes is None
 
 
 @pytest.mark.asyncio
-async def test_legacy_write_leaves_native_notes_alone(
+async def test_legacy_mirror_leaves_native_notes_alone(
     session: AsyncSession, application: Application
 ):
     native = await create_application_note(application.id, "native", session)
-    await update_application_notes(application.id, "legacy", session)
-    await update_application_notes(application.id, "", session)
+    await sync_legacy_note(session, application, "legacy", None)
+    await sync_legacy_note(session, application, "", None)
     await session.commit()
 
     notes = await list_application_notes(application.id, session)

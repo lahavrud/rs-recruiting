@@ -1,4 +1,9 @@
-import { useEffect, useRef } from "react";
+import { type TextareaHTMLAttributes, useEffect, useRef } from "react";
+
+type AriaProps = Pick<
+  TextareaHTMLAttributes<HTMLTextAreaElement>,
+  "aria-label" | "aria-describedby" | "aria-invalid"
+>;
 
 /**
  * Textarea that auto-grows with its content. Mobile users can't drag the
@@ -11,7 +16,8 @@ export default function AutoGrowTextarea({
   minRows = 4,
   placeholder,
   id,
-}: {
+  ...aria
+}: AriaProps & {
   value: string;
   onChange: (v: string) => void;
   className?: string;
@@ -34,6 +40,7 @@ export default function AutoGrowTextarea({
       onChange={(e) => onChange(e.target.value)}
       rows={minRows}
       placeholder={placeholder}
+      {...aria}
       className={`${className ?? ""} resize-none overflow-hidden`}
     />
   );

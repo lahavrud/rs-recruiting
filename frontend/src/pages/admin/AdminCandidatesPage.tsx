@@ -30,11 +30,12 @@ import CandidatesTable from "./components/CandidatesTable";
 
 export default function AdminCandidatesPage() {
   const { t } = useTranslation(["admin", "common", "md"]);
-  usePageTitle(t("admin:candidates.title"));
   const toast = useToast();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const selectedId = id != null ? Number(id) : null;
+  // An open record titles the page with its name (RecordPane's pageTitle).
+  usePageTitle(selectedId == null ? t("admin:candidates.title") : null);
 
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebounce(query, 200);
@@ -134,9 +135,12 @@ export default function AdminCandidatesPage() {
 
   const header = (
     <>
-      <h1 data-page-heading className="sr-only">
-        {t("admin:candidates.title")}
-      </h1>
+      {/* An open record's name is the page's h1 (CandidateRecordPane). */}
+      {selectedId == null && (
+        <h1 data-page-heading className="sr-only">
+          {t("admin:candidates.title")}
+        </h1>
+      )}
       <PageHeader
         eyebrow={t("admin:candidates.title")}
         subtitle={t("admin:candidates.subtitle")}

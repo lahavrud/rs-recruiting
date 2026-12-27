@@ -6,6 +6,8 @@ import AutoGrowTextarea from "@/components/ui/AutoGrowTextarea";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Dialog from "@/components/ui/Dialog";
+import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
+import FieldError from "@/components/ui/FieldError";
 import { useConfirmableClose } from "@/hooks/useConfirmableClose";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
 import { updateJob } from "@/services/adminJobs";
@@ -18,7 +20,6 @@ import { JOB_EDIT_FIELD_ORDER, validateJob } from "@/utils/validators";
 
 import JobEditForm from "./JobEditForm";
 import { FeaturedStarButton } from "./JobFormHelpers";
-
 
 interface JobDialogProps {
   job: JobRead | null;
@@ -103,7 +104,7 @@ export default function JobDialog({
   }
 
   async function save() {
-    if (!job || !validate()) return;
+    if (!job || !isDirty || isSaving || !validate()) return;
     setIsSaving(true);
     try {
       const payload: JobAdminUpdate = {
@@ -158,9 +159,13 @@ export default function JobDialog({
       >
         {t("admin:jobs.deleteAction")}
       </Button>
+      {/* Never `disabled`: the focused Save would drop focus to <body> the moment a keyboard
+          save finishes and the form is clean again. `pending` ignores clicks while it saves and
+          keeps its look; `inactive` (a clean form) ignores them and takes the neutral look. */}
       <Button
         onClick={() => void save()}
-        disabled={isSaving || !isDirty}
+        pending={isSaving}
+        inactive={!isDirty}
         className="w-full sm:w-auto"
       >
         {isSaving ? t("common:saving") : t("common:save")}
@@ -175,23 +180,27 @@ export default function JobDialog({
         open={job != null}
         onOpenChange={(o) => !o && handleClose()}
         title={job.title}
+        // The first field is the borderless title: open on the dialog, not in the title.
+        initialFocus="dialog"
         headerContent={
           <div className="pt-2 sm:pt-3">
             <div className="flex items-start gap-2">
               <AutoGrowTextarea
                 id="title"
+                aria-label={t("admin:jobs.fields.title")}
+                {...fieldErrorProps("title", errors.title)}
                 value={form.title ?? ""}
                 onChange={(v) => set("title", v.replace(/\n/g, ""))}
                 minRows={1}
                 placeholder={t("admin:jobs.placeholders.title")}
-                className="w-full bg-transparent text-3xl font-semibold leading-snug text-white/90 placeholder:text-placeholder outline-none"
+                className="w-full border-b-2 border-transparent bg-transparent text-3xl font-semibold leading-snug text-white/90 placeholder:text-placeholder outline-none focus:border-focus"
               />
               <FeaturedStarButton
                 isActive={form.is_featured ?? false}
                 onToggleRequest={() => set("is_featured", !(form.is_featured ?? false))}
               />
             </div>
-            {errors.title && <p className="mt-1 text-xs text-danger">{errors.title}</p>}
+            <FieldError id={fieldErrorId("title")} error={errors.title} className="mt-1 text-xs text-danger" />
             {(form.is_featured ?? false) !== job.is_featured && (
               <p className="mt-1 text-xs text-white/50">
                 {(form.is_featured ?? false)

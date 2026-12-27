@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 
 import Eyebrow from "@/components/ui/Eyebrow";
 
+import { STEP_HEADING_ID } from "./applicationUtils";
+
 type Step = 1 | 2 | 3;
 const TOTAL_STEPS = 3;
 
@@ -20,13 +22,25 @@ export default function Stepper({
     [2, t("publicJobs:application.steps.resume")],
     [3, t("publicJobs:application.steps.questions")],
   ];
+  const indicator = t("publicJobs:application.steps.indicator", {
+    current: step,
+    total: TOTAL_STEPS,
+  });
   return (
     <div>
-      <Eyebrow className="mb-3">
-        {t("publicJobs:application.steps.indicator", {
-          current: step,
-          total: TOTAL_STEPS,
-        })}
+      {/* The step's heading. ApplicationPage moves focus here on a step
+          change, so a screen reader says where the candidate landed; the step
+          name is visible in the list below, so it is only spoken here. */}
+      <Eyebrow
+        as="h2"
+        id={STEP_HEADING_ID}
+        tabIndex={-1}
+        className="mb-3 outline-none"
+      >
+        {/* One text node for the spoken name: an sr-only span beside the visible
+            text is read with a stray space ("שלב 2 מתוך 3 : …"). */}
+        <span aria-hidden="true">{indicator}</span>
+        <span className="sr-only">{`${indicator}: ${labels[step - 1][1]}`}</span>
       </Eyebrow>
       {/* Step 1 sits at the visual start of the row — in RTL that means
           the right side. Hebrew labels render naturally. */}

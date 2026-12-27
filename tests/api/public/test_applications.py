@@ -18,7 +18,7 @@ from rs_shared.services.utils.legal import (
     CURRENT_PRIVACY_POLICY_VERSION,
     CURRENT_TERMS_OF_SERVICE_VERSION,
 )
-from tests.conftest import TestSessionLocal
+from tests.conftest import TestSessionLocal, make_docx_bomb
 
 # Default resume payload for every apply-endpoint test that doesn't care
 # about the resume specifically. The "live application requires a resume"
@@ -315,6 +315,33 @@ async def test_apply_endpoint_file_size_limit(
 
     assert response.status_code == 413
     assert response.json()["detail"] == "file_too_large"
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+@patch("rs_shared.services.public.applications.get_storage_provider")
+async def test_apply_refuses_a_docx_zip_bomb(
+    mock_storage_provider,
+    mock_enqueue_email,
+    public_client: AsyncClient,
+    published_job: Job,
+):
+    """An anonymous apply is how a bomb reached the worker: it is refused at
+    the door, nothing stored and no application made."""
+    mock_enqueue_email.return_value = "test-job-id"
+    storage = AsyncMock()
+    mock_storage_provider.return_value = storage
+    docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+    response = await public_client.post(
+        "/api/candidates/apply",
+        data={**_SUCCESS_FORM_DATA, "job_id": published_job.id},
+        files={"resume": ("cv.docx", make_docx_bomb(), docx)},
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "invalid_application"
+    storage.upload_file.assert_not_called()
 
 
 _CREATES_APPLICATION_FORM_DATA = {

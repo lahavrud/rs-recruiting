@@ -19,13 +19,13 @@ const INTL_MIN_DIGITS = 10;
 const BIDI_MARKS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 
 /** The query as the rule reads it: no direction marks, trimmed. */
-function normalize(query: string): string {
+export function normalizeQuery(query: string): string {
   return query.replace(BIDI_MARKS, "").trim();
 }
 
 /** Digits only, plus a separator or two: "050-123", "+972 (50) 1". */
 export function isPhoneShaped(query: string): boolean {
-  return PHONE_SHAPED.test(normalize(query));
+  return PHONE_SHAPED.test(normalizeQuery(query));
 }
 
 /**
@@ -34,7 +34,7 @@ export function isPhoneShaped(query: string): boolean {
  * query isn't phone-shaped or has fewer than 4 local digits.
  */
 export function phoneDigitTerms(query: string): string[] {
-  const q = normalize(query);
+  const q = normalizeQuery(query);
   if (!PHONE_SHAPED.test(q)) return [];
   const raw = q.replace(/[^0-9]/g, "");
   const isInternational = q.startsWith("+") || raw.startsWith("00") || raw.length >= INTL_MIN_DIGITS;

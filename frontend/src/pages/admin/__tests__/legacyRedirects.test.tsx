@@ -45,8 +45,16 @@ describe("removed admin routes redirect to their new home", () => {
     ["/admin/review?tab=applications", "/admin"],
     ["/admin/review?tab=jobs", "/admin?tab=closed"],
     ["/admin/review?tab=companies", "/admin/companies?view=pending"],
+    // the old applications list
+    ["/admin/applications", "/admin"],
+    ["/admin/applications?status=PENDING_ADMIN_REVIEW", "/admin"],
+    ["/admin/applications?job=7", "/admin/jobs/7"],
+    ["/admin/applications?job=7&status=HIRED", "/admin/jobs/7"],
+    ["/admin/applications?job=abc", "/admin"],
     // the old admin dashboard
     ["/dashboard", "/admin"],
+    // the old account page
+    ["/admin/profile", "/admin/settings"],
   ])("%s -> %s", async (from, to) => {
     renderAt(from);
     expect(await screen.findByTestId("landed")).toHaveTextContent(to);

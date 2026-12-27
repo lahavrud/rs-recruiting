@@ -1,5 +1,6 @@
 import api from "@/services/api";
 import type {
+  ChangePasswordRequest,
   LoginRequest,
   LoginResponse,
   MfaEnrolmentConfirm,
@@ -184,3 +185,9 @@ export async function revokeSession(sessionId: number): Promise<void> {
 export async function revokeOtherSessions(): Promise<void> {
   await api.delete("/auth/sessions/others");
 }
+
+/** Change the signed-in user's password; the other sessions end. MFA users send a current code. */
+export async function changeMyPassword(body: ChangePasswordRequest): Promise<void> {
+  await api.post("/auth/me/password", body);
+}
+

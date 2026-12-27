@@ -1,0 +1,47 @@
+import { useCallback, useMemo } from "react";
+
+import { useAdminOverview } from "@/hooks/useAdminOverview";
+import { useInfiniteList, type CursorPage } from "@/hooks/useInfiniteList";
+import { useJobCounts } from "@/hooks/useJobCounts";
+import { getActiveCompanies } from "@/services/adminCompanies";
+import type { ActiveCompanyRead } from "@/types/companies";
+
+import { openJobsByCompany } from "./companiesUtils";
+
+/**
+ * The companies list's data: the active companies by name (keyset pages), their open jobs from
+ * the shared job-counts store (the home's and the sidebar's, so the numbers agree), and the
+ * section counts from the overview.
+ */
+export function useCompanies() {
+  const fetcher = useCallback(
+    (cursor: string | null): Promise<CursorPage<ActiveCompanyRead>> =>
+      getActiveCompanies({ cursor, sort: "name", order: "asc" }),
+    [],
+  );
+  const list = useInfiniteList<ActiveCompanyRead>(fetcher);
+  const { data: jobs, error: jobsError, reload: reloadJobs } = useJobCounts();
+  const openJobs = useMemo(() => (jobs ? openJobsByCompany(jobs) : null), [jobs]);
+  const { data: overview, reload: reloadOverview } = useAdminOverview();
+
+  return {
+    companies: list.items,
+    isLoading: list.isLoading,
+    isFetchingMore: list.isFetchingMore,
+    error: list.error,
+    // Not named *Ref: the hooks lint would then read every field of this object as a ref.
+    loadMoreAt: list.sentinelRef,
+    reload: () => {
+      list.reload();
+      reloadJobs();
+    },
+    /** null until the job counts load (or when they fail: `jobsFailed`). */
+    openJobs,
+    jobsFailed: jobsError != null,
+    counts: {
+      active: overview?.stats.active_companies ?? null,
+      invites: overview?.inbox.pending_invites ?? null,
+    },
+    reloadCounts: reloadOverview,
+  };
+}

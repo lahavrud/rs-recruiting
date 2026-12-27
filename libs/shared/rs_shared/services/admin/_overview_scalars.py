@@ -33,13 +33,18 @@ async def fetch_scalar_stats(session: AsyncSession) -> dict:
     is a scalar subquery, so per-metric filters read the same as they did as
     standalone queries.
     """
-    cutoff_7d = datetime.now(timezone.utc) - timedelta(days=7)
+    now = datetime.now(timezone.utc)
+    cutoff_7d = now - timedelta(days=7)
 
+    # Still usable: an unused invite past its expiry stays PENDING in the DB
+    # (listing marks it EXPIRED only in a read that doesn't commit), so the
+    # status alone overcounts.
     pending_invites = (
         select(func.count())
         .select_from(InviteToken)
         .where(
-            InviteToken.status == InviteTokenStatus.PENDING  # pyright: ignore[reportArgumentType]
+            InviteToken.status == InviteTokenStatus.PENDING,  # pyright: ignore[reportArgumentType]
+            InviteToken.expires_at > now,  # pyright: ignore[reportArgumentType]
         )
         .scalar_subquery()
     )

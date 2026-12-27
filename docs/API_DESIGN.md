@@ -245,8 +245,6 @@ Send the agency-contact email to the company associated with a pending job.
 | `GET` | `/api/admin/applications` | List all applications |
 | `GET` | `/api/admin/applications/{application_id}` | Application detail |
 | `PUT` | `/api/admin/applications/{application_id}/status` | Update application status (triggers candidate email) |
-| `PUT` | `/api/admin/applications/{application_id}/notes` | Update `admin_notes` only — does not change status or send email |
-| `DELETE` | `/api/admin/applications/{application_id}` | Delete an application (candidate profile preserved) |
 
 > Schemas (request bodies, response shapes, error codes) live in the `libs/shared/rs_shared/schemas/` package (split by domain) and are surfaced via the OpenAPI schema at `/docs`.
 
@@ -351,8 +349,13 @@ previous file is deleted from storage best-effort after the upload
 succeeds.
 * **Auth Required:** Candidate session.
 * **Content-Type:** `multipart/form-data` — field name `resume`.
-* **Allowed:** PDF, DOC, DOCX. Max 10MB. Magic-byte verified.
-* **Response:** `200 OK` (`CandidateMeRead`) | `422 invalid_resume`.
+* **Allowed:** PDF, DOCX, by extension, then verified by content (magic bytes;
+  a DOCX must be a real, macro-free Word file within the zip-bomb limits).
+  The client's Content-Type is ignored. Max 10MB.
+* **Response:** `200 OK` (`CandidateMeRead`) | `413 file_too_large` |
+  `422 unsupported_file_type` (extension) | `422 invalid_resume` (content).
+* **Rate limit:** 10 CV uploads an hour per account, one bucket with the
+  application edit's uploads (`429 too_many_requests`).
 
 ### `DELETE /api/candidate/me/resume`
 Idempotent removal of the profile-level resume.
@@ -433,7 +436,7 @@ Partially update text answers and/or replace the resume snapshot. Sprint 11 / #6
 * **Form fields (all optional, but at least one required):**
   * `service_concept`, `salary_expectations`, `strength`, `growth_area` — text,
     partial update (only sent fields are written; omitted fields are untouched).
-  * `resume` — file (PDF, DOC, DOCX ≤ 10 MB); replaces `Application.resume_path`
+  * `resume` — file (PDF, DOCX ≤ 10 MB, checked and rate-limited as for the profile upload); replaces `Application.resume_path`
     and deletes the previous snapshot from storage (best-effort). Does **not**
     touch `CandidateProfile.resume_path`.
 * **Gate:** Only allowed when `status == NEW`.
