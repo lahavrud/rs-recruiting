@@ -612,7 +612,7 @@ export default function ApplicationPage() {
       <form id="apply-form" onSubmit={handleFormSubmit} className="mt-8 space-y-6" noValidate>
         {isLoggedInCandidate && isProfilePrefilled && (
           <div className="flex items-center gap-2 rounded-lg border border-copper/20 bg-copper/5 px-3 py-2 text-xs text-white/70">
-            <span className="rounded-sm bg-copper/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-copper">
+            <span className="rounded-sm bg-copper/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-copper-light">
               {t("publicJobs:application.prefilledTag")}
             </span>
             <span className="truncate">
@@ -633,7 +633,7 @@ export default function ApplicationPage() {
         )}
 
         {stepHint && (
-          <p className="text-sm leading-relaxed text-white/45">{stepHint}</p>
+          <p className="text-sm leading-relaxed text-white/50">{stepHint}</p>
         )}
 
         <div key={step} className="page-enter">

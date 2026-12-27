@@ -55,7 +55,7 @@ export default function ResumeStep({
     <div data-field={FIELD}>
       {isShowingSavedResume ? (
         <div className="flex items-center gap-3 rounded-xl border border-copper/30 bg-card-raised p-4">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-copper/15 text-copper">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-copper/15 text-copper-light">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -75,7 +75,7 @@ export default function ResumeStep({
             <p className="truncate text-sm font-medium text-white/85">
               {savedResumeFilename}
             </p>
-            <p className="mt-0.5 text-xs text-white/40">
+            <p className="mt-0.5 text-xs text-white/50">
               {t("publicJobs:application.resumeSavedHint")}
             </p>
           </div>
@@ -92,7 +92,7 @@ export default function ResumeStep({
         </div>
       ) : file ? (
         <div className="flex items-center gap-3 rounded-xl border border-copper/30 bg-card-raised p-4">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-copper/15 text-copper">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-copper/15 text-copper-light">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -112,7 +112,7 @@ export default function ResumeStep({
             <p className="truncate text-sm font-medium text-white/85">
               {file.name}
             </p>
-            <p className="mt-0.5 text-xs text-white/40">
+            <p className="mt-0.5 text-xs text-white/50">
               {t("publicJobs:application.fileSizeBytes", {
                 kb: Math.round(file.size / 1024).toLocaleString("he-IL"),
               })}
@@ -151,8 +151,8 @@ export default function ResumeStep({
           <span
             className={`flex size-12 items-center justify-center rounded-full border transition-colors ${
               isDragging
-                ? "border-copper bg-copper/20 text-copper"
-                : "border-copper/30 bg-copper/10 text-copper"
+                ? "border-copper bg-copper/20 text-copper-light"
+                : "border-copper/30 bg-copper/10 text-copper-light"
             }`}
           >
             <svg
@@ -173,7 +173,7 @@ export default function ResumeStep({
           <span className="text-sm font-medium text-white/80">
             {t("publicJobs:application.resumeDropPrompt")}
           </span>
-          <span className="text-xs text-white/45">
+          <span className="text-xs text-white/50">
             {t("publicJobs:application.resumeDropAlt")}
           </span>
         </button>
@@ -194,7 +194,7 @@ export default function ResumeStep({
       />
 
       <FieldError id={fieldErrorId(FIELD)} error={error} className="mt-3 text-xs text-danger" />
-      <p id={fieldHintId(FIELD)} className="mt-3 text-xs text-white/30">
+      <p id={fieldHintId(FIELD)} className="mt-3 text-xs text-white/50">
         {t("publicJobs:application.fileHint", { maxSize: RESUME_MAX_FILE_SIZE_MB })}
       </p>
     </div>

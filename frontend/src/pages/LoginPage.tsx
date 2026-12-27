@@ -288,7 +288,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full rounded-sm bg-copper px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40"
+              className="w-full rounded-sm bg-action px-4 py-2.5 text-sm font-medium text-on-action transition hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isSubmitting ? t("auth:login.submittingText") : t("auth:login.submitText")}
             </button>
@@ -297,7 +297,7 @@ export default function LoginPage() {
 
         {/* On the code step the password is behind the user: no reset or signup. */}
         {!mfaToken && (
-          <div className="space-y-2 px-6 pb-8 text-center text-sm text-white/35 sm:px-8">
+          <div className="space-y-2 px-6 pb-8 text-center text-sm text-white/50 sm:px-8">
             <p>
               <Link
                 to="/forgot-password"
@@ -310,7 +310,7 @@ export default function LoginPage() {
               {t("auth:login.candidateSignupPrompt")}{" "}
               <Link
                 to="/register-candidate"
-                className="text-copper transition hover:text-gold"
+                className="text-copper underline decoration-copper/50 underline-offset-4 transition hover:text-gold hover:decoration-gold"
               >
                 {t("auth:login.candidateSignupLink")}
               </Link>

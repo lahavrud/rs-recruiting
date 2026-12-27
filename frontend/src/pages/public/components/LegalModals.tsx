@@ -35,7 +35,7 @@ function LegalModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-white/40 transition hover:text-white/70"
+            className="text-white/50 transition hover:text-white/70"
             aria-label={t("common:close")}
           >
             ✕
@@ -48,7 +48,7 @@ function LegalModal({
           <button
             type="button"
             onClick={onAccept}
-            className="rounded-sm bg-copper px-5 py-2 text-sm font-medium text-white transition hover:bg-gold"
+            className="rounded-sm bg-action px-5 py-2 text-sm font-medium text-on-action transition hover:bg-action-hover"
           >
             {t(acceptKey)}
           </button>

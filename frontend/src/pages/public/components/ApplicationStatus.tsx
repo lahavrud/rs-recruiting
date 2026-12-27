@@ -29,7 +29,7 @@ export default function ApplicationStatus({
   if (isLoading) {
     return (
       <div className="flex justify-center py-24">
-        <div className="text-white/30">
+        <div className="text-white/50">
           {t("publicJobs:application.loading")}
         </div>
       </div>

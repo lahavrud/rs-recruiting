@@ -10,6 +10,7 @@ import DropdownMenu, {
 import KebabButton from "@/components/ui/KebabButton";
 import StatusBadge from "@/components/ui/StatusBadge";
 import type { SortOrder } from "@/hooks/useColumnSort";
+import { OLD_RECORD_STATE } from "@/pages/admin/legacyRoutes";
 import { type ApplicationWithDetails } from "@/types/candidates";
 import { formatDate } from "@/utils/formatDate";
 
@@ -79,7 +80,7 @@ export default function ApplicationsTable({
           {applications.map((app) => (
             <tr
               key={app.id}
-              onClick={() => navigate(`/admin/applications/${app.id}`)}
+              onClick={() => navigate(`/admin/applications/${app.id}`, { state: OLD_RECORD_STATE })}
               className="cursor-pointer transition hover:bg-white/3"
             >
               <td className="px-4 py-3">
@@ -115,7 +116,7 @@ export default function ApplicationsTable({
                   colorCls={statusBadgeCls(app.status)}
                 />
               </td>
-              <td className="px-4 py-3 text-white/40">{formatDate(app.created_at)}</td>
+              <td className="px-4 py-3 text-white/50">{formatDate(app.created_at)}</td>
               <td
                 className="px-4 py-3 text-end"
                 onClick={(e) => e.stopPropagation()}
@@ -125,7 +126,7 @@ export default function ApplicationsTable({
                   trigger={<KebabButton size="sm" />}
                 >
                   <DropdownMenuItem
-                    onSelect={() => navigate(`/admin/applications/${app.id}`)}
+                    onSelect={() => navigate(`/admin/applications/${app.id}`, { state: OLD_RECORD_STATE })}
                   >
                     {t("applications.viewAction")}
                   </DropdownMenuItem>

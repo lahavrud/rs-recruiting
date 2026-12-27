@@ -23,6 +23,8 @@ export default function MobileFilterDrawer({
     <div
       className={`fixed inset-0 z-[100] lg:hidden ${open ? "pointer-events-auto" : "pointer-events-none"}`}
       aria-hidden={!open}
+      // Closed, it stays mounted for the slide-out; inert keeps its controls out of the tab order.
+      inert={!open}
     >
       <div
         onClick={onClose}
@@ -62,7 +64,7 @@ export default function MobileFilterDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="w-full rounded-sm bg-copper py-2.5 text-sm font-medium text-white transition hover:bg-gold"
+            className="w-full rounded-sm bg-action py-2.5 text-sm font-medium text-on-action transition hover:bg-action-hover"
           >
             {t("publicJobs:board.showResults", { count: filteredCount })}
           </button>

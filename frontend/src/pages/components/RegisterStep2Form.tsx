@@ -64,13 +64,13 @@ export default function RegisterStep2Form({
               <button
                 type="button"
                 onClick={onOpenContract}
-                className="text-[11px] text-copper/70 transition hover:text-copper"
+                className="text-[11px] text-copper-light transition hover:text-gold"
               >
                 {t("auth:register.agreementReadFull")}
               </button>
             </div>
             <div className="mt-2 max-h-20 overflow-y-auto [scrollbar-width:thin]">
-              <p className="text-xs leading-relaxed text-white/30">
+              <p className="text-xs leading-relaxed text-white/50">
                 {t("auth:register.agreementTextService")}
               </p>
             </div>
@@ -85,13 +85,13 @@ export default function RegisterStep2Form({
               <button
                 type="button"
                 onClick={onOpenTerms}
-                className="text-[11px] text-copper/70 transition hover:text-copper"
+                className="text-[11px] text-copper-light transition hover:text-gold"
               >
                 {t("auth:register.agreementReadFull")}
               </button>
             </div>
             <div className="mt-2 max-h-20 overflow-y-auto [scrollbar-width:thin]">
-              <p className="text-xs leading-relaxed text-white/30">
+              <p className="text-xs leading-relaxed text-white/50">
                 {t("auth:register.agreementTextSiteTermsPreview")}
               </p>
             </div>
@@ -121,13 +121,13 @@ export default function RegisterStep2Form({
               <button
                 type="button"
                 onClick={onOpenPrivacy}
-                className="text-[11px] text-copper/70 transition hover:text-copper"
+                className="text-[11px] text-copper-light transition hover:text-gold"
               >
                 {t("auth:register.agreementReadFull")}
               </button>
             </div>
             <div className="mt-2 max-h-20 overflow-y-auto [scrollbar-width:thin]">
-              <p className="text-xs leading-relaxed text-white/30">
+              <p className="text-xs leading-relaxed text-white/50">
                 {t("auth:register.agreementTextPrivacyPreview")}
               </p>
             </div>
@@ -158,9 +158,9 @@ export default function RegisterStep2Form({
             aria-describedby={fieldErrors.signature ? fieldErrorId("signature") : undefined}
             className="outline-none"
           >
-            <p id="signature-label" className="mb-2 text-xs text-white/45">
+            <p id="signature-label" className="mb-2 text-xs text-white/50">
               {t("auth:register.signatureLabel")}{" "}
-              <span aria-hidden="true" className="text-copper/60">*</span>
+              <span aria-hidden="true" className="text-copper">*</span>
             </p>
             <SignatureCanvas
               ref={sigCanvasRef}

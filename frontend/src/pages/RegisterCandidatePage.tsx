@@ -240,7 +240,7 @@ export default function RegisterCandidatePage() {
           <h1 className="mt-4 text-lg font-semibold text-white/85">
             {t("auth:registerCandidate.subtitle")}
           </h1>
-          <p className="mt-1 text-xs text-white/40">
+          <p className="mt-1 text-xs text-white/50">
             {t("auth:registerCandidate.description")}
           </p>
         </div>
@@ -367,7 +367,7 @@ export default function RegisterCandidatePage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-sm bg-copper px-4 py-2.5 text-sm font-medium text-white transition hover:bg-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full rounded-sm bg-action px-4 py-2.5 text-sm font-medium text-on-action transition hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {isSubmitting
               ? t("auth:register.submittingText")
@@ -375,7 +375,7 @@ export default function RegisterCandidatePage() {
           </button>
         </form>
 
-        <p className="px-6 pb-8 text-center text-sm text-white/35 sm:px-8">
+        <p className="px-6 pb-8 text-center text-sm text-white/50 sm:px-8">
           <Link to="/login" className="text-copper transition hover:text-gold">
             {t("auth:registerCandidate.backToLoginLink")}
           </Link>
@@ -446,7 +446,7 @@ function AgreementCard({
         <button
           type="button"
           onClick={onOpen}
-          className="shrink-0 text-[11px] text-copper/75 transition hover:text-copper"
+          className="shrink-0 text-[11px] text-copper-light transition hover:text-gold"
         >
           {readFullLabel}
         </button>
@@ -535,7 +535,7 @@ function PolicyModal({
           <button
             type="button"
             onClick={onAccept}
-            className="rounded-sm bg-copper px-4 py-1.5 text-sm font-medium text-white transition hover:bg-gold"
+            className="rounded-sm bg-action px-4 py-1.5 text-sm font-medium text-on-action transition hover:bg-action-hover"
           >
             {isChecked ? closeLabel : acceptLabel}
           </button>

@@ -65,7 +65,7 @@ export default function Stepper({
                     ? "border-copper bg-copper/15 text-white"
                     : isComplete
                       ? "border-copper/30 text-white/70 hover:border-copper/60 hover:bg-copper/10"
-                      : "border-white/10 text-white/35",
+                      : "border-white/10 text-white/50",
                   !isReachable && "cursor-default",
                 ]
                   .filter(Boolean)
@@ -75,7 +75,7 @@ export default function Stepper({
                   className={[
                     "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
                     isActive
-                      ? "bg-copper text-white"
+                      ? "bg-action text-on-action"
                       : isComplete
                         ? "bg-copper/80 text-white"
                         : "bg-white/8 text-white/50",

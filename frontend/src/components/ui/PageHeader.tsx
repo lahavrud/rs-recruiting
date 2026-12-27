@@ -29,7 +29,7 @@ export default function PageHeader({
         <Eyebrow as={isPageTitle ? "h1" : "p"}>{eyebrow}</Eyebrow>
         <div className="mt-3 h-px w-8 bg-copper/40" />
         {subtitle && (
-          <p className="mt-4 text-sm text-white/40">{subtitle}</p>
+          <p className="mt-4 text-sm text-white/50">{subtitle}</p>
         )}
       </div>
       {action && <div className="w-full sm:w-auto sm:shrink-0">{action}</div>}

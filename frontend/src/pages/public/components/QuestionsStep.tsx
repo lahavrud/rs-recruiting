@@ -95,7 +95,7 @@ export default function QuestionsStep({
               <span className="text-xs text-danger">{fieldErrors[name] ?? ""}</span>
               <span
                 className={`shrink-0 text-[11px] tabular-nums ${
-                  isOverLimit ? "text-danger" : "text-white/30"
+                  isOverLimit ? "text-danger" : "text-white/50"
                 }`}
               >
                 {t("publicJobs:application.charCount", {
@@ -128,7 +128,7 @@ export default function QuestionsStep({
             <button
               type="button"
               onClick={onTermsOpen}
-              className="mt-1 text-xs text-copper/80 underline-offset-2 hover:text-copper hover:underline"
+              className="mt-1 text-xs text-copper underline-offset-2 hover:text-copper-light hover:underline"
             >
               {t("publicJobs:application.termsConsentReadFull")}
             </button>
@@ -167,7 +167,7 @@ export default function QuestionsStep({
             <button
               type="button"
               onClick={onPrivacyOpen}
-              className="mt-1 text-xs text-copper/80 underline-offset-2 hover:text-copper hover:underline"
+              className="mt-1 text-xs text-copper underline-offset-2 hover:text-copper-light hover:underline"
             >
               {t("publicJobs:application.privacyConsentReadFull")}
             </button>

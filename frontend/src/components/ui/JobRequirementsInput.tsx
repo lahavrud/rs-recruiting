@@ -177,7 +177,7 @@ function SortableReqItem({
               {req.text}
             </span>
           ) : (
-            <span className="italic text-white/25">{placeholder}</span>
+            <span className="italic text-white/50">{placeholder}</span>
           )}
         </span>
       )}
@@ -188,7 +188,7 @@ function SortableReqItem({
         onClick={() => onRemove(index)}
         disabled={!canRemove}
         aria-label={t("common:removeRequirement")}
-        className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-white/25 opacity-0 transition group-hover:opacity-100 hover:text-danger/70 disabled:cursor-not-allowed disabled:hover:text-white/25"
+        className="inline-flex size-6 shrink-0 items-center justify-center rounded-sm text-white/50 opacity-0 transition group-hover:opacity-100 hover:text-danger disabled:cursor-not-allowed disabled:hover:text-white/25"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -339,7 +339,7 @@ export default function JobRequirementsInput({ value, onChange, error }: Props) 
           type="button"
           onClick={add}
           disabled={!canAdd || draftNew !== null}
-          className="flex items-center gap-2 text-sm text-copper/70 transition hover:text-copper disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex items-center gap-2 text-sm text-copper transition hover:text-copper-light disabled:cursor-not-allowed disabled:opacity-30"
         >
           {/* Spacer matching the grip handle column so + and label align with the list */}
           <span className="size-3.5 shrink-0" aria-hidden="true" />
@@ -354,7 +354,7 @@ export default function JobRequirementsInput({ value, onChange, error }: Props) 
           </svg>
           {t("common:addRequirement")}
         </button>
-        <span className="text-(length:--fs-label) text-white/25">
+        <span className="text-(length:--fs-label) text-white/50">
           {t("common:requirementCount", {
             count: value.length,
             min: JOB_REQ_MIN_COUNT,

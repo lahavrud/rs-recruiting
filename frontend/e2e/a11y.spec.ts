@@ -1,0 +1,92 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+import { PUBLIC_JOBS } from "./publicJobs";
+
+/**
+ * WCAG 2.0 AA is the legal bar in Israel (IS 5568). This fails on any serious or
+ * critical axe violation on the public pages, at desktop and phone width. The signed-in
+ * pages need a backend and are audited by hand (reviews/a11y-audit.md).
+ */
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+const BLOCKING = new Set(["serious", "critical"]);
+const JOB = PUBLIC_JOBS[0];
+/** Enough of axe's failure summary to name the colours and the ratio. */
+const SUMMARY_CHARS = 300;
+
+const PAGES = [
+  "/",
+  "/about",
+  "/jobs",
+  `/jobs/${JOB.id}`,
+  `/jobs/${JOB.id}/apply`,
+  "/articles",
+  "/articles/mah-ze-nihul-mabnim",
+  "/contact",
+  "/login",
+  "/register-candidate",
+  "/forgot-password",
+  "/privacy-policy",
+  "/terms",
+  "/no-such-page",
+];
+
+/**
+ * The two public endpoints answer from the fixture; anything else is a 401, as for a visitor.
+ * Web fonts are not fetched: contrast doesn't depend on them, and an external host would
+ * hold up every page's load event inside a required CI gate.
+ */
+async function mockApi(page: Page): Promise<void> {
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
+  await page.route(
+    (url) => url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/"),
+    async (route) => {
+      const { pathname } = new URL(route.request().url());
+      if (pathname === "/api/public/jobs") {
+        return route.fulfill({ json: { items: PUBLIC_JOBS, next_cursor: null } });
+      }
+      const one = /^\/api\/public\/jobs\/(\d+)$/.exec(pathname);
+      const job = one && PUBLIC_JOBS.find((j) => j.id === Number(one[1]));
+      if (job) return route.fulfill({ json: job });
+      return route.fulfill({ status: 401, json: { detail: "not_authenticated" } });
+    },
+  );
+}
+
+async function blockingViolations(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  return violations
+    .filter((v) => BLOCKING.has(v.impact ?? ""))
+    .map((v) => ({
+      rule: v.id,
+      impact: v.impact,
+      nodes: v.nodes.map((n) =>
+        `${n.target.join(" ")}: ${n.failureSummary ?? ""}`.slice(0, SUMMARY_CHARS),
+      ),
+    }));
+}
+
+async function open(page: Page, path: string, { consent = true } = {}): Promise<void> {
+  await mockApi(page);
+  if (consent) {
+    await page.addInitScript(() =>
+      localStorage.setItem("cookie_consent", JSON.stringify({ analytics: false })),
+    );
+  }
+  await page.goto(path);
+  await page.waitForLoadState("networkidle");
+}
+
+for (const path of PAGES) {
+  test(`${path} has no serious or critical axe violations`, async ({ page }) => {
+    await open(page, path);
+    expect(await blockingViolations(page)).toEqual([]);
+  });
+}
+
+test("the cookie banner has no serious or critical axe violations", async ({
+  page,
+}) => {
+  await open(page, "/", { consent: false });
+  expect(await blockingViolations(page)).toEqual([]);
+});

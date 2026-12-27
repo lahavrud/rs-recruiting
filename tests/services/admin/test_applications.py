@@ -6,7 +6,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.enums import ApplicationStatus, JobStatus
+from rs_shared.core.services.email_suppression import Suppression, suppress
+from rs_shared.enums import ApplicationStatus, EmailSuppressionReason, JobStatus
 from rs_shared.models import (
     Application,
     AuditLog,
@@ -590,6 +591,26 @@ async def test_get_application_success(
 
 
 @pytest.mark.asyncio
+async def test_suppressed_candidate_email_is_flagged_in_list_and_detail(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """#1286: the job page shows an address SES bounced hard as undeliverable."""
+    gone = await _make_candidate(session, email="Gone@Test.com")
+    ok = await _make_candidate(session, email="ok@test.com")
+    gone_app = await _make_application(session, company_with_user, gone)
+    ok_app = await _make_application(session, company_with_user, ok)
+    await suppress(session, Suppression("gone@test.com", EmailSuppressionReason.BOUNCE))
+    await session.commit()
+
+    page = await list_applications(session)
+
+    flags = {a.id: a.candidate_email_suppressed for a in page.items}
+    assert flags == {gone_app.id: True, ok_app.id: False}
+    assert (await get_application(gone_app.id, session)).candidate_email_suppressed
+    assert not (await get_application(ok_app.id, session)).candidate_email_suppressed
+
+
+@pytest.mark.asyncio
 async def test_get_application_not_found(session: AsyncSession):
     """Raises ApplicationNotFoundError for a non-existent ID."""
     with pytest.raises(ApplicationNotFoundError, match="99999"):
@@ -889,6 +910,89 @@ async def test_update_status_rereject_no_email(
         app.id, ApplicationStatus.REJECTED_BY_ADMIN, session
     )
 
+    assert email_payloads == []
+
+
+@pytest.mark.asyncio
+async def test_update_status_back_to_rejected_without_notify_sends_nothing(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """Taking a reopen back (undo) restores REJECTED_BY_ADMIN without a second
+    rejection email: the candidate already got one when first declined."""
+    candidate = await _make_candidate(session)
+    app = await _make_application(
+        session,
+        company_with_user,
+        candidate,
+        status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+    )
+
+    result, email_payloads = await update_application_status(
+        app.id,
+        ApplicationStatus.REJECTED_BY_ADMIN,
+        session,
+        expected_status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+        notify_candidate=False,
+    )
+
+    assert result.status == ApplicationStatus.REJECTED_BY_ADMIN
+    assert email_payloads == []
+    detail = (
+        await session.execute(
+            select(AuditLog.detail).where(
+                AuditLog.action == "application.status_change"  # pyright: ignore[reportArgumentType]
+            )
+        )
+    ).scalar_one()
+    # A silent decline is traceable.
+    assert detail == "PENDING_ADMIN_REVIEW->REJECTED_BY_ADMIN (no email)"
+
+
+@pytest.mark.asyncio
+async def test_update_status_without_notify_needs_expected_status(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """Skipping the email is for an undo, which always says what it expects;
+    a bare decline with ``notify_candidate=False`` still emails."""
+    candidate = await _make_candidate(session)
+    app = await _make_application(
+        session,
+        company_with_user,
+        candidate,
+        status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+    )
+
+    _, email_payloads = await update_application_status(
+        app.id,
+        ApplicationStatus.REJECTED_BY_ADMIN,
+        session,
+        notify_candidate=False,
+    )
+
+    assert len(email_payloads) == 1
+
+
+@pytest.mark.asyncio
+async def test_update_status_reopen_from_rejected_sends_nothing(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """Reopening a declined application (closed → active) emails no one."""
+    candidate = await _make_candidate(session)
+    app = await _make_application(
+        session,
+        company_with_user,
+        candidate,
+        status=ApplicationStatus.REJECTED_BY_ADMIN,
+    )
+
+    result, email_payloads = await update_application_status(
+        app.id,
+        ApplicationStatus.PENDING_ADMIN_REVIEW,
+        session,
+        expected_status=ApplicationStatus.REJECTED_BY_ADMIN,
+    )
+
+    assert result.status == ApplicationStatus.PENDING_ADMIN_REVIEW
     assert email_payloads == []
 
 

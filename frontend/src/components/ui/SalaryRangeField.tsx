@@ -58,7 +58,7 @@ function SalaryBubble({
       style={{ insetInlineStart: `${pct}%`, transform: "translateX(50%)" }}
     >
       <div className="inline-flex items-center gap-0.5 rounded border border-copper/30 bg-card px-2 py-1 text-sm shadow-sm shadow-black/40">
-        <span className="shrink-0 text-white/35" aria-hidden="true">₪</span>
+        <span className="shrink-0 text-white/50" aria-hidden="true">₪</span>
         <input
           type="text"
           inputMode="numeric"
@@ -68,7 +68,7 @@ function SalaryBubble({
           onBlur={onBlur}
           onKeyDown={onKeyDown}
           aria-label={ariaLabel}
-          className="w-[6ch] bg-transparent text-center text-copper/90 outline-none"
+          className="w-[6ch] bg-transparent text-center text-copper outline-none"
         />
       </div>
       {/* SVG caret: height=0 so it doesn't shift the bubble; overflow:visible
@@ -181,9 +181,9 @@ export default function SalaryRangeField({
       {/* Mobile (< sm): two labeled inputs side by side */}
       <div className="mb-3 grid grid-cols-2 gap-2 sm:hidden">
         <div>
-          <p className="mb-1 text-(length:--fs-tag) text-white/40">{t("common:salaryMin")}</p>
+          <p className="mb-1 text-(length:--fs-tag) text-white/50">{t("common:salaryMin")}</p>
           <div className={inputBoxCls}>
-            <span className="shrink-0 text-white/35" aria-hidden="true">₪</span>
+            <span className="shrink-0 text-white/50" aria-hidden="true">₪</span>
             <input
               type="text"
               inputMode="numeric"
@@ -196,14 +196,14 @@ export default function SalaryRangeField({
                 if (e.key === "Escape") setDraftLo(null);
               }}
               aria-label={t("common:salaryMin")}
-              className="min-w-0 flex-1 bg-transparent text-center text-copper/90 outline-none"
+              className="min-w-0 flex-1 bg-transparent text-center text-copper outline-none"
             />
           </div>
         </div>
         <div>
-          <p className="mb-1 text-(length:--fs-tag) text-white/40">{t("common:salaryMax")}</p>
+          <p className="mb-1 text-(length:--fs-tag) text-white/50">{t("common:salaryMax")}</p>
           <div className={inputBoxCls}>
-            <span className="shrink-0 text-white/35" aria-hidden="true">₪</span>
+            <span className="shrink-0 text-white/50" aria-hidden="true">₪</span>
             <input
               type="text"
               inputMode="numeric"
@@ -216,7 +216,7 @@ export default function SalaryRangeField({
                 if (e.key === "Escape") setDraftHi(null);
               }}
               aria-label={t("common:salaryMax")}
-              className="min-w-0 flex-1 bg-transparent text-center text-copper/90 outline-none"
+              className="min-w-0 flex-1 bg-transparent text-center text-copper outline-none"
             />
           </div>
         </div>
@@ -268,11 +268,11 @@ export default function SalaryRangeField({
         </div>
       </div>
 
-      <div className="mt-0.5 flex justify-between text-(length:--fs-tag) text-white/20">
+      <div className="mt-0.5 flex justify-between text-(length:--fs-tag) text-white/50">
         <span>₪{SALARY_FORM_MIN.toLocaleString("he-IL")}</span>
         <span>₪{SALARY_FORM_MAX.toLocaleString("he-IL")}</span>
       </div>
-      <p className="text-start text-(length:--fs-label) text-white/30">{t("common:salaryPerMonth")}</p>
+      <p className="text-start text-(length:--fs-label) text-white/50">{t("common:salaryPerMonth")}</p>
       <FieldError id="salary-error" error={error} className="text-xs text-danger" />
     </div>
     </div>

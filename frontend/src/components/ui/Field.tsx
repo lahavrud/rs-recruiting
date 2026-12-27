@@ -103,7 +103,7 @@ export default function Field({
     <>
       <span>{label}</span>
       {/* The control carries `required`/`aria-required`; the star is for sight. */}
-      {required && <span aria-hidden="true" className="text-copper/80">*</span>}
+      {required && <span aria-hidden="true" className="text-copper">*</span>}
       {optional && (
         <span className="text-(length:--fs-tag) text-(--field-hint)">({t("common:optional")})</span>
       )}

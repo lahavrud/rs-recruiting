@@ -311,7 +311,7 @@ export default function CandidateApplicationDetailPage() {
             ) : data.resume ? (
               <p className="truncate text-sm text-white/60">{data.resume.filename}</p>
             ) : (
-              <p className="text-sm text-white/40">
+              <p className="text-sm text-white/50">
                 {t("candidate:applications.detail.resumeNone")}
               </p>
             )}
@@ -397,7 +397,7 @@ function AnswerRow({
         {value && value.trim() ? (
           value
         ) : (
-          <span className="text-white/40">{emptyLabel}</span>
+          <span className="text-white/50">{emptyLabel}</span>
         )}
       </dd>
     </div>

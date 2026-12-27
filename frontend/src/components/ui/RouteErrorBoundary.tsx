@@ -26,7 +26,7 @@ function RouteErrorFallback({ resetError }: { resetError: () => void }) {
         </Button>
         <Link
           to="/dashboard"
-          className="text-sm text-white/45 underline-offset-4 transition hover:text-white/70 hover:underline"
+          className="text-sm text-white/50 underline-offset-4 transition hover:text-white/70 hover:underline"
         >
           {t("ui:notFound.goToDashboard")}
         </Link>
