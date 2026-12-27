@@ -28,6 +28,7 @@ const PAGES = [
   "/forgot-password",
   "/privacy-policy",
   "/terms",
+  "/accessibility",
   "/no-such-page",
 ];
 

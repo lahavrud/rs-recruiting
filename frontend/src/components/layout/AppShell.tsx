@@ -48,6 +48,9 @@ export function PublicFooter() {
           <Link to="/terms" className="transition hover:text-white/60">
             {t("nav:terms")}
           </Link>
+          <Link to="/accessibility" className="transition hover:text-white/60">
+            {t("nav:accessibility")}
+          </Link>
         </nav>
         <p className="text-xs text-white/50">
           &copy; {new Date().getFullYear()}{" "}
@@ -330,6 +333,7 @@ const PUBLIC_SHELL_EXACT = new Set([
   "/contact",
   "/privacy-policy",
   "/terms",
+  "/accessibility",
   "/activate",
 ]);
 

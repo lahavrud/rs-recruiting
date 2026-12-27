@@ -1,12 +1,17 @@
+import { useTranslation } from "react-i18next";
+
+import LegalProse from "@/components/ui/LegalProse";
 import PolicyLayout from "@/pages/public/components/PolicyLayout";
 
 export default function PrivacyPolicyPage() {
+  const { t } = useTranslation("legal");
   return (
     <PolicyLayout
-      titleKey="legal:privacy.title"
-      bodyKey="legal:privacy.body"
+      title={t("legal:privacy.title")}
+      eyebrow={t("legal:privacy.updated")}
       canonicalPath="/privacy-policy"
-      eyebrowKey="legal:privacy.updated"
-    />
+    >
+      <LegalProse bodyKey="legal:privacy.body" />
+    </PolicyLayout>
   );
 }

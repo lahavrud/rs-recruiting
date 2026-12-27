@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import SeoHead from "@/components/ui/SeoHead";
 import { SITE_URL } from "@/components/ui/SeoHeadUtils";
@@ -91,6 +92,16 @@ export default function ContactPage() {
               {EMAIL}
             </a>
           </div>
+
+          {/* The accessibility statement says how to report a barrier. */}
+          <p className="mt-6 text-sm text-white/50" style={revealUp("1.1s")}>
+            <Link
+              to="/accessibility"
+              className="underline decoration-white/30 underline-offset-4 transition hover:text-white/70"
+            >
+              {t("ui:contact.accessibility")}
+            </Link>
+          </p>
 
           {/* Decorative line */}
           <div

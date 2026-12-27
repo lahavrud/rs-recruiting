@@ -37,6 +37,9 @@ const PrivacyPolicyPage = lazyWithRetry(
   () => import("@/pages/public/PrivacyPolicyPage"),
 );
 const TermsPage = lazyWithRetry(() => import("@/pages/public/TermsPage"));
+const AccessibilityStatementPage = lazyWithRetry(
+  () => import("@/pages/public/AccessibilityStatementPage"),
+);
 const ArticlesIndexPage = lazyWithRetry(
   () => import("@/pages/public/ArticlesIndexPage"),
 );
@@ -143,6 +146,7 @@ export default function App() {
                 {/* Public informational pages */}
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                 <Route path="/terms" element={<TermsPage />} />
+                <Route path="/accessibility" element={<AccessibilityStatementPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
 
