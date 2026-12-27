@@ -53,7 +53,8 @@ export function detailsUpdate(
   return update;
 }
 
-// The fields whose server rules can refuse what the form let through, with the form's own message.
+// The fields with a message of their own when the server refuses what the form let through; any
+// other field gets the generic "invalid" one.
 const SERVER_FIELD_MESSAGES: Partial<Record<keyof CompanyDetails, string>> = {
   company_id: "admin:companies.validation.companyId",
   contact_email: "admin:companies.validation.email",
@@ -76,11 +77,13 @@ export function saveFieldErrors(t: TFunction, err: unknown): Record<string, stri
     for (const item of detail) {
       const loc: unknown = item?.loc;
       const field = Array.isArray(loc) ? loc[loc.length - 1] : null;
-      const key =
-        typeof field === "string"
-          ? SERVER_FIELD_MESSAGES[field as keyof CompanyDetails]
-          : undefined;
-      if (key) errors[field as string] = t(key);
+      if (typeof field !== "string" || !(DETAIL_FIELDS as readonly string[]).includes(field))
+        continue;
+      // A refusal the form didn't foresee still lands under its field, never as raw backend text.
+      errors[field] = t(
+        SERVER_FIELD_MESSAGES[field as keyof CompanyDetails] ??
+          "admin:companyPage.details.invalid",
+      );
     }
   }
   return errors;

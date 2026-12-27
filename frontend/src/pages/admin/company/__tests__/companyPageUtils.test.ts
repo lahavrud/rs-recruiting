@@ -56,14 +56,18 @@ describe("saveFieldErrors", () => {
     expect(saveFieldErrors(t, refused(409))).toEqual({ contact_email: "admin:companyPage.details.emailTaken" });
   });
 
-  it("maps a 422's fields to the form's own messages, and ignores the rest", () => {
+  it("maps a 422's fields to the form's own message, or a generic one, and ignores unknown fields", () => {
     const err = refused(422, {
       detail: [
         { loc: ["body", "contact_mobile_phone"], msg: "bad" },
         { loc: ["body", "address"], msg: "bad" },
+        { loc: ["body", "something_else"], msg: "bad" },
       ],
     });
-    expect(saveFieldErrors(t, err)).toEqual({ contact_mobile_phone: "admin:companies.validation.mobile" });
+    expect(saveFieldErrors(t, err)).toEqual({
+      contact_mobile_phone: "admin:companies.validation.mobile",
+      address: "admin:companyPage.details.invalid",
+    });
   });
 
   it("finds no field in a server error", () => {

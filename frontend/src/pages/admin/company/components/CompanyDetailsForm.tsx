@@ -32,6 +32,11 @@ interface Spec {
 }
 
 const COMPANY_ID_LENGTH = 9;
+// The backend schema's limits (CompanyProfileAdminUpdate), so the input stops where the server would refuse.
+const NAME_MAX = 100;
+const ADDRESS_MAX = 200;
+const EMAIL_MAX = 255;
+const LANDLINE_MAX = 20;
 
 /**
  * The company's business details, edited where they are read: the fields hold the saved values,
@@ -65,6 +70,7 @@ export default function CompanyDetailsForm({
       label: t("admin:companies.fields.name"),
       full: true,
       autoComplete: "organization",
+      maxLength: NAME_MAX,
     },
     {
       key: "company_id",
@@ -77,17 +83,27 @@ export default function CompanyDetailsForm({
       key: "address",
       label: t("admin:companies.fields.address"),
       autoComplete: "street-address",
+      maxLength: ADDRESS_MAX,
     },
   ];
   const contact: Spec[] = [
-    { key: "contact_first_name", label: t("admin:companies.fields.contactFirstName") },
-    { key: "contact_last_name", label: t("admin:companies.fields.contactLastName") },
+    {
+      key: "contact_first_name",
+      label: t("admin:companies.fields.contactFirstName"),
+      maxLength: NAME_MAX,
+    },
+    {
+      key: "contact_last_name",
+      label: t("admin:companies.fields.contactLastName"),
+      maxLength: NAME_MAX,
+    },
     {
       key: "contact_email",
       label: t("admin:companies.fields.contactEmail"),
       ltr: true,
       type: "email",
       full: true,
+      maxLength: EMAIL_MAX,
     },
     {
       key: "contact_mobile_phone",
@@ -101,6 +117,7 @@ export default function CompanyDetailsForm({
       ltr: true,
       type: "tel",
       optional: true,
+      maxLength: LANDLINE_MAX,
     },
   ];
 

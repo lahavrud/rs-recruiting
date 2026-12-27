@@ -87,11 +87,11 @@ function renderAt(id = "4") {
   );
 }
 
-function refused(status: number): AxiosError {
+function refused(status: number, data: unknown = {}): AxiosError {
   const headers = new AxiosHeaders();
   return new AxiosError("x", "ERR", { headers }, null, {
     status,
-    data: {},
+    data,
     statusText: "",
     headers,
     config: { headers },
@@ -355,5 +355,33 @@ describe("the company page", () => {
     const status = await screen.findByText("אושרה. ממתינה להפעלת החשבון");
     await waitFor(() => expect(document.activeElement).toBe(status));
     expect(screen.queryByRole("button", { name: "אישור החברה" })).not.toBeInTheDocument();
+  });
+
+  it("refuses a one-letter contact name before sending it", async () => {
+    renderAt();
+    const first = await screen.findByLabelText("שם פרטי");
+    fireEvent.change(first, { target: { value: "א" } });
+    fireEvent.click(screen.getByRole("button", { name: "שמירת השינויים" }));
+    expect(await screen.findByText("יש להזין לפחות 2 תווים")).toBeInTheDocument();
+    expect(first).toHaveAttribute("aria-invalid", "true");
+    expect(mocks.updateCompanyProfile).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("כתובת")).toHaveAttribute("maxlength", "200");
+  });
+
+  it("puts any field a 422 names under it, in Hebrew, never the backend's text", async () => {
+    mocks.updateCompanyProfile.mockRejectedValue(
+      refused(422, {
+        detail: [{ loc: ["body", "address"], msg: "String should have at most 200 characters" }],
+      }),
+    );
+    renderAt();
+    const address = await screen.findByLabelText("כתובת");
+    fireEvent.change(address, { target: { value: "ויצמן 2" } });
+    fireEvent.click(screen.getByRole("button", { name: "שמירת השינויים" }));
+    expect(await screen.findByText("הערך אינו תקין.")).toBeInTheDocument();
+    expect(screen.queryByText(/String should/)).not.toBeInTheDocument();
+    expect(address).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(document.activeElement).toBe(address));
+    expect(mocks.toast.error).not.toHaveBeenCalled();
   });
 });
