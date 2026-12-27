@@ -97,6 +97,26 @@ describe("EditCompanyDialog", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  it("puts a 422 on the contact's names under those fields, not in a toast", async () => {
+    mockUpdateCompany.mockRejectedValueOnce(
+      httpError(422, [
+        { loc: ["body", "contact_first_name"], msg: "too short", type: "string_too_short" },
+        { loc: ["body", "contact_last_name"], msg: "too short", type: "string_too_short" },
+      ]),
+    );
+    renderDialog();
+    fireEvent.change(contactEmail(), { target: { value: "new@acme.co.il" } });
+    save();
+
+    const first = await screen.findByRole("textbox", { name: t("admin:companies.fields.contactFirstName") });
+    await waitFor(() => expect(first).toHaveFocus());
+    expect(first).toHaveAccessibleDescription(t("admin:companies.validation.contactFirstName"));
+    expect(
+      screen.getByRole("textbox", { name: t("admin:companies.fields.contactLastName") }),
+    ).toHaveAccessibleDescription(t("admin:companies.validation.contactLastName"));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it("still toasts a failure that belongs to no field", async () => {
     mockUpdateCompany.mockRejectedValueOnce(httpError(500, "boom"));
     renderDialog();

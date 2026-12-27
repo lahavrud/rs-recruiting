@@ -10,6 +10,10 @@ const SERVER_FIELD_MESSAGES: Record<string, string> = {
   company_id: "admin:companies.validation.companyId",
   contact_email: "admin:companies.validation.email",
   contact_mobile_phone: "admin:companies.validation.mobile",
+  // The form doesn't check these, so a profile saved before the server's 2-letter
+  // minimum (or edited elsewhere) is refused here; the error belongs under the field.
+  contact_first_name: "admin:companies.validation.contactFirstName",
+  contact_last_name: "admin:companies.validation.contactLastName",
 };
 
 /**

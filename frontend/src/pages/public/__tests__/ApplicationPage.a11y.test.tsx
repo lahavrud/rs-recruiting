@@ -165,6 +165,19 @@ describe("ApplicationPage errors and step changes for assistive tech", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("puts 'email already registered' under step 1's email field, focused", async () => {
+    mockSubmit.mockRejectedValueOnce(serverError(409, { error_code: "email_already_registered" }));
+    await reachStepThreeAndAccept();
+    fireEvent.click(screen.getByRole("button", { name: t("publicJobs:application.submitText") }));
+
+    const email = await screen.findByRole("textbox", { name: t("publicJobs:application.email") });
+    await waitFor(() => expect(email).toHaveFocus());
+    expect(email).toHaveAccessibleDescription(
+      t("publicJobs:application.errors.emailAlreadyRegistered"),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("puts a CV the server refused back on step 2", async () => {
     mockSubmit.mockRejectedValueOnce(serverError(413, "file_too_large"));
     await reachStepThreeAndAccept();

@@ -162,6 +162,17 @@ export function applyFieldErrors(t: TFunction, err: unknown): ApplyFieldError[] 
       .filter((f) => INVALID_FIELD_MESSAGES[f])
       .map((f) => ({ step: 1, field: f, message: t(INVALID_FIELD_MESSAGES[f]) }));
   }
+  // The address belongs to an account: the fix is in step 1's email field (another
+  // address, or signing in), so the message goes there rather than above the form.
+  if (
+    httpStatus === 409 &&
+    typeof detail === "object" &&
+    detail?.error_code === "email_already_registered"
+  ) {
+    return [
+      { step: 1, field: "email", message: t("publicJobs:application.errors.emailAlreadyRegistered") },
+    ];
+  }
   const resumeKey =
     httpStatus === 413
       ? "fileTooBig"
