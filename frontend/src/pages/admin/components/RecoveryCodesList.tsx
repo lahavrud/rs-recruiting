@@ -42,7 +42,7 @@ export default function RecoveryCodesList({ codes }: { codes: string[] }) {
     <div className="space-y-3">
       <ul
         dir="ltr"
-        className="grid grid-cols-2 gap-2 rounded-lg border border-white/10 bg-well p-4 font-mono text-sm text-white/85"
+        className="grid grid-cols-2 gap-2 rounded-control border border-line bg-surface-sunken p-4 font-mono text-(length:--text-small) text-fg"
         data-testid="recovery-codes"
       >
         {codes.map((code) => (
@@ -50,17 +50,17 @@ export default function RecoveryCodesList({ codes }: { codes: string[] }) {
         ))}
       </ul>
       <div className="flex gap-2">
-        <Button type="button" variant="ghost" size="sm" onClick={handleCopy}>
+        <Button type="button" variant="secondary" size="control-sm" onClick={handleCopy}>
           {copyState === "copied"
             ? t("admin:mfa.setup.done.copied")
             : t("admin:mfa.setup.done.copy")}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={handleDownload}>
+        <Button type="button" variant="secondary" size="control-sm" onClick={handleDownload}>
           {t("admin:mfa.setup.done.download")}
         </Button>
       </div>
       {copyState === "failed" && (
-        <p role="alert" className="text-xs text-warning">
+        <p role="alert" className="text-(length:--text-small) text-warning">
           {t("admin:mfa.setup.done.copyFailed")}
         </p>
       )}

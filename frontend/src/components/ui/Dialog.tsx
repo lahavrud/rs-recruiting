@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
@@ -35,6 +35,31 @@ interface DialogProps {
    * content can outgrow the screen, such as an email preview).
    */
   stickyFooter?: boolean;
+  /**
+   * Where focus lands on open. "field" (default): the first field, so typing can start at once.
+   * "dialog": the dialog itself, announced by its title. Use it when the first field is an
+   * inline, borderless one (the job dialogs' big title): focus there showed only a caret, and
+   * the first key edited the title.
+   */
+  initialFocus?: "field" | "dialog";
+}
+
+// What a dialog's opening focus lands on: its first field, so typing can start at once.
+const FIRST_FIELD = 'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])';
+
+/**
+ * The control to return focus to on close: the one that had focus when the dialog opened. An
+ * item of a dropdown menu goes away with the menu, so it stands for the menu's trigger
+ * (`aria-controls` names the open menu).
+ */
+function openerOf(active: Element | null): HTMLElement | null {
+  if (!(active instanceof HTMLElement) || active === document.body) return null;
+  const menu = active.closest('[role="menu"]');
+  if (menu?.id) {
+    const trigger = document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(menu.id)}"]`);
+    if (trigger) return trigger;
+  }
+  return active;
 }
 
 const sizeCls: Record<Size, string> = {
@@ -59,19 +84,44 @@ export default function Dialog({
   preventOutsideClose = false,
   headerContent,
   stickyFooter = false,
+  initialFocus = "field",
 }: DialogProps) {
   const { t } = useTranslation(['common', 'http']);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="fixed inset-0 z-40 bg-black/70 backdrop-blur-(--overlay-blur)" />
         <RadixDialog.Content
-          // Suppress Radix's default auto-focus on the first focusable child.
-          // It tends to land on a destructive button (delete) in detail
-          // modals, which both reads as urgency and shows the red focus ring
-          // immediately on open. Radix still focuses the Content wrapper for
-          // screen readers; users tab from there.
-          onOpenAutoFocus={(e) => e.preventDefault()}
+          ref={contentRef}
+          // Radix's own open focus goes to the first focusable child, which in a
+          // detail modal is often a destructive button (delete): it reads as urgency
+          // and shows the red focus ring at once. So the default is prevented, and
+          // focus goes to the first field, or else to the dialog itself, which a
+          // screen reader announces by its title. Preventing it without moving focus
+          // (as this did before) left focus on the opener outside the dialog, so Tab
+          // walked the page under the overlay.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            openerRef.current = openerOf(document.activeElement);
+            const content = contentRef.current;
+            const field = initialFocus === "field" ? content?.querySelector<HTMLElement>(FIRST_FIELD) : null;
+            field?.focus();
+            // A field that can't take focus (display:none, a visually hidden file input)
+            // leaves it where it was: fall back to the dialog itself.
+            if (!field || document.activeElement !== field) content?.focus();
+          }}
+          // Radix returns focus to whatever had it at open, which is gone when that
+          // was a menu item (body then gets it). Return it to the opener instead.
+          onCloseAutoFocus={(e) => {
+            const opener = openerRef.current;
+            openerRef.current = null;
+            if (opener?.isConnected) {
+              e.preventDefault();
+              opener.focus();
+            }
+          }}
           // When no `description` is provided we render no Radix Description
           // node; tell Radix that's intentional so it stops warning about a
           // missing `aria-describedby`.
@@ -86,6 +136,8 @@ export default function Dialog({
             "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-1.5rem)] -translate-x-1/2 -translate-y-1/2 sm:w-[calc(100vw-2rem)]",
             "rounded-container border border-(--dialog-border) bg-surface-raised p-4 text-(--dialog-text) shadow-(--shadow-container) sm:p-6",
             "max-h-[calc(100vh-1.5rem)] overflow-y-auto sm:max-h-[calc(100vh-2rem)]",
+            // Focused itself only to start inside (above): a container, so no ring.
+            "outline-none",
             sizeCls[size],
           ].join(" ")}
         >

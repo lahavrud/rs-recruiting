@@ -9,33 +9,26 @@ candidate edits live in ``src/services/admin/candidates.py``.
 
 from __future__ import annotations
 
-import hashlib
 import logging
-import re
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.transactions import defer_after_commit
+from rs_shared.core.services.file_validation import clean_display_filename
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.models import CandidateProfile
 from rs_shared.schemas import CandidateMeUpdate
 from rs_shared.services.utils.audit import fields_detail, record_audit_event
-from rs_shared.services.utils.resume_upload import discard_resume_file
+from rs_shared.services.utils.candidate_profiles import (
+    clear_derived_resume_data,
+    lock_candidate_profile,
+)
+from rs_shared.services.utils.resume_upload import (
+    discard_resume_file,
+    validate_and_upload_resume,
+)
 
 logger = logging.getLogger(__name__)
-
-_ALLOWED_EXTENSIONS = {".pdf", ".doc", ".docx"}
-_MAX_RESUME_BYTES = 10 * 1024 * 1024  # 10 MB
-_MIME_BY_EXT = {
-    "pdf": "application/pdf",
-    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "doc": "application/msword",
-}
-_SAFE_FILENAME = re.compile(r"^[\w.\-]+$")
-# Display-label cap. Must match ``CandidateMeUpdate.resume_filename``'s
-# Pydantic max_length so an upload-captured name is never rejected by a
-# subsequent PATCH that just submits the same value back.
-_MAX_DISPLAY_FILENAME_LEN = 100
 
 
 _PATCHABLE_FIELDS = ("full_name", "phone", "linkedin_url", "resume_filename")
@@ -124,38 +117,10 @@ def _extension_of(name: str) -> str:
     return name.rsplit(".", 1)[-1]
 
 
-def _truncate_display_filename(name: str) -> str:
-    """Cap the display label at ``_MAX_DISPLAY_FILENAME_LEN`` chars while
-    preserving the file extension. Long uploads still succeed; the
-    label just gets the basename trimmed.
-
-    ``Milano-...-Dark-Blue.docx`` (53 chars) is left alone, but a
-    220-char filename would collapse to a 100-char display label that
-    still ends with the real extension.
-    """
-    if len(name) <= _MAX_DISPLAY_FILENAME_LEN:
-        return name
-    if "." not in name:
-        return name[:_MAX_DISPLAY_FILENAME_LEN]
-    base, ext = name.rsplit(".", 1)
-    suffix = "." + ext
-    return base[: _MAX_DISPLAY_FILENAME_LEN - len(suffix)] + suffix
-
-
-def _clear_derived_resume_data(profile: CandidateProfile) -> None:
-    """Drop what was derived from the CV on file: its text, its summary, and
-    any embedding left from the retired matching (dropped in a later
-    migration)."""
-    profile.parsed_text = None
-    profile.resume_summary = None
-    profile.embedding = None
-
-
 async def replace_resume(
     profile: CandidateProfile,
     content: bytes,
     filename: str,
-    content_type: str | None,
     storage: StorageProvider,
     session: AsyncSession,
     *,
@@ -171,38 +136,23 @@ async def replace_resume(
     size). The previous file is removed best-effort AFTER the new upload
     succeeds so a failed upload doesn't leave the candidate with no resume.
     """
-    from rs_shared.core.services.file_validation import is_valid_document_magic_bytes
+    new_key, new_hash = await validate_and_upload_resume(content, filename, storage)
 
-    if not filename or not _SAFE_FILENAME.match(filename.replace(" ", "_")):
-        raise ValueError("Unsafe resume filename")
-
-    ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
-    if f".{ext}" not in _ALLOWED_EXTENSIONS:
-        raise ValueError("Invalid file type. Allowed: PDF, DOC, DOCX")
-    if len(content) > _MAX_RESUME_BYTES:
-        raise ValueError("File size exceeds 10MB limit")
-    if not is_valid_document_magic_bytes(content, ext):
-        raise ValueError("Resume file content does not match the declared file type")
-
-    new_key = await storage.upload_file(
-        file_content=content,
-        file_name=f"resumes/{filename}",
-        content_type=content_type or _MIME_BY_EXT.get(ext, "application/octet-stream"),
-    )
-
+    # Re-read under the lock: an admin replace may have moved the CV since the
+    # request loaded the profile (see ``lock_candidate_profile``).
+    await lock_candidate_profile(session, profile_id=profile.id)
     old_key = profile.resume_path
     profile.resume_path = new_key
-    # Stash the candidate's original filename as the display label,
-    # truncated to the policy cap so a 250-char filename can still
-    # upload but the displayed label stays sane. They can rename it
-    # later via PATCH (basename only — extension is locked).
-    profile.resume_filename = _truncate_display_filename(filename)
-    profile.resume_hash = hashlib.sha256(content).hexdigest()
+    # The candidate's own filename is the display label, cleaned (no bidi
+    # overrides or control characters) and capped, so a 250-char name still
+    # uploads. They can rename it later via PATCH (extension locked).
+    profile.resume_filename = clean_display_filename(filename)
+    profile.resume_hash = new_hash
     # What was derived from the old CV goes with it: the summary is a reading
     # aid for the CV on file (privacy policy section 5), so none is shown until
     # match_candidate_task summarizes the new one. That also covers a new CV
     # that yields no text, or a summary that fails to generate.
-    _clear_derived_resume_data(profile)
+    clear_derived_resume_data(profile)
 
     if old_key and old_key != new_key:
         # Best-effort and after commit: a stale file is preferable to blocking
@@ -246,11 +196,12 @@ async def remove_resume(
     No-op when there is no resume on file. Application snapshots are untouched.
     Also clears the display label so a fresh upload starts clean.
     """
+    await lock_candidate_profile(session, profile_id=profile.id)
     old_key = profile.resume_path
     profile.resume_path = None
     profile.resume_filename = None
     profile.resume_hash = None
-    _clear_derived_resume_data(profile)
+    clear_derived_resume_data(profile)
     if old_key:
         # After commit, so a rollback never leaves the row pointing at a
         # deleted file; and kept while an application's snapshot still uses

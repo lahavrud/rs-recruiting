@@ -3,7 +3,7 @@ import { AxiosError, AxiosHeaders } from "axios";
 import { vi } from "vitest";
 
 import "@/i18n";
-import MfaRecoveryCard from "@/pages/admin/components/MfaRecoveryCard";
+import MfaRecoveryCard from "@/pages/admin/settings/components/MfaRecoveryCard";
 
 const { mockStatus, mockRegenerate } = vi.hoisted(() => ({
   mockStatus: vi.fn(),

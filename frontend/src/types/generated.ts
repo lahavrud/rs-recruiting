@@ -151,6 +151,32 @@ export interface paths {
         patch: operations["update_application_note_endpoint_api_admin_applications__application_id__notes__note_id__patch"];
         trace?: never;
     };
+    "/api/admin/applications/{application_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace Application Resume Endpoint
+         * @description Replace the application's CV (and the profile's when it is the same file).
+         *
+         *     Same checks as a candidate's own upload: PDF or DOCX by extension, never
+         *     by the declared type (422 ``unsupported_file_type``), up to 10 MB (413
+         *     ``file_too_large``), and the bytes must be what the extension says (400
+         *     ``invalid_resume``, including an unsafe DOCX). 409 when the application is
+         *     withdrawn or the candidate was deleted. No rate limit: admins only.
+         */
+        put: operations["replace_application_resume_endpoint_api_admin_applications__application_id__resume_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/applications/{application_id}/status": {
         parameters: {
             query?: never;
@@ -658,6 +684,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read My Profile
+         * @description The calling admin's email, name and phone (empty until first saved).
+         */
+        get: operations["read_my_profile_api_admin_me_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update My Profile
+         * @description Save the calling admin's name and phone; fields left out keep their value.
+         *
+         *     The email is the login and is not changed here.
+         */
+        patch: operations["update_my_profile_api_admin_me_profile_patch"];
+        trace?: never;
+    };
     "/api/admin/overview": {
         parameters: {
             query?: never;
@@ -950,6 +1002,8 @@ export interface paths {
         /**
          * Upload Resume
          * @description Upload (or replace) the candidate's profile-level resume.
+         *
+         *     10 CV uploads an hour per account, shared with the application edit.
          */
         post: operations["upload_resume_api_candidate_me_resume_post"];
         /**
@@ -1417,10 +1471,12 @@ export interface paths {
          * Change Password
          * @description Change the authenticated user's password.
          *
-         *     Wrong ``current_password`` → 401. On success, every other refresh
-         *     token for this user is revoked; the cookie carrying the current
-         *     session is preserved so the request that submitted the change
-         *     continues working.
+         *     Wrong ``current_password`` → 401 ``current_password_incorrect``. A user
+         *     with MFA on must also send ``mfa_code``: missing or wrong → 401
+         *     ``invalid_mfa_code``, locked → 429 ``mfa_locked`` with ``Retry-After``.
+         *     On success, every other refresh token for this user is revoked; the
+         *     cookie carrying the current session is preserved so the request that
+         *     submitted the change continues working.
          */
         post: operations["change_password_auth_me_password_post"];
         delete?: never;
@@ -1762,6 +1818,32 @@ export interface components {
             pulse: components["schemas"]["AdminPulse"];
             stats: components["schemas"]["AdminStatsCounts"];
         };
+        /**
+         * AdminProfileRead
+         * @description The calling admin's login email and details. Empty until first saved.
+         */
+        AdminProfileRead: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string | null;
+            /** Phone */
+            phone: string | null;
+        };
+        /**
+         * AdminProfileUpdate
+         * @description A partial update: only the fields sent change; null or blank clears one.
+         *
+         *     The name is trimmed. The phone is an Israeli mobile (05X-XXXXXXX), the
+         *     same rule as a candidate's. Any other key is a 422: the email and the
+         *     account are not editable here, and a client sending them should hear so.
+         */
+        AdminProfileUpdate: {
+            /** Full Name */
+            full_name?: string | null;
+            /** Phone */
+            phone?: string | null;
+        };
         /** AdminPulse */
         AdminPulse: {
             /** New Applications 7D */
@@ -1983,6 +2065,8 @@ export interface components {
             job_id: number;
             /** Pushed By Admin Id */
             pushed_by_admin_id: number | null;
+            /** Resume Path */
+            resume_path?: string | null;
             /** Salary Expectations */
             salary_expectations: string | null;
             /** Service Concept */
@@ -2130,6 +2214,11 @@ export interface components {
             privacy_accepted: boolean;
             /** Terms Accepted */
             terms_accepted: boolean;
+        };
+        /** Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put */
+        Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put: {
+            /** Resume */
+            resume: string;
         };
         /** Body_upload_resume_api_candidate_me_resume_post */
         Body_upload_resume_api_candidate_me_resume_post: {
@@ -2437,6 +2526,8 @@ export interface components {
         ChangePasswordRequest: {
             /** Current Password */
             current_password: string;
+            /** Mfa Code */
+            mfa_code?: string | null;
             /** New Password */
             new_password: string;
         };
@@ -3758,6 +3849,41 @@ export interface operations {
             };
         };
     };
+    replace_application_resume_endpoint_api_admin_applications__application_id__resume_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_replace_application_resume_endpoint_api_admin_applications__application_id__resume_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationWithDetails"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_application_status_endpoint_api_admin_applications__application_id__status_put: {
         parameters: {
             query?: never;
@@ -4680,6 +4806,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_my_profile_api_admin_me_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProfileRead"];
+                };
+            };
+        };
+    };
+    update_my_profile_api_admin_me_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProfileRead"];
+                };
             };
             /** @description Validation Error */
             422: {

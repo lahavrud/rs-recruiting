@@ -15,6 +15,10 @@ from pydantic import (
     field_validator,
 )
 
+from rs_shared.core.services.file_validation import (
+    UNSAFE_FILENAME_CHARS,
+    has_invisible_chars,
+)
 from rs_shared.enums import ApplicationStatus, CandidateApplicationState
 from rs_shared.schemas.jobs import JobRead
 
@@ -305,9 +309,11 @@ class CandidateMeUpdate(BaseModel):
         if "/" in stripped or "\\" in stripped or ".." in stripped:
             raise ValueError("resume_filename cannot contain path separators")
         # Allow letters/digits/space/dot/hyphen/underscore/parentheses
-        # plus a small set of locale punctuation. Reject control bytes
-        # and obvious shell metas.
-        if any(c in stripped for c in '<>:"|?*\x00'):
+        # plus a small set of locale punctuation. Reject obvious shell metas,
+        # and control and format characters: a bidi override makes
+        # ``cv<U+202E>fdp.exe`` read as ``cvexe.pdf``.
+        unsafe = any(c in stripped for c in UNSAFE_FILENAME_CHARS)
+        if unsafe or has_invisible_chars(stripped):
             raise ValueError("resume_filename contains unsafe characters")
         return stripped
 
@@ -423,6 +429,9 @@ class ApplicationWithDetails(BaseModel):
     # When RS's decline email was last sent for this application (a reopen
     # keeps it); null if never.
     decline_emailed_at: datetime | None = None
+    # The CV sent with this application (its own snapshot); None on legacy
+    # rows, where the profile's ``candidate.resume_path`` is the only one.
+    resume_path: str | None = None
     created_at: datetime
     updated_at: datetime
     job: JobRead

@@ -9,6 +9,7 @@ import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Eyebrow from "@/components/ui/Eyebrow";
 import PageHeader from "@/components/ui/PageHeader";
+import { SUPPORT_EMAIL, supportMailto } from "@/constants/contact";
 import { useFetch } from "@/hooks/useFetch";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
 import {
@@ -21,6 +22,9 @@ import {
 } from "@/services/candidate";
 import { TEXTAREA_CLS } from "@/styles/forms";
 import { CandidateApplicationState } from "@/types/enums";
+import { RESUME_ACCEPT } from "@/utils/resume";
+
+import { resumeUploadErrorKey } from "./resumeUploadError";
 
 export default function CandidateApplicationDetailPage() {
   const { t } = useTranslation("candidate");
@@ -30,6 +34,8 @@ export default function CandidateApplicationDetailPage() {
   const [data, setData] = useState<CandidateApplicationDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
+  // A failed download is about the file, not the page: it is said under the file, and the page stays.
+  const [resumeProblem, setResumeProblem] = useState<"missing" | "failed" | null>(null);
 
   // Edit mode
   const [isEditing, setIsEditing] = useState(false);
@@ -70,6 +76,7 @@ export default function CandidateApplicationDetailPage() {
   async function downloadResume() {
     if (!data?.resume || downloading) return;
     setDownloading(true);
+    setResumeProblem(null);
     try {
       const blob = await fetchApplicationResumeBlob(data.id);
       const url = URL.createObjectURL(blob);
@@ -80,8 +87,10 @@ export default function CandidateApplicationDetailPage() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-    } catch {
-      setError(t("candidate:applications.errors.generic"));
+    } catch (err) {
+      // 404: the stored file is gone (an earlier bug deleted files still in use), though the row names it.
+      const missing = axios.isAxiosError(err) && err.response?.status === 404;
+      setResumeProblem(missing ? "missing" : "failed");
     } finally {
       setDownloading(false);
     }
@@ -126,6 +135,7 @@ export default function CandidateApplicationDetailPage() {
     try {
       const updated = await patchMyApplication(data.id, form);
       setData(updated);
+      if (stagedResume) setResumeProblem(null);
       setIsEditing(false);
       setEditForm(null);
       setStagedResume(null);
@@ -137,6 +147,8 @@ export default function CandidateApplicationDetailPage() {
       ) {
         setSaveError(t("candidate:applications.edit.notEditable"));
         window.location.reload();
+      } else if (stagedResume && resumeUploadErrorKey(err)) {
+        setSaveError(t(resumeUploadErrorKey(err) ?? ""));
       } else {
         setSaveError(t("candidate:applications.errors.saveFailed"));
       }
@@ -318,7 +330,7 @@ export default function CandidateApplicationDetailPage() {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.doc,.docx"
+              accept={RESUME_ACCEPT}
               className="hidden"
               onChange={(e) => setStagedResume(e.target.files?.[0] ?? null)}
             />
@@ -348,6 +360,38 @@ export default function CandidateApplicationDetailPage() {
           <p className="mt-3 text-sm text-white/55">
             {t("candidate:applications.detail.resumeNone")}
           </p>
+        )}
+        {!isEditing && resumeProblem === "failed" && (
+          <p role="alert" className="mt-3 text-sm text-white/65">
+            {t("candidate:applications.errors.generic")}
+          </p>
+        )}
+        {!isEditing && resumeProblem === "missing" && (
+          <div role="status" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-white/65">
+            {data.editable ? (
+              <>
+                <p>{t("candidate:applications.detail.resumeMissing")}</p>
+                <Button variant="ghost" size="sm" onClick={startEditing}>
+                  {t("candidate:applications.detail.resumeMissingUpload")}
+                </Button>
+              </>
+            ) : (
+              <p>
+                {t("candidate:applications.detail.resumeMissingLocked")}{" "}
+                <a
+                  href={supportMailto(
+                    t("candidate:applications.detail.resumeMissingMailSubject", {
+                      title: data.job.title,
+                    }),
+                  )}
+                  dir="ltr"
+                  className="whitespace-nowrap text-white/80 underline underline-offset-4 transition hover:text-copper"
+                >
+                  {SUPPORT_EMAIL}
+                </a>
+              </p>
+            )}
+          </div>
         )}
       </section>
 

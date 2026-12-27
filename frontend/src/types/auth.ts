@@ -17,6 +17,21 @@ export type MfaEnrolmentStart = Schemas["MfaEnrolmentStartResponse"];
 export type MfaEnrolmentConfirm = Schemas["MfaEnrolmentConfirmResponse"];
 export type MfaRecoveryCodes = Schemas["MfaRecoveryCodesResponse"];
 export type MfaStatus = Schemas["MfaStatusResponse"];
+/** The calling admin's own details (login email, name, phone). */
+export type AdminProfile = Schemas["AdminProfileRead"];
+
+/** A partial update of the admin's details: a field left out keeps its value; null clears it. */
+export interface AdminProfileUpdate {
+  full_name?: string | null;
+  phone?: string | null;
+}
+
+/** In-session password change. `mfa_code` is required when the user has MFA on (every enrolled admin). */
+export interface ChangePasswordRequest {
+  current_password: string;
+  new_password: string;
+  mfa_code?: string;
+}
 
 /** The second factor for a login: a TOTP code or a recovery code. */
 export type MfaSecondFactor = { code: string } | { recovery_code: string };
