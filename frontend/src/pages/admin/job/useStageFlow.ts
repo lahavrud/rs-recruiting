@@ -16,7 +16,7 @@ import type { JobApplicationCounts } from "@/types/jobs";
 import { formatTimeAgo } from "@/utils/formatDate";
 
 import { REST_MS, TRAVEL_MS } from "./jobChoreography";
-import { applicationsOfStage, errorKeyFor, nextAfter } from "./jobPageUtils";
+import { applicationsOfStage, errorKeyFor, nextAfter, resumeOf } from "./jobPageUtils";
 import { prefetchResume } from "./resumeCache";
 
 import type { NextOfferTarget } from "./components/NextOffer";
@@ -181,7 +181,7 @@ export function useStageFlow({ jobId, items, updateItem, stage, openId, isWide, 
     const toStage = stageOf(res.status);
     const next = reopening ? null : nextAfter(before, app.id);
     pending.current = { fromId: app.id, next, follow: reopening ? toStage : undefined };
-    prefetchResume(next?.candidate.resume_path);
+    prefetchResume(next ? resumeOf(next) : null);
 
     // No flight for a reopen: the page follows the candidate into the new stage
     // after the hold, so a row landing there would fold shut with the source

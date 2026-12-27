@@ -20,6 +20,37 @@ from rs_shared.schemas import CandidateProfileCreate
 logger = logging.getLogger(__name__)
 
 
+async def lock_candidate_profile(
+    session: AsyncSession, *, profile_id: int | None = None, user_id: int | None = None
+) -> CandidateProfile | None:
+    """``SELECT … FOR UPDATE`` the candidate's profile, re-read from the row.
+
+    Every flow that points a row at a CV file or releases one takes this lock
+    first, then touches applications: apply (whose fallback CV is the
+    profile's), the profile's own upload and removal, the application edit,
+    the admin replace and the candidate's missing-CV upload. Without it an
+    admin replace could delete a file an apply in flight was about to point a
+    new application at (``discard_resume_file`` counts only committed rows),
+    or overwrite a profile CV the candidate uploaded meanwhile. Always the
+    profile before any application row, so two flows never deadlock.
+
+    ``populate_existing`` refreshes an instance already in the session, so a
+    value read before the lock (the request's dependency loaded the profile)
+    is never used after it. Returns None when there is no such profile.
+    """
+    if (profile_id is None) == (user_id is None):
+        raise ValueError("pass exactly one of profile_id, user_id")
+    column = CandidateProfile.id if profile_id is not None else CandidateProfile.user_id
+    value = profile_id if profile_id is not None else user_id
+    result = await session.execute(
+        select(CandidateProfile)
+        .where(column == value)  # pyright: ignore[reportArgumentType]
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return result.scalar_one_or_none()
+
+
 def scrub_candidate_pii(profile: CandidateProfile) -> None:
     """NULL all PII fields on a CandidateProfile and set deleted_at.
 
@@ -41,6 +72,17 @@ def scrub_candidate_pii(profile: CandidateProfile) -> None:
     profile.linkedin_url = None
     profile.consent_ip = None
     profile.consent_user_agent = None
+
+
+def clear_derived_resume_data(profile: CandidateProfile) -> None:
+    """Drop what was derived from the CV on file: its text, its summary, and
+    any embedding left from the retired matching (dropped in a later
+    migration). Called whenever a profile's CV is replaced, so a summary never
+    outlives its CV; ``match_candidate_task`` derives them again from the new
+    file. Shared by the candidate's own replace and the admin's."""
+    profile.parsed_text = None
+    profile.resume_summary = None
+    profile.embedding = None
 
 
 async def find_candidate_by_email(

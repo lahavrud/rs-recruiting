@@ -79,9 +79,9 @@ async def create_invite(
     if existing_user.scalar_one_or_none() is not None:
         raise EmailAlreadyExistsError(normalized_email)
 
-    # Ignoring case: the stored address is as typed, so "Dana@X.com" and
-    # "dana@x.com" were two pending invites for one inbox. first(), since
-    # such pairs can already exist.
+    # Ignoring case: older rows hold the address as typed, so "Dana@X.com" and
+    # "dana@x.com" could be two pending invites for one inbox. first(), since
+    # such pairs can already exist. New rows store it lowercased.
     pending_invite = await session.execute(
         select(InviteToken).where(
             func.lower(InviteToken.email) == normalized_email,  # pyright: ignore[reportArgumentType]
@@ -95,7 +95,7 @@ async def create_invite(
 
     record = InviteToken(
         token_hash=token_hash,
-        email=data.email,
+        email=normalized_email,
         status=InviteTokenStatus.PENDING,
         created_by_admin_id=admin_user_id,
         expires_at=expires_at,

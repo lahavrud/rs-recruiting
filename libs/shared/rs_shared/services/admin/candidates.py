@@ -41,6 +41,10 @@ from rs_shared.services.utils.application_audit import deleted_application_ids
 from rs_shared.services.utils.application_notes import delete_notes_for_candidate
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.candidate_profiles import scrub_candidate_pii
+from rs_shared.services.utils.resume_upload import (
+    candidate_resume_keys,
+    discard_resume_files,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -203,7 +207,8 @@ async def admin_tombstone_candidate(
     Atomically:
     1. Validates the candidate exists and is not already tombstoned.
     2. NULLs ``Application.resume_path`` for all the candidate's applications.
-    3. Best-effort: deletes the candidate's resume file from storage.
+    3. After commit, best-effort: deletes every CV file the candidate held
+       (the profile's and each application's) that no other row uses.
     4. Scrubs all PII fields on ``CandidateProfile``; sets ``deleted_at``.
     5. Hard-deletes the linked ``User`` row if one exists (FK CASCADE sweeps
        sessions/tokens; FK SET NULL clears ``CandidateProfile.user_id``).
@@ -228,6 +233,10 @@ async def admin_tombstone_candidate(
             f"Candidate {candidate_id} is already tombstoned"
         )
 
+    resume_keys = await candidate_resume_keys(
+        candidate_id, candidate.resume_path, session
+    )
+
     # NULL application resume snapshots and notes (preserve application rows).
     await session.execute(
         update(Application)
@@ -242,17 +251,6 @@ async def admin_tombstone_candidate(
     # Admin notes are free-form personal data: erase them with the candidate.
     await delete_notes_for_candidate(session, candidate_id)
 
-    # Best-effort resume storage delete.
-    _storage = storage or get_storage_provider()
-    if candidate.resume_path:
-        try:
-            await _storage.delete_file(candidate.resume_path)
-        except Exception:
-            _logger.warning(
-                "admin_tombstone: storage delete failed for resume %s",
-                candidate.resume_path,
-            )
-
     linked_user_id = candidate.user_id
 
     # Tombstone: scrub all PII, mark deleted.
@@ -265,6 +263,15 @@ async def admin_tombstone_candidate(
         if user is not None:
             await session.delete(user)
             await session.flush()
+
+    # After commit and unless another row uses it (see discard_resume_files).
+    await discard_resume_files(
+        resume_keys,
+        storage or get_storage_provider(),
+        session,
+        logger=_logger,
+        context="admin tombstone",
+    )
 
     await record_audit_event(
         session,

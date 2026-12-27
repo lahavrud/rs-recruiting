@@ -6,7 +6,8 @@ interface EmptyStateProps {
   /** Required for the default card; the plain variant has none. */
   eyebrow?: string;
   headline: string;
-  description?: string;
+  /** Text, or text with inline elements (an address kept on one line, say). */
+  description?: ReactNode;
   action?: ReactNode;
   className?: string;
   /** "plain": no box, eyebrow or rule, just text on the page, in the theme's text tones. */

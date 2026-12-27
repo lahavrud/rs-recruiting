@@ -44,6 +44,7 @@ from rs_shared.services.utils.audit import (
     fields_detail,
     record_audit_event,
 )
+from rs_shared.services.utils.candidate_profiles import lock_candidate_profile
 from rs_shared.services.utils.resume_upload import (
     discard_resume_file,
     validate_and_upload_resume,
@@ -218,6 +219,9 @@ async def edit_my_application(
     Empty-body (no text fields, no resume) → ValueError so the router can
     return 400 without special-casing service exceptions.
     """
+    # Profile, then application (``lock_candidate_profile``): the old CV is
+    # released below, and an apply in flight may be about to reuse it.
+    await lock_candidate_profile(session, profile_id=candidate_id)
     query = (
         select(Application)
         .options(selectinload(Application.job))
@@ -225,26 +229,14 @@ async def edit_my_application(
             Application.id == application_id,  # pyright: ignore[reportArgumentType]
             Application.candidate_id == candidate_id,  # pyright: ignore[reportArgumentType]
         )
+        .with_for_update(of=Application)
+        .execution_options(populate_existing=True)
     )
     app = (await session.execute(query)).scalar_one_or_none()
-    if app is None:
-        raise ApplicationNotFoundError("Application not found")
-    if app.status == ApplicationStatus.WITHDRAWN:
+    if app is None or app.status == ApplicationStatus.WITHDRAWN:
         raise ApplicationNotFoundError("Application not found")
     if app.status != ApplicationStatus.PENDING_ADMIN_REVIEW:
         raise ApplicationNotEditableError("Application is no longer editable")
-
-    has_text = any(
-        f is not None
-        for f in (
-            data.service_concept,
-            data.salary_expectations,
-            data.strength,
-            data.growth_area,
-        )
-    )
-    if not has_text and data.resume_bytes is None:
-        raise ValueError("empty_body")
 
     answers = {
         "service_concept": data.service_concept,
@@ -252,6 +244,9 @@ async def edit_my_application(
         "strength": data.strength,
         "growth_area": data.growth_area,
     }
+    has_text = any(v is not None for v in answers.values())
+    if not has_text and data.resume_bytes is None:
+        raise ValueError("empty_body")
     changed = changed_fields(app, {k: v for k, v in answers.items() if v is not None})
     if data.resume_bytes is not None:
         changed.append("resume")
