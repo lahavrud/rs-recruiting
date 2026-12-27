@@ -44,6 +44,43 @@
         "title": "ActiveCompanyRead",
         "type": "object"
       },
+      "AdminCompanyPage": {
+        "description": "``GET /api/admin/companies/profile/{profile_id}/page``.",
+        "properties": {
+          "account": {
+            "enum": [
+              "no_account",
+              "awaiting_approval",
+              "link_expired",
+              "invited",
+              "active"
+            ],
+            "title": "Account",
+            "type": "string"
+          },
+          "delete_impact": {
+            "$ref": "#/components/schemas/CompanyDeleteImpact"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyPageJob"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/CompanyProfileRead"
+          }
+        },
+        "required": [
+          "profile",
+          "account",
+          "jobs",
+          "delete_impact"
+        ],
+        "title": "AdminCompanyPage",
+        "type": "object"
+      },
       "AdminInboxCounts": {
         "properties": {
           "new_applications": {
@@ -2292,6 +2329,72 @@
           "jobs"
         ],
         "title": "CompanyDataExport",
+        "type": "object"
+      },
+      "CompanyDeleteImpact": {
+        "description": "What deleting the company takes with it (the DB cascades).",
+        "properties": {
+          "applications": {
+            "title": "Applications",
+            "type": "integer"
+          },
+          "jobs": {
+            "title": "Jobs",
+            "type": "integer"
+          },
+          "users": {
+            "title": "Users",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "jobs",
+          "applications",
+          "users"
+        ],
+        "title": "CompanyDeleteImpact",
+        "type": "object"
+      },
+      "CompanyPageJob": {
+        "description": "One of the company's jobs. Its stage counts come from the shared counts\nendpoint (``/api/admin/jobs/application-counts``), which the page reads too.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "published_at",
+          "created_at"
+        ],
+        "title": "CompanyPageJob",
         "type": "object"
       },
       "CompanyProfileAdminCreate": {
@@ -6332,6 +6435,54 @@
           }
         ],
         "summary": "Update Company Profile Endpoint",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/companies/profile/{profile_id}/page": {
+      "get": {
+        "description": "One company for the admin's company page, by its profile id.\n\n`account` says where its sign-in account stands (none, awaiting approval,\napproval link expired, invited, active). `delete_impact` counts what a\ndelete takes with it: its jobs, every application on them, and its account.",
+        "operationId": "get_admin_company_page_api_admin_companies_profile__profile_id__page_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCompanyPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Admin Company Page",
         "tags": [
           "admin"
         ]

@@ -7,6 +7,7 @@ import type {
 } from "@/types/auth";
 import type {
   ActiveCompanyRead,
+  AdminCompanyPage,
   ApprovedCompanyRead,
   PendingCompanyCount,
   PendingCompanyRead,
@@ -94,6 +95,12 @@ export async function getCompanyProfile(
     `/api/admin/companies/profile/${profileId}`,
     { signal },
   );
+  return res.data;
+}
+
+/** One company for the admin's company page, by its profile id. */
+export async function getCompanyPage(profileId: number, signal?: AbortSignal): Promise<AdminCompanyPage> {
+  const res = await api.get<AdminCompanyPage>(`/api/admin/companies/profile/${profileId}/page`, { signal });
   return res.data;
 }
 

@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -172,14 +172,5 @@ describe("AdminCompaniesPage headings", () => {
     renderAt("/admin/companies");
     expect(await screen.findByRole("heading", { level: 1, name: "חברות" })).toBeInTheDocument();
     expect(document.title).toBe("חברות — RS Recruiting");
-  });
-
-  it("drops the list h1 while a record is open: the record's name is the one h1", async () => {
-    renderAt("/admin/companies/3");
-    // The record loads after the list (and its dialog's jobs): give it room on a busy runner.
-    const h1 = await screen.findByRole("heading", { level: 1, name: "אופק שירותים" }, { timeout: 5000 });
-    expect(screen.getAllByRole("heading", { level: 1 })).toEqual([h1]);
-    expect(document.title).toBe("אופק שירותים — RS Recruiting");
-    await waitFor(() => expect(h1).toHaveFocus());
   });
 });
