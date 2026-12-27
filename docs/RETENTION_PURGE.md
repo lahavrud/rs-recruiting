@@ -26,10 +26,11 @@ The nightly cleanup task runs seven independent data-hygiene jobs, including the
 Candidates with any active application, recently-closed job, or HIRED status are preserved. New candidates with zero applications are also preserved (no expiry clock has started).
 
 For each eligible candidate:
-1. Resume file in S3 deleted (best-effort; failures are logged, deletion continues).
+1. The keys of every CV file the candidate holds are read: the profile's and each application's.
 2. All `Application` rows deleted.
 3. `CandidateProfile` row deleted.
-4. Audit log entry: `INFO retention.purge candidate_id=<id>` (ID only, no PII).
+4. After commit, each of those files is deleted from S3 unless another row still uses it (best-effort; failures are logged, deletion continues).
+5. Audit log entry: `INFO retention.purge candidate_id=<id>` (ID only, no PII).
 
 **Service:** `rs_shared.services.admin._candidates_purge::purge_expired_candidates`
 

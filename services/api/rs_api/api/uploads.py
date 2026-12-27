@@ -9,6 +9,16 @@ and are shared by both services.
 
 from fastapi import HTTPException, UploadFile
 
+# A CV upload, wherever it comes in (apply, profile, application edit, admin):
+# PDF or DOCX, up to 10 MB. The bytes are checked again (magic bytes) below.
+RESUME_ALLOWED_TYPES = frozenset(
+    {
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    }
+)
+RESUME_MAX_BYTES = 10 * 1024 * 1024
+
 
 async def validate_upload(
     file: UploadFile,

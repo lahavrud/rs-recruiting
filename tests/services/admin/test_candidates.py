@@ -577,6 +577,7 @@ async def test_admin_tombstone_with_resume_calls_storage(session: AsyncSession):
 
     await admin_tombstone_candidate(candidate.id, session, storage=storage)
     await session.commit()
+    await _run_post_commit_hooks()
     delete_mock.assert_awaited_once_with("resumes/2026/05/abc.pdf")
 
 
@@ -777,6 +778,7 @@ async def test_purge_removes_old_closed_non_hired(
         factory.return_value.delete_file = AsyncMock()
         purged = await purge_expired_candidates(session)
         await session.commit()
+        await _run_post_commit_hooks()
         factory.return_value.delete_file.assert_awaited_once_with(
             "uploads/resumes/x.pdf"
         )
@@ -1105,3 +1107,99 @@ async def test_purge_cascades_notes_with_the_application(
         await session.commit()
 
     assert (await session.execute(select(ApplicationNote))).first() is None
+
+
+async def _run_post_commit_hooks() -> None:
+    """Run what the service deferred, as transactional() does after its commit."""
+    from rs_shared.core.infrastructure.transactions import _post_commit_hooks
+
+    for hook in _post_commit_hooks.get() or []:
+        await hook()
+
+
+async def _app_with_file(
+    session: AsyncSession,
+    company: CompanyProfile,
+    *,
+    candidate: CandidateProfile,
+    path: str,
+    closed_days_ago: int,
+) -> None:
+    # One live application per job and candidate: a job each.
+    job = await _make_closed_job(session, company, closed_days_ago=closed_days_ago)
+    session.add(
+        Application(
+            job_id=job.id,
+            candidate_id=candidate.id,
+            status=ApplicationStatus.JOB_CLOSED,
+            resume_path=path,
+        )
+    )
+    await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_admin_tombstone_deletes_every_cv_file_of_the_candidate(
+    session: AsyncSession, company_profile: CompanyProfile
+):
+    """The application's own upload goes with the profile's CV, after commit;
+    another profile's file stays even when an application pointed at it."""
+    candidate = await _make_candidate(
+        session, email="gone@test.com", resume_path="resumes/latest.pdf"
+    )
+    other = await _make_candidate(
+        session, email="other@test.com", resume_path="resumes/other.pdf"
+    )
+    for path in ("resumes/latest.pdf", "resumes/app-only.pdf", "resumes/other.pdf"):
+        await _app_with_file(
+            session, company_profile, candidate=candidate, path=path, closed_days_ago=1
+        )
+
+    storage = MagicMock()
+    storage.delete_file = AsyncMock()
+    await admin_tombstone_candidate(candidate.id, session, storage=storage)
+    storage.delete_file.assert_not_awaited()
+    await _run_post_commit_hooks()
+
+    deleted = sorted(c.args[0] for c in storage.delete_file.await_args_list)
+    assert deleted == ["resumes/app-only.pdf", "resumes/latest.pdf"]
+    kept = await session.get(CandidateProfile, other.id)
+    assert kept is not None and kept.resume_path == "resumes/other.pdf"
+
+
+@pytest.mark.asyncio
+async def test_purge_deletes_every_cv_file_of_the_candidate(
+    session: AsyncSession, company_profile: CompanyProfile
+):
+    """The retention purge deletes the application rows and, after commit,
+    every file they held, not only the profile's; a file another profile uses
+    stays."""
+    candidate = await _make_candidate(
+        session, email="expired@test.com", resume_path="resumes/latest.pdf"
+    )
+    other = await _make_candidate(
+        session, email="other@test.com", resume_path="resumes/other.pdf"
+    )
+    for path in ("resumes/latest.pdf", "resumes/app-only.pdf", "resumes/other.pdf"):
+        await _app_with_file(
+            session,
+            company_profile,
+            candidate=candidate,
+            path=path,
+            closed_days_ago=CANDIDATE_RETENTION_DAYS + 30,
+        )
+
+    with patch(
+        "rs_shared.services.admin._candidates_purge.get_storage_provider"
+    ) as factory:
+        factory.return_value.delete_file = AsyncMock()
+        assert await purge_expired_candidates(session) == 1
+        factory.return_value.delete_file.assert_not_awaited()
+        await _run_post_commit_hooks()
+        deleted = sorted(
+            c.args[0] for c in factory.return_value.delete_file.await_args_list
+        )
+
+    assert deleted == ["resumes/app-only.pdf", "resumes/latest.pdf"]
+    kept = await session.get(CandidateProfile, other.id)
+    assert kept is not None and kept.resume_path == "resumes/other.pdf"
