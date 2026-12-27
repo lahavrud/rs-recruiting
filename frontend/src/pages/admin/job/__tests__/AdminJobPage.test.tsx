@@ -484,7 +484,9 @@ describe("AdminJobPage", () => {
   it("says the job was not found, with a way back, when the job does not exist", async () => {
     mockGetJob.mockRejectedValue(Object.assign(new Error("nf"), { isAxiosError: true, response: { status: 404 } }));
     renderPage("/admin/jobs/999");
-    expect(await screen.findByRole("heading", { name: "המשרה לא נמצאה" })).toBeInTheDocument();
+    const h1 = await screen.findByRole("heading", { level: 1, name: "המשרה לא נמצאה" });
+    await waitFor(() => expect(h1).toHaveFocus());
+    expect(document.title).toBe("המשרה לא נמצאה — RS Recruiting");
     expect(screen.getByRole("link", { name: "כל המשרות" })).toHaveAttribute("href", "/admin");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });

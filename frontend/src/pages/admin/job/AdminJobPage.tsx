@@ -64,7 +64,11 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   const { data: allJobs, reload: reloadCounts } = useJobCounts();
   const countsRow = allJobs?.find((j) => j.job_id === jobId);
   const { job, error: jobError, setJob, reload: reloadJob } = useJob(jobId);
-  const pageTitle = job?.title ?? countsRow?.title ?? t("admin:jobPage.title");
+  // A job that is not found is titled by its not-found headline: the change re-runs the focus onto that h1.
+  const pageTitle =
+    jobError === "notFound"
+      ? t("admin:jobPage.notFound.headline")
+      : (job?.title ?? countsRow?.title ?? t("admin:jobPage.title"));
   usePageTitle(pageTitle);
   // A job waiting for approval: the desk shows the job itself, since approving publishes it.
   const pending = job?.status === JobStatus.PENDING_APPROVAL;

@@ -95,16 +95,18 @@ describe("RecordPane pageTitle", () => {
           crumbLabel={(r) => r.name}
           pageTitle={(r) => r.name}
           emptyHeadline="אין חברה"
-          notFoundHeadline="לא נמצאה"
+          notFoundHeadline="לא נמצאה."
           loadErrorMessage="שגיאה"
         >
           {(r) => <h1 data-page-heading>{r.name}</h1>}
         </RecordPane>
       </MemoryRouter>,
     );
-    const h1 = await screen.findByRole("heading", { level: 1, name: "לא נמצאה" });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "לא נמצאה." });
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     await waitFor(() => expect(h1).toHaveFocus());
+    // The tab title drops the sentence's period.
+    expect(document.title).toBe("לא נמצאה — RS Recruiting");
   });
 
   it("leaves the list page its own title when no record is open", () => {
