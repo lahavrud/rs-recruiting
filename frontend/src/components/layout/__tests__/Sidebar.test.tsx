@@ -1,6 +1,8 @@
+import { useState } from "react";
+
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import Header from "@/components/layout/Header";
@@ -107,6 +109,59 @@ describe("Sidebar", () => {
     renderWith(UserRole.COMPANY, "/company/jobs");
     expect(screen.getByRole("link", { name: "המשרות שלי" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "חברות" })).not.toBeInTheDocument();
+  });
+});
+
+// Audit X5: below md the off-canvas sidebar was tabbable while closed, opening it left focus on
+// the menu button with the page behind still tabbable, and the button had no state.
+function PhoneShell() {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <Header onMenuToggle={() => setIsOpen((o) => !o)} isMenuOpen={isOpen} />
+      <Sidebar isOpen={isOpen} onClose={() => setIsOpen(false)} />
+      <main>
+        <a href="/page">page</a>
+      </main>
+    </>
+  );
+}
+
+describe("Sidebar as the phone's off-canvas menu", () => {
+  // A phone: below md, where the sidebar is off-canvas (jsdom's own window is 1024px wide).
+  beforeEach(() =>
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} })),
+  );
+  afterEach(() => vi.unstubAllGlobals());
+
+  const menuButton = () => screen.getByRole("button", { name: "פתיחת תפריט ניווט" });
+
+  it("is hidden while closed, so its links are no Tab stops", () => {
+    const { container } = renderWith(UserRole.ADMIN, "/admin", <PhoneShell />);
+    expect(container.querySelector("aside")).toHaveClass("max-md:invisible");
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    expect(menuButton()).toHaveAttribute("aria-controls", container.querySelector("aside")?.id);
+  });
+
+  it("opens modal: focus on its close button, the page behind inert", () => {
+    const { container } = renderWith(UserRole.ADMIN, "/admin", <PhoneShell />);
+    menuButton().focus();
+    fireEvent.click(menuButton());
+    expect(menuButton()).toHaveAttribute("aria-expanded", "true");
+    expect(container.querySelector("aside")).not.toHaveClass("max-md:invisible");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "סגירת תפריט ניווט" }));
+    expect(screen.getByRole("link", { name: "page" }).closest("main")).toHaveAttribute("inert");
+    expect(menuButton().closest("header")).toHaveAttribute("inert");
+  });
+
+  it("closes on Escape and gives focus back to the menu button", () => {
+    const { container } = renderWith(UserRole.ADMIN, "/admin", <PhoneShell />);
+    menuButton().focus();
+    fireEvent.click(menuButton());
+    fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+    expect(container.querySelector("aside")).toHaveClass("max-md:invisible");
+    expect(container.querySelector("main")).not.toHaveAttribute("inert");
+    expect(document.activeElement).toBe(menuButton());
   });
 });
 
