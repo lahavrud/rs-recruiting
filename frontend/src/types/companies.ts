@@ -25,3 +25,6 @@ export type PendingCompanyCount = Schemas["PendingCompanyCount"];
 export type PendingCompanyRead = Schemas["PendingCompanyRead"];
 export type ApprovedCompanyRead = Schemas["ApprovedCompanyRead"];
 export type ActiveCompanyRead = Schemas["ActiveCompanyRead"];
+export type AdminCompanyPage = Schemas["AdminCompanyPage"];
+export type CompanyPageJob = Schemas["CompanyPageJob"];
+export type CompanyAccountState = AdminCompanyPage["account"];
