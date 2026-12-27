@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, type NavigateFunction, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
@@ -18,9 +18,16 @@ const anonymous = {
 // inline styles into "isSolid"/"isTransparent". The browser dropped the invalid
 // declarations, so the public header lost its border (and its solid background
 // on scroll) without any error. jsdom drops invalid values the same way.
+let navigate: NavigateFunction = () => {};
+function GrabNavigate() {
+  navigate = useNavigate();
+  return null;
+}
+
 function renderHeader(isTransparent?: boolean) {
   const { container } = render(
     <MemoryRouter>
+      <GrabNavigate />
       <AuthContext.Provider value={anonymous}>
         <PublicHeader isTransparent={isTransparent} />
       </AuthContext.Provider>
@@ -86,5 +93,18 @@ describe("PublicHeader phone menu", () => {
     fireEvent.click(close as HTMLButtonElement);
     expect(overlay()).toHaveAttribute("inert");
     expect(document.activeElement).toBe(menuButton());
+  });
+
+  // Code review #1303: browser Back left the menu open over the page it went back to.
+  it("closes when the route changes under it", () => {
+    renderHeader();
+    menuButton().focus();
+    fireEvent.click(menuButton());
+    expect(menuButton()).toHaveAttribute("aria-expanded", "true");
+    act(() => {
+      void navigate("/jobs");
+    });
+    expect(menuButton()).toHaveAttribute("aria-expanded", "false");
+    expect(overlay()).toHaveAttribute("inert");
   });
 });

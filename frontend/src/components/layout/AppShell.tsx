@@ -74,6 +74,12 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // A route change closes the menu: browser Back left it open over the new page.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setIsMenuOpen(false);
+  }
   // The phone menu is a full-screen overlay: while open it is modal, focus starts on its first
   // link, Escape or its own close button closes it, and focus goes back to the menu button.
   // Closed, it is inert. (The menu button can't serve as the close: the header is its own
@@ -393,6 +399,12 @@ function ShellContent({ children }: Props) {
   const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  // A route change closes the phone drawer: browser Back left it open over the new page.
+  const [sidebarPath, setSidebarPath] = useState(pathname);
+  if (sidebarPath !== pathname) {
+    setSidebarPath(pathname);
+    setIsSidebarOpen(false);
+  }
   const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
   // The admin theme sits on <html>, so portals (dialogs, menus, toasts) inherit
   // it. Every signed-in /admin/* route, the bare MFA setup gate included.
