@@ -24,11 +24,7 @@ from rs_shared.core.tasks import (
 from rs_shared.enums import JobStatus
 from rs_shared.models import CandidateProfile, Job, User
 from rs_shared.schemas import CandidateProfileCreate, CandidateProfileRead
-from rs_shared.services.exceptions import (
-    CandidateNotFoundError,
-    EmailAlreadyExistsError,
-    JobNotFoundError,
-)
+from rs_shared.services.exceptions import EmailAlreadyExistsError, JobNotFoundError
 from rs_shared.services.public._application_helpers import (
     CandidateApplicationPayload,
     send_application_emails,
@@ -266,19 +262,9 @@ async def create_candidate_profile(
         # The fallback CV comes from the profile read under its lock, never
         # from the handler's earlier read: an admin replace in between could
         # have released that file (see ``lock_candidate_profile``).
-        locked = await lock_candidate_profile(session, user_id=candidate_user.id)
-        # Erased while this waited for the lock: refuse before any CV is
-        # uploaded or row written. An erase deletes the user and clears the
-        # profile's link, so ``locked`` is None then; a user with no linked
-        # profile yet (linked by email below) is still legitimate.
-        if (locked is not None and locked.deleted_at is not None) or (
-            locked is None
-            and await session.scalar(
-                select(User.id).where(User.id == candidate_user.id)
-            )  # pyright: ignore[reportArgumentType]
-            is None
-        ):
-            raise CandidateNotFoundError("Candidate not found")
+        locked = await lock_candidate_profile(
+            session, user_id=candidate_user.id, refuse_erased=True
+        )
         if resume_file is None and locked is not None:
             fallback_resume_path = locked.resume_path
             fallback_resume_filename = locked.resume_filename
