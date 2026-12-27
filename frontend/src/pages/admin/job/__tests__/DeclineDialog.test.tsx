@@ -39,17 +39,19 @@ vi.mock("@/hooks/useToast", () => ({ useToast: () => mockToast }));
 
 const FRESH = 1;
 const REOPENED = 2;
+const SUPPRESSED = 3;
 const EMAILED_AT = "2026-12-01T08:00:00Z";
 const SEND = "דחייה ושליחת מייל";
 const SKIP = "דחייה בלי מייל";
 
-function app(id: number, name: string, declineEmailedAt: string | null): ApplicationWithDetails {
+function app(id: number, name: string, declineEmailedAt: string | null, suppressed = false): ApplicationWithDetails {
   return {
     id,
     job_id: 7,
     candidate_id: id,
     status: ApplicationStatus.PENDING_ADMIN_REVIEW,
     decline_emailed_at: declineEmailedAt,
+    candidate_email_suppressed: suppressed,
     created_at: "2026-12-10T08:00:00Z",
     updated_at: "2026-12-10T08:00:00Z",
     admin_notes: null,
@@ -104,7 +106,11 @@ beforeEach(() => {
     removeEventListener: () => undefined,
   })) as unknown as typeof window.matchMedia;
   mockGetApplications.mockResolvedValue({
-    items: [app(FRESH, "דנה אחת", null), app(REOPENED, "נועה שתיים", EMAILED_AT)],
+    items: [
+      app(FRESH, "דנה אחת", null),
+      app(REOPENED, "נועה שתיים", EMAILED_AT),
+      app(SUPPRESSED, "רון שלוש", null, true),
+    ],
     next_cursor: null,
   });
   mockGetJob.mockResolvedValue({ id: 7, title: "מנהל מתקנים", location: "תל אביב", company_id: 1, status: JobStatus.PUBLISHED });
@@ -155,6 +161,31 @@ describe("the decline step", () => {
 
     fireEvent.click(within(dialog).getByRole("button", { name: SKIP }));
     await waitFor(() => expect(mockUpdateStatus).toHaveBeenCalledWith(REOPENED, expect.objectContaining({ notify_candidate: false })));
+  });
+
+  it("opens on the checked choice, so a reopened candidate's focus lands on 'no email'", async () => {
+    mockPreview.mockResolvedValue(preview({ decline_emailed_at: EMAILED_AT }));
+    const { dialog } = await openDecline(REOPENED, "נועה שתיים");
+    const skip = within(dialog).getByRole("radio", { name: /בלי מייל/ });
+    await waitFor(() => expect(document.activeElement).toBe(skip));
+  });
+
+  it("never offers the email to an address SES suppressed", async () => {
+    const { dialog } = await openDecline(SUPPRESSED, "רון שלוש");
+    const send = within(dialog).getByRole("radio", { name: /שליחת מייל דחייה/ });
+    expect(send).toBeDisabled();
+    expect(within(dialog).getByRole("radio", { name: /בלי מייל/ })).toBeChecked();
+    expect(within(dialog).getByText("לא נשלחים מיילים לכתובת הזו")).toBeInTheDocument();
+    expect(within(dialog).queryByText(/יישלח אל/)).not.toBeInTheDocument();
+    // No preview: nothing to fetch, nothing to show.
+    expect(mockPreview).not.toHaveBeenCalled();
+    expect(within(dialog).queryByRole("button", { name: /הצגת המייל/ })).not.toBeInTheDocument();
+
+    fireEvent.click(send);
+    fireEvent.click(within(dialog).getByRole("button", { name: SKIP }));
+    await waitFor(() =>
+      expect(mockUpdateStatus).toHaveBeenCalledWith(SUPPRESSED, expect.objectContaining({ notify_candidate: false })),
+    );
   });
 
   it("still lets the admin send a second decline on purpose", async () => {
