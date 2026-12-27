@@ -15,10 +15,12 @@ import re
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
 from rs_shared.core.infrastructure.transactions import defer_after_commit
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.models import CandidateProfile
 from rs_shared.schemas import CandidateMeUpdate
+from rs_shared.services.exceptions import CandidateNotFoundError
 from rs_shared.services.utils.audit import fields_detail, record_audit_event
 from rs_shared.services.utils.candidate_profiles import (
     clear_derived_resume_data,
@@ -162,6 +164,9 @@ async def replace_resume(
     Returns the new storage key. The Application snapshots are
     independent and not touched by this operation.
 
+    Raises ``CandidateNotFoundError`` when the profile was erased while the
+    upload waited for its lock (the uploaded file is deleted).
+
     Raises ``ValueError`` on validation failure (extension, magic bytes,
     size). The previous file is removed best-effort AFTER the new upload
     succeeds so a failed upload doesn't leave the candidate with no resume.
@@ -187,7 +192,15 @@ async def replace_resume(
 
     # Re-read under the lock: an admin replace may have moved the CV since the
     # request loaded the profile (see ``lock_candidate_profile``).
-    await lock_candidate_profile(session, profile_id=profile.id)
+    locked = await lock_candidate_profile(session, profile_id=profile.id)
+    if locked is None or locked.deleted_at is not None:
+        # An erase (the candidate's, the admin's or the purge's) committed while
+        # this waited: don't attach a CV to what it removed. The new file is
+        # referenced by no row, so it is deleted at once.
+        await delete_file_best_effort(
+            storage, new_key, logger, context="replace_resume on an erased profile"
+        )
+        raise CandidateNotFoundError("Candidate not found")
     old_key = profile.resume_path
     profile.resume_path = new_key
     # Stash the candidate's original filename as the display label,

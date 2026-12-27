@@ -32,6 +32,7 @@ from rs_shared.services.exceptions import (
     ApplicationAlreadyEditableError,
     ApplicationAlreadyExistsError,
     ApplicationAlreadyLockedError,
+    CandidateNotFoundError,
     EmailAlreadyExistsError,
     JobNotFoundError,
 )
@@ -195,7 +196,11 @@ async def apply_to_job(
             status_code=status.HTTP_409_CONFLICT,
             detail={"error_code": "email_already_registered"},
         ) from e
-    except (JobNotFoundError, ApplicationAlreadyExistsError) as e:
+    except (
+        JobNotFoundError,
+        ApplicationAlreadyExistsError,
+        CandidateNotFoundError,
+    ) as e:
         raise service_exception_to_http(e) from e
     except ValueError as e:
         raise HTTPException(

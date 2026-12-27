@@ -62,7 +62,9 @@ async def match_candidate_task(candidate_id: int) -> None:
     async with async_session() as session:
         async with transactional(session):
             profile = await session.get(CandidateProfile, candidate_id)
-            if profile is None:
+            if profile is None or profile.deleted_at is not None:
+                # Gone or erased: the CV must not be downloaded or sent to the
+                # summary provider.
                 logger.info(
                     "match_skipped_no_resume", extra={"candidate_id": candidate_id}
                 )

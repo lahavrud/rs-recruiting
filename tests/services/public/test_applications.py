@@ -1061,3 +1061,63 @@ async def test_logged_in_apply_waits_for_a_held_profile_lock(
                 session=session,
                 candidate_user=user,
             )
+
+
+@pytest.mark.asyncio
+async def test_logged_in_apply_waiting_behind_an_erase_refuses_and_stores_no_cv(
+    session: AsyncSession, company_with_user
+):
+    """A logged-in apply with a new CV reaches the profile lock while an admin
+    erase holds it. After the erase commits it must refuse (the user is gone)
+    before it uploads a file or writes a row, not fail later with a 500 and an
+    orphaned file."""
+    import asyncio
+    from unittest.mock import MagicMock
+
+    from rs_shared.services.admin.candidates import admin_tombstone_candidate
+    from rs_shared.services.exceptions import CandidateNotFoundError
+    from tests.conftest import TestSessionLocal, wait_for_lock_waiter
+
+    job = await _make_published_job(session, company_with_user)
+    user, profile = await _candidate_with_cv(session, "resumes/old.pdf")
+    profile_id, job_id = profile.id, job.id
+
+    storage = MagicMock()
+    storage.delete_file = AsyncMock(return_value=True)
+    upload = AsyncMock(return_value=("resumes/new.pdf", "h"))
+
+    async def apply() -> None:
+        async with TestSessionLocal() as s, transactional(s):
+            # The request's dependency loaded the user before the erase.
+            stale_user = await s.get(User, user.id)
+            await create_candidate_profile(
+                candidate_data=_default_candidate(email="locked.cv@example.com"),
+                job_id=job_id,
+                resume_file=_PDF_BYTES,
+                resume_filename="cv.pdf",
+                session=s,
+                candidate_user=stale_user,
+            )
+
+    with patch(
+        "rs_shared.services.public.applications.validate_and_upload_resume", upload
+    ):
+        async with TestSessionLocal() as admin, transactional(admin):
+            await admin_tombstone_candidate(profile_id, admin, storage=storage)
+            applying = asyncio.create_task(apply())
+            await wait_for_lock_waiter()
+        with pytest.raises(CandidateNotFoundError):
+            await asyncio.wait_for(applying, 10)
+
+    upload.assert_not_called()
+    async with TestSessionLocal() as s:
+        rows = (
+            (
+                await s.execute(
+                    select(Application).where(Application.candidate_id == profile_id)  # pyright: ignore[reportArgumentType]
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert rows == []

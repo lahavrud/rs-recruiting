@@ -12,6 +12,7 @@ from rs_api.api.uploads import (
     validate_upload,
 )
 from rs_api.infrastructure.dependencies import client_ip, get_current_candidate
+from rs_api.infrastructure.error_handling import service_exception_to_http
 from rs_shared.core.infrastructure.database import get_session
 from rs_shared.core.infrastructure.transactions import transactional
 from rs_shared.core.services.storage import get_storage_provider
@@ -22,6 +23,7 @@ from rs_shared.services.candidate.profile import (
     remove_resume,
     replace_resume,
 )
+from rs_shared.services.exceptions import CandidateNotFoundError
 
 router = APIRouter(prefix="/api/candidate", tags=["candidate"])
 
@@ -123,6 +125,8 @@ async def upload_resume(
                 actor_user_id=user.id,
                 ip_address=client_ip(request),
             )
+    except CandidateNotFoundError as e:
+        raise service_exception_to_http(e) from e
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
