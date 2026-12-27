@@ -12,8 +12,11 @@ export default function AdminProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl">
+      {/* Like the other admin pages: an sr-only h1 the route focuses (the eyebrow can't carry data-page-heading). */}
+      <h1 data-page-heading className="sr-only">
+        {t("admin:profile.eyebrow")}
+      </h1>
       <PageHeader
-        isPageTitle
         eyebrow={t("admin:profile.eyebrow")}
         subtitle={t("admin:profile.subtitle")}
       />

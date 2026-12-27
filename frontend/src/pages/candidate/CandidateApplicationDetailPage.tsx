@@ -26,11 +26,16 @@ import { CandidateApplicationState } from "@/types/enums";
 
 export default function CandidateApplicationDetailPage() {
   const { t } = useTranslation("candidate");
-  usePageTitle(t("candidate:applications.detail.eyebrow"));
   const { id } = useParams();
   const navigate = useNavigate();
   const appId = Number(id);
   const [data, setData] = useState<CandidateApplicationDetail | null>(null);
+  // The job names the tab once it's known: several open applications are told apart.
+  usePageTitle(
+    data
+      ? t("candidate:applications.detail.pageTitle", { title: data.job.title })
+      : t("candidate:applications.detail.eyebrow"),
+  );
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   // A failed download is about the file, not the page: it is said under the file, and the page stays.

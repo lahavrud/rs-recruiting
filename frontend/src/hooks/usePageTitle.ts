@@ -7,9 +7,13 @@ import { useEffect } from "react";
  * so screen readers and keyboard users land on the new page's heading
  * after navigation. The element is briefly given `tabIndex={-1}` so it can
  * receive focus without becoming a keyboard tab stop.
+ *
+ * `null` leaves the title to another component: a list page whose open record
+ * names the page (`RecordPane`'s `pageTitle`).
  */
-export function usePageTitle(title: string): void {
+export function usePageTitle(title: string | null): void {
   useEffect(() => {
+    if (title === null) return;
     const previous = document.title;
     document.title = title ? `${title} — RS Recruiting` : "RS Recruiting";
 

@@ -69,13 +69,13 @@ export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, 
         </div>
       )}
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 pt-3 wide:pt-8">
-        <h1
+        <h2
           ref={heading}
           tabIndex={-1}
           className="text-headline leading-tight font-bold text-fg outline-none wide:text-display"
         >
           {c.full_name}
-        </h1>
+        </h2>
         <div className="max-wide:order-last max-wide:col-span-2 max-wide:mt-2">
           <ContactIcons app={app} />
         </div>

@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import type { NewTotals } from "@/components/admin/workspace/jobCounts";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 import { PENDING_COMPANIES_PATH, dayPart } from "../homeUtils";
 
@@ -33,6 +34,8 @@ export default function HomeHeading({ totals, pendingIds = [], pendingCompanies 
   const { t } = useTranslation("admin");
   // Read the clock once per mount, not on every render (a render must be pure and stable).
   const [part] = useState(() => dayPart(new Date()));
+  // The tab is titled like the h1 below: the greeting.
+  usePageTitle(t(`admin:home.greeting.${part}`));
   const jobWords = t("admin:home.numbers.f", { returnObjects: true }) as string[];
   // "One", a number word up to ten (משרה and חברה are both feminine), then digits.
   const counted = (n: number, what: "pending" | "companies") =>

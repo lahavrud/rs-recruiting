@@ -221,7 +221,8 @@ describe("reopening a declined candidate on the job page", () => {
     mockGetJob.mockResolvedValue({ id: 7, title: "מנהל מתקנים", location: "תל אביב", company_id: 1, status: JobStatus.CLOSED });
     renderAt(RS_DECLINED);
     const page = await screen.findByRole("article", { name: "נועה חמש" });
-    await screen.findByText("מנהל מתקנים");
+    // The job has loaded once it names the page (its h1).
+    await screen.findByRole("heading", { level: 1, name: "מנהל מתקנים" });
     expect(within(page).queryByRole("button", { name: "פתיחה מחדש" })).not.toBeInTheDocument();
   });
 });

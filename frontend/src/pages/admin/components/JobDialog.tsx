@@ -184,7 +184,7 @@ export default function JobDialog({
                 onChange={(v) => set("title", v.replace(/\n/g, ""))}
                 minRows={1}
                 placeholder={t("admin:jobs.placeholders.title")}
-                className="w-full bg-transparent text-3xl font-semibold leading-snug text-white/90 placeholder:text-placeholder outline-none"
+                className="w-full border-b-2 border-transparent bg-transparent text-3xl font-semibold leading-snug text-white/90 placeholder:text-placeholder outline-none focus:border-copper-light"
               />
               <FeaturedStarButton
                 isActive={form.is_featured ?? false}

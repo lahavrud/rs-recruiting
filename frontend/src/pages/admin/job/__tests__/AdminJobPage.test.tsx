@@ -171,7 +171,9 @@ describe("AdminJobPage", () => {
   it("opens the stage and candidate named in the query params", async () => {
     renderPage("/admin/jobs/7?stage=PENDING_CONTACT&candidate=3");
     const page = await screen.findByRole("article", { name: "אבי שלוש" });
-    expect(within(page).getByRole("heading", { level: 1, name: "אבי שלוש" })).toBeInTheDocument();
+    // The job is the page's one h1; the candidate is the h2 under it.
+    expect(within(page).getByRole("heading", { level: 2, name: "אבי שלוש" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["מנהל מתקנים"]);
     expect(screen.getByRole("button", { name: /לשיחה/, expanded: true })).toBeInTheDocument();
     expect(screen.queryByText("דנה אחת")).not.toBeInTheDocument();
   });

@@ -9,7 +9,6 @@ import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import Icon from "@/components/ui/Icon";
 import { useJobCounts } from "@/hooks/useJobCounts";
-import { usePageTitle } from "@/hooks/usePageTitle";
 import { usePendingCompanies } from "@/hooks/usePendingCompanies";
 import { useToast } from "@/hooks/useToast";
 import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
@@ -28,7 +27,6 @@ import type { LedgerTab } from "./homeUtils";
  */
 export default function AdminHomePage() {
   const { t } = useTranslation(["admin", "common"]);
-  usePageTitle(t("admin:home.title"));
   const toast = useToast();
   // The tab is in the URL (`?tab=closed`), so a link (or a removed route's redirect) can open it.
   const [params, setParams] = useSearchParams();

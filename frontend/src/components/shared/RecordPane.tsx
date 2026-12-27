@@ -7,6 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 interface RecordPaneProps<T> {
   id: number | null;
@@ -20,6 +21,12 @@ interface RecordPaneProps<T> {
   emptyDescription?: string;
   notFoundHeadline: string;
   loadErrorMessage: string;
+  /**
+   * The record names the page: the tab title (the list's while it loads), and the
+   * record's heading is the page's h1 (`data-page-heading`), focused when it lands.
+   * The page passes null to its own `usePageTitle` while a record is open.
+   */
+  pageTitle?: (entity: T) => string;
   children: (entity: T) => ReactNode;
 }
 
@@ -39,6 +46,7 @@ export default function RecordPane<T>({
   emptyDescription,
   notFoundHeadline,
   loadErrorMessage,
+  pageTitle,
   children,
 }: RecordPaneProps<T>) {
   const { t } = useTranslation("common");
@@ -68,17 +76,18 @@ export default function RecordPane<T>({
     return () => ctrl.abort();
   }, [id, entity, fetcher]);
 
+  const value = entity ?? fetched;
+  usePageTitle(pageTitle && id != null ? (value ? pageTitle(value) : listLabel) : null);
+
   if (id == null) {
     return (
       <EmptyState eyebrow={listLabel} headline={emptyHeadline} description={emptyDescription} />
     );
   }
 
-  const value = entity ?? fetched;
-
   if (!value) {
     if (notFound) {
-      return <EmptyState eyebrow={listLabel} headline={notFoundHeadline} />;
+      return <EmptyState eyebrow={listLabel} headline={notFoundHeadline} isPageTitle={pageTitle != null} />;
     }
     if (loadError) {
       return <ErrorState message={loadErrorMessage} />;
