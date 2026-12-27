@@ -12,6 +12,9 @@ export type ApplicationSubmitted = Schemas["ApplicationSubmitted"];
 export type ApplicationWithDetails = Schemas["ApplicationWithDetails"];
 /** An admin's note on an application; `author_email` is null once the author is deleted. */
 export type ApplicationNoteRead = Schemas["ApplicationNoteRead"];
+/** A person found by the admin's search, with every application (newest first). */
+export type CandidateSearchHit = Schemas["CandidateSearchHit"];
+export type CandidateSearchApplication = Schemas["CandidateSearchApplication"];
 
 export interface ApplicationStatusUpdate {
   status: ApplicationStatus;

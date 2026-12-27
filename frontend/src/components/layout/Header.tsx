@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
+import CandidateSearchTrigger from "@/pages/admin/search/CandidateSearchTrigger";
 import { UserRole } from "@/types/enums";
 
 import { SIDEBAR_ID } from "./sidebarId";
@@ -46,6 +47,12 @@ export default function Header({ onMenuToggle, isMenuOpen = false }: HeaderProps
       </div>
 
       <div className="flex items-center gap-3 sm:gap-4">
+        {/* The phone has no sidebar on screen: the person search sits in the top bar. */}
+        {user?.role === UserRole.ADMIN && (
+          <div className="md:hidden">
+            <CandidateSearchTrigger variant="icon" />
+          </div>
+        )}
         <span className="hidden max-w-[160px] truncate text-sm text-white/50 sm:block">
           {user?.email}
         </span>

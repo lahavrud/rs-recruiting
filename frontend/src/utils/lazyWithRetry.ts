@@ -1,4 +1,4 @@
-import { createElement, lazy, useState, type ComponentProps, type ComponentType } from "react";
+import { createElement, lazy, useState, type ComponentType } from "react";
 
 const RELOAD_FLAG = "rsr.lazy-reload";
 const IDLE_FALLBACK_MS = 1500;
@@ -19,9 +19,9 @@ const IDLE_FALLBACK_MS = 1500;
  * sessionStorage flag so a real (persistent) load failure can't loop
  * forever — the second time we just rethrow.
  */
-export function lazyWithRetry<T extends ComponentType<object>>(
-  factory: () => Promise<{ default: T }>,
-) {
+// Generic over the props so a component that takes some (a lazily loaded dialog) keeps them typed.
+export function lazyWithRetry<P extends object>(factory: () => Promise<{ default: ComponentType<P> }>) {
+  type T = ComponentType<P>;
   // The module once it has loaded (by a preload or by the lazy path), so a later
   // mount renders it directly instead of suspending.
   let resolved: T | null = null;
@@ -74,9 +74,9 @@ export function lazyWithRetry<T extends ComponentType<object>>(
    * it directly. The choice is fixed per mount (lazy and direct are different
    * element types, so switching would remount the page).
    */
-  function Route(props: ComponentProps<T>) {
+  function Route(props: P) {
     const [Loaded] = useState(() => resolved);
-    return createElement((Loaded ?? Lazy) as ComponentType<ComponentProps<T>>, props);
+    return createElement((Loaded ?? Lazy) as ComponentType<P>, props);
   }
   // Fetch the chunk ahead of the first render. A failure here is ignored: the render path retries and reports it.
   return Object.assign(Route, { preload: () => void load().catch(() => undefined) });
