@@ -28,6 +28,13 @@ export default function CookieConsent() {
   // Off until the visitor turns it on: nothing is pre-ticked before consent.
   const [isAnalyticsEnabled, setIsAnalyticsEnabled] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const switchRef = useRef<HTMLButtonElement>(null);
+  // The panel opens above the button that opened it, so the next Tab went on to the choices and
+  // the switch was reachable only with Shift+Tab: opening it takes focus to the switch.
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+    switchRef.current?.focus({ preventScroll: true });
+  }, [isSettingsOpen]);
 
   const isShown = isVisible && !isConsentDeferredPath(pathname);
 
@@ -109,6 +116,7 @@ export default function CookieConsent() {
               </div>
               {/* dir="ltr" keeps thumb positioning physical so RTL layout doesn't offset it */}
               <button
+                ref={switchRef}
                 dir="ltr"
                 type="button"
                 role="switch"

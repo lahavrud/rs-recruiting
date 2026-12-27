@@ -143,6 +143,15 @@ describe("CookieConsent", () => {
     expect(panel).not.toHaveAttribute("inert");
   });
 
+  it("opening the settings takes focus to the analytics switch, which sits above the button", () => {
+    renderAt("/jobs/11");
+    const settings = screen.getByRole("button", { name: t("cookies:settings") });
+    expect(document.activeElement).not.toBe(screen.getByRole("switch", { name: t("cookies:analytics.title") }));
+    settings.focus();
+    fireEvent.click(settings);
+    expect(document.activeElement).toBe(screen.getByRole("switch", { name: t("cookies:analytics.title") }));
+  });
+
   it("starts with analytics off, and saving untouched settings refuses it", () => {
     renderAt("/jobs/11");
     fireEvent.click(screen.getByRole("button", { name: t("cookies:settings") }));
