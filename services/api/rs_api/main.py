@@ -36,6 +36,8 @@ from rs_api.api.admin import (
 )
 from rs_api.api.admin import (
     company_page as admin_company_page,
+)
+from rs_api.api.admin import (
     decline_email as admin_decline_email,
 )
 from rs_api.api.admin import (
