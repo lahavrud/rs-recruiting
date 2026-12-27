@@ -3,6 +3,8 @@
 import subprocess
 import sys
 
+import pytest
+
 from rs_shared.extraction.child import EXIT_MEMORY_LIMIT
 from tests.conftest import make_docx_bomb
 from tests.extraction.builders import make_docx, ops, pdf, stream
@@ -46,9 +48,29 @@ def test_a_file_that_cannot_be_parsed_names_only_the_exception_class():
     assert b"Traceback" not in done.stderr
 
 
-def test_a_parser_that_cannot_load_fails_the_child_not_the_file():
-    # 20 MiB is below what pypdf's import needs: that is the child's fault
-    # (a broken image or a limit set too low), never "this file has no text".
+@pytest.mark.parametrize(("ext", "module"), [("pdf", "pypdf"), ("docx", "docx")])
+def test_a_parser_that_cannot_load_fails_the_child_not_the_file(ext, module):
+    # A broken image, not a bad file: never "this file has no text".
+    script = (
+        "import sys\n"
+        f"sys.modules[{module!r}] = None\n"
+        "from rs_shared.extraction import child\n"
+        f"sys.exit(child.main(['child', {ext!r}, '{_LIMIT}']))\n"
+    )
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", script],
+        input=b"%PDF",
+        capture_output=True,
+        timeout=60,
+    )
+    assert done.returncode not in (0, EXIT_MEMORY_LIMIT)
+    assert done.stdout == b""
+    assert (
+        b"cv_extract_parser_unavailable\nexc_type=ModuleNotFoundError\n" in done.stderr
+    )
+
+
+def test_a_limit_too_low_for_the_imports_fails_the_child():
     done = _run("pdf", b"", limit=str(20 * 1024 * 1024))
     assert done.returncode not in (0, EXIT_MEMORY_LIMIT)
     assert done.stdout == b""

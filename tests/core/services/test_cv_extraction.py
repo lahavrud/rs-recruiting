@@ -111,9 +111,31 @@ async def test_a_child_over_its_memory_limit_returns_empty_and_the_parent_is_unc
     assert "cv_extract_child_failed" in caplog.text
 
 
-async def test_the_real_child_raises_when_it_cannot_load_its_parser(caplog):
-    """A limit below what the parser's import needs: not the file's fault, so
-    it raises (SQS retries, the DLQ alerts) instead of reading as no text."""
+async def test_the_real_child_raises_when_it_cannot_load_its_parser(
+    monkeypatch, caplog
+):
+    """A parser that can't be imported is not the file's fault: it raises (SQS
+    retries, the DLQ alerts) instead of reading as no text."""
+    _stub_child(
+        monkeypatch,
+        "import sys\n"
+        "sys.modules['pypdf'] = None\n"
+        "from rs_shared.extraction import child\n"
+        "sys.exit(child.main(sys.argv))\n",
+    )
+    with caplog.at_level(logging.WARNING):
+        with pytest.raises(CvExtractionError):
+            await cv_extraction.extract_text(pdf([stream(ops("Dana"))]), "pdf")
+    (record,) = [r for r in caplog.records if r.msg == "cv_extract_child_failed"]
+    assert record.reasons == [
+        "cv_extract_parser_unavailable",
+        "exc_type=ModuleNotFoundError",
+    ]
+
+
+async def test_the_real_child_raises_when_the_limit_is_too_low_for_its_imports(
+    caplog,
+):
     with caplog.at_level(logging.WARNING):
         with pytest.raises(CvExtractionError):
             await cv_extraction.extract_text(

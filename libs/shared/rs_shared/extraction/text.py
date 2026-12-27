@@ -78,11 +78,21 @@ def load_parser(ext: str) -> None:
     error handling: a parser that can't be imported is a broken image or a
     limit set too low, not a bad file, so it must fail the child (and the
     worker retries) instead of reading as "this file has no text".
+
+    The codecs the parsers import lazily for most files are loaded here too:
+    left to the parse, a codec that can't be imported reads as "no text" for
+    every such file (pypdf decodes text strings and font maps with
+    UTF-16-BE and charmap; zipfile decodes DOCX member names with cp437).
     """
     normalized_ext = ext.lower().lstrip(".")
     if normalized_ext == "pdf":
+        import encodings.charmap  # noqa: F401
+        import encodings.utf_16_be  # noqa: F401
+
         import rs_shared.extraction.pdf  # noqa: F401
     elif normalized_ext == "docx":
+        import encodings.cp437  # noqa: F401
+
         import docx  # noqa: F401
 
 

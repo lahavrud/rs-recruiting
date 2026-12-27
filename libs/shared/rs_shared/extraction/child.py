@@ -77,10 +77,17 @@ def main(argv: list[str]) -> int:
     resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
     # Before the file is read, and outside the handling below: a failure to
     # import the parser (even a MemoryError) is the child's, not the file's,
-    # so it exits 1 with a traceback and the worker retries it as a fault.
-    from rs_shared.extraction.text import load_parser
+    # so it exits 1 and the worker retries it as a fault. No file content has
+    # been read yet, so naming the exception class is safe.
+    try:
+        from rs_shared.extraction.text import load_parser
 
-    load_parser(ext)
+        load_parser(ext)
+    except Exception as e:
+        os.write(
+            2, f"cv_extract_parser_unavailable\nexc_type={type(e).__name__}\n".encode()
+        )
+        raise
     try:
         return _run(ext)
     except MemoryError:  # past the limit before extraction could catch it
