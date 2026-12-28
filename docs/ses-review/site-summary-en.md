@@ -54,13 +54,18 @@ email is in [sample-emails/](sample-emails/).
 
 ## Volume
 
-Typically under 10 emails a day. The peak so far is 52 in one day, and about 150 in the month to date (December 2026).
+These figures are for our current production sending, which goes through Resend (see below). Typically under 10
+emails a day. The peak so far is 52 in one day, and about 150 in the month to date (December 2026).
 
 ## Bounces and complaints
 
-- Sending is from the verified domain rs-recruiting.com in the AWS us-east-1 region, signed with DKIM (Easy DKIM, 2048-bit),
-  with a custom MAIL FROM domain (bounce.rs-recruiting.com, SPF) and a DMARC policy of `p=quarantine` at 100%, with
-  aggregate reports sent to a monitored mailbox.
+Production email is sent today through Resend, the email provider named in section 6 of the privacy policy. We are asking
+for SES production access in order to move that sending to Amazon SES; the switch happens only after access is granted.
+The SES side is set up for that move:
+
+- The sending domain rs-recruiting.com is verified in SES in the AWS us-east-1 region, with DKIM signing (Easy DKIM,
+  2048-bit), a custom MAIL FROM domain (bounce.rs-recruiting.com, SPF) and a DMARC policy of `p=quarantine` at 100%,
+  with aggregate reports sent to a monitored mailbox.
 - A SES configuration set publishes bounce and complaint events to Amazon SNS, which feeds an SQS queue (with a
   dead-letter queue). A worker in the application reads the queue and adds the address to the application's own
   suppression list, so no further email is sent to it.
