@@ -36,7 +36,7 @@ from rs_shared.services.utils.legal import (
     CURRENT_TERMS_OF_SERVICE_VERSION,
 )
 from rs_shared.services.utils.recipients import get_all_admin_emails
-from rs_shared.templates.email import build_new_registration_html
+from rs_shared.templates.email import build_new_registration_email
 
 logger = logging.getLogger(__name__)
 
@@ -242,7 +242,7 @@ async def _notify_admins_new_registration(
     from rs_shared.core.infrastructure.config import settings
 
     admin_url = pending_companies_login_url(settings.frontend_base_url)
-    html = build_new_registration_html(
+    message = build_new_registration_email(
         company_name=profile.name or "",
         company_id=profile.company_id or "—",
         address=profile.address or "—",
@@ -267,9 +267,7 @@ async def _notify_admins_new_registration(
     await queue_email(
         session,
         to=admin_emails,
-        subject="בקשת הרשמה חדשה ממתינה לאישור – RS Recruiting",
-        body=f"חברה חדשה '{profile.name}' נרשמה וממתינה לאישור.\nכתובת: {admin_url}",
-        html_body=html,
+        **message.as_message(),
         attachments=(
             [("חוזה-RS.pdf", pdf_bytes, "application/pdf")] if pdf_bytes else None
         ),

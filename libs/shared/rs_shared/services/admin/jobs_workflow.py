@@ -22,7 +22,7 @@ from rs_shared.services.exceptions import (
     JobNotPendingError,
 )
 from rs_shared.services.utils.audit import record_audit_event
-from rs_shared.templates.email import build_job_contact_html
+from rs_shared.templates.email import build_job_contact_email
 
 
 async def _load_job_with_company_and_user(session: AsyncSession, job_id: int) -> Job:
@@ -216,15 +216,9 @@ async def contact_job(job_id: int, admin_note: str, session: AsyncSession) -> No
     await queue_email(
         session,
         to=job.company.user.email,
-        subject="פנייה בנוגע למשרה — RS Recruiting",
-        body=(
-            f"פנייה ממנהל המערכת בנוגע למשרת '{job.title}'.\n\n"
-            f"{admin_note}\n\n"
-            "לשאלות ופניות נוספות, אנא צרו קשר עם צוות RS Recruiting."
-        ),
-        html_body=build_job_contact_html(
+        **build_job_contact_email(
             job_title=job.title,
             company_name=job.company.name,
             admin_note=admin_note,
-        ),
+        ).as_message(),
     )

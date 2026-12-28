@@ -41,7 +41,7 @@ from rs_shared.models import (
 from rs_shared.services.admin._filters import candidate_not_deleted
 from rs_shared.services.utils.admin_links import admin_login_url
 from rs_shared.services.utils.recipients import get_admin_notification_recipients
-from rs_shared.templates.email import build_admin_application_digest_html
+from rs_shared.templates.email import build_admin_application_digest_email
 
 logger = logging.getLogger(__name__)
 
@@ -113,14 +113,13 @@ async def send_application_digest(
     )
     day = now.astimezone(DIGEST_TZ).date().isoformat()
 
+    message = build_admin_application_digest_email(
+        total=total, jobs=jobs, others=others, admin_url=admin_url
+    )
     outbox_id = await queue_email(
         session,
         to=recipients,
-        subject=f"סיכום מועמדויות יומי — {_count_phrase(total)}",
-        body=_plain_text(jobs, others, total, admin_url),
-        html_body=build_admin_application_digest_html(
-            total=total, jobs=jobs, others=others, admin_url=admin_url
-        ),
+        **message.as_message(),
         dedup_key=f"{DIGEST_KEY_PREFIX}{day}",
     )
     if outbox_id is None:
@@ -202,10 +201,6 @@ def _group_by_job(rows: list) -> list[dict]:
     return jobs
 
 
-def _count_phrase(total: int) -> str:
-    return "מועמדות חדשה אחת" if total == 1 else f"{total} מועמדויות חדשות"
-
-
 def _others_phrase(rest: list[dict]) -> str | None:
     """Summary line for jobs past JOBS_LIMIT, e.g. "ועוד 2 משרות עם 3 מועמדויות"."""
     if not rest:
@@ -214,22 +209,3 @@ def _others_phrase(rest: list[dict]) -> str | None:
     count = sum(j["count"] for j in rest)
     applications = "מועמדות אחת" if count == 1 else f"{count} מועמדויות"
     return f"ועוד {jobs} עם {applications}"
-
-
-def _plain_text(
-    jobs: list[dict], others: str | None, total: int, admin_url: str
-) -> str:
-    lines = [f"סיכום מועמדויות יומי — {_count_phrase(total)}", ""]
-    for job in jobs:
-        lines.append(f"{job['title']} ({job['company_name']}) — {job['count']}")
-        lines.append(f"  {job['url']}")
-        lines.extend(
-            f"  • {a['name']} — {a['status_label']}" for a in job["applicants"]
-        )
-        if job["more"]:
-            lines.append(f"  ועוד {job['more']}")
-        lines.append("")
-    if others:
-        lines.extend([others, ""])
-    lines.append(f"מעבר לניהול: {admin_url}")
-    return "\n".join(lines)

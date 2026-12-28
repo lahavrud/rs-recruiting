@@ -36,7 +36,7 @@ from rs_shared.services.utils.audit import (
     record_audit_event,
 )
 from rs_shared.services.utils.recipients import get_all_admin_emails
-from rs_shared.templates.email import build_job_updated_html, build_new_job_html
+from rs_shared.templates.email import build_job_updated_email, build_new_job_email
 
 __all__ = [
     "create_job",
@@ -104,15 +104,13 @@ async def create_job(
         await queue_email(
             session,
             to=admin_emails,
-            subject="משרה חדשה ממתינה לאישור – RS Recruiting",
-            body=f"משרה חדשה ממתינה לאישור: {new_job.title} ({company.name})",
-            html_body=build_new_job_html(
+            **build_new_job_email(
                 job_title=new_job.title,
                 company_name=company.name or "",
                 location=new_job.location,
                 job_id=new_job.id or 0,
                 admin_url=admin_url,
-            ),
+            ).as_message(),
         )
 
     return JobRead.model_validate(new_job)
@@ -236,16 +234,14 @@ async def update_job(
         await queue_email(
             session,
             to=admin_emails,
-            subject="פרסום משרה עודכן – RS Recruiting",
-            body=f"פרסום משרה עודכן: {job.title} ({company.name})",
-            html_body=build_job_updated_html(
+            **build_job_updated_email(
                 job_title=job.title,
                 company_name=company.name or "",
                 location=job.location,
                 job_id=job.id or 0,
                 status=str(job.status),
                 admin_url=admin_url,
-            ),
+            ).as_message(),
         )
 
     return JobRead.model_validate(job)
