@@ -67,6 +67,7 @@ export function authorPerson(): object {
   return {
     "@type": "Person",
     name: author.name,
+    url: `${SITE_URL}/about`,
     worksFor: { "@id": ORGANIZATION_ID },
     ...(author.jobTitle ? { jobTitle: author.jobTitle } : {}),
     ...(author.knowsAbout.length ? { knowsAbout: author.knowsAbout } : {}),

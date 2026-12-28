@@ -22,7 +22,7 @@ from ._content import (
     ORG_LOGO_PATH,
     SITE_NAME,
 )
-from ._meta import normalize_city
+from ._meta import clean, normalize_city
 
 
 def description_html(job: Job) -> str:
@@ -53,7 +53,7 @@ def job_posting(job: Job, site_url: str) -> dict:
     date_posted = job.published_at or job.created_at
     posting: dict[str, Any] = {
         "@type": "JobPosting",
-        "title": job.title.strip(),
+        "title": clean(job.title),
         "description": description_html(job),
         "datePosted": date_posted.isoformat(),
         "employmentType": "FULL_TIME",
@@ -163,6 +163,7 @@ def author_person(site_url: str) -> dict:
     person: dict[str, Any] = {
         "@type": "Person",
         "name": AUTHOR["name"],
+        "url": f"{site_url}/about",
         "worksFor": {"@id": f"{site_url}/#organization"},
     }
     if AUTHOR.get("jobTitle"):

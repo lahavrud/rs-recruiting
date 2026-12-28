@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import author from "@/content/articles/author.json";
 
 import { ORGANIZATION_ID, authorPerson, siteGraph } from "./seoSchemas";
+import expected from "./seoSchemas.expected.json";
 
 describe("organization entity", () => {
   const org = siteGraph()[0] as Record<string, unknown>;
@@ -33,7 +34,17 @@ describe("authorPerson", () => {
       name: "רוני ר.",
       jobTitle: "מייסד RS Recruiting",
       knowsAbout: ["ניהול נכסים", "אחזקת מבנים", "גיוס והשמה"],
+      url: "https://rs-recruiting.com/about",
       worksFor: { "@id": ORGANIZATION_ID },
     });
+  });
+});
+
+// The same file is asserted by tests/api/test_seo_meta.py against _jsonld.py, so the SPA
+// and the prerender cannot drift on any field (logo, contactType, knowsAbout, email...).
+describe("shared expected graph", () => {
+  it("matches the backend builders", () => {
+    expect(JSON.parse(JSON.stringify(siteGraph()))).toEqual(expected.siteGraph);
+    expect(JSON.parse(JSON.stringify(authorPerson()))).toEqual(expected.authorPerson);
   });
 });

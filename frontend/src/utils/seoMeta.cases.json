@@ -76,7 +76,7 @@
       "salary_min": 30000,
       "salary_max": 32000
     },
-    "title": "דרושים מנהל/ת טכני/ת (Technical Facilities… בתל אביב",
+    "title": "דרושים מנהל/ת טכני/ת… בתל אביב",
     "description": "חברת הייטק גדולה ומצליחה בתל אביב מתרחבת ומחפשת מנהל/ת טכני/ת עם ניסיון באחזקת מבנים ומערכות. תל אביב · שכר 30,000–32,000 ₪ · תנאים טובים, קרן השתלמות."
   },
   {
@@ -91,5 +91,33 @@
     },
     "title": "דרושים Senior Python Developer ב-Tel Aviv, Israel",
     "description": "Senior Python role. Tel Aviv, Israel · שכר 15,000–25,000 ₪. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "definite-article region loses the ה",
+    "input": {
+      "title": "מזכיר",
+      "location": "השרון",
+      "short_description": "תיאור",
+      "tags": [],
+      "salary_min": 0,
+      "salary_max": 0
+    },
+    "title": "דרושים מזכיר בשרון | RS Recruiting",
+    "description": "תיאור. השרון. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "cut short description gets no period after the ellipsis",
+    "input": {
+      "title": "מנהל כספים",
+      "location": "בני ברק",
+      "short_description": "ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה",
+      "tags": [
+        "קרן השתלמות"
+      ],
+      "salary_min": 30000,
+      "salary_max": 33000
+    },
+    "title": "דרושים מנהל כספים בבני ברק | RS Recruiting",
+    "description": "ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה… בני ברק · שכר 30,000–33,000 ₪ · קרן השתלמות."
   }
 ]

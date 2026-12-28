@@ -9,8 +9,6 @@ import seo from "@/locales/he/seo.json";
 import { formatDateLong as formatDate } from "@/utils/formatDate";
 
 const PAGE_HEADLINE = "מאמרים ומדריכים";
-const PAGE_DESCRIPTION =
-  "מדריכים, ניתוחי שוק וטיפים לתפקידים בתחום ניהול ותפעול מבנים ונכסים בישראל.";
 
 export default function ArticlesIndexPage() {
   const breadcrumb = {
@@ -46,7 +44,7 @@ export default function ArticlesIndexPage() {
     <div className="mx-auto max-w-4xl px-6 pt-24 pb-16">
       <SeoHead
         title={seo.articles.title}
-        description={PAGE_DESCRIPTION}
+        description={seo.articles.description}
         canonical={`${SITE_URL}/articles`}
         structuredData={structuredData}
       />
@@ -57,7 +55,7 @@ export default function ArticlesIndexPage() {
         <h1 className="mt-4 text-2xl font-semibold text-white/90 sm:text-3xl">
           מדריכים וניתוחי שוק
         </h1>
-        <p className="mt-2 text-sm text-white/50">{PAGE_DESCRIPTION}</p>
+        <p className="mt-2 text-sm text-white/50">{seo.articles.description}</p>
       </header>
 
       {ARTICLES.length === 0 ? (

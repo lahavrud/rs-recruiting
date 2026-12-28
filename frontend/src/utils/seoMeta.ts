@@ -17,6 +17,8 @@ const MAX_TAGS = 2;
 const MIN_TAG_LEN = 4;
 
 const ELLIPSIS = "…";
+/** Regions whose name carries the definite article, so "ב" replaces the "ה". */
+const DEFINITE_REGIONS = new Set(["השרון", "הגליל", "הנגב", "הכרמל", "הערבה", "השפלה", "הגולן", "המרכז", "הצפון", "הדרום", "השומרון"]);
 
 const fill = (tpl: string, vars: Record<string, string>) =>
   tpl.replace(/\{\{(\w+)\}\}/g, (_, k: string) => vars[k] ?? "");
@@ -36,7 +38,11 @@ function shorten(text: string, max: number): string {
   if (text.length <= max) return text;
   const cut = text.slice(0, max - 1);
   const sp = cut.lastIndexOf(" ");
-  return (sp > max / 2 ? cut.slice(0, sp) : cut).replace(/[\s,.:;-]+$/, "") + ELLIPSIS;
+  let out = sp > max / 2 ? cut.slice(0, sp) : cut;
+  // Never cut inside parentheses: drop the unclosed "(" and what follows it.
+  const open = out.lastIndexOf("(");
+  if (open > 0 && open > out.lastIndexOf(")")) out = out.slice(0, open);
+  return out.replace(/[\s,.:;-]+$/, "") + ELLIPSIS;
 }
 
 export function withBrand(title: string): string {
@@ -52,8 +58,10 @@ export function jobTitleTag(title: string, location: string | null | undefined):
   if (!city) {
     return [plain + SUFFIX, plain].find((c) => c.length <= TITLE_MAX) ?? shorten(plain, TITLE_MAX);
   }
-  // "ב" glues onto a Hebrew city; a Latin one needs "ב-".
+  // "ב" glues onto a Hebrew place; a Latin one needs "ב-"; a region named with
+  // the definite article ("השרון") loses its "ה" ("בשרון").
   if (!/^[\u05D0-\u05EA]/.test(city)) city = `-${city}`;
+  else if (DEFINITE_REGIONS.has(city.split(" ")[0])) city = city.slice(1);
   const full = fill(seo.job.titleCity, { title: t, city });
   if (full.length + SUFFIX.length <= TITLE_MAX) return full + SUFFIX;
   if (full.length <= TITLE_MAX) return full;
@@ -100,8 +108,13 @@ export function jobDescription(job: JobMetaInput): string {
     .filter(Boolean)
     .join(" · ");
 
-  const build = (s: string, cta: boolean) =>
-    [meta ? `${s}. ${meta}.` : `${s}.`, cta ? seo.job.cta : ""].filter(Boolean).join(" ");
+  // No period after an ellipsis ("…." reads as a typo).
+  const build = (s: string, cta: boolean) => {
+    const dot = s.endsWith(ELLIPSIS) ? "" : ".";
+    return [meta ? `${s}${dot} ${meta}.` : `${s}${dot}`, cta ? seo.job.cta : ""]
+      .filter(Boolean)
+      .join(" ");
+  };
 
   for (const cta of [true, false]) {
     const out = build(short, cta);

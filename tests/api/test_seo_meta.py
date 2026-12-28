@@ -8,7 +8,7 @@ import pytest
 from httpx import AsyncClient
 
 from rs_api.api.seo import _content as c
-from rs_api.api.seo._jsonld import site
+from rs_api.api.seo._jsonld import author_person, site
 from rs_api.api.seo._meta import (
     TITLE_MAX,
     job_description,
@@ -146,3 +146,39 @@ async def test_article_has_byline_and_person_author(
     assert art["author"]["knowsAbout"] == ["ניהול נכסים", "אחזקת מבנים", "גיוס והשמה"]
     assert {"description", "sameAs", "image"}.isdisjoint(art["author"])
     assert any(n.get("@id", "").endswith("/#organization") for n in ld["@graph"])
+
+
+def test_graph_matches_the_spa_expected_graph():
+    """frontend seoSchemas.test.ts asserts the same file against the SPA builders."""
+    expected = json.loads(
+        (_FRONTEND / "src/components/ui/seoSchemas.expected.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    url = "https://rs-recruiting.com"
+    assert site(url) == expected["siteGraph"]
+    assert author_person(url) == expected["authorPerson"]
+
+
+def test_index_html_og_description_matches_home():
+    shell = (_FRONTEND / "index.html").read_text(encoding="utf-8")
+    assert f'<meta property="og:description" content="{c.HOME_DESCRIPTION}"' in shell
+
+
+def test_job_posting_title_is_cleaned_like_the_spa():
+    from types import SimpleNamespace
+
+    from rs_api.api.seo._jsonld import job_posting
+
+    job = SimpleNamespace(
+        id=1,
+        title=" חשמלאי   אחזקה ",
+        description="x",
+        requirements=[],
+        published_at=None,
+        created_at=__import__("datetime").datetime(2026, 1, 1),
+        location="בני-ברק ",
+        salary_min=None,
+        salary_max=None,
+    )
+    assert job_posting(job, "https://x")["title"] == "חשמלאי אחזקה"

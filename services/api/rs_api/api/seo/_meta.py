@@ -31,6 +31,21 @@ _MAX_TAGS = 2
 _MIN_TAG_LEN = 4
 
 _HYPHEN_IN_WORD = re.compile(r"(?<=\S)[-־–](?=\S)")
+_DEFINITE_REGIONS = frozenset(
+    {
+        "השרון",
+        "הגליל",
+        "הנגב",
+        "הכרמל",
+        "הערבה",
+        "השפלה",
+        "הגולן",
+        "המרכז",
+        "הצפון",
+        "הדרום",
+        "השומרון",
+    }
+)
 _HEBREW_START = re.compile(r"^[א-ת]")
 
 
@@ -50,6 +65,10 @@ def _shorten(text: str, limit: int) -> str:
     cut = text[: limit - 1]
     sp = cut.rfind(" ")
     cut = cut[:sp] if sp > limit / 2 else cut
+    # Never cut inside parentheses: drop the unclosed "(" and what follows it.
+    opened = cut.rfind("(")
+    if opened > 0 and opened > cut.rfind(")"):
+        cut = cut[:opened]
     return re.sub(r"[\s,.:;-]+$", "", cut) + "…"
 
 
@@ -68,7 +87,11 @@ def job_title_tag(title: str, location: str | None) -> str:
                 return cand
         return _shorten(plain, TITLE_MAX)
     # "ב" glues onto a Hebrew city; a Latin one needs "ב-".
-    city = city if _HEBREW_START.match(city) else f"-{city}"
+    # A region named with the definite article ("השרון") loses its "ה".
+    if not _HEBREW_START.match(city):
+        city = f"-{city}"
+    elif city.split(" ")[0] in _DEFINITE_REGIONS:
+        city = city[1:]
     full = _fill(JOB_TITLE_CITY_TEMPLATE, title=t, city=city)
     if len(full) + len(SUFFIX) <= TITLE_MAX:
         return full + SUFFIX
@@ -113,7 +136,9 @@ def job_description(
     meta = " · ".join(p for p in (city, salary, ", ".join(picked)) if p)
 
     def build(s: str, cta: bool) -> str:
-        body = f"{s}. {meta}." if meta else f"{s}."
+        # No period after an ellipsis ("…." reads as a typo).
+        dot = "" if s.endswith("…") else "."
+        body = f"{s}{dot} {meta}." if meta else f"{s}{dot}"
         return f"{body} {JOB_CTA}" if cta else body
 
     for cta in (True, False):
