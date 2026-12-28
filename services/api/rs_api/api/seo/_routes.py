@@ -8,6 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.infrastructure.database import get_session
+from rs_shared.models import Job
+from rs_shared.services.public.job_categories import (
+    category_counts,
+    category_slug_for,
+    get_category,
+    list_category_jobs,
+)
 from rs_shared.services.public.jobs import (
     get_published_job_orm,
     list_featured_published_jobs,
@@ -24,6 +31,7 @@ from ._content import (
     SITE_NAME,
 )
 from ._home import home_body_html
+from ._hubs import hub_links_html, more_in_category_html
 from ._meta import clean, job_description, job_title_tag, normalize_city
 from ._render import format_salary, render_page, site_nav_html
 
@@ -45,7 +53,9 @@ async def og_home(
 
     featured = await list_featured_published_jobs(session, limit=6)
 
-    body_html = home_body_html(site_url, featured)
+    body_html = home_body_html(site_url, featured) + hub_links_html(
+        site_url, await category_counts(session)
+    )
 
     return render_page(
         title=title,
@@ -93,6 +103,7 @@ async def og_jobs_index(
         f'<section aria-label="רשימת משרות">\n'
         f"  <ul>\n{list_html}  </ul>\n"
         f"</section>\n"
+        f"{hub_links_html(site_url, await category_counts(session))}"
     )
 
     graph: list[dict] = [
@@ -109,6 +120,15 @@ async def og_jobs_index(
         body_html=body_html,
         graph=graph,
     )
+
+
+async def _more_in_category(session: AsyncSession, site_url: str, job: Job) -> str:
+    slug = category_slug_for(job.title)
+    category = get_category(slug) if slug else None
+    if category is None:
+        return ""
+    siblings = await list_category_jobs(session, category)
+    return more_in_category_html(site_url, category, job, siblings)
 
 
 @router.api_route(
@@ -171,6 +191,7 @@ async def og_job(
             else ""
         )
         + f'<p><a href="{e(canonical)}/apply">להגיש מועמדות</a></p>\n'
+        + await _more_in_category(session, site_url, job)
     )
 
     graph: list[dict] = [

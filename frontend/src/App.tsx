@@ -45,6 +45,7 @@ const AccessibilityStatementPage = lazyWithRetry(
 const ArticlesIndexPage = lazyWithRetry(
   () => import("@/pages/public/ArticlesIndexPage"),
 );
+const JobCategoryPage = lazyWithRetry(() => import("@/pages/public/JobCategoryPage"));
 const ArticlePage = lazyWithRetry(() => import("@/pages/public/ArticlePage"));
 const RegisterPage = lazyWithRetry(() => import("@/pages/RegisterPage"));
 const RegisterCandidatePage = lazyWithRetry(
@@ -152,6 +153,7 @@ export default function App() {
 
                 {/* Public job board */}
                 <Route path="/jobs" element={<JobBoardPage />} />
+                <Route path="/jobs/category/:slug" element={<JobCategoryPage />} />
                 <Route
                   path="/jobs/:id"
                   element={

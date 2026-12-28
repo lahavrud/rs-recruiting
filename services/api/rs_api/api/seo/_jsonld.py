@@ -200,11 +200,17 @@ def article(item: Article, site_url: str) -> dict:
     return payload
 
 
-def item_list(jobs: list[Job], site_url: str) -> dict:
+def item_list(
+    jobs: list[Job],
+    site_url: str,
+    *,
+    name: str = JOBS_HEADLINE,
+    path: str = "/jobs",
+) -> dict:
     return {
         "@type": "ItemList",
-        "name": JOBS_HEADLINE,
-        "url": f"{site_url}/jobs",
+        "name": name,
+        "url": f"{site_url}{path}",
         "numberOfItems": len(jobs),
         "itemListElement": [
             {

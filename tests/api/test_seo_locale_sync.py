@@ -21,6 +21,7 @@ def _load(name: str) -> dict:
 _LANDING = _load("landing")
 _NAV = _load("nav")
 _SEO = _load("seo")
+_JOBS = _load("publicJobs")
 
 
 def _landing(path: str) -> str:
@@ -129,3 +130,21 @@ def test_seo_scalar_matches_locale(key: str, value: str):
 
 def test_org_cities_match_locale():
     assert list(c.ORG_AREA_CITIES) == _SEO["org"]["cities"]
+
+
+_HUB_KEYS = {
+    "hub.linksTitle": c.HUBS_LINKS_TITLE,
+    "hub.empty": c.HUB_EMPTY_NOTICE,
+    "hub.allJobs": c.HUB_ALL_JOBS_LINK,
+    "hub.articlesTitle": c.HUB_ARTICLES_TITLE,
+    "hub.moreInCategory": c.HUB_MORE_IN_CATEGORY,
+    "board.featured": c.HUB_FEATURED_BADGE,
+}
+
+
+@pytest.mark.parametrize(("key", "value"), _HUB_KEYS.items())
+def test_hub_copy_matches_locale(key: str, value: str):
+    node = _JOBS
+    for part in key.split("."):
+        node = node[part]
+    assert value == node

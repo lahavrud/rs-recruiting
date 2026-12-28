@@ -203,6 +203,7 @@ async def test_get_public_job_payload_integrity(
         "salary_max",
         "created_at",
         "published_at",
+        "category",
         "my_application",
     }
     assert set(data.keys()) == expected_keys
@@ -375,3 +376,56 @@ async def test_get_public_job_my_application_withdrawn_is_hidden(
     )
     assert resp.status_code == 200
     assert resp.json()["my_application"] is None
+
+
+@pytest.mark.asyncio
+async def test_job_categories_endpoints(public_client: AsyncClient, published_job: Job):
+    listing = await public_client.get("/api/public/job-categories")
+    assert listing.status_code == 200
+    by_slug = {c["slug"]: c for c in listing.json()}
+    assert set(by_slug) == {"ksafim-verechesh-nadlan", "nihul-veachzakat-mivnim"}
+    assert all(
+        c["job_count"] == 0 for c in by_slug.values()
+    )  # "Senior Python Developer"
+
+    hub = await public_client.get("/api/public/job-categories/nihul-veachzakat-mivnim")
+    assert hub.status_code == 200  # an empty hub is not a 404
+    data = hub.json()
+    assert data["jobs"] == []
+    assert data["h1"] and data["intro"] and data["seo_title"]
+    assert "{" not in data["seo_description"]
+    assert data["article_slugs"]
+
+    missing = await public_client.get("/api/public/job-categories/nope")
+    assert missing.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_public_job_carries_its_category(
+    public_client: AsyncClient, company_profile: CompanyProfile
+):
+    async with TestSessionLocal() as s:
+        job = Job(
+            company_id=company_profile.id,
+            title="מנהל אחזקה",
+            short_description="x",
+            description="y",
+            requirements=[{"text": "א"}, {"text": "ב"}, {"text": "ג"}],
+            location="תל אביב",
+            salary_min=1,
+            salary_max=2,
+            status=JobStatus.PUBLISHED,
+        )
+        s.add(job)
+        await s.commit()
+        await s.refresh(job)
+
+    one = (await public_client.get(f"/api/public/jobs/{job.id}")).json()
+    assert one["category"] == "nihul-veachzakat-mivnim"
+    listed = (await public_client.get("/api/public/jobs")).json()["items"]
+    assert [j["category"] for j in listed] == ["nihul-veachzakat-mivnim"]
+    hub = (
+        await public_client.get("/api/public/job-categories/nihul-veachzakat-mivnim")
+    ).json()
+    assert [j["id"] for j in hub["jobs"]] == [job.id]
+    assert "משרה פתוחה אחת" in hub["seo_description"]

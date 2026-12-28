@@ -8,10 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.infrastructure.database import get_session
+from rs_shared.services.public.job_categories import CATEGORIES, category_counts
 from rs_shared.services.public.jobs import list_published_job_sitemap_entries
 
 from ._articles import list_articles
 from ._content import DISALLOWED_PATHS
+from ._hubs import hub_path
 
 router = APIRouter()
 
@@ -57,6 +59,15 @@ async def sitemap_xml(session: AsyncSession = Depends(get_session)) -> Response:
     stamps = [u for _, u in jobs if u]
     jobs_lastmod = max(stamps).date().isoformat() if stamps else None
     entries += _url_entry(f"{base}/jobs", lastmod=jobs_lastmod, changefreq="daily")
+    # Hubs with open jobs only: an empty hub is noindex, so it stays out.
+    counts = await category_counts(session)
+    for category in CATEGORIES:
+        if counts[category.slug]:
+            entries += _url_entry(
+                f"{base}{hub_path(category.slug)}",
+                lastmod=jobs_lastmod,
+                changefreq="daily",
+            )
     entries += _url_entry(f"{base}/about", changefreq="monthly")
     entries += _url_entry(f"{base}/contact", changefreq="yearly")
     entries += _url_entry(f"{base}/articles", changefreq="weekly")

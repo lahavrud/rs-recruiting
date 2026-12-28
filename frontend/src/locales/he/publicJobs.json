@@ -85,7 +85,7 @@
     },
     "submitText": "שליחת מועמדות",
     "submittingText": "שולח...",
-    "fileHint": "PDF או DOCX — מקסימום \u2066{{maxSize}} MB\u2069",
+    "fileHint": "PDF או DOCX — מקסימום ⁦{{maxSize}} MB⁩",
     "steps": {
       "identity": "זהות",
       "resume": "קורות חיים",
@@ -103,7 +103,7 @@
     "resumeSavedHint": "קורות החיים מהפרופיל שלכם — הגישו ככה, או החליפו לקובץ חדש.",
     "prefilledTag": "מולא מהפרופיל",
     "prefilledHint": "השלמנו פרטים מהחשבון שלכם ({{email}}). ניתן לערוך לפני הגשה.",
-    "fileSizeBytes": "\u2066{{kb}} KB\u2069",
+    "fileSizeBytes": "⁦{{kb}} KB⁩",
     "charCount": "{{count}} / {{max}}",
     "validation": {
       "fullNameRequired": "שם מלא נדרש",
@@ -132,7 +132,7 @@
     "resumeErrors": {
       "required": "קורות חיים נדרשים להגשת מועמדות.",
       "invalidExtension": "רק קבצי PDF או DOCX מותרים.",
-      "fileTooBig": "הקובץ חייב להיות קטן מ-\u2066{{maxSize}} MB\u2069."
+      "fileTooBig": "הקובץ חייב להיות קטן מ-⁦{{maxSize}} MB⁩."
     },
     "errors": {
       "alreadyApplied": "כבר הגשת מועמדות למשרה זו.",
@@ -165,5 +165,13 @@
       "terms": "לפני השליחה יש לאשר את תנאי השימוש.",
       "privacy": "לפני השליחה יש לאשר את מדיניות הפרטיות."
     }
+  },
+  "hub": {
+    "linksTitle": "משרות לפי תחום",
+    "empty": "אין כרגע משרות פתוחות בתחום הזה.",
+    "allJobs": "לכל המשרות הפתוחות",
+    "articlesTitle": "מאמרים קשורים",
+    "moreInCategory": "משרות נוספות בתחום",
+    "loadError": "טעינת המשרות נכשלה. אפשר לנסות שוב."
   }
 }

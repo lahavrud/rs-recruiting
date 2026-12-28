@@ -160,3 +160,12 @@ ORG_AREA_COUNTRY = "ישראל"
 ORG_AREA_CITIES = ("תל אביב", "בני ברק", "הרצליה", "כפר סבא", "צור יגאל")
 ORG_LOGO_PATH = "/logo-512.png"
 ARTICLE_BYLINE_TEMPLATE = "מאת: {{name}}"
+# Job category hubs (/jobs/category/:slug), mirroring publicJobs.json `hub.*` and
+# `board.featured`. The copy per hub lives with the rule in
+# rs_shared.services.public.job_categories.
+HUBS_LINKS_TITLE = "משרות לפי תחום"
+HUB_FEATURED_BADGE = "משרה חמה"
+HUB_EMPTY_NOTICE = "אין כרגע משרות פתוחות בתחום הזה."
+HUB_ALL_JOBS_LINK = "לכל המשרות הפתוחות"
+HUB_ARTICLES_TITLE = "מאמרים קשורים"
+HUB_MORE_IN_CATEGORY = "משרות נוספות בתחום"

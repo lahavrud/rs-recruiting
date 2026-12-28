@@ -28,6 +28,9 @@ export type JobRead = Schemas["JobRead"];
 /** One job on the admin job page: `JobRead` plus whether its company has an account, and its contact person. */
 export type JobAdminDetail = Schemas["JobAdminDetail"];
 export type JobPublicRead = Schemas["JobPublicRead"];
+/** A job hub (`/jobs/category/:slug`): its copy and open jobs. */
+export type JobCategoryRead = Schemas["JobCategoryRead"];
+export type JobCategorySummary = Schemas["JobCategorySummary"];
 /** Candidate-side info about their own application (editable while unengaged; the raw
  *  status is intentionally hidden from candidate payloads). */
 export type MyApplicationInfo = Schemas["MyApplicationInfo"];

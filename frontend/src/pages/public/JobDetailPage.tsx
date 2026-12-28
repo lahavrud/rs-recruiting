@@ -17,6 +17,7 @@ import { formatSalary } from "@/utils/salary";
 import { clean, jobDescription, jobTitleTag, normalizeCity } from "@/utils/seoMeta";
 
 import JobLoadError from "./components/JobLoadError";
+import MoreInCategory from "./components/MoreInCategory";
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -421,6 +422,8 @@ export default function JobDetailPage() {
           </div>
         </aside>
       </div>
+
+      {job.category && <MoreInCategory slug={job.category} jobId={job.id} />}
 
       {/* ── Mobile apply bar, pinned to the bottom of the screen ──
           Portaled to <body> like MobileFilterDrawer: inside the route's
