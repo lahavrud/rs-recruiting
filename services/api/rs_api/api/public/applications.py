@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_api.api.public._apply_handler import apply_to_job
+from rs_api.api.public._apply_refusals import recording_refusals
 from rs_api.infrastructure.dependencies import get_current_user_optional
 from rs_api.infrastructure.limiter import limiter
 from rs_shared.core.infrastructure.database import get_session
@@ -45,25 +46,26 @@ async def apply_to_job_endpoint(
     session: AsyncSession = Depends(get_session),
     current_user: User | None = Depends(get_current_user_optional),
 ) -> ApplicationSubmitted:
-    return await apply_to_job(
-        job_id=job_id,
-        full_name=full_name,
-        email=email,
-        phone=phone,
-        linkedin_url=linkedin_url,
-        service_concept=service_concept,
-        salary_expectations=salary_expectations,
-        growth_area=growth_area,
-        strength=strength,
-        privacy_accepted=privacy_accepted,
-        terms_accepted=terms_accepted,
-        resume=resume,
-        password=password,
-        password_confirm=password_confirm,
-        request=request,
-        session=session,
-        current_user=current_user,
-    )
+    with recording_refusals(job_id):
+        return await apply_to_job(
+            job_id=job_id,
+            full_name=full_name,
+            email=email,
+            phone=phone,
+            linkedin_url=linkedin_url,
+            service_concept=service_concept,
+            salary_expectations=salary_expectations,
+            growth_area=growth_area,
+            strength=strength,
+            privacy_accepted=privacy_accepted,
+            terms_accepted=terms_accepted,
+            resume=resume,
+            password=password,
+            password_confirm=password_confirm,
+            request=request,
+            session=session,
+            current_user=current_user,
+        )
 
 
 @jobs_apply_router.post(
@@ -91,22 +93,23 @@ async def apply_to_job_by_path(
     session: AsyncSession = Depends(get_session),
     current_user: User | None = Depends(get_current_user_optional),
 ) -> ApplicationSubmitted:
-    return await apply_to_job(
-        job_id=job_id,
-        full_name=full_name,
-        email=email,
-        phone=phone,
-        linkedin_url=linkedin_url,
-        service_concept=service_concept,
-        salary_expectations=salary_expectations,
-        growth_area=growth_area,
-        strength=strength,
-        privacy_accepted=privacy_accepted,
-        terms_accepted=terms_accepted,
-        resume=resume,
-        password=password,
-        password_confirm=password_confirm,
-        request=request,
-        session=session,
-        current_user=current_user,
-    )
+    with recording_refusals(job_id):
+        return await apply_to_job(
+            job_id=job_id,
+            full_name=full_name,
+            email=email,
+            phone=phone,
+            linkedin_url=linkedin_url,
+            service_concept=service_concept,
+            salary_expectations=salary_expectations,
+            growth_area=growth_area,
+            strength=strength,
+            privacy_accepted=privacy_accepted,
+            terms_accepted=terms_accepted,
+            resume=resume,
+            password=password,
+            password_confirm=password_confirm,
+            request=request,
+            session=session,
+            current_user=current_user,
+        )
