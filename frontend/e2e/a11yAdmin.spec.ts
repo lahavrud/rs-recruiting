@@ -1,12 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { ADMIN_TOKEN, APPLICATION_COUNTS, CANDIDATES } from "./adminFixtures";
+import { ADMIN_TOKEN, APPLICATION_COUNTS, CANDIDATES, PERSON, PERSON_APPLICATIONS, PERSON_HISTORY, PERSON_NOTES } from "./adminFixtures";
 
 /**
  * axe over the admin pages a signed-in admin opens first, with the API mocked in the
  * page (see adminFixtures.ts): the home, whose sidebar and stage links name their
- * counts, and the candidates list (search, sort menu, filters, rows with a match line).
+ * counts, and the candidates list (search, sort menu, filters, rows with a match line) and one person's page.
  */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const BLOCKING = new Set(["serious", "critical"]);
@@ -21,6 +21,10 @@ async function signIn(page: Page): Promise<void> {
         return route.fulfill({ json: APPLICATION_COUNTS });
       }
       if (pathname === "/api/admin/companies/pending/count") return route.fulfill({ json: { count: 1 } });
+      if (pathname === "/api/admin/candidates/1/activity") return route.fulfill({ json: PERSON_HISTORY });
+      if (pathname === "/api/admin/candidates/1") return route.fulfill({ json: PERSON });
+      if (pathname === "/api/admin/applications") return route.fulfill({ json: PERSON_APPLICATIONS });
+      if (pathname === "/api/admin/applications/10/notes") return route.fulfill({ json: PERSON_NOTES });
       if (pathname === "/api/admin/candidates/list") return route.fulfill({ json: CANDIDATES });
       // Anything else isn't on these pages: answer empty rather than 401, which would sign out.
       return route.fulfill({ status: 404, json: { detail: "not_found" } });
@@ -32,7 +36,7 @@ async function signIn(page: Page): Promise<void> {
   }, ADMIN_TOKEN);
 }
 
-for (const path of ["/admin", "/admin/candidates", "/admin/candidates?q=אחזקה&cv=1&sort=name"]) {
+for (const path of ["/admin", "/admin/candidates", "/admin/candidates?q=אחזקה&cv=1&sort=name", "/admin/candidates/1"]) {
   test(`${path} (signed-in admin) has no serious or critical axe violations`, async ({ page }) => {
     await signIn(page);
     await page.goto(path);

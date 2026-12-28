@@ -1,0 +1,149 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import axios from "axios";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@/i18n";
+import { getApplications } from "@/services/adminApplications";
+import { deleteCandidate, getCandidate, getCandidateActivity } from "@/services/adminCandidates";
+import type { ApplicationWithDetails, CandidateAdminRead } from "@/types/candidates";
+
+import AdminPersonPage from "../AdminPersonPage";
+import { historyLabelKey, lastActivityAt } from "../personUtils";
+
+vi.mock("@/services/adminCandidates", async (orig) => ({
+  ...(await orig<typeof import("@/services/adminCandidates")>()),
+  getCandidate: vi.fn(),
+  getCandidateActivity: vi.fn(),
+  deleteCandidate: vi.fn(),
+  fetchResumeBlob: vi.fn(),
+}));
+vi.mock("@/services/adminApplications", () => ({
+  getApplications: vi.fn(),
+  getApplicationNotes: vi.fn().mockResolvedValue([
+    { id: 1, application_id: 11, author_user_id: 1, author_email: "ד@rs.test", body: "דיברנו, מתאים למשרה", is_legacy: false, created_at: "2026-12-10T08:00:00Z", edited_at: null },
+  ]),
+  replaceApplicationResume: vi.fn(),
+}));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
+vi.mock("@/hooks/useToast", () => ({ useToast: () => toast }));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "1", email: "a@rs.test", role: "ADMIN" } }) }));
+
+const person = (over: Partial<CandidateAdminRead> = {}) =>
+  ({
+    id: 5,
+    full_name: "דנה לוי",
+    email: "dana@test.com",
+    phone: "050-1234567",
+    resume_path: "resumes/dana.pdf",
+    resume_summary: "מנהלת אחזקה עם ניסיון",
+    linkedin_url: null,
+    created_at: "2026-11-01T08:00:00Z",
+    is_deleted: false,
+    has_account: true,
+    ...over,
+  }) as CandidateAdminRead;
+
+const application = {
+  id: 11,
+  job_id: 7,
+  candidate_id: 5,
+  status: "INTERVIEWING",
+  resume_path: null,
+  created_at: "2026-12-01T08:00:00Z",
+  updated_at: "2026-12-12T08:00:00Z",
+  job: { id: 7, title: "מנהל אחזקה", company_name: "אלפא" },
+  candidate: {},
+} as unknown as ApplicationWithDetails;
+
+function Where() {
+  return <output data-testid="at">{useLocation().pathname}</output>;
+}
+
+function renderPage() {
+  return render(
+    <MemoryRouter initialEntries={["/admin/candidates/5"]}>
+      <Routes>
+        <Route path="/admin/candidates/:id" element={<AdminPersonPage />} />
+        <Route path="/admin/candidates" element={<p>list</p>} />
+      </Routes>
+      <Where />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getCandidate).mockResolvedValue(person());
+  vi.mocked(getApplications).mockResolvedValue({ items: [application], next_cursor: null });
+  vi.mocked(getCandidateActivity).mockResolvedValue({
+    items: [
+      { id: 1, action: "candidate.consent", actor_user_id: null, created_at: "2026-11-01T08:00:00Z", detail: null, ip_address: null, target_id: 5, target_type: "CandidateProfile", job_title: null },
+    ],
+    next_cursor: null,
+  } as never);
+});
+
+describe("AdminPersonPage", () => {
+  it("shows who they are, the CV, each application with its notes, and the history", async () => {
+    renderPage();
+    expect(await screen.findByRole("heading", { level: 1, name: "דנה לוי" })).toBeInTheDocument();
+    expect(screen.getByText("מנהלת אחזקה עם ניסיון")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /פתיחת קורות החיים/ })).toBeInTheDocument();
+    const jobLink = screen.getByRole("link", { name: /מנהל אחזקה/ });
+    expect(jobLink).toHaveAttribute("href", expect.stringContaining("/admin/jobs/7"));
+    expect(await screen.findByText("דיברנו, מתאים למשרה")).toBeInTheDocument();
+    expect(await screen.findByText("ניתנה הסכמה לעיבוד הפרטים")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /וואטסאפ/ })).toBeInTheDocument();
+  });
+
+  it("says plainly when no one has that id", async () => {
+    vi.mocked(getCandidate).mockRejectedValue(new axios.AxiosError("x", "404", undefined, undefined, { status: 404 } as never));
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "המועמד לא נמצא" })).toBeInTheDocument();
+  });
+
+  it("offers a retry when the load fails", async () => {
+    vi.mocked(getCandidate).mockRejectedValueOnce(new Error("boom"));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /ניסיון|נסו|שוב/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "דנה לוי" })).toBeInTheDocument();
+  });
+
+  it("deletes only after the full name is typed, then returns to the list", async () => {
+    vi.mocked(deleteCandidate).mockResolvedValue(undefined as never);
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "מחיקת הפרטים האישיים" }));
+    const dialog = await screen.findByRole("dialog");
+    const confirm = within(dialog).getByRole("button", { name: "מחיקה לצמיתות" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "דנה לוי" } });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await waitFor(() => expect(deleteCandidate).toHaveBeenCalledWith(5));
+    await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent("/admin/candidates"));
+    expect(toast.success).toHaveBeenCalled();
+  });
+
+  it("shows a deleted person without contact details or a delete action", async () => {
+    vi.mocked(getCandidate).mockResolvedValue(person({ is_deleted: true, full_name: "[מחוק]", resume_path: null, email: "x@deleted" }));
+    renderPage();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("link", { name: /מייל/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "מחיקת הפרטים האישיים" })).toBeNull();
+  });
+});
+
+describe("personUtils", () => {
+  it("words a push-match create apart from a plain one, and an unknown action still reads", () => {
+    expect(historyLabelKey({ action: "application.create", detail: "source=push_match" })).toMatch(/applicationPushed$/);
+    expect(historyLabelKey({ action: "application.create", detail: null })).toMatch(/applicationCreated$/);
+    expect(historyLabelKey({ action: "zzz", detail: null })).toMatch(/unknown$/);
+  });
+
+  it("takes the newest of sign-up, applications and history as the last activity", () => {
+    expect(
+      lastActivityAt({ created_at: "2026-11-01T00:00:00Z" }, [{ updated_at: "2026-12-12T00:00:00Z" }], [{ created_at: "2026-12-01T00:00:00Z" }]),
+    ).toBe("2026-12-12T00:00:00Z");
+  });
+});

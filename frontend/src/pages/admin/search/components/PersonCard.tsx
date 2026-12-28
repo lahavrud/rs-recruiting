@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import ApplicationLink from "@/components/admin/patterns/ApplicationLink";
 import Button from "@/components/ui/Button";
@@ -95,6 +96,15 @@ export default function PersonCard({
           </div>
         </div>
       </header>
+
+      <Link
+        to={`/admin/candidates/${person.id}`}
+        onClick={onNavigate}
+        className={`${buttonClass({ variant: "outline", size: "control-sm" })} -ms-3`}
+      >
+        {t("admin:person.openFull")}
+        <span className="sr-only"> {name}</span>
+      </Link>
 
       <section aria-labelledby={`person-${person.id}-apps`}>
         <h3 id={`person-${person.id}-apps`} className="text-small font-medium text-fg-muted">

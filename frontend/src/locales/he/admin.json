@@ -383,94 +383,14 @@
   },
   "candidates": {
     "title": "מועמדים",
-    "subtitle": "עיין ונהל פרופילי מועמדים.",
-    "empty": "לא נמצאו מועמדים.",
-    "noResults": "לא נמצאו מועמדים התואמים את החיפוש שלכם.",
-    "showDeletedHint": "מועמדים שביקשו למחוק את חשבונם. הפרטים האישיים הוסרו, והמועמדויות שהגישו נשמרו ללא פרטים מזהים.",
-    "filters": "סינון",
-    "openFilters": "פתיחת סינון",
     "loadError": "טעינת המועמדים נכשלה.",
-    "searchPlaceholder": "חיפוש לפי שם, אימייל או טלפון…",
-    "emailAction": "שלח דוא״ל",
-    "emailSubject": "RS Recruiting — בנוגע למועמדות שלך, {{name}}",
-    "noFile": "לא הועלה",
-    "table": {
-      "name": "מועמד",
-      "phone": "טלפון",
-      "resume": "קורות חיים",
-      "linkedin": "LinkedIn",
-      "date": "תאריך",
-      "actions": "פעולות"
-    },
-    "sort": {
-      "label": "מיון",
-      "nameAsc": "שם (א-ת)",
-      "nameDesc": "שם (ת-א)",
-      "dateDesc": "תאריך (החדש ביותר)",
-      "dateAsc": "תאריך (הישן ביותר)"
-    },
-    "viewAction": "פרטים מלאים",
-    "deleteAction": "מחיקה",
-    "deleteNamed": "מחיקת {{name}}",
-    "applicationsSection": "מועמדויות של מועמד זה",
-    "applicationsCount_one": "מועמדות אחת",
-    "applicationsCount_two": "{{count}} מועמדויות",
-    "applicationsCount_other": "{{count}} מועמדויות",
-    "noApplications": "המועמד לא הגיש מועמדויות עדיין.",
-    "deleteConfirmTitle": "מחיקת מועמד – {{name}}",
-    "deleteConfirmMessage": "פעולה זו תמחק לצמיתות את כל הנתונים האישיים של המועמד ואת קורות החיים שלו. המועמדויות יישמרו ללא שם. לא ניתן לבטל פעולה זו.",
-    "deleteConfirmYes": "כן, מחק",
-    "deletedToast": "המועמד נמחק",
-    "showDeletedToggle": "הצג מועמדים שנמחקו",
-    "statusAccount": "בעל/ת חשבון",
-    "statusDeleted": "נמחק",
-    "deletedSubtitle": "הפרטים האישיים נמחקו לבקשת המועמד/ת",
-    "resumePurged": "קורות חיים: נמחקו",
-    "emptyDeletedHint": "מועמדים שנמחקו מוסתרים כברירת מחדל. סמנו \"הצג מועמדים שנמחקו\" כדי לכלול אותם.",
-    "userEmailLabel": "דוא\"ל חשבון",
     "errors": {
       "deleteFailed": "מחיקת המועמד נכשלה. נסו שוב.",
-      "alreadyDeleted": "מועמד זה כבר נמחק.",
-      "applicationsLoadFailed": "טעינת המועמדויות של המועמד נכשלה.",
-      "activityLoadFailed": "טעינת היסטוריית הפעילות נכשלה."
-    },
-    "activitySection": "פעילות אחרונה",
-    "activityEmpty": "לא נמצאה פעילות עבור מועמד זה.",
-    "activity": {
-      "actions": {
-        "consent": "אישר/ה את מדיניות הפרטיות",
-        "termsAccept": "אישר/ה את תנאי השימוש",
-        "registerViaApply": "פתח/ה חשבון משתמש בעת שליחת המועמדות",
-        "delete": "הפרופיל נמחק",
-        "purge": "הפרופיל נמחק במסגרת מחיקה תקופתית",
-        "applicationCreated": "הגיש/ה מועמדות",
-        "applicationPushed": "הוגשה מועמדות על ידי מנהל מתוך התאמות",
-        "applicationEdited": "עדכן/ה פרטי מועמדות",
-        "applicationResumeReplaced": "קורות החיים במועמדות הוחלפו",
-        "applicationDeleted": "המועמדות נמחקה",
-        "resumeReplace": "העלה/תה קורות חיים חדשים",
-        "resumeRemove": "הסיר/ה את קורות החיים",
-        "dataExportRequest": "ביקש/ה עותק של המידע האישי",
-        "deletionRequested": "ביקש/ה למחוק את החשבון",
-        "accountDeleted": "החשבון נמחק לבקשת המועמד/ת",
-        "resumeView": "קורות החיים נצפו על ידי מנהל",
-        "profileUpdate": "עדכן/ה את פרטי הפרופיל",
-        "dataExportReady": "עותק המידע האישי מוכן להורדה",
-        "dataExportDownload": "הוריד/ה את עותק המידע האישי",
-        "matchDismissed": "התאמה למשרה נדחתה על ידי מנהל",
-        "applicationNotesUpdated": "הערות מנהל על המועמדות עודכנו",
-        "unknown": "פעולה במערכת"
-      }
+      "alreadyDeleted": "מועמד זה כבר נמחק."
     },
     "record": {
-      "eyebrow": "פרופיל מועמד",
-      "showList": "הצגת רשימת המועמדים",
-      "hideList": "הסתרת רשימת המועמדים",
-      "emptyHeadline": "בחר מועמד להצגה",
-      "emptyDescription": "בחר מועמד מהרשימה כדי לצפות בפרטיו.",
       "notFound": "המועמד לא נמצא."
-    },
-    "statusLead": "ליד"
+    }
   },
   "reviewQueue": {
     "approved": "אושר",
@@ -1043,5 +963,69 @@
     "emptyHint": "מועמדים יופיעו כאן אחרי שיגישו מועמדות או יירשמו.",
     "noResults": "לא נמצאו מועמדים",
     "noResultsHint": "אפשר לקצר את החיפוש או לנקות את הסינון. מועמדים שנמחקו מופיעים רק עם \"גם מחוקים\"."
+  },
+  "person": {
+    "back": "חזרה למועמדים",
+    "titleLoading": "מועמד",
+    "loading": "פרטי המועמד נטענים…",
+    "loadError": "פרטי המועמד לא נטענו.",
+    "notFound": "המועמד לא נמצא",
+    "deleted": "פרטים נמחקו",
+    "joined": "נרשם ב־{{date}}",
+    "added": "נוסף ב־{{date}}",
+    "lastActivity": "פעילות אחרונה ב־{{date}}",
+    "noAccount": "ללא חשבון כניסה",
+    "cv": {
+      "title": "קורות חיים",
+      "open": "פתיחת קורות החיים",
+      "none": "לא הועלו קורות חיים.",
+      "deleted": "קורות החיים נמחקו."
+    },
+    "applications": {
+      "title": "מועמדויות",
+      "none": "לא הוגשו מועמדויות.",
+      "sent": "הוגשה ב־{{date}}",
+      "cv": "קורות החיים שנשלחו",
+      "noCv": "ללא קורות חיים",
+      "notes": "הערות",
+      "noNotes": "אין הערות.",
+      "notesError": "ההערות לא נטענו.",
+      "authorGone": "משתמש שנמחק"
+    },
+    "history": {
+      "title": "היסטוריה",
+      "loading": "ההיסטוריה נטענת…",
+      "error": "ההיסטוריה לא נטענה.",
+      "empty": "אין עדיין פעולות.",
+      "more": "הצגת עוד",
+      "actions": {
+        "consent": "ניתנה הסכמה לעיבוד הפרטים",
+        "termsAccept": "אושרו תנאי השימוש",
+        "registerViaApply": "נרשם דרך הגשת מועמדות",
+        "delete": "הפרטים האישיים נמחקו",
+        "purge": "הפרטים נמחקו בניקוי האוטומטי",
+        "resumeReplace": "קורות החיים הוחלפו",
+        "resumeRemove": "קורות החיים הוסרו",
+        "dataExportRequest": "התבקש ייצוא של הנתונים",
+        "dataExportReady": "ייצוא הנתונים הוכן",
+        "dataExportDownload": "ייצוא הנתונים הורד",
+        "resumeView": "קורות החיים נצפו",
+        "profileUpdate": "הפרופיל עודכן",
+        "matchDismissed": "התאמה נדחתה",
+        "deletionRequested": "התבקשה מחיקת החשבון",
+        "accountDeleted": "החשבון נמחק",
+        "applicationCreated": "הוגשה מועמדות",
+        "applicationPushed": "הוצעה משרה על ידי הצוות",
+        "applicationEdited": "המועמדות עודכנה",
+        "applicationResumeReplaced": "קורות החיים של המועמדות הוחלפו",
+        "applicationDeleted": "המועמדות נמחקה",
+        "applicationNotesUpdated": "ההערות עודכנו",
+        "unknown": "פעולה במערכת"
+      }
+    },
+    "delete": {
+      "title": "מחיקת הפרטים האישיים"
+    },
+    "openFull": "לעמוד המלא"
   }
 }
