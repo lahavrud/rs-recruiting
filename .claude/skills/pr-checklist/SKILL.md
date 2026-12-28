@@ -27,3 +27,12 @@ Run the full pre-PR validation suite for rs-recruiting.
    ```
 
 Do not proceed with PR creation if any check fails.
+
+3. If the PR adds, renames or removes a route in `frontend/src/App.tsx` (or
+   `pages/admin/legacyRoutes.ts`), the infra repo's CloudFront Function
+   allowlist needs the same change in its own PR:
+   `rs-recruiting-infra/tofu/modules/edge/templates/edge-router.js` (`ROUTES`,
+   plus `STATIC_OG`/`OG_RE` for a crawler-prerendered page). A route missing
+   there renders with HTTP 404 and drops out of search. Check it with
+   `APP_TSX=$PWD/frontend/src/App.tsx node --test tofu/modules/edge/tests/edge-router.test.mjs`
+   run from the infra repo.
