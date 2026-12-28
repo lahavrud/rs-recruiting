@@ -42,6 +42,7 @@ EXCLUDED_SOURCE_FILES: set[str] = {
     "services/api/rs_api/api/seo/_home.py",
     "services/api/rs_api/api/seo/_hubs.py",
     "services/api/rs_api/api/seo/_jsonld.py",
+    "services/api/rs_api/api/seo/_jsonld_article.py",
     "services/api/rs_api/api/seo/_meta.py",
     "services/api/rs_api/api/seo/_pages.py",
     "services/api/rs_api/api/seo/_render.py",

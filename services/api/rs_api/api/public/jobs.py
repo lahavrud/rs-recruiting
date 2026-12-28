@@ -91,7 +91,7 @@ async def get_job_category(
         h1=category.h1,
         intro=category.intro,
         seo_title=category.seo_title,
-        seo_description=seo_description(category, len(jobs)),
+        seo_description=seo_description(category, jobs),
         article_slugs=list(category.article_slugs),
         jobs=[to_public_read(j) for j in jobs],
     )

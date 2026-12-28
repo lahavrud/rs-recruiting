@@ -24,7 +24,7 @@ export default function JobHubLinks({ className = "" }: { className?: string }) 
           <li key={hub.slug}>
             <Link
               to={`/jobs/category/${hub.slug}`}
-              className="text-sm text-white/70 underline-offset-4 transition hover:text-gold hover:underline"
+              className="text-sm font-medium text-copper underline underline-offset-4 transition-colors hover:text-gold"
             >
               {hub.name}
             </Link>

@@ -31,9 +31,9 @@ from ._content import (
     HUB_ARTICLES_TITLE,
     HUB_EMPTY_NOTICE,
     HUB_FEATURED_BADGE,
+    HUB_JOBS_CRUMB,
     HUB_MORE_IN_CATEGORY,
     HUBS_LINKS_TITLE,
-    JOBS_HEADLINE,
     SITE_NAME,
 )
 from ._meta import normalize_city
@@ -145,7 +145,7 @@ async def og_job_category(
         jsonld.breadcrumb(
             [
                 (SITE_NAME, site_url),
-                (JOBS_HEADLINE, f"{site_url}/jobs"),
+                (HUB_JOBS_CRUMB, f"{site_url}/jobs"),
                 (category.name, canonical),
             ]
         )
@@ -156,7 +156,7 @@ async def og_job_category(
         )
     return render_page(
         title=category.seo_title,
-        description=seo_description(category, len(jobs)),
+        description=seo_description(category, jobs),
         canonical=canonical,
         og_type="website",
         body_html=body_html,

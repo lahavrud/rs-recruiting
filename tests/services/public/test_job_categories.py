@@ -45,9 +45,43 @@ def test_live_titles_land_in_the_right_hub(title: str, slug: str):
 def test_finance_wins_over_maintenance_and_unrelated_titles_have_no_hub():
     assert category_slug_for("מנהל כספים ותפעול") == FIN
     assert category_slug_for("מנהל פעילות ניקיון") is None
-    assert category_slug_for("טכנאי מחשבים") == MAINT  # "טכנאי"
+    assert category_slug_for("טכנאי בקרת כניסה") == MAINT  # "טכנאי"
     # "חשב" inside a word ("מחשב") is not the finance keyword.
     assert category_slug_for("מפתח מחשבים") is None
+
+
+@pytest.mark.parametrize(
+    ("title", "slug"),
+    [
+        ("מנהל מבנים", MAINT),
+        ("ניהול מבנים מסחריים", MAINT),
+        ("מנהלת מבנה", MAINT),
+        ("תפעול נכסים", MAINT),
+        ("מנהל תפעול", MAINT),
+        ("Property Manager", MAINT),
+        ("CFO", FIN),
+        ("החשב הכללי", FIN),
+        ("Financial Controller", FIN),
+    ],
+)
+def test_keywords_in_property_and_finance_contexts(title: str, slug: str):
+    assert category_slug_for(title) == slug
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "יועץ מבנה ארגוני",  # org structure, not a building
+        "מהנדס/ת מבנים",  # structural engineer
+        "IT Technical Support",
+        "Operations Analyst",
+        "אנליסט תפעול",
+        "לחשב עלויות",  # the verb "to calculate"
+        "מפתח מחשבים",
+    ],
+)
+def test_generic_titles_have_no_hub(title: str):
+    assert category_slug_for(title) is None
 
 
 def test_every_hub_has_distinct_slug_and_known_articles():
@@ -56,6 +90,8 @@ def test_every_hub_has_distinct_slug_and_known_articles():
     assert len({c.slug for c in CATEGORIES}) == len(CATEGORIES)
     for c in CATEGORIES:
         assert all(get_article(a) for a in c.article_slugs)
+        # Finance has no matching article yet: none beats unrelated ones.
+        assert c.slug != FIN or c.article_slugs == ()
         assert len(c.seo_title) <= 60
 
 
@@ -63,10 +99,18 @@ def test_description_counts_and_singular():
     assert count_sentence(0) == ""
     assert count_sentence(1) == " משרה פתוחה אחת, עם טווחי שכר."
     assert count_sentence(7).startswith(" 7 משרות פתוחות")
+    assert count_sentence(2, with_salary=False) == " 2 משרות פתוחות."
+
+
+def test_description_claims_salary_ranges_only_when_a_job_has_one(make_job):
     cat = get_category(MAINT)
     assert cat is not None
-    assert "7 משרות פתוחות" in seo_description(cat, 7)
-    assert "{" not in seo_description(cat, 0)
+    with_range = make_job(1, salary_min=10, salary_max=20)
+    no_range = make_job(1, salary_min=0, salary_max=0)
+    assert "עם טווחי שכר" in seo_description(cat, [with_range, no_range])
+    assert "עם טווחי שכר" not in seo_description(cat, [no_range])
+    assert "7 משרות" in seo_description(cat, [with_range] * 7)
+    assert "{" not in seo_description(cat, [])
 
 
 @pytest.mark.asyncio

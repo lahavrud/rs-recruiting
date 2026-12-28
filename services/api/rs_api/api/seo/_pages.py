@@ -31,6 +31,7 @@ from ._content import (
     CONTACT_TITLE,
     SITE_NAME,
 )
+from ._jsonld_article import article as article_schema
 from ._meta import byline_html, with_brand
 from ._render import render_page, site_nav_html
 
@@ -206,7 +207,7 @@ async def og_article(slug: str) -> HTMLResponse:
 
     graph: list[dict] = [
         *jsonld.site(site_url),
-        jsonld.article(item, site_url),
+        article_schema(item, site_url),
         jsonld.breadcrumb(
             [
                 (SITE_NAME, site_url),

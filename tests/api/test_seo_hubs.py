@@ -112,3 +112,48 @@ async def test_job_in_no_hub_has_no_more_jobs_section(
 ):
     body = (await public_client.get(f"/api/og/jobs/{published_job.id}")).text
     assert "משרות נוספות בתחום" not in body
+
+
+@pytest.mark.asyncio
+async def test_hub_breadcrumb_uses_a_neutral_jobs_label(
+    public_client: AsyncClient, company_profile: CompanyProfile
+):
+    await _jobs(company_profile, ("חשב/ת שכר", False))
+    body = (await public_client.get(f"/api/og/jobs/category/{FIN}")).text
+    assert '"name": "\\u05de\\u05e9\\u05e8\\u05d5\\u05ea"' in body
+    assert "ניהול ותפעול מבנים" not in body.split("<body>")[0]
+
+
+@pytest.mark.asyncio
+async def test_finance_hub_lists_no_unrelated_articles(
+    public_client: AsyncClient, company_profile: CompanyProfile
+):
+    await _jobs(company_profile, ("חשב/ת שכר", False))
+    body = (await public_client.get(f"/api/og/jobs/category/{FIN}")).text
+    assert "/articles/" not in body
+    assert "מאמרים קשורים" not in body
+
+
+@pytest.mark.asyncio
+async def test_sitemap_hub_lastmod_follows_its_own_jobs(
+    public_client: AsyncClient, company_profile: CompanyProfile
+):
+    from datetime import UTC, datetime
+
+    from tests.conftest import TestSessionLocal
+
+    maint, fin = await _jobs(
+        company_profile, ("מנהל אחזקה", False), ("חשב/ת שכר", False)
+    )
+    async with TestSessionLocal() as s:
+        for job_id, stamp in (
+            (maint.id, datetime(2026, 3, 1, tzinfo=UTC)),
+            (fin.id, datetime(2026, 9, 9, tzinfo=UTC)),
+        ):
+            row = await s.get(Job, job_id)
+            row.updated_at = stamp
+            s.add(row)
+        await s.commit()
+    body = (await public_client.get("/sitemap.xml")).text
+    assert f"/jobs/category/{MAINT}</loc>\n  <lastmod>2026-03-01</lastmod>" in body
+    assert f"/jobs/category/{FIN}</loc>\n  <lastmod>2026-09-09</lastmod>" in body

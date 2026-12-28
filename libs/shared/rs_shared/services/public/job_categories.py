@@ -12,6 +12,7 @@ stable. The copy is Hebrew, plural/impersonal, and claims nothing it can't back
 """
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -23,12 +24,21 @@ from rs_shared.models import Job
 # A Hebrew keyword at the start of a word, optionally behind a one-letter
 # prefix (ל/ב/ה/ו/ש): "לחברת", "הכספים". Never in the middle ("מחשב").
 _HE = r"(?<![א-ת])[ולבהש]?"
+# Words where a ל prefix changes the meaning: "לחשב" is the verb "to calculate",
+# so the accountant "חשב" only takes ה/ו ("החשב", "וחשב").
+_HE_NO_L = r"(?<![א-ת])[והש]?"
 
 
-def _rule(he: tuple[str, ...], en: tuple[str, ...]) -> re.Pattern[str]:
-    hebrew = f"{_HE}(?:{'|'.join(he)})"
-    latin = rf"\b(?:{'|'.join(en)})"
-    return re.compile(f"{hebrew}|{latin}", re.IGNORECASE)
+def _rule(
+    he: tuple[str, ...],
+    en: tuple[str, ...],
+    *,
+    he_no_l: tuple[str, ...] = (),
+) -> re.Pattern[str]:
+    parts = [f"{_HE}(?:{'|'.join(he)})", rf"\b(?:{'|'.join(en)})"]
+    if he_no_l:
+        parts.append(f"{_HE_NO_L}(?:{'|'.join(he_no_l)})")
+    return re.compile("|".join(parts), re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -50,7 +60,7 @@ CATEGORIES: tuple[JobCategory, ...] = (
         name="כספים ורכש בנדל״ן",
         h1="דרושים כספים ורכש בחברות נדל״ן",
         intro=(
-            "משרות כספים ורכש בחברות נדל״ן וניהול נכסים: חשבים, מנהלי כספים, "
+            "משרות כספים ורכש בחברות נדל״ן ושירותים: חשבים, מנהלי כספים, "
             "מנהלי חשבונות, כלכלנים, חשבי שכר ומנהלי רכש. אנחנו מגייסים "
             "לתפקידים האלה בליווי אישי, ושמות החברות המגייסות נשארים חסויים."
         ),
@@ -59,14 +69,12 @@ CATEGORIES: tuple[JobCategory, ...] = (
             "משרות כספים ורכש בחברות נדל״ן וניהול נכסים: חשבים, מנהלי כספים, "
             "כלכלנים, מנהלי חשבונות ורכש.{count_sentence}"
         ),
-        article_slugs=(
-            "sachar-nihul-nechasim-2026",
-            "masslul-kariera-nihul-nechasim",
-            "madrich-raayon-nihul-nechasim",
-        ),
+        # No finance-specific article exists yet; none is better than unrelated ones.
+        article_slugs=(),
         rule=_rule(
-            ("כספים", "חשב", "כלכלן", "רכש", "הנהלת חשבונות"),
+            ("כספים", "כלכלן", "רכש", "הנהלת חשבונות"),
             (
+                "cfo",
                 "finance",
                 "financial",
                 "controller",
@@ -77,6 +85,7 @@ CATEGORIES: tuple[JobCategory, ...] = (
                 "purchasing",
                 "economist",
             ),
+            he_no_l=("חשב",),
         ),
     ),
     JobCategory(
@@ -85,9 +94,9 @@ CATEGORIES: tuple[JobCategory, ...] = (
         h1="דרושים באחזקת מבנים ותפעול נכסים",
         intro=(
             "משרות באחזקת מבנים ותפעול נכסים: מנהלי אחזקה, חשמלאי אחזקה, "
-            "חשמלאים ראשיים, מנהלים טכניים ומנהלי תפעול במגדלי משרדים ובחברות "
-            "נדל״ן. אנחנו מגייסים לתפקידים האלה בליווי אישי, ושמות החברות "
-            "המגייסות נשארים חסויים."
+            "חשמלאים ראשיים, מנהלים טכניים ומנהלי תפעול במשרדים, במבנים "
+            "מסחריים ובקמפוסי הייטק. אנחנו מגייסים לתפקידים האלה בליווי אישי, "
+            "ושמות החברות המגייסות נשארים חסויים."
         ),
         seo_title="דרושים מנהל אחזקה, חשמלאי אחזקה ומנהל טכני | RS Recruiting",
         seo_description=(
@@ -100,8 +109,25 @@ CATEGORIES: tuple[JobCategory, ...] = (
             "sachar-nihul-nechasim-2026",
         ),
         rule=_rule(
-            ("אחזק", "תחזוק", "חשמלאי", "טכני", "טכנאי", "תפעול", "נכסים", "מבנ"),
-            ("facilit", "maintenance", "technical", "operations", "property"),
+            (
+                "אחזק",
+                "תחזוק",
+                "חשמלאי",
+                "טכני",
+                "טכנאי",
+                "נכסים",
+                "מתקנים",
+                # Property contexts only: "מבנה ארגוני" and "מהנדס/ת מבנים"
+                # (a structural engineer) are not building management.
+                "ניהול מבנ",
+                r"מנהל(?:/ת|ת)? מבנ",
+                "מבנים ומתקנים",
+                r"תפעול (?:נכסים|מבנ|מתקנ)",
+                # A manager of operations: the one generic role kept, because it
+                # is how the building-operations jobs are titled.
+                r"מנהל(?:/ת|ת)? תפעול",
+            ),
+            ("facilit", "maintenance", "property manager", "property operations"),
         ),
     ),
 )
@@ -121,16 +147,21 @@ def category_slug_for(title: str) -> str | None:
     return None
 
 
-def count_sentence(count: int) -> str:
-    """The " N משרות פתוחות, עם טווחי שכר." tail of the description (empty at 0)."""
+def count_sentence(count: int, *, with_salary: bool = True) -> str:
+    """The " N משרות פתוחות, עם טווחי שכר." tail of the description (empty at 0).
+
+    "עם טווחי שכר" only when at least one of the jobs states a range.
+    """
     if count <= 0:
         return ""
     opened = "משרה פתוחה אחת" if count == 1 else f"{count} משרות פתוחות"
-    return f" {opened}, עם טווחי שכר."
+    return f" {opened}, עם טווחי שכר." if with_salary else f" {opened}."
 
 
-def seo_description(category: JobCategory, count: int) -> str:
-    return category.seo_description.format(count_sentence=count_sentence(count))
+def seo_description(category: JobCategory, jobs: Sequence[Job]) -> str:
+    has_range = any(j.salary_min and j.salary_max for j in jobs)
+    tail = count_sentence(len(jobs), with_salary=has_range)
+    return category.seo_description.format(count_sentence=tail)
 
 
 async def list_category_jobs(session: AsyncSession, category: JobCategory) -> list[Job]:

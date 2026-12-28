@@ -10,7 +10,8 @@ import pytest
 from httpx import AsyncClient
 
 from rs_api.api.seo import _content as c
-from rs_api.api.seo._jsonld import author_person, job_posting, site
+from rs_api.api.seo._jsonld import job_posting, site
+from rs_api.api.seo._jsonld_article import author_person
 from rs_api.api.seo._meta import (
     TITLE_MAX,
     job_description,

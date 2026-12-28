@@ -8,6 +8,7 @@ import Button from "@/components/ui/Button";
 import type { JobPublicRead } from "@/types/jobs";
 import { formatSalary } from "@/utils/salary";
 
+import JobHubLinks from "./JobHubLinks";
 import LandingEyebrow from "./LandingEyebrow";
 import {
   staggerContainer,
@@ -157,6 +158,9 @@ export default function LandingFeaturedJobs({
             >
               {t("landing:featuredJobs.viewAll")} ←
             </Link>
+          </motion.div>
+          <motion.div variants={fadeRise}>
+            <JobHubLinks className="mt-8" />
           </motion.div>
 
           {count > 1 && (

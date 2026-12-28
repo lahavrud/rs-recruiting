@@ -12,7 +12,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useFetch } from "@/hooks/useFetch";
 import { getPublicJobs } from "@/services/jobs";
 
-import JobHubLinks from "./components/JobHubLinks";
 import LandingClosingCta from "./components/LandingClosingCta";
 import LandingFeaturedJobs from "./components/LandingFeaturedJobs";
 import LandingHero from "./components/LandingHero";
@@ -73,7 +72,6 @@ export default function LandingPage() {
       <LandingSectors />
 
       <LandingFeaturedJobs jobs={jobs} isLoading={isJobsLoading} />
-      <JobHubLinks className="mx-auto max-w-7xl px-6 py-10 sm:px-12" />
 
       <LandingClosingCta />
     </div>

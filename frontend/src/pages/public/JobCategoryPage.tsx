@@ -88,8 +88,9 @@ export default function JobCategoryPage() {
         description={hub.seo_description}
         canonical={`${SITE_URL}/jobs/category/${hub.slug}`}
         ogImage={`${SITE_URL}/og/jobs.svg`}
-        structuredData={structuredData(hub, t("publicJobs:board.title"))}
+        structuredData={structuredData(hub, t("publicJobs:hub.breadcrumbJobs"))}
         noIndex={isEmpty}
+        follow
       />
       <Eyebrow>{hub.name}</Eyebrow>
       <h1 className="mt-3 text-3xl font-semibold leading-snug text-white/92 sm:text-4xl">

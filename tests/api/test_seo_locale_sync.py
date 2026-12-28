@@ -138,6 +138,7 @@ _HUB_KEYS = {
     "hub.allJobs": c.HUB_ALL_JOBS_LINK,
     "hub.articlesTitle": c.HUB_ARTICLES_TITLE,
     "hub.moreInCategory": c.HUB_MORE_IN_CATEGORY,
+    "hub.breadcrumbJobs": c.HUB_JOBS_CRUMB,
     "board.featured": c.HUB_FEATURED_BADGE,
 }
 

@@ -83,6 +83,8 @@ describe("JobCategoryPage", () => {
     expect(lastSeo().canonical).toMatch(/\/jobs\/category\/nihul-veachzakat-mivnim$/);
     const graph = (lastSeo().structuredData as { "@graph": { "@type": string }[] })["@graph"];
     expect(graph.map((n) => n["@type"])).toEqual(["BreadcrumbList", "ItemList"]);
+    const crumbs = (graph[0] as { itemListElement: { name: string }[] }).itemListElement;
+    expect(crumbs.map((c) => c.name)).toEqual(["RS Recruiting", "משרות", HUB.name]);
   });
 
   it("an empty hub is not a 404: it says so, links to /jobs and is noindex", async () => {
@@ -94,6 +96,7 @@ describe("JobCategoryPage", () => {
       "/jobs",
     );
     expect(lastSeo().noIndex).toBe(true);
+    expect(lastSeo().follow).toBe(true);
   });
 
   it("an unknown slug renders the not-found page", async () => {
