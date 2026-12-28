@@ -9,6 +9,7 @@ import StagePipeline from "@/components/admin/workspace/StagePipeline";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
 import CompanyName from "@/components/ui/CompanyName";
 import { interactiveOverlay, pressGive } from "@/components/ui/interaction";
+import { interactive } from "@/design/interactive";
 import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/design/motion";
 import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
 import { ApplicationStatus } from "@/types/enums";
@@ -21,9 +22,6 @@ import { LATE_AFTER_DAYS, MAX_NAMES } from "../homeUtils";
 export const LEDGER_COLS =
   "wide:grid-cols-[minmax(0,1fr)_440px] wide:gap-x-8";
 
-
-const titleLink =
-  "after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:outline-offset-2 focus-visible:after:outline-white/35";
 
 /**
  * A company-posted job the admin has not approved yet: it waits in the non-open tab until approved on its page.
@@ -211,7 +209,7 @@ export default function JobLedgerRow({
         className={`group relative mb-3 grid gap-y-5 bg-surface-row ${interactiveOverlay} px-[18px] py-6 wide:items-center wide:px-7 wide:py-6.5 ${LEDGER_COLS}`}
       >
         <div className="min-w-0">
-          <Link to={to} className={`block ${titleLink}`}>
+          <Link to={to} className={`block ${interactive.cover}`}>
             <span className="block text-[clamp(1.2rem,2vw,1.5rem)] leading-tight font-bold text-fg">
               {job.title}
             </span>
@@ -236,7 +234,7 @@ export default function JobLedgerRow({
     >
       <Link
         to={to}
-        className={`flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-0.5 ${titleLink}`}
+        className={`flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-0.5 ${interactive.cover}`}
       >
         <span className="text-base font-medium text-fg">{job.title}</span>
         <CompanyName name={job.company_name} className="text-small" />

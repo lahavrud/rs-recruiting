@@ -57,7 +57,7 @@ export default function Tabs({ idBase, label, tabs, value, onChange }: TabsProps
             aria-controls={panelId(idBase, tab.id)}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}
-            className={`relative min-h-11 px-1 pb-3 text-(length:--text-body) focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus) ${interactive.link} ${
+            className={`relative min-h-11 px-1 pb-3 text-(length:--text-body) focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-(--color-focus) ${interactive.tab} ${
               selected ? "font-medium text-fg" : "text-fg-muted"
             }`}
           >

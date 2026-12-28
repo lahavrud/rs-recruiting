@@ -94,10 +94,8 @@ export default function CandidatesTable({
                 key={c.id}
                 onClick={() => onView(c)}
                 className={[
-                  "cursor-pointer transition-[background-color]",
-                  c.is_deleted
-                    ? "opacity-45 hover:bg-white/2"
-                    : "hover:bg-white/3",
+                  interactive.tableRow,
+                  c.is_deleted && "opacity-45",
                 ].join(" ")}
               >
                 <td className="px-4 py-3">
@@ -109,7 +107,7 @@ export default function CandidatesTable({
                         e.stopPropagation();
                         onView(c);
                       }}
-                      className={`text-start font-medium text-white/85 ${interactive.link}`}
+                      className={`text-start font-medium text-fg ${interactive.link}`}
                     >
                       {c.full_name}
                     </button>

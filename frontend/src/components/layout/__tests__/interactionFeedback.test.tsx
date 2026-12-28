@@ -47,6 +47,25 @@ describe("interaction feedback presets", () => {
     expect(classes(interactive.link)).toEqual(expect.arrayContaining(["active:translate-y-(--press-sink)", "motion-reduce:active:translate-y-0"]));
   });
 
+  it("a link answers on hover even when it rests at the hover colour: an underline, not only a colour", () => {
+    const cls = classes(interactive.link);
+    expect(cls).toEqual(expect.arrayContaining(["hover:text-fg", "hover:underline", "hover:decoration-fg/50", "decoration-transparent"]));
+    // a tab is marked by its sliding indicator, so it keeps the colour change alone
+    expect(classes(interactive.tab)).not.toContain("hover:underline");
+  });
+
+  it("an overlay row washes with tokens, and not while a nested control other than its cover link is hovered or pressed", () => {
+    const cls = classes(interactive.overlay);
+    const nested = ":is(a:not(.interactive-cover),button)";
+    expect(cls).toContain(`hover:not-has-[${nested}:hover]:before:bg-wash-hover`);
+    expect(cls).toContain(`active:not-has-[${nested}:active]:before:bg-wash-selected`);
+    expect(cls.filter((c) => /white|#/.test(c))).toEqual([]);
+    // the cover link is what the wash speaks for, so it carries the marker the selector skips
+    expect(classes(interactive.cover)).toEqual(expect.arrayContaining(["interactive-cover", "after:absolute", "after:inset-0"]));
+    // a clickable table row follows the same rule
+    expect(classes(interactive.tableRow)).toContain("hover:not-has-[:is(a,button):hover]:bg-wash-hover");
+  });
+
   it("a pending or disabled control does not give", () => {
     const cls = classes(buttonClass({ variant: "primary" }));
     expect(cls).toContain("disabled:active:scale-100");

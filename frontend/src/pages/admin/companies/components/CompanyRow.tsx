@@ -17,8 +17,6 @@ import CompanyContact from "./CompanyContact";
 export const COMPANY_COLS = "wide:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_8.5rem] wide:gap-x-8";
 
 // The name's link covers the row (the row opens the company); jobs and contacts sit above it.
-const coverLink =
-  "after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:-outline-offset-1 focus-visible:after:outline-fg/40";
 
 const NEW_HUE = stageByKey("new").hue;
 
@@ -77,7 +75,7 @@ export default function CompanyRow({
   return (
     <li className={`relative grid gap-y-3 border-b border-line py-4 ${interactive.overlay} wide:items-center ${COMPANY_COLS}`}>
       <div className="min-w-0">
-        <Link to={`/admin/companies/${p.id}`} className={`block ${coverLink}`}>
+        <Link to={`/admin/companies/${p.id}`} className={`block ${interactive.cover}`}>
           <CompanyName name={p.name} className="text-lead" />
         </Link>
         <p className="mt-0.5 truncate text-small text-fg-muted">
