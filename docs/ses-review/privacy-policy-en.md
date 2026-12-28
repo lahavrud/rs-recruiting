@@ -43,9 +43,9 @@ recruitment process, to assess suitability and to update the status of the appli
 their consent given at registration and when submitting the application, and in order to provide the service they
 requested. Client company information is processed in order to manage the account, issue invoices, maintain ongoing
 communication, secure the Platform and meet legal obligations. The basis is performance of the service agreement,
-legal obligations (the Bookkeeping Law and the Income Tax Ordinance) and a legitimate interest in the security of the
-system. We process the information only for the purposes for which it was collected, in accordance with the principle
-of purpose limitation.
+legal obligations (the Income Tax Ordinance, the Income Tax Instructions (Bookkeeping), 5733-1973, and the Value Added
+Tax Law, 5736-1975) and a legitimate interest in the security of the system. We process the information only for the
+purposes for which it was collected, in accordance with the principle of purpose limitation.
 
 ## 5. Automated processing and use of artificial intelligence (AI) tools
 
@@ -63,8 +63,8 @@ it, you can contact us at support@rs-recruiting.com.
 
 When you submit an application for a particular job, we make the details of your application, including your CV and
 contact details, available only to the client company that published that job, for the purpose of assessing your
-suitability for the role. From that moment the client company acts as an independent database owner with respect to
-that information and is responsible for processing it in accordance with the law. In addition, we use service
+suitability for the role. From that moment the client company acts as an independent database controller with respect
+to that information and is responsible for processing it in accordance with the law. In addition, we use service
 providers (sub-processors) who act on our behalf and in accordance with our instructions: Amazon Web Services for
 cloud storage and infrastructure; Resend for sending transactional email messages; Sentry for diagnosing technical
 faults, in a manner that minimises personally identifiable information; Cohere for producing AI summaries of CVs (see
@@ -98,8 +98,8 @@ free of charge, using the removal link in the message or by contacting us.
   obligations (labour law, National Insurance and income tax).
 - **A client company:** its data is kept for the duration of the active engagement. When the account is deleted, the
   profile data (contact details, logo and signature) is deleted from the system immediately, including the files from
-  cloud storage. Invoice and billing records are kept for 7 years, as required by the Bookkeeping Law and the Income
-  Tax Ordinance.
+  cloud storage. Invoice and billing records are kept for 7 years, as required by the Income Tax Instructions
+  (Bookkeeping), 5733-1973, and the Value Added Tax Law, 5736-1975.
 
 ## 10. Information security
 
@@ -118,7 +118,7 @@ retention obligations; receive information about the disclosure of the informati
 your information; withdraw your consent at any time; and receive an explanation of automated processing that concerns
 you (see section 5). Candidates can also request deletion of their application at any time. To exercise these rights,
 contact us at support@rs-recruiting.com; if the information was passed to a client company, you may also be referred to
-it as the independent database owner with respect to that information.
+it as an independent database controller with respect to that information.
 
 ## 12. Cookies and similar technologies
 
