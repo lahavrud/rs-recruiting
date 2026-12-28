@@ -4,15 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import { resetJobCountsCache } from "@/hooks/useJobCounts";
-import { deleteCandidate, getCandidateRows } from "@/services/adminCandidates";
+import { deleteCandidate, getCandidate, getCandidateRows } from "@/services/adminCandidates";
 import { getJobApplicationCounts } from "@/services/adminJobs";
-import type { CandidateListRow } from "@/types/candidates";
+import type { CandidateAdminRead, CandidateListRow } from "@/types/candidates";
 
 import CandidatesList from "../CandidatesList";
 import { CANDIDATE_QUERY_MAX } from "../candidatesUtils";
 
 vi.mock("@/services/adminCandidates", () => ({
   getCandidateRows: vi.fn(),
+  getCandidate: vi.fn(),
   deleteCandidate: vi.fn(),
   searchCandidates: vi.fn(),
 }));
@@ -36,6 +37,29 @@ function row(id: number, name: string, over: Partial<CandidateListRow> = {}): Ca
     ],
     match: null,
     ...over,
+  };
+}
+
+/** A person as the server returns them once erased (the tombstone scrub). */
+function scrubbed(id: number): CandidateAdminRead {
+  return {
+    id,
+    full_name: "[מחוק]",
+    email: `deleted-${id}@deleted`,
+    phone: null,
+    resume_path: null,
+    resume_summary: null,
+    linkedin_url: null,
+    consent_given_at: null,
+    consent_policy_version: null,
+    tos_accepted_at: null,
+    tos_version: null,
+    created_at: "2026-11-01T08:00:00Z",
+    deleted_at: "2026-12-28T08:00:00Z",
+    has_account: false,
+    is_deleted: true,
+    user_email: null,
+    user_is_active: null,
   };
 }
 
@@ -214,6 +238,50 @@ describe("CandidatesList", () => {
     await waitFor(() => expect(deleteCandidate).toHaveBeenCalledWith(1));
     await waitFor(() => expect(screen.queryByRole("link", { name: "נועה כהן" })).toBeNull());
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  it("with deleted people shown, keeps an erased person's row where it was, now marked deleted", async () => {
+    // As on a real list sorted by name: the erased person is renamed "[מחוק]", which sorts onto a
+    // later page, so the server's first page no longer has them. The row must stay anyway.
+    vi.mocked(deleteCandidate).mockResolvedValue(undefined);
+    vi.mocked(getCandidate).mockResolvedValue(scrubbed(1));
+    vi.mocked(getCandidateRows).mockResolvedValue(page([row(3, "אביב אברהם"), row(1, "נועה כהן"), row(2, "דן לוי")], "c1"));
+    renderList("/admin/candidates?deleted=1&sort=name");
+    await screen.findByRole("link", { name: "נועה כהן" });
+    vi.mocked(getCandidateRows).mockResolvedValue(page([row(3, "אביב אברהם"), row(2, "דן לוי")], "c1"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "פעולות נוספות: נועה כהן" }), { key: "Enter" });
+    const item = await screen.findByRole("menuitem", { name: "מחיקת הפרטים האישיים" });
+    item.focus();
+    fireEvent.keyDown(item, { key: "Enter" });
+    const dialog = await screen.findByRole("dialog", { name: /מחיקת הפרטים/ });
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "נועה כהן" } });
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "מחיקה לצמיתות" })));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Give any refetch time to land, as the live check waited 1.5s.
+    const settleMs = 50;
+    await act(async () => new Promise((r) => setTimeout(r, settleMs)));
+    const links = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/admin/candidates/"));
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/admin/candidates/3", "/admin/candidates/1", "/admin/candidates/2"]);
+    expect(links[1]).toHaveTextContent("[מחוק]");
+    expect(screen.queryByText("נועה כהן")).toBeNull();
+    expect(within(links[1].closest("li")!).queryByRole("group")).toBeNull();
+  });
+
+  it("with deleted people shown, drops the row when the erased person can't be read back", async () => {
+    vi.mocked(deleteCandidate).mockResolvedValue(undefined);
+    vi.mocked(getCandidate).mockRejectedValue({ response: { status: 404 } });
+    renderList("/admin/candidates?deleted=1");
+    await screen.findByRole("link", { name: "נועה כהן" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "פעולות נוספות: נועה כהן" }), { key: "Enter" });
+    const item = await screen.findByRole("menuitem", { name: "מחיקת הפרטים האישיים" });
+    item.focus();
+    fireEvent.keyDown(item, { key: "Enter" });
+    const dialog = await screen.findByRole("dialog", { name: /מחיקת הפרטים/ });
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "נועה כהן" } });
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "מחיקה לצמיתות" })));
+    await waitFor(() => expect(screen.queryByRole("link", { name: "נועה כהן" })).toBeNull());
+    expect(getCandidate).toHaveBeenCalledWith(1);
+    expect(screen.getByRole("link", { name: "דן לוי" })).toBeInTheDocument();
   });
 
   it("never sends a search longer than the API takes: the field stops at 100 and a long ?q= is cut", async () => {

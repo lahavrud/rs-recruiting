@@ -67,7 +67,9 @@ export default function CandidatesList() {
   const { loadMoreAt, ...list } = useCandidateRows(query);
   const { data: jobs } = useJobCounts();
   const [toErase, setToErase] = useState<CandidateListRow | null>(null);
-  const eraser = useEraseCandidate(list.forget);
+  // With deleted people shown, an erased person stays on the list, now as deleted. Otherwise they
+  // are gone from it.
+  const eraser = useEraseCandidate(query.deleted ? list.markErased : list.forget);
 
   const narrowed = isNarrowed(query);
   const clear = () => {

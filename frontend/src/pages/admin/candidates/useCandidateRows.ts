@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 
 import { useInfiniteList, type CursorPage } from "@/hooks/useInfiniteList";
-import { getCandidateRows } from "@/services/adminCandidates";
+import { getCandidate, getCandidateRows } from "@/services/adminCandidates";
 import type { CandidateListRow } from "@/types/candidates";
 import { normalizeQuery } from "@/utils/phoneSearch";
 
@@ -38,5 +38,31 @@ export function useCandidateRows(query: CandidatesQuery) {
     loadMoreAt: list.sentinelRef,
     reload: list.reload,
     forget: (id: number) => list.removeItem((row) => row.id === id),
+    /**
+     * With deleted people shown, an erased person still belongs on the list: their row stays where
+     * it is, scrubbed as the server now has them. Not a reload: the first page is all a reload
+     * brings back, and "[מחוק]" sorts elsewhere, so the row would vanish (and the admin lose their
+     * place). A CV match goes, since the CV is gone; a job-title match still holds. If the person
+     * can't be read (purged since), the row goes.
+     */
+    markErased: async (id: number) => {
+      try {
+        const person = await getCandidate(id);
+        list.updateItem(
+          (row) => row.id === id,
+          (row) => ({
+            ...row,
+            full_name: person.full_name,
+            email: person.email,
+            phone: person.phone,
+            has_cv: person.resume_path != null,
+            is_deleted: person.is_deleted,
+            match: row.match?.field === "job" ? row.match : null,
+          }),
+        );
+      } catch {
+        list.removeItem((row) => row.id === id);
+      }
+    },
   };
 }
