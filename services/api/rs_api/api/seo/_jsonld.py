@@ -11,11 +11,18 @@ from typing import Any
 
 from rs_shared.models import Job
 
-from ._articles import Article
+from ._articles import AUTHOR, Article
 from ._content import (
+    CONTACT_EMAIL,
     JOBS_HEADLINE,
+    ORG_AREA_CITIES,
+    ORG_AREA_COUNTRY,
+    ORG_DESCRIPTION,
+    ORG_LINKEDIN,
+    ORG_LOGO_PATH,
     SITE_NAME,
 )
+from ._meta import normalize_city
 
 
 def description_html(job: Job) -> str:
@@ -66,7 +73,7 @@ def job_posting(job: Job, site_url: str) -> dict:
             "@type": "Place",
             "address": {
                 "@type": "PostalAddress",
-                "addressLocality": job.location.strip(),
+                "addressLocality": normalize_city(job.location),
                 "addressCountry": "IL",
             },
         },
@@ -86,11 +93,12 @@ def job_posting(job: Job, site_url: str) -> dict:
 
 
 def site(site_url: str) -> list[dict]:
-    """Organization + EmploymentAgency + WebSite — matches LandingPage SITE_SCHEMA.
+    """The one Organization + EmploymentAgency + WebSite graph, on every page.
 
-    Shared @id between Organization and WebSite gives Google a single canonical
-    brand entity for the domain (helps consolidate the homepage and /jobs into
-    a single SERP entry).
+    Mirrors frontend/src/components/ui/seoSchemas.ts. Every page that declares
+    the organization uses this same entity (one ``@id``), so Google sees a
+    single brand. No address and no phone: the office is at home and the site
+    publishes no phone number; ``areaServed`` says where the work is.
     """
     return [
         {
@@ -98,22 +106,29 @@ def site(site_url: str) -> list[dict]:
             "@id": f"{site_url}/#organization",
             "name": SITE_NAME,
             "url": site_url,
-            "logo": f"{site_url}/logo.svg",
-            "description": (
-                "משרד גיוס והשמה בוטיקי המתמחה בגיוס לתפקידי ניהול ותפעול "
-                "מבנים ונכסים בישראל"
-            ),
-            "areaServed": "IL",
+            "logo": {
+                "@type": "ImageObject",
+                "url": f"{site_url}{ORG_LOGO_PATH}",
+                "width": 512,
+                "height": 512,
+            },
+            "sameAs": [ORG_LINKEDIN],
+            "description": ORG_DESCRIPTION,
+            "areaServed": [
+                {"@type": "Country", "name": ORG_AREA_COUNTRY},
+                *({"@type": "City", "name": c} for c in ORG_AREA_CITIES),
+            ],
             "knowsAbout": [
-                "ניהול מבנים",
-                "תפעול מבנים",
                 "ניהול נכסים",
+                "אחזקת מבנים",
+                "תפעול מבנים",
+                "כספים ורכש בנדל״ן",
                 "גיוס עובדים",
                 "השמה",
             ],
             "contactPoint": {
                 "@type": "ContactPoint",
-                "email": "support@rs-recruiting.com",
+                "email": CONTACT_EMAIL,
                 "contactType": "כוח אדם וגיוס",
                 "areaServed": "IL",
                 "availableLanguage": "Hebrew",
@@ -140,6 +155,29 @@ def breadcrumb(items: Sequence[tuple[str, str]]) -> dict:
     }
 
 
+def author_person(site_url: str) -> dict:
+    """Article author as a Person; empty optional fields are left out.
+
+    Mirrors authorPerson() in frontend/src/components/ui/seoSchemas.ts.
+    """
+    person: dict[str, Any] = {
+        "@type": "Person",
+        "name": AUTHOR["name"],
+        "worksFor": {"@id": f"{site_url}/#organization"},
+    }
+    if AUTHOR.get("jobTitle"):
+        person["jobTitle"] = AUTHOR["jobTitle"]
+    if AUTHOR.get("knowsAbout"):
+        person["knowsAbout"] = AUTHOR["knowsAbout"]
+    if AUTHOR.get("bio"):
+        person["description"] = AUTHOR["bio"]
+    if AUTHOR.get("sameAs"):
+        person["sameAs"] = [AUTHOR["sameAs"]]
+    if AUTHOR.get("image"):
+        person["image"] = f"{site_url}{AUTHOR['image']}"
+    return person
+
+
 def article(item: Article, site_url: str) -> dict:
     """Article schema — matches ArticlePage.tsx so SPA + prerender agree."""
     canonical = f"{site_url}/articles/{item.slug}"
@@ -151,12 +189,8 @@ def article(item: Article, site_url: str) -> dict:
         "dateModified": item.date,
         "inLanguage": "he-IL",
         "mainEntityOfPage": canonical,
-        "author": {"@type": "Organization", "name": SITE_NAME, "url": site_url},
-        "publisher": {
-            "@type": "Organization",
-            "name": SITE_NAME,
-            "logo": {"@type": "ImageObject", "url": f"{site_url}/logo.svg"},
-        },
+        "author": author_person(site_url),
+        "publisher": {"@id": f"{site_url}/#organization"},
     }
     if item.image:
         payload["image"] = f"{site_url}{item.image}"

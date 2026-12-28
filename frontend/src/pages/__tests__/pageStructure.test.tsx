@@ -123,7 +123,7 @@ describe("tab title follows the page's h1", () => {
       }),
     ).toBeInTheDocument();
     await waitFor(() =>
-      expect(document.title).toBe(tab(t("publicJobs:alreadyApplied.title"))),
+      expect(document.title).toBe(`${t("publicJobs:alreadyApplied.title")} | RS Recruiting`),
     );
   });
 });

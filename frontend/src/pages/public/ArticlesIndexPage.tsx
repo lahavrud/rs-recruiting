@@ -5,9 +5,10 @@ import FadeInImage from "@/components/ui/FadeInImage";
 import SeoHead from "@/components/ui/SeoHead";
 import { SITE_URL, SITE_NAME } from "@/components/ui/SeoHeadUtils";
 import { ARTICLES } from "@/content/articles";
+import seo from "@/locales/he/seo.json";
 import { formatDateLong as formatDate } from "@/utils/formatDate";
 
-const PAGE_TITLE = "RS Recruiting — מאמרים ומדריכים";
+const PAGE_HEADLINE = "מאמרים ומדריכים";
 const PAGE_DESCRIPTION =
   "מדריכים, ניתוחי שוק וטיפים לתפקידים בתחום ניהול ותפעול מבנים ונכסים בישראל.";
 
@@ -26,7 +27,7 @@ export default function ArticlesIndexPage() {
   };
   const itemList = {
     "@type": "ItemList",
-    name: PAGE_TITLE,
+    name: PAGE_HEADLINE,
     url: `${SITE_URL}/articles`,
     numberOfItems: ARTICLES.length,
     itemListElement: ARTICLES.map((a, i) => ({
@@ -44,7 +45,7 @@ export default function ArticlesIndexPage() {
   return (
     <div className="mx-auto max-w-4xl px-6 pt-24 pb-16">
       <SeoHead
-        title={PAGE_TITLE}
+        title={seo.articles.title}
         description={PAGE_DESCRIPTION}
         canonical={`${SITE_URL}/articles`}
         structuredData={structuredData}
