@@ -1,5 +1,7 @@
 import { Helmet } from "react-helmet-async";
 
+import { withBrand } from "@/utils/seoMeta";
+
 import { SITE_URL, SITE_NAME } from "./SeoHeadUtils";
 
 const DEFAULT_OG_IMAGE = `${SITE_URL}/hero-city.jpg`;
@@ -13,6 +15,8 @@ interface SeoHeadProps {
   /** Pass a single object or an array to emit multiple JSON-LD blocks. */
   structuredData?: object | object[];
   noIndex?: boolean;
+  /** Append " | RS Recruiting" (default). Pass false when the title already decided about the brand. */
+  brand?: boolean;
 }
 
 export default function SeoHead({
@@ -23,10 +27,10 @@ export default function SeoHead({
   ogType = "website",
   structuredData,
   noIndex = false,
+  brand = true,
 }: SeoHeadProps) {
-  // Don't double-append the brand if `title` already contains it. Prevents
-  // search results like "RS Recruiting — X — RS Recruiting".
-  const fullTitle = title.includes(SITE_NAME) ? title : `${title} — ${SITE_NAME}`;
+  // Keyword first, brand last, once (withBrand skips a title that has it).
+  const fullTitle = brand ? withBrand(title) : title;
 
   return (
     <Helmet>

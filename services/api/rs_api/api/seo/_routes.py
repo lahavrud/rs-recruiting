@@ -24,6 +24,7 @@ from ._content import (
     SITE_NAME,
 )
 from ._home import home_body_html
+from ._meta import clean, job_description, job_title_tag, normalize_city
 from ._render import format_salary, render_page, site_nav_html
 
 router = APIRouter()
@@ -79,7 +80,7 @@ async def og_jobs_index(
         items.append(
             f'    <li>\n      <a href="{e(site_url)}/jobs/{j.id}">'
             f"<strong>{e(j.title.strip())}</strong></a>\n"
-            f"      <span>{e(j.location.strip())}</span>\n"
+            f"      <span>{e(normalize_city(j.location))}</span>\n"
             f"{salary_html}"
             f"    </li>\n"
         )
@@ -132,9 +133,16 @@ async def og_job(
 
     site_url = settings.frontend_base_url
     canonical = f"{site_url}/jobs/{job.id}"
-    description = job.description.strip().replace("\n", " ")
-    job_title = job.title.strip()  # admin-entered titles carry stray spaces
-    title = f"{job_title} — {SITE_NAME}"
+    job_title = clean(job.title)  # admin-entered titles carry stray spaces
+    title = job_title_tag(job.title, job.location)
+    description = job_description(
+        short_description=job.short_description,
+        description=job.description,
+        location=job.location,
+        tags=job.tags,
+        salary_min=job.salary_min,
+        salary_max=job.salary_max,
+    )
 
     e = html.escape
     salary = format_salary(job.salary_min, job.salary_max)
@@ -149,7 +157,7 @@ async def og_job(
 
     body_html = (
         f"<header>\n  <h1>{e(job_title)}</h1>\n"
-        f"  <p><strong>מיקום:</strong> {e(job.location.strip())}</p>\n"
+        f"  <p><strong>מיקום:</strong> {e(normalize_city(job.location))}</p>\n"
         + (f"  <p><strong>שכר:</strong> {e(salary)}</p>\n" if salary else "")
         + "</header>\n"
         + site_nav_html(site_url)

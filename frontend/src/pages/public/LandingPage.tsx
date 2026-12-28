@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import "lenis/dist/lenis.css";
 import SeoHead from "@/components/ui/SeoHead";
 import { SITE_URL } from "@/components/ui/SeoHeadUtils";
+import { siteSchema } from "@/components/ui/seoSchemas";
 import { useAuth } from "@/hooks/useAuth";
 import { useFetch } from "@/hooks/useFetch";
 import { getPublicJobs } from "@/services/jobs";
@@ -16,45 +17,8 @@ import LandingFeaturedJobs from "./components/LandingFeaturedJobs";
 import LandingHero from "./components/LandingHero";
 import LandingSectors from "./components/LandingSectors";
 
-// Combined Organization + WebSite schema via @graph. WebSite gives Google a
-// canonical brand entity for the domain (helps consolidate the homepage and
-// /jobs into a single SERP result with sitelinks instead of two separate
-// entries). EmploymentAgency is a more specific Organization subtype that
-// matches the niche.
-const SITE_SCHEMA = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": ["Organization", "EmploymentAgency"],
-      "@id": `${SITE_URL}/#organization`,
-      name: "RS Recruiting",
-      url: SITE_URL,
-      logo: `${SITE_URL}/logo.svg`,
-      description:
-        "משרד גיוס והשמה בוטיקי המתמחה בגיוס לתפקידי ניהול ותפעול מבנים ונכסים בישראל",
-      areaServed: "IL",
-      knowsAbout: ["ניהול מבנים", "תפעול מבנים", "ניהול נכסים", "גיוס עובדים", "השמה"],
-      contactPoint: {
-        "@type": "ContactPoint",
-        email: "support@rs-recruiting.com",
-        contactType: "כוח אדם וגיוס",
-        areaServed: "IL",
-        availableLanguage: "Hebrew",
-      },
-    },
-    {
-      "@type": "WebSite",
-      "@id": `${SITE_URL}/#website`,
-      url: SITE_URL,
-      name: "RS Recruiting",
-      inLanguage: "he-IL",
-      publisher: { "@id": `${SITE_URL}/#organization` },
-    },
-  ],
-};
-
 export default function LandingPage() {
-  const { t } = useTranslation("landing");
+  const { t } = useTranslation(["landing", "seo"]);
   useAuth(); // keeps auth context initialised for child components
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
@@ -92,11 +56,11 @@ export default function LandingPage() {
         className="pointer-events-none absolute inset-0 z-10 mx-auto hidden max-w-7xl border-x border-white/6 sm:block"
       />
       <SeoHead
-        title={t("landing:seo.title")}
-        description={t("landing:seo.description")}
+        title={t("seo:home.title")}
+        description={t("seo:home.description")}
         canonical={SITE_URL}
         ogImage={`${SITE_URL}/og/home.svg`}
-        structuredData={SITE_SCHEMA}
+        structuredData={siteSchema()}
       />
 
       <LandingHero

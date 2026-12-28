@@ -20,6 +20,7 @@ def _load(name: str) -> dict:
 
 _LANDING = _load("landing")
 _NAV = _load("nav")
+_SEO = _load("seo")
 
 
 def _landing(path: str) -> str:
@@ -45,7 +46,6 @@ _LANDING_SCALARS = {
     "closing.companiesNote": c.HOME_CLOSING_COMPANIES_NOTE,
     "closing.companiesLink": c.HOME_CLOSING_COMPANIES_LINK,
     "footer.copyright": c.FOOTER_COPYRIGHT,
-    "seo.description": c.HOME_DESCRIPTION,
 }
 
 _LANDING_TUPLES = {
@@ -94,3 +94,38 @@ def test_home_headline_matches_locale_seo_h1():
 @pytest.mark.parametrize(("key", "value"), _NAV_KEYS.items())
 def test_nav_label_matches_locale(key: str, value: str):
     assert value == _NAV[key]
+
+
+# seo.json (the page titles, descriptions, job templates and organization copy).
+_SEO_SCALARS = {
+    "home.title": c.HOME_TITLE,
+    "home.description": c.HOME_DESCRIPTION,
+    "jobs.title": c.JOBS_TITLE,
+    "jobs.description": c.JOBS_DESCRIPTION,
+    "about.title": c.ABOUT_TITLE,
+    "about.description": c.ABOUT_DESCRIPTION,
+    "contact.title": c.CONTACT_TITLE,
+    "contact.description": c.CONTACT_DESCRIPTION,
+    "articles.title": c.ARTICLES_TITLE,
+    "articles.description": c.ARTICLES_DESCRIPTION,
+    "job.title": c.JOB_TITLE_TEMPLATE,
+    "job.titleCity": c.JOB_TITLE_CITY_TEMPLATE,
+    "job.salary": c.JOB_SALARY_TEMPLATE,
+    "job.cta": c.JOB_CTA,
+    "article.byline": c.ARTICLE_BYLINE_TEMPLATE,
+    "org.description": c.ORG_DESCRIPTION,
+    "org.linkedin": c.ORG_LINKEDIN,
+    "org.areaServed": c.ORG_AREA_COUNTRY,
+}
+
+
+@pytest.mark.parametrize(("key", "value"), _SEO_SCALARS.items())
+def test_seo_scalar_matches_locale(key: str, value: str):
+    node = _SEO
+    for part in key.split("."):
+        node = node[part]
+    assert value == node
+
+
+def test_org_cities_match_locale():
+    assert list(c.ORG_AREA_CITIES) == _SEO["org"]["cities"]
