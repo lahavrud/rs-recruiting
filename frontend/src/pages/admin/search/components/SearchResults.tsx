@@ -1,12 +1,12 @@
 import { useTranslation } from "react-i18next";
 
+import ApplicationLink from "@/components/admin/patterns/ApplicationLink";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import Skeleton from "@/components/ui/Skeleton";
 import { interactive } from "@/design/interactive";
 import type { CandidateSearchHit } from "@/types/candidates";
 
-import ApplicationLink from "./ApplicationLink";
 
 import type { SearchHint } from "../searchUtils";
 import type { SearchStatus } from "../useCandidateSearch";
