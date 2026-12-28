@@ -1,7 +1,7 @@
 import { type ChangeEvent, type FormEvent, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 
 import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
 import FieldError from "@/components/ui/FieldError";
@@ -19,7 +19,12 @@ import AuthShell from "./components/AuthShell";
 export default function ForgotPasswordPage() {
   const { t } = useTranslation('auth');
   const { isAuthenticated } = useAuth();
-  const [email, setEmail] = useState("");
+  // The apply form's "this address has an account" page passes the address in
+  // router state (never the URL), so it needn't be typed again.
+  const navState = useLocation().state as { email?: unknown } | null;
+  const [email, setEmail] = useState(() =>
+    typeof navState?.email === "string" ? navState.email.trim() : "",
+  );
   const [emailError, setEmailError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);

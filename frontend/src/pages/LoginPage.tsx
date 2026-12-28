@@ -36,7 +36,8 @@ export default function LoginPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const queryRedirect = searchParams.get("redirect");
-  const stateFrom = (location.state as { from?: string } | null)?.from;
+  const navState = location.state as { from?: string; email?: unknown } | null;
+  const stateFrom = navState?.from;
   // Query param wins (email links); only allow relative paths to prevent open redirect.
   const requested =
     (isSafeRedirect(queryRedirect) ? queryRedirect : null) ??
@@ -44,7 +45,11 @@ export default function LoginPage() {
   const from = requested ?? "/dashboard";
   // Admins (the only role with a code step) land on the jobs home, not a hop through /dashboard's redirect.
   const adminHome = requested ?? ADMIN_HOME_PATH;
-  const [email, setEmail] = useState("");
+  // The apply form's "this address has an account" page passes the address it
+  // was given in router state (never the URL), so it needn't be typed twice.
+  const [email, setEmail] = useState(() =>
+    typeof navState?.email === "string" ? navState.email.trim() : "",
+  );
   const [password, setPassword] = useState("");
   const [isRememberMeChecked, setIsRememberMeChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
