@@ -35,7 +35,7 @@ from rs_shared.services.admin.company_approval import approve_company  # re-expo
 from rs_shared.services.exceptions import CompanyNotFoundError
 from rs_shared.services.utils.application_audit import audit_application_deletes
 from rs_shared.services.utils.audit import record_audit_event
-from rs_shared.templates.email import build_rejection_html
+from rs_shared.templates.email import build_rejection_email
 
 __all__ = [
     "approve_company",
@@ -160,12 +160,7 @@ async def reject_company(
     await queue_email(
         session,
         to=user.email,
-        subject="בקשת ההרשמה נדחתה – RS Recruiting",
-        body=(
-            f"בקשת ההרשמה של '{company_name}' נדחתה. "
-            "אם לדעתכם מדובר בטעות, אנא צרו קשר עם support@rs-recruiting.com"
-        ),
-        html_body=build_rejection_html(company_name),
+        **build_rejection_email(company_name).as_message(),
     )
 
     await _delete_company_files(company_profile)
