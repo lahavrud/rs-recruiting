@@ -117,7 +117,7 @@ async def test_register_company_emails_admins_a_link_to_the_pending_tab(
         "?redirect=%2Fadmin%2Fcompanies%3Fview%3Dpending"
     )
     assert f'href="{url}"' in kwargs["html_body"]
-    assert kwargs["body"].endswith(url)
+    assert f"\n{url}" in kwargs["body"]
 
 
 @pytest.mark.asyncio

@@ -120,7 +120,7 @@ async def build_data_export_task(user_id: int) -> None:
         has_pending_export,
         lock_user_export,
     )
-    from rs_shared.templates.email import build_data_export_ready_html
+    from rs_shared.templates.email import build_data_export_ready_email
 
     # The export row and the email announcing it commit together — the ZIP is
     # useless to the candidate if the link never reaches them, and this used to
@@ -146,17 +146,9 @@ async def build_data_export_task(user_id: int) -> None:
             await queue_email(
                 session,
                 to=candidate_email,
-                subject="ייצוא הנתונים שלכם מוכן – RS Recruiting",
-                body=(
-                    "שלום,\n\n"
-                    "ייצוא הנתונים שביקשתם מוכן להורדה.\n\n"
-                    f"קישור להורדה (תקף ל-{DATA_EXPORT_TTL_HOURS} שעות):\n"
-                    f"{download_url}\n\n"
-                    "בברכה,\nצוות RS Recruiting"
-                ),
-                html_body=build_data_export_ready_html(
+                **build_data_export_ready_email(
                     download_url=download_url, ttl_hours=DATA_EXPORT_TTL_HOURS
-                ),
+                ).as_message(),
             )
 
 

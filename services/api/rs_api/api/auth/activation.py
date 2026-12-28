@@ -13,7 +13,7 @@ from rs_shared.core.tasks import queue_email
 from rs_shared.enums import UserRole
 from rs_shared.services.auth.activation import activate_user
 from rs_shared.services.exceptions import InvalidActivationTokenError
-from rs_shared.templates.email import build_candidate_welcome_html
+from rs_shared.templates.email import build_candidate_welcome_email
 
 limiter = get_limiter()
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -63,16 +63,9 @@ async def activate(
                 await queue_email(
                     session,
                     to=user.email,
-                    subject="ברוכים הבאים ל-RS Recruiting",
-                    body=(
-                        "החשבון שלכם הופעל. כעת תוכלו להתחבר ולנהל"
-                        " את ההגשות שלכם.\n"
-                        f"מועדי משרות פתוחים: {jobs_url}\n"
-                        f"פרופיל אישי: {profile_url}\n"
-                    ),
-                    html_body=build_candidate_welcome_html(
+                    **build_candidate_welcome_email(
                         jobs_url=jobs_url, profile_url=profile_url
-                    ),
+                    ).as_message(),
                 )
     except InvalidActivationTokenError as e:
         raise service_exception_to_http(e) from e
