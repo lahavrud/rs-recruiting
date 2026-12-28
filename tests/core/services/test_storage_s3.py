@@ -184,13 +184,63 @@ class TestS3StorageProviderErrors:
                 await provider.download_file("missing-key.txt")
 
     @pytest.mark.asyncio
-    async def test_delete_file_failure_returns_false(self, provider: S3StorageProvider):
-        """delete_file swallows ClientError and returns False (idempotent semantics)."""
+    async def test_delete_file_failure_returns_false(
+        self, provider: S3StorageProvider, caplog: pytest.LogCaptureFixture
+    ):
+        """delete_file swallows ClientError and returns False (idempotent semantics),
+        logging the error code but not S3's message."""
         mock_s3 = AsyncMock()
         mock_s3.get_paginator = MagicMock(
-            side_effect=self._client_error("AccessDenied")
+            side_effect=self._client_error("AccessDenied", "Access Denied by policy")
         )
 
         with patch.object(provider.session, "client") as mock_client:
             mock_client.return_value.__aenter__.return_value = mock_s3
-            assert await provider.delete_file("file.txt") is False
+            with caplog.at_level("WARNING"):
+                assert await provider.delete_file("file.txt") is False
+
+        assert "AccessDenied" in caplog.text
+        assert "Access Denied by policy" not in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_delete_file_returns_false_when_a_version_delete_is_refused(
+        self, provider: S3StorageProvider, caplog: pytest.LogCaptureFixture
+    ):
+        """delete_objects answers 200 with per-version "Errors" (e.g. no
+        s3:DeleteObjectVersion): the version stays, so the delete failed."""
+        key = "resumes/abc.pdf"
+
+        async def fake_paginate(**kwargs):
+            yield {
+                "Versions": [
+                    {"Key": key, "VersionId": "v1"},
+                    {"Key": key, "VersionId": "v2"},
+                ],
+                "DeleteMarkers": [],
+            }
+
+        paginator = MagicMock()
+        paginator.paginate = fake_paginate
+        mock_s3 = AsyncMock()
+        mock_s3.get_paginator = MagicMock(return_value=paginator)
+        mock_s3.delete_objects = AsyncMock(
+            return_value={
+                "Errors": [
+                    {
+                        "Key": key,
+                        "VersionId": "v2",
+                        "Code": "AccessDenied",
+                        "Message": "Access Denied",
+                    }
+                ]
+            }
+        )
+
+        with patch.object(provider.session, "client") as mock_client:
+            mock_client.return_value.__aenter__.return_value = mock_s3
+            with caplog.at_level("WARNING"):
+                assert await provider.delete_file(key) is False
+
+        assert "left 1 of 2 versions" in caplog.text
+        assert "AccessDenied" in caplog.text
+        assert "Access Denied" not in caplog.text  # S3's message isn't logged

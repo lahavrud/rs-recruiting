@@ -1,5 +1,7 @@
 """AWS S3 storage provider."""
 
+import logging
+from collections import Counter
 from pathlib import Path
 from typing import Optional
 from uuid import uuid4
@@ -8,6 +10,8 @@ from botocore.exceptions import ClientError
 
 from rs_shared.core.infrastructure.aws import get_aws_session
 from rs_shared.core.services.storage import StorageProvider
+
+_logger = logging.getLogger(__name__)
 
 
 class S3StorageProvider(StorageProvider):
@@ -114,14 +118,16 @@ class S3StorageProvider(StorageProvider):
         and delete marker for the key and removes them individually via
         delete_objects, so nothing remains in the bucket after the call.
 
-        Returns True on success (including when the key never existed).
-        Requires s3:ListBucketVersions and s3:DeleteObjectVersion in addition
-        to the usual s3:DeleteObject.
+        Returns True on success (including when the key never existed), False
+        when S3 refuses the list or any single version delete. Requires
+        s3:ListBucketVersions and s3:DeleteObjectVersion in addition to the
+        usual s3:DeleteObject.
         """
+        to_delete: list[dict] = []
+        error_codes: Counter[str] = Counter()
         async with self.session.client("s3", **self._client_kwargs()) as s3:  # type: ignore[attr-defined]  # aioboto3 session.client() is untyped; stubs incomplete
             try:
                 paginator = s3.get_paginator("list_object_versions")
-                to_delete: list[dict] = []
                 async for page in paginator.paginate(
                     Bucket=self.bucket_name, Prefix=file_identifier
                 ):
@@ -136,13 +142,32 @@ class S3StorageProvider(StorageProvider):
                                 {"Key": m["Key"], "VersionId": m["VersionId"]}
                             )
 
-                # delete_objects accepts up to 1000 items per call
+                # delete_objects accepts up to 1000 items per call. It answers
+                # 200 even when single versions are refused (e.g. a missing
+                # s3:DeleteObjectVersion): those come back in "Errors", and the
+                # version stays, so they make the delete a failure.
                 for i in range(0, len(to_delete), 1000):
-                    await s3.delete_objects(
+                    resp = await s3.delete_objects(
                         Bucket=self.bucket_name,
                         Delete={"Objects": to_delete[i : i + 1000], "Quiet": True},
                     )
-
-                return True
-            except ClientError:
+                    for err in resp.get("Errors") or []:
+                        error_codes[err.get("Code", "Unknown")] += 1
+            except ClientError as e:
+                _logger.warning(
+                    "S3 delete of %s refused: %s",
+                    file_identifier,
+                    e.response.get("Error", {}).get("Code", "Unknown"),
+                )
                 return False
+
+        if error_codes:
+            _logger.warning(
+                "S3 delete of %s left %d of %d versions: %s",
+                file_identifier,
+                sum(error_codes.values()),
+                len(to_delete),
+                dict(error_codes),
+            )
+            return False
+        return True
