@@ -15,6 +15,10 @@ _post_commit_hooks: contextvars.ContextVar[
 _rollback_hooks: contextvars.ContextVar[
     list[Callable[[], Awaitable[object]]] | None
 ] = contextvars.ContextVar("_rollback_hooks", default=None)
+# Sessions with a transactional() block open in this context (see the guard).
+_open_sessions: contextvars.ContextVar[tuple[AsyncSession, ...]] = (
+    contextvars.ContextVar("_open_sessions", default=())
+)
 
 
 def defer_after_commit(fn: Callable[[], Awaitable[object]]) -> None:
@@ -41,8 +45,15 @@ def defer_on_rollback(fn: Callable[[], Awaitable[object]]) -> None:
 
     They run only when the body (or the final flush) raised, i.e. when nothing
     was committed for certain. A failure of the COMMIT itself leaves the outcome
-    unknown, so they are skipped there: a stray file is preferable to a
-    committed row that points at a deleted one.
+    unknown, so they are skipped there (with a warning): a stray file is
+    preferable to a committed row that points at a deleted one. That also
+    covers a body that swallows a DB error without a savepoint and leaves
+    nothing to flush: the error then surfaces at the COMMIT and the hooks are
+    skipped although nothing committed (an orphan, never a dangling row).
+
+    Safe only because ``transactional()`` refuses to nest on one session: an
+    inner block's commit would commit the outer block's writes too, and the
+    outer block's hooks would then delete files committed rows point at.
 
     Raises RuntimeError when called outside of a transactional() context.
     """
@@ -88,11 +99,19 @@ async def transactional(session: AsyncSession) -> AsyncGenerator[None, None]:
 
     The context manager owns the commit/rollback; the endpoint's except
     block only needs to handle HTTP mapping of domain exceptions.
+
+    Never nest it on the same session (RuntimeError): the inner commit would
+    commit the outer block's work, breaking its rollback and its hooks. A block
+    on another session (e.g. an own-session audit write) is fine.
     """
+    open_sessions = _open_sessions.get()
+    if any(open_session is session for open_session in open_sessions):
+        raise RuntimeError("transactional() nested on the same session")
     hooks: list[Callable[[], Awaitable[object]]] = []
     undo_hooks: list[Callable[[], Awaitable[object]]] = []
     token = _post_commit_hooks.set(hooks)
     undo_token = _rollback_hooks.set(undo_hooks)
+    open_token = _open_sessions.set((*open_sessions, session))
     try:
         try:
             yield
@@ -108,10 +127,17 @@ async def transactional(session: AsyncSession) -> AsyncGenerator[None, None]:
         try:
             await session.commit()
         except Exception:
+            if undo_hooks:
+                # Counts only: the hooks' keys can carry a user id.
+                _logger.warning(
+                    "rollback hooks skipped after a failed COMMIT",
+                    extra={"skipped_hooks": len(undo_hooks)},
+                )
             await session.rollback()
             raise
     finally:
         _post_commit_hooks.reset(token)
         _rollback_hooks.reset(undo_token)
+        _open_sessions.reset(open_token)
 
     await _run_hooks(hooks, "post-commit")

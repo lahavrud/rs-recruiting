@@ -160,9 +160,10 @@ async def test_rollback_hook_runs_when_the_final_flush_fails():
 
 
 @pytest.mark.asyncio
-async def test_rollback_hook_skipped_when_the_commit_itself_fails():
+async def test_rollback_hook_skipped_when_the_commit_itself_fails(caplog):
     """A failed COMMIT may still have landed: the hook would then delete a
-    file a committed row points at, so it is not run."""
+    file a committed row points at, so it is not run. A warning with the count
+    (never the keys) leaves a trace for an orphan audit."""
     session = AsyncMock()
     session.commit.side_effect = RuntimeError("connection lost")
     calls: list[str] = []
@@ -170,12 +171,66 @@ async def test_rollback_hook_skipped_when_the_commit_itself_fails():
     async def undo() -> None:
         calls.append("undone")
 
-    with pytest.raises(RuntimeError, match="connection lost"):
+    with (
+        caplog.at_level("WARNING", logger="rs_shared.core.infrastructure.transactions"),
+        pytest.raises(RuntimeError, match="connection lost"),
+    ):
         async with transactional(session):
             defer_on_rollback(undo)
 
     assert calls == []
     session.rollback.assert_awaited_once()
+    [record] = [r for r in caplog.records if "failed COMMIT" in r.getMessage()]
+    assert record.skipped_hooks == 1  # type: ignore[attr-defined]
+
+
+@pytest.mark.asyncio
+async def test_a_pending_row_failing_the_closing_flush_runs_the_rollback_hook(
+    session: AsyncSession,
+):
+    """Real DB: a duplicate row the body never flushed fails at the closing
+    flush, which wrote nothing, so the hook runs and the error is the DB's."""
+    from sqlalchemy.exc import IntegrityError
+
+    from tests.conftest import TestSessionLocal
+
+    session.add(User(email="tx_dup@test.com", hashed_password="x", role="ADMIN"))
+    await session.commit()
+    calls: list[str] = []
+
+    async def undo() -> None:
+        calls.append("undone")
+
+    with pytest.raises(IntegrityError):
+        async with TestSessionLocal() as s, transactional(s):
+            defer_on_rollback(undo)
+            s.add(User(email="tx_dup@test.com", hashed_password="y", role="ADMIN"))
+
+    assert calls == ["undone"]
+
+
+@pytest.mark.asyncio
+async def test_transactional_refuses_to_nest_on_the_same_session(
+    session: AsyncSession,
+):
+    """The inner commit would commit the outer block's writes, and the outer
+    block's rollback hooks would then delete files committed rows use."""
+    with pytest.raises(RuntimeError, match="nested on the same session"):
+        async with transactional(session):
+            async with transactional(session):
+                pass
+
+
+@pytest.mark.asyncio
+async def test_transactional_nests_on_another_session(session: AsyncSession):
+    """An own-session write inside a request's block is fine."""
+    from tests.conftest import TestSessionLocal
+
+    async with transactional(session):
+        async with TestSessionLocal() as other, transactional(other):
+            other.add(
+                User(email="tx_other@test.com", hashed_password="x", role="ADMIN")
+            )
 
 
 @pytest.mark.asyncio
