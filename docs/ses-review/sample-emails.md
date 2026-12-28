@@ -4,7 +4,7 @@ These are the real templates (`libs/shared/rs_shared/templates/emails/`), render
 (made-up names, "Sample Company" names, placeholder links, an RFC 5737 documentation IP). The full rendered HTML of each
 is in [sample-emails/](sample-emails/). The English text is a translation for reviewers; recipients get only the Hebrew.
 
-Every email has the same frame: a header with the RS Recruiting logo; a footer with three links (open jobs
+The subject lines are the ones the app actually sends. Every email has the same frame: a header with the RS Recruiting logo; a footer with three links (open jobs
 "משרות פתוחות", about "אודות", support "תמיכה"); and the line "RS Recruiting · נתניה, ישראל" ("RS Recruiting, Netanya,
 Israel") with a copyright line. The text is right-to-left. All are sent from noreply@rs-recruiting.com.
 
@@ -12,7 +12,7 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ## 1. Candidate account activation ([html](sample-emails/01-candidate-activation.html))
 
-**Subject:** הפעלת חשבון מועמד — RS Recruiting
+**Subject:** הפעלת חשבון מועמד – RS Recruiting
 *Candidate account activation, RS Recruiting*
 
 **Hebrew**
@@ -75,8 +75,8 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ## 3. Application received ([html](sample-emails/03-application-received.html))
 
-**Subject:** מועמדותך למשרת Property Operations Coordinator התקבלה — RS Recruiting
-*Your application for the position Property Operations Coordinator was received, RS Recruiting*
+**Subject:** מועמדותך למשרת 'Property Operations Coordinator' התקבלה
+*Your application for the position 'Property Operations Coordinator' was received*
 
 **Hebrew**
 
@@ -195,8 +195,8 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ## 6. Company registration approved ([html](sample-emails/06-company-approval.html))
 
-**Subject:** הבקשה של Sample Company A Ltd אושרה — RS Recruiting
-*The request of Sample Company A Ltd was approved, RS Recruiting*
+**Subject:** בקשת ההרשמה שלכם אושרה – RS Recruiting
+*Your registration request was approved, RS Recruiting*
 
 **Hebrew**
 
@@ -227,8 +227,8 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ## 7. Company invitation ([html](sample-emails/07-company-invite.html))
 
-**Subject:** הזמנה להרשמה — RS Recruiting
-*Invitation to register, RS Recruiting*
+**Subject:** הזמנה להרשמה ל-RS Recruiting
+*Invitation to register with RS Recruiting*
 
 **Hebrew**
 
@@ -321,3 +321,157 @@ Sent only to the two RS staff members, never to candidates or employers.
 > Lior Test: new
 >
 > [Go to application management]
+
+---
+
+## 10. Welcome, after activation ([html](sample-emails/10-candidate-welcome.html))
+
+**Subject:** ברוכים הבאים ל-RS Recruiting
+*Welcome to RS Recruiting*
+
+**Hebrew**
+
+> ברוכים הבאים ל-RS Recruiting
+>
+> החשבון שלכם פעיל. הנה כמה דברים שכדאי לעשות עכשיו:
+>
+> 01 עיינו במשרות הפתוחות והגישו מועמדות
+> 02 מלאו את הפרופיל האישי והעלו קורות חיים
+> 03 עקבו אחרי סטטוס ההגשות שלכם באזור האישי
+>
+> [למשרות הפתוחות]
+
+**English**
+
+> Welcome to RS Recruiting
+>
+> Your account is active. Here are a few things worth doing now:
+>
+> 01 Browse the open jobs and apply
+> 02 Fill in your personal profile and upload a CV
+> 03 Follow the status of your applications in your personal area
+>
+> [To the open jobs]
+
+---
+
+## 11. Data export ready ([html](sample-emails/11-data-export-ready.html))
+
+**Subject:** ייצוא הנתונים שלכם מוכן – RS Recruiting
+*Your data export is ready, RS Recruiting*
+
+**Hebrew**
+
+> הנתונים שלכם מוכנים להורדה
+>
+> ייצוא הנתונים האישיים שביקשתם הוכן. הוא מכיל את פרטי הפרופיל שלכם ואת כל ההגשות.
+>
+> [הורדת הנתונים]
+>
+> הקישור תקף ל-24 שעות בלבד ויפוג לאחר הורדה ראשונה.
+
+**English**
+
+> Your data is ready to download
+>
+> The export of the personal data you requested has been prepared. It contains your profile details and all your applications.
+>
+> [Download the data]
+>
+> The link is valid for 24 hours only and expires after the first download.
+
+---
+
+## 12. Account deletion confirmation ([html](sample-emails/12-account-deletion-confirmation.html))
+
+**Subject:** בקשה למחיקת החשבון שלכם — יש לאשר
+*Your account deletion request: confirmation needed*
+
+**Hebrew**
+
+> בקשה למחיקת החשבון שלכם
+>
+> קיבלנו בקשה למחיקת חשבונכם ב-RS Recruiting. לאישור המחיקה לחצו על הכפתור.
+>
+> פעולה זו בלתי הפיכה — כל הנתונים האישיים שלכם יימחקו לצמיתות.
+>
+> [אישור מחיקת החשבון]
+>
+> הקישור תקף ל-24 שעות בלבד.
+>
+> אם לא ביקשתם למחוק את החשבון — התעלמו מהמייל הזה. החשבון שלכם לא יימחק.
+
+**English**
+
+> Your account deletion request
+>
+> We received a request to delete your RS Recruiting account. To confirm the deletion, click the button.
+>
+> This action cannot be undone: all your personal data will be permanently deleted.
+>
+> [Confirm account deletion]
+>
+> The link is valid for 24 hours only.
+>
+> If you did not ask to delete the account, ignore this email. Your account will not be deleted.
+
+---
+
+## 13. Company registration declined ([html](sample-emails/13-company-registration-declined.html))
+
+**Subject:** בקשת ההרשמה נדחתה – RS Recruiting
+*The registration request was declined, RS Recruiting*
+
+**Hebrew**
+
+> עדכון בנוגע לבקשת ההרשמה
+>
+> בקשת ההרשמה של Sample Company A Ltd לא אושרה בשלב זה.
+>
+> אם אתם סבורים שמדובר בטעות, אנא צרו קשר עם צוות RS Recruiting ונשמח לבחון את הבקשה מחדש.
+
+**English**
+
+> An update about the registration request
+>
+> The registration request of Sample Company A Ltd was not approved at this stage.
+>
+> If you think this is a mistake, please contact the RS Recruiting team and we will be glad to review the request again.
+
+---
+
+## 14. Message from RS staff about a job posting ([html](sample-emails/14-job-contact-from-admin.html))
+
+**Subject:** פנייה בנוגע למשרה — RS Recruiting
+*About a job posting, RS Recruiting*
+
+**Hebrew**
+
+> פנייה בנוגע למשרה
+>
+> שלום Sample Company A Ltd,
+>
+> פנייה זו נשלחה בנוגע למשרת Property Operations Coordinator.
+>
+> Sample note from the RS team about this job posting.
+>
+> לשאלות נוספות, אנא פנו לצוות RS Recruiting.
+
+**English**
+
+> About a job posting
+>
+> Hello Sample Company A Ltd,
+>
+> This message was sent about the position Property Operations Coordinator.
+>
+> Sample note from the RS team about this job posting. (Free text written by the RS staff member.)
+>
+> For further questions, please contact the RS Recruiting team.
+
+---
+
+## Not sampled
+
+- **Internal, to RS staff only:** new company registration, new job awaiting approval, job posting updated. See the table in [site-summary-en.md](site-summary-en.md).
+- **Job posting approved / rejected** (to the employer): short plain-text messages with no HTML template.

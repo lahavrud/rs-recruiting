@@ -7,8 +7,7 @@ email we send in English. The Hebrew privacy policy is binding; an English conve
 ## Who we are
 
 RS Recruiting is a recruitment agency in Israel, based in Netanya. It is run by its owner, a licensed dealer (osek
-murshe) under Israeli law. About 99% of the jobs are in property operations and facilities management, with a few
-related roles. Contact: support@rs-recruiting.com.
+murshe) under Israeli law. It specialises in property operations and related roles. Contact: support@rs-recruiting.com.
 
 ## What the platform does
 
@@ -30,16 +29,27 @@ application or account. We send no marketing or promotional email, and no newsle
 | Email | Sent to | When |
 |---|---|---|
 | Account activation | Candidate | After registering |
+| Welcome | Candidate | After the candidate activates the account |
 | Password reset | Any user | When the user asks for a reset |
 | Application received | Candidate | After the candidate applies to a job |
 | Application declined | Candidate | When staff decline the application |
 | Job closed | Candidate | When a job the candidate applied to is closed |
+| Data export ready | Candidate | When the candidate asks to download their data |
+| Account deletion confirmation | Candidate | When the candidate asks to delete their account; the link confirms it |
 | Company invitation | Employer contact | When RS invites a company to register |
-| Company approval and activation | Employer contact | When RS approves a registration request |
-| Security notices (two-step login) | Account owner | When two-step login is enabled, reset, or a recovery code is used |
-| Daily application digest | RS staff only (2 people) | Once a day, if there are new applications |
+| Company approval and activation | Employer contact | When RS approves a registration request (the signed service agreement is attached) |
+| Company registration declined | Employer contact | When RS declines a registration request |
+| Job posting approved / rejected | Employer contact | When RS approves or rejects a job posting the company submitted (plain text only) |
+| Message about a job posting | Employer contact | When RS staff write to the company about one of its job postings |
+| Security notices (two-step login) | Account owner | When two-step login is enabled or reset, a recovery code is used, or suspicious login attempts lock the account |
+| **Internal:** new company registration | RS staff only | When a company finishes registering and waits for approval (the signed agreement is attached) |
+| **Internal:** new job awaiting approval | RS staff only | When a company submits a new job posting |
+| **Internal:** job posting updated | RS staff only | When a company edits a job posting |
+| **Internal:** daily application digest | RS staff only (2 people) | Once a day, if there are new applications |
 
-Each sample, in Hebrew with an English translation, is in [sample-emails.md](sample-emails.md). The rendered HTML of each
+Rows marked "Internal" go to RS staff only, never to candidates or employers.
+
+Samples, in Hebrew with an English translation, is in [sample-emails.md](sample-emails.md) for every email sent to a candidate or an employer, except the plain-text job approved/rejected messages. The internal emails are listed without samples. The rendered HTML of each
 email is in [sample-emails/](sample-emails/).
 
 ## Volume
