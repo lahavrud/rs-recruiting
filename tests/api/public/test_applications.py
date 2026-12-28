@@ -1,11 +1,13 @@
 """Tests for candidate application endpoints."""
 
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import and_, select
 
+from rs_shared.core.services.storage_local import LocalStorageProvider
 from rs_shared.enums import ApplicationStatus, JobStatus
 from rs_shared.models import (
     Application,
@@ -1351,3 +1353,243 @@ async def test_apply_upgrades_http_linkedin_url_to_https(
         )
         assert profile is not None
         assert profile.linkedin_url == "https://linkedin.com/in/someone"
+
+
+# ---------------------------------------------------------------------------
+# A refused apply leaves no CV in storage
+# ---------------------------------------------------------------------------
+
+
+class _RecordingStorage(LocalStorageProvider):
+    """Local storage that remembers every key it was asked to store."""
+
+    def __init__(self, path: Path) -> None:
+        super().__init__(storage_path=str(path))
+        self.uploaded: list[str] = []
+
+    async def upload_file(
+        self, file_content: bytes, file_name: str, content_type: str | None = None
+    ) -> str:
+        key = await super().upload_file(file_content, file_name, content_type)
+        self.uploaded.append(key)
+        return key
+
+    def stored_cvs(self) -> list[str]:
+        root = self.storage_path
+        return sorted(str(p.relative_to(root)) for p in (root / "resumes").iterdir())
+
+
+@pytest.fixture
+def cv_storage(tmp_path: Path):
+    storage = _RecordingStorage(tmp_path)
+    with patch(
+        "rs_shared.services.public.applications.get_storage_provider",
+        return_value=storage,
+    ):
+        yield storage
+
+
+def _apply_form(job: Job, email: str, **extra: str) -> dict:
+    return {
+        "job_id": job.id,
+        "full_name": "No Orphans",
+        "email": email,
+        "phone": "050-700-7000",
+        "privacy_accepted": "true",
+        "terms_accepted": "true",
+        **extra,
+    }
+
+
+async def _referenced_cvs() -> list[str]:
+    async with TestSessionLocal() as session:
+        apps = await session.scalars(select(Application.resume_path))
+        profiles = await session.scalars(select(CandidateProfile.resume_path))
+        return sorted({p for p in [*apps, *profiles] if p})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "error_code"),
+    [
+        (ApplicationStatus.PENDING_ADMIN_REVIEW, "already_applied_editable"),
+        (ApplicationStatus.APPROVED_BY_ADMIN, "already_applied_locked"),
+    ],
+)
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_reapply_refused_stores_no_cv(
+    mock_enqueue_email,
+    public_client: AsyncClient,
+    published_job: Job,
+    cv_storage: _RecordingStorage,
+    status: ApplicationStatus,
+    error_code: str,
+):
+    """The duplicate check runs before the upload: the refused second apply
+    stores nothing, and the first application's CV is untouched."""
+    form = _apply_form(published_job, "twice.cv@example.com")
+    first = await public_client.post(
+        "/api/candidates/apply", data=form, files=FAKE_RESUME
+    )
+    assert first.status_code == 201
+    async with TestSessionLocal() as session:
+        app_row = (
+            await session.execute(
+                select(Application).where(Application.job_id == published_job.id)  # pyright: ignore[reportArgumentType]
+            )
+        ).scalar_one()
+        app_row.status = status
+        await session.commit()
+
+    second = await public_client.post(
+        "/api/candidates/apply", data=form, files=FAKE_RESUME
+    )
+
+    assert second.status_code == 409
+    assert second.json()["detail"]["error_code"] == error_code
+    assert len(cv_storage.uploaded) == 1
+    assert cv_storage.stored_cvs() == await _referenced_cvs() == cv_storage.uploaded
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_apply_with_an_active_candidates_email_stores_no_cv(
+    mock_enqueue_email,
+    public_client: AsyncClient,
+    published_job: Job,
+    cv_storage: _RecordingStorage,
+):
+    from rs_shared.core.infrastructure.security import get_password_hash
+    from rs_shared.enums import UserRole
+    from rs_shared.models import User
+
+    async with TestSessionLocal() as session:
+        session.add(
+            User(
+                email="taken.cv@example.com",
+                hashed_password=get_password_hash(
+                    "Secret1!"  # pragma: allowlist secret
+                ),
+                role=UserRole.CANDIDATE,
+                is_active=True,
+            )
+        )
+        await session.commit()
+
+    resp = await public_client.post(
+        "/api/candidates/apply",
+        data=_apply_form(published_job, "taken.cv@example.com"),
+        files=FAKE_RESUME,
+    )
+
+    assert resp.status_code == 409
+    assert resp.json()["detail"]["error_code"] == "email_already_registered"
+    assert cv_storage.uploaded == []
+    assert cv_storage.stored_cvs() == []
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_apply_with_an_invalid_cv_stores_nothing(
+    mock_enqueue_email,
+    public_client: AsyncClient,
+    published_job: Job,
+    cv_storage: _RecordingStorage,
+):
+    resp = await public_client.post(
+        "/api/candidates/apply",
+        data=_apply_form(published_job, "forged.cv@example.com"),
+        files={"resume": ("resume.pdf", b"not a pdf at all", "application/pdf")},
+    )
+
+    assert resp.status_code == 422
+    assert cv_storage.uploaded == []
+    assert cv_storage.stored_cvs() == []
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_claim_refused_after_the_upload_removes_the_cv(
+    mock_enqueue_email,
+    public_client: AsyncClient,
+    published_job: Job,
+    cv_storage: _RecordingStorage,
+):
+    """The claim's own email check (here: a company's address) runs after the
+    CV is stored. The apply rolls back and the stored CV goes with it."""
+    from rs_shared.core.infrastructure.security import get_password_hash
+    from rs_shared.enums import UserRole
+    from rs_shared.models import User
+
+    async with TestSessionLocal() as session:
+        session.add(
+            User(
+                email="company.cv@example.com",
+                hashed_password=get_password_hash(
+                    "Secret1!"  # pragma: allowlist secret
+                ),
+                role=UserRole.COMPANY,
+                is_active=True,
+            )
+        )
+        await session.commit()
+
+    resp = await public_client.post(
+        "/api/candidates/apply",
+        data=_apply_form(
+            published_job,
+            "company.cv@example.com",
+            password="ClaimPass1!",  # pragma: allowlist secret
+            password_confirm="ClaimPass1!",  # pragma: allowlist secret
+        ),
+        files=FAKE_RESUME,
+    )
+
+    assert resp.status_code == 409
+    assert resp.json()["detail"]["error_code"] == "email_already_registered"
+    assert len(cv_storage.uploaded) == 1
+    assert cv_storage.stored_cvs() == []
+    assert await _referenced_cvs() == []
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_apply_failing_late_removes_the_cv(
+    mock_enqueue_email,
+    public_client: AsyncClient,
+    published_job: Job,
+    cv_storage: _RecordingStorage,
+):
+    """Any error after the upload rolls the apply back, and the CV with it."""
+    with patch(
+        "rs_shared.services.public.applications.send_application_emails",
+        AsyncMock(side_effect=ValueError("late failure")),
+    ):
+        resp = await public_client.post(
+            "/api/candidates/apply",
+            data=_apply_form(published_job, "late.cv@example.com"),
+            files=FAKE_RESUME,
+        )
+
+    assert resp.status_code == 422
+    assert len(cv_storage.uploaded) == 1
+    assert cv_storage.stored_cvs() == []
+    assert await _referenced_cvs() == []
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.public._application_helpers.queue_email")
+async def test_a_successful_apply_keeps_its_cv(
+    mock_enqueue_email,
+    public_client: AsyncClient,
+    published_job: Job,
+    cv_storage: _RecordingStorage,
+):
+    resp = await public_client.post(
+        "/api/candidates/apply",
+        data=_apply_form(published_job, "kept.cv@example.com"),
+        files=FAKE_RESUME,
+    )
+
+    assert resp.status_code == 201
+    assert cv_storage.stored_cvs() == await _referenced_cvs() == cv_storage.uploaded

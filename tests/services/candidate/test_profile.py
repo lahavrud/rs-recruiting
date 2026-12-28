@@ -484,12 +484,12 @@ async def test_replace_and_remove_lock_the_profile_first(session):
 
 
 @pytest.mark.asyncio
-async def test_replace_resume_waiting_behind_an_erase_refuses_and_deletes_the_file(
+async def test_replace_resume_waiting_behind_an_erase_refuses_before_uploading(
     session,
 ):
     """The upload reaches the profile lock while an admin erase holds it. When
     the erase commits, the upload must not attach the CV to the erased profile:
-    it refuses, and the file it already stored is deleted."""
+    it refuses, and no file is ever stored for it."""
     import asyncio
     from unittest.mock import patch
 
@@ -557,4 +557,42 @@ async def test_replace_resume_waiting_behind_an_erase_refuses_and_deletes_the_fi
         ).scalar_one()
         assert row.deleted_at is not None
         assert row.resume_path is None and row.resume_filename is None
-    upload_storage.delete_file.assert_awaited_once_with("resumes/new.pdf")
+    upload_storage.upload_file.assert_not_called()
+    upload_storage.delete_file.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_replace_resume_failing_after_the_upload_removes_the_new_file(
+    session, tmp_path
+):
+    """The replace rolls back, so no row points at the uploaded file: it goes,
+    and the profile keeps its old CV."""
+    from unittest.mock import patch
+
+    from rs_shared.core.infrastructure.transactions import transactional
+    from rs_shared.core.services.storage_local import LocalStorageProvider
+    from tests.conftest import TestSessionLocal
+
+    cand = CandidateProfile(
+        full_name="Late Fail", email="late@test.com", resume_path="resumes/old.pdf"
+    )
+    session.add(cand)
+    await session.commit()
+    cand_id = cand.id
+    storage = LocalStorageProvider(storage_path=str(tmp_path))
+
+    with (
+        patch(
+            "rs_shared.services.candidate.profile.record_audit_event",
+            AsyncMock(side_effect=RuntimeError("audit down")),
+        ),
+        pytest.raises(RuntimeError, match="audit down"),
+    ):
+        async with TestSessionLocal() as s, transactional(s):
+            profile = await s.get(CandidateProfile, cand_id)
+            await replace_resume(profile, _PDF_BYTES, "new.pdf", storage, s)
+
+    assert list((tmp_path / "resumes").iterdir()) == []
+    async with TestSessionLocal() as s:
+        row = await s.get(CandidateProfile, cand_id)
+        assert row is not None and row.resume_path == "resumes/old.pdf"

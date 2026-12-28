@@ -6,16 +6,22 @@ importing the other (see the ``independence`` import-linter contract).
 """
 
 import hashlib
+import logging
 from logging import Logger
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
-from rs_shared.core.infrastructure.transactions import defer_after_commit
+from rs_shared.core.infrastructure.transactions import (
+    defer_after_commit,
+    defer_on_rollback,
+)
 from rs_shared.core.services.file_validation import is_valid_document_magic_bytes
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.models import Application, CandidateProfile
+
+_logger = logging.getLogger(__name__)
 
 # What a CV may be, decided by the extension and then the bytes, never by the
 # client's Content-Type. No legacy .doc: it is an OLE container that can carry
@@ -42,7 +48,14 @@ async def validate_and_upload_resume(
     """Validate resume file (type, size, magic bytes) and upload it.
 
     Returns ``(storage_key, sha256_hex)``. Raises ``ValueError`` on any
-    validation failure so callers can map the error consistently.
+    validation failure so callers can map the error consistently; nothing is
+    uploaded then.
+
+    Must run inside ``transactional()``: if the request fails after the upload
+    (already applied, a lock or erase it lost, any later error), the transaction
+    rolls back and the file is deleted, since no row will ever point at it.
+    Call it after the caller's own checks where it can, so a rejected request
+    never uploads at all.
     """
     dotted = resume_extension(resume_filename)
     if dotted not in RESUME_EXTENSIONS:
@@ -63,6 +76,11 @@ async def validate_and_upload_resume(
         # uuid): a name like ``a/b.pdf`` once made ``resumes/a/<uuid>.pdf``.
         file_name=f"resumes/cv{dotted}",
         content_type=content_type,
+    )
+    defer_on_rollback(
+        lambda: delete_file_best_effort(
+            storage, storage_key, _logger, context="upload of a failed request"
+        )
     )
     return storage_key, hashlib.sha256(resume_file).hexdigest()
 
