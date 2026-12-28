@@ -7,6 +7,7 @@ import Sidebar from "@/components/layout/Sidebar";
 import { buttonClass, interactiveOverlay, interactiveRow, pressGive } from "@/components/ui/interaction";
 import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
 import { interactive } from "@/design/interactive";
+import CompanyRow from "@/pages/admin/companies/components/CompanyRow";
 import { LedgerTabs } from "@/pages/admin/home/components/JobLedger";
 import { UserRole } from "@/types/enums";
 
@@ -64,6 +65,25 @@ describe("interaction feedback presets", () => {
     expect(classes(interactive.cover)).toEqual(expect.arrayContaining(["interactive-cover", "after:absolute", "after:inset-0"]));
     // a clickable table row follows the same rule
     expect(classes(interactive.tableRow)).toContain("hover:not-has-[:is(a,button):hover]:bg-wash-hover");
+  });
+
+  it("an overlay row's cover link carries the marker the wash keys on (without it the row never washes)", () => {
+    const profile = {
+      id: 7, name: "מבני הצפון", contact_first_name: "דנה", contact_last_name: "כהן", contact_email: null,
+      contact_mobile_phone: null, created_at: "2026-12-01T00:00:00Z",
+    };
+    const row = { company_profile: profile, user: null } as unknown as Parameters<typeof CompanyRow>[0]["row"];
+    render(
+      <MemoryRouter>
+        <ul>
+          <CompanyRow row={row} jobs={[]} />
+        </ul>
+      </MemoryRouter>,
+    );
+    const cover = screen.getByRole("link", { name: /מבני הצפון/ });
+    expect(cover.getAttribute("href")).toBe("/admin/companies/7");
+    expect(cover.className).toContain(interactive.cover);
+    expect(cover.closest("li")?.className).toContain(interactive.overlay);
   });
 
   it("a pending or disabled control does not give", () => {

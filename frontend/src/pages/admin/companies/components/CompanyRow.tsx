@@ -16,8 +16,6 @@ import CompanyContact from "./CompanyContact";
 /** Columns shared by the list's header and its rows, so they align. */
 export const COMPANY_COLS = "wide:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_8.5rem] wide:gap-x-8";
 
-// The name's link covers the row (the row opens the company); jobs and contacts sit above it.
-
 const NEW_HUE = stageByKey("new").hue;
 
 /** A company's open jobs: each opens its job page; new candidates in the "new" stage's hue. */
@@ -32,14 +30,14 @@ function OpenJobs({ jobs }: { jobs: JobApplicationCounts[] | null }) {
   return (
     <div>
       <p className="text-meta text-fg-muted">{t("admin:companiesList.openJobs", { count: jobs.length })}</p>
-      <ul className="relative z-10 mt-1 flex flex-col items-start gap-0.5">
+      <ul className="pointer-events-none relative z-10 mt-1 flex flex-col items-start gap-0.5">
         {shown.map((job) => {
           const fresh = newCount(job);
           return (
             <li key={job.job_id} className="max-w-full">
               <Link
                 to={jobPath(job.job_id)}
-                className={`${interactive.link} inline-flex max-w-full items-baseline gap-2 text-small text-fg`}
+                className={`${interactive.link} pointer-events-auto inline-flex max-w-full items-baseline gap-2 text-small text-fg`}
               >
                 <span className="truncate">{job.title}</span>
                 {fresh > 0 && (
@@ -75,6 +73,7 @@ export default function CompanyRow({
   return (
     <li className={`relative grid gap-y-3 border-b border-line py-4 ${interactive.overlay} wide:items-center ${COMPANY_COLS}`}>
       <div className="min-w-0">
+        {/* This link covers the row (the row opens the company); jobs and contacts sit above it. */}
         <Link to={`/admin/companies/${p.id}`} className={`block ${interactive.cover}`}>
           <CompanyName name={p.name} className="text-lead" />
         </Link>

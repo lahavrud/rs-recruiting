@@ -8,7 +8,7 @@ import { daysSince, isPendingApproval, splitWaiting } from "@/components/admin/w
 import StagePipeline from "@/components/admin/workspace/StagePipeline";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
 import CompanyName from "@/components/ui/CompanyName";
-import { interactiveOverlay, pressGive } from "@/components/ui/interaction";
+import { interactiveOverlay } from "@/components/ui/interaction";
 import { interactive } from "@/design/interactive";
 import { FADE, GLIDE_DELAY_S, LIFT_FADE_S, SPRING } from "@/design/motion";
 import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
@@ -54,7 +54,7 @@ function StaleLabel({ job }: { job: JobApplicationCounts }) {
   );
 }
 
-const nameLink = `inline-flex min-h-9 items-baseline gap-2 py-1.5 text-body underline-offset-4 ${pressGive} focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35`;
+const nameLink = `inline-flex min-h-9 items-baseline gap-2 py-1.5 text-body ${interactive.link} pointer-events-auto focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-white/35`;
 
 /**
  * One line of pending candidates. "recent" ones (under LONG_WAIT_DAYS) are the
@@ -88,7 +88,7 @@ function NameLine({
     return t("admin:home.wait.days", { count: days });
   };
   return (
-    <ul className={`relative z-10 flex flex-wrap gap-x-6 ${className}`}>
+    <ul className={`pointer-events-none relative z-10 flex flex-wrap gap-x-6 ${className}`}>
       {/* Below wide the label is a line of its own: inline, the larger type left it alone on a
           line at random (a long name and date don't fit beside it at 400, nor kept with it at 360). */}
       <li
@@ -108,7 +108,7 @@ function NameLine({
                 applicationId: c.application_id,
               })}
               className={`${nameLink} ${
-                recent ? "text-fg hover:underline" : "text-fg-muted hover:text-fg"
+                recent ? "text-fg" : "text-fg-muted"
               }`}
             >
               {c.full_name}

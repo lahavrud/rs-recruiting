@@ -1,3 +1,5 @@
+import type { MouseEvent } from "react";
+
 import { useTranslation } from "react-i18next";
 
 import SortableColumnHeader from "@/components/admin/SortableColumnHeader";
@@ -24,6 +26,15 @@ interface CandidatesTableProps {
   onDelete: (c: CandidateAdminRead) => void;
   sentinelRef: (node: HTMLElement | null) => void;
   isFetchingMore: boolean;
+}
+
+/**
+ * A cell's click opens the row, except when it comes from a control in the cell or from its
+ * portal (a menu renders outside the cell but bubbles through React): those stay their own.
+ */
+function keepFromRow(e: MouseEvent<HTMLElement>) {
+  const target = e.target as Element;
+  if (!e.currentTarget.contains(target) || target.closest("a,button,[role=button]")) e.stopPropagation();
 }
 
 export default function CandidatesTable({
@@ -93,10 +104,7 @@ export default function CandidatesTable({
               <tr
                 key={c.id}
                 onClick={() => onView(c)}
-                className={[
-                  interactive.tableRow,
-                  c.is_deleted && "opacity-45",
-                ].join(" ")}
+                className={c.is_deleted ? `${interactive.tableRow} opacity-45` : interactive.tableRow}
               >
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
@@ -133,7 +141,7 @@ export default function CandidatesTable({
                 <td className="px-4 py-3 text-white/60">
                   {c.phone ? <span dir="ltr">{c.phone}</span> : <span className="text-white/50">—</span>}
                 </td>
-                <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                <td className="px-4 py-3" onClick={keepFromRow}>
                   {c.resume_path ? (
                     <ResumeButton
                       resumePath={c.resume_path}
@@ -146,7 +154,7 @@ export default function CandidatesTable({
                     </span>
                   )}
                 </td>
-                <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                <td className="px-4 py-3" onClick={keepFromRow}>
                   {c.linkedin_url ? (
                     <a
                       href={sanitizeLinkedInUrl(c.linkedin_url)}
@@ -162,7 +170,7 @@ export default function CandidatesTable({
                   )}
                 </td>
                 <td className="px-4 py-3 text-white/50">{formatDate(c.created_at)}</td>
-                <td className="px-4 py-3 text-end" onClick={(e) => e.stopPropagation()}>
+                <td className="px-4 py-3 text-end" onClick={keepFromRow}>
                   <DropdownMenu
                     ariaLabel={t("common:moreFor", { name: c.full_name })}
                     trigger={<KebabButton size="sm" />}

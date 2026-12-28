@@ -26,7 +26,7 @@ export default function CompanyContact({
     <div
       role="group"
       aria-label={t("admin:companiesList.contactLabel", { name: companyName })}
-      className="relative z-10 -me-2 flex items-center gap-0.5"
+      className="pointer-events-none relative z-10 -me-2 flex items-center gap-0.5"
     >
       {wa && <ContactItem kind="whatsapp" href={`https://wa.me/${wa}`} label={t("admin:jobPage.contact.whatsapp")} name={name} />}
       {tel && <ContactItem kind="phone" href={tel} label={t("admin:jobPage.contact.phone")} name={name} tipAlign={email ? undefined : "end"} />}

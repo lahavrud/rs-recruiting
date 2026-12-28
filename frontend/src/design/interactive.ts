@@ -34,19 +34,19 @@ export const interactive = {
   link: "cursor-pointer underline-offset-4 decoration-transparent transition duration-(--duration-hover) ease-calm hover:text-fg hover:underline hover:decoration-fg/50 active:translate-y-(--press-sink) motion-reduce:active:translate-y-0",
   /**
    * The cover link of an `overlay` row: its `::after` spans the row, so the whole row opens the
-   * link, and the focus ring is drawn around the row (inside its edge). Controls nested in the
+   * link, and the focus ring is drawn around the row, 2px outside it. Controls nested in the
    * row sit above it (`relative z-10`). The `interactive-cover` class is what `overlay` keys on.
    */
   cover:
-    "interactive-cover after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:-outline-offset-1 focus-visible:after:outline-(--color-focus)",
+    "interactive-cover after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:outline-offset-2 focus-visible:after:outline-(--color-focus)",
   /** A tab label: muted until hovered, then `fg`. No underline (the sliding indicator marks the tab), a 1px sink on press. */
   tab: "cursor-pointer transition duration-(--duration-hover) ease-calm hover:text-fg active:translate-y-(--press-sink) motion-reduce:active:translate-y-0",
   /**
-   * A clickable table row (the row itself opens the record): a wash on hover, off while a nested
+   * A clickable table row (the row itself opens the record): a wash on hover and a deeper one on press, off while a nested
    * link or button is hovered, since that control answers with its own hover.
    */
   tableRow:
-    "cursor-pointer transition-colors duration-(--duration-hover) ease-calm hover:not-has-[:is(a,button):hover]:bg-wash-hover",
+    "cursor-pointer transition-colors duration-(--duration-hover) ease-calm hover:not-has-[:is(a,button):hover]:bg-wash-hover active:not-has-[:is(a,button):active]:bg-wash-selected",
   /**
    * For a row whose background is set by something else (an animated card): a wash laid over
    * it with a pseudo-element, hover and press, no transform (the card is moved by layout animation).
