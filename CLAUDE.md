@@ -85,6 +85,10 @@ Non-obvious constraints in `core/`:
   log correlation.
 - Storage and email are ABC + provider factories (`storage_local` for dev/test,
   `storage_s3` for prod) — code against the abstraction, never a provider.
+  Files under `retained/` belong to no live row: a deleted company's signed
+  contract, kept 7 years and listed only in `retained_document`
+  (`services/admin/retained_documents.py`, `docs/runbooks/retained-contracts.md`).
+  Any orphan-file sweep or company-file delete must leave them alone.
 - `health.py` backs the public `/health`, which is the ECS container health
   check, the Grafana Synthetic Monitoring uptime probe and the deploy smoke
   check. It returns 503 if any

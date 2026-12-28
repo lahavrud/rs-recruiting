@@ -674,7 +674,11 @@ async def test_delete_active_company_with_password_reset_token(
 async def test_delete_active_company_deletes_s3_files(
     mock_storage, mock_email, session: AsyncSession
 ):
-    """S3 files (logo + signature) are deleted when a company is hard-deleted."""
+    """The logo is deleted with the company; the signed agreement is retained.
+
+    Its copy, and the original's deletion, are the contract retention's
+    (``tests/services/admin/test_retained_documents.py``).
+    """
     mock_email.return_value = "job-id"
     mock_storage.return_value.delete_file = AsyncMock(return_value=True)
     user = await _register(
@@ -684,12 +688,22 @@ async def test_delete_active_company_deletes_s3_files(
         await session.execute(select(User).where(User.id == user.id))  # pyright: ignore[reportArgumentType]
     ).scalar_one()
     db_user.is_active = True
+    cp = (
+        await session.execute(
+            select(CompanyProfile).where(CompanyProfile.user_id == user.id)  # pyright: ignore[reportArgumentType]
+        )
+    ).scalar_one()
+    # Registration's mock storage gives the logo and signature one key.
+    cp.logo_url = "logos/own-logo.png"
+    signature = cp.agreement_signature_url
     await session.commit()
 
     await delete_active_company(user.id, session)
     await session.commit()
 
-    assert mock_storage.return_value.delete_file.call_count >= 1
+    deleted = [c.args[0] for c in mock_storage.return_value.delete_file.call_args_list]
+    assert deleted == ["logos/own-logo.png"]
+    assert signature not in deleted
 
 
 @pytest.mark.asyncio

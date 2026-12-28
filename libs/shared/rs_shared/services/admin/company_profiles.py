@@ -18,6 +18,10 @@ from rs_shared.schemas import (
     CompanyProfileAdminUpdate,
     CompanyProfileRead,
 )
+from rs_shared.services.admin.retained_documents import (
+    plan_contract_retention,
+    retain_contract_documents,
+)
 from rs_shared.services.exceptions import (
     CompanyNotFoundError,
     CompanyNotPendingError,
@@ -113,8 +117,13 @@ async def delete_orphan_company_profile(
         actor_user_id=actor_user_id,
         cause="company_delete",
     )
+    # Admin-created profiles carry no signed agreement today; if one ever
+    # does, its contract outlives the profile like any company's.
+    retention = plan_contract_retention(profile, approved=False)
     await session.delete(profile)
     await session.flush()
+    if retention:
+        await retain_contract_documents(session, retention, actor_user_id=actor_user_id)
     await record_audit_event(
         session,
         actor_user_id=actor_user_id,

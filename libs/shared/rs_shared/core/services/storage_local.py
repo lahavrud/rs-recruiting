@@ -12,13 +12,21 @@ from rs_shared.core.services.storage import StorageProvider
 class LocalStorageProvider(StorageProvider):
     """Stores files on the local filesystem under a configurable directory."""
 
-    _SUBDIRS = ("logos", "signatures", "contracts", "resumes")
+    _SUBDIRS = (
+        "logos",
+        "signatures",
+        "contracts",
+        "resumes",
+        # Contracts of deleted companies (services/admin/retained_documents.py).
+        "retained/contracts",
+        "retained/signatures",
+    )
 
     def __init__(self, storage_path: str = "./storage"):
         self.storage_path = Path(storage_path).resolve()
         self.storage_path.mkdir(parents=True, exist_ok=True)
         for subdir in self._SUBDIRS:
-            (self.storage_path / subdir).mkdir(exist_ok=True)
+            (self.storage_path / subdir).mkdir(parents=True, exist_ok=True)
 
     async def check_health(self) -> None:
         """The storage root must still exist and be writable."""
