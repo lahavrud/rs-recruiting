@@ -133,6 +133,14 @@ export default function App() {
         <AuthProvider>
           <AppShell>
             <Suspense fallback={<RouteFallback />}>
+              {/* Every route here must also be in the CloudFront Function's allowlist
+                  (rs-recruiting-infra tofu/modules/edge/templates/edge-router.js, ROUTES),
+                  except the `*` and `/admin/*` catch-alls: they are deliberately left
+                  off so unknown paths answer 404. A route missing there still renders,
+                  but with HTTP status 404, so crawlers drop it; a prerendered public
+                  route also needs its /api/og mapping there. Check with
+                  APP_TSX=<absolute path of this file> node --test
+                  tofu/modules/edge/tests/edge-router.test.mjs in the infra repo. */}
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
