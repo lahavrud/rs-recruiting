@@ -22,13 +22,20 @@ export interface CandidatesQuery {
 
 const STATUSES = new Set<string>(Object.values(ApplicationStatus));
 
+/**
+ * The longest search, in characters: the API's `max_length` on `GET /api/admin/candidates/list`
+ * `?q=`. The field stops there, and a longer `?q=` from a link is cut to it, so the page never
+ * sends a search the API refuses.
+ */
+export const CANDIDATE_QUERY_MAX = 100;
+
 /** Reads the state from the URL; anything not recognised is the default. */
 export function readCandidatesQuery(params: URLSearchParams): CandidatesQuery {
   const stage = params.get("stage");
   const job = Number(params.get("job"));
   const sort = params.get("sort");
   return {
-    q: params.get("q") ?? "",
+    q: (params.get("q") ?? "").slice(0, CANDIDATE_QUERY_MAX),
     stage: stage != null && STATUSES.has(stage) ? (stage as ApplicationStatus) : null,
     job: Number.isInteger(job) && job > 0 ? job : null,
     hasCv: params.get("cv") === "1",
@@ -52,7 +59,7 @@ export function withCandidatesQuery(params: URLSearchParams, patch: Partial<Cand
   }
   const out = new URLSearchParams(params);
   for (const key of ["q", "stage", "job", "cv", "noapp", "deleted", "sort"]) out.delete(key);
-  const q = next.q.trim();
+  const q = next.q.slice(0, CANDIDATE_QUERY_MAX).trim();
   if (q) out.set("q", q);
   if (next.stage) out.set("stage", next.stage);
   if (next.job != null) out.set("job", String(next.job));

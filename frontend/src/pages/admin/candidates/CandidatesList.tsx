@@ -17,6 +17,7 @@ import type { CandidateListRow } from "@/types/candidates";
 import { isPhoneQueryTooShort, PHONE_SEARCH_MIN_DIGITS } from "@/utils/phoneSearch";
 
 import {
+  CANDIDATE_QUERY_MAX,
   CANDIDATE_SORTS,
   type CandidateSort,
   type CandidatesQuery,
@@ -164,6 +165,7 @@ export default function CandidatesList() {
             label={t("admin:candidatesList.searchLabel")}
             placeholder={t("admin:candidatesList.searchPlaceholder")}
             describedBy="candidates-search-hint"
+            maxLength={CANDIDATE_QUERY_MAX}
           />
         </div>
         <ChoiceMenu

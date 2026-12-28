@@ -27,6 +27,8 @@ interface SearchFieldProps {
   placeholder?: string;
   /** Id of a hint under the field (what can be typed), linked as its description. */
   describedBy?: string;
+  /** The longest text the field takes (a paste is cut there): the API's cap on the search. */
+  maxLength?: number;
   className?: string;
 }
 
@@ -36,7 +38,7 @@ interface SearchFieldProps {
  * how it reaches the URL). Unlike the sidebar's person search it narrows a list, so it has no
  * `/` shortcut.
  */
-export default function SearchField({ value, onChange, label, placeholder, describedBy, className = "" }: SearchFieldProps) {
+export default function SearchField({ value, onChange, label, placeholder, describedBy, maxLength, className = "" }: SearchFieldProps) {
   const { t } = useTranslation("common");
   const inputRef = useRef<HTMLInputElement>(null);
   const hasValue = value.length > 0;
@@ -53,6 +55,7 @@ export default function SearchField({ value, onChange, label, placeholder, descr
         dir={hasValue ? "auto" : undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        maxLength={maxLength}
         placeholder={placeholder}
         aria-label={label}
         aria-describedby={describedBy}

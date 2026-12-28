@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isNarrowed, readCandidatesQuery, splitAtHit, withCandidatesQuery } from "../candidatesUtils";
+import { CANDIDATE_QUERY_MAX, isNarrowed, readCandidatesQuery, splitAtHit, withCandidatesQuery } from "../candidatesUtils";
 
 const read = (qs: string) => readCandidatesQuery(new URLSearchParams(qs));
 
@@ -37,6 +37,11 @@ describe("candidate query in the URL", () => {
     expect(withCandidatesQuery(withStage, { noApplications: true }).toString()).toBe("noapp=1");
     expect(withCandidatesQuery(new URLSearchParams("noapp=1"), { stage: "OFFER" }).toString()).toBe("stage=OFFER");
     expect(withCandidatesQuery(new URLSearchParams("noapp=1"), { job: 4 }).toString()).toBe("job=4");
+  });
+
+  it("cuts a search to the API's 100 characters, reading and writing", () => {
+    expect(read(`q=${"ב".repeat(CANDIDATE_QUERY_MAX * 2)}`).q).toHaveLength(100);
+    expect(withCandidatesQuery(new URLSearchParams(), { q: "ג".repeat(CANDIDATE_QUERY_MAX * 2) }).get("q")).toHaveLength(100);
   });
 
   it("knows when the list is narrowed (the sort does not narrow)", () => {

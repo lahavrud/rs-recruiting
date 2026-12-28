@@ -9,6 +9,7 @@ import { getJobApplicationCounts } from "@/services/adminJobs";
 import type { CandidateListRow } from "@/types/candidates";
 
 import CandidatesList from "../CandidatesList";
+import { CANDIDATE_QUERY_MAX } from "../candidatesUtils";
 
 vi.mock("@/services/adminCandidates", () => ({
   getCandidateRows: vi.fn(),
@@ -213,6 +214,15 @@ describe("CandidatesList", () => {
     await waitFor(() => expect(deleteCandidate).toHaveBeenCalledWith(1));
     await waitFor(() => expect(screen.queryByRole("link", { name: "נועה כהן" })).toBeNull());
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  it("never sends a search longer than the API takes: the field stops at 100 and a long ?q= is cut", async () => {
+    const long = "א".repeat(CANDIDATE_QUERY_MAX * 2);
+    renderList(`/admin/candidates?q=${long}`);
+    await screen.findByRole("link", { name: "נועה כהן" });
+    expect(lastCall()?.q).toHaveLength(100);
+    expect(screen.getByRole("searchbox")).toHaveAttribute("maxLength", "100");
+    expect(screen.getByRole("searchbox")).toHaveValue("א".repeat(100));
   });
 
   it("explains a phone number that is too short to match", async () => {
