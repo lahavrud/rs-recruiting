@@ -36,6 +36,7 @@ from rs_shared.models.login_throttle import LoginThrottle
 from rs_shared.models.matching import MatchSuggestion
 from rs_shared.models.mfa import MfaChallenge, MfaRecoveryCode, UserMfa
 from rs_shared.models.quota import EmailQuota
+from rs_shared.models.retained_document import RetainedDocument
 
 __all__ = [
     "SQLModel",
@@ -66,4 +67,6 @@ __all__ = [
     "EmailQuota",
     "EmailOutbox",
     "EmailSuppression",
+    # retention
+    "RetainedDocument",
 ]
