@@ -52,6 +52,16 @@ describe("splitAtHit", () => {
     expect(splitAtHit("Senior Maintenance Lead", "maintenance")).toEqual(["Senior ", "Maintenance", " Lead"]);
   });
 
+  it("looks for what the API searched: no direction marks, whitespace collapsed", () => {
+    expect(splitAtHit("…ניסיון כמנהל אחזקה במבנים…", "\u200Fמנהל   אחזקה\u200E ")).toEqual(["…ניסיון כ", "מנהל אחזקה", " במבנים…"]);
+  });
+
+  it("keeps the hit on the right letters when lower-casing changes the length", () => {
+    // "İ" lower-cases to two code units ("i̇"), which would shift a naive index by one.
+    expect(splitAtHit("İstanbul office lead", "office")).toEqual(["İstanbul ", "office", " lead"]);
+    expect(splitAtHit("Senior İT Lead", "İT")).toEqual(["Senior ", "İT", " Lead"]);
+  });
+
   it("returns the whole text before when there is no hit", () => {
     expect(splitAtHit("טקסט", "zzz")).toEqual(["טקסט", "", ""]);
     expect(splitAtHit("טקסט", "  ")).toEqual(["טקסט", "", ""]);

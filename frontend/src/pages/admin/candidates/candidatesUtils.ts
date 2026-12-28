@@ -1,4 +1,5 @@
 import { ApplicationStatus } from "@/types/enums";
+import { normalizeQuery } from "@/utils/phoneSearch";
 
 /** The list's order: the latest activity first (default), the newest sign-up, or names A to Z. */
 export type CandidateSort = "activity" | "created" | "name";
@@ -77,10 +78,32 @@ export function isNarrowed(query: CandidatesQuery): boolean {
 /** What the page sends for `sort` (the backend names the newest sign-up `created_at`). */
 export const API_SORT = { activity: "activity", created: "created_at", name: "name" } as const;
 
-/** A match snippet cut into text before, the hit, and text after (case-insensitive); no hit: all before. */
+/**
+ * A match snippet cut into text before, the hit, and text after (case-insensitive); no hit: all
+ * before. The needle is what the API searched (`normalizeQuery`: no direction marks, trimmed),
+ * with whitespace collapsed as the snippet's is. Lower-casing can change a string's length ("İ"
+ * becomes two code units), so the hit is mapped back to the snippet character by character.
+ */
 export function splitAtHit(snippet: string, query: string): [string, string, string] {
-  const needle = query.trim().replace(/\s+/g, " ");
-  const at = needle ? snippet.toLocaleLowerCase().indexOf(needle.toLocaleLowerCase()) : -1;
+  const needle = normalizeQuery(query).replace(/\s+/g, " ").toLocaleLowerCase();
+  if (!needle) return [snippet, "", ""];
+  let lowered = "";
+  // For each code unit of `lowered`: where its character starts and ends in `snippet`.
+  const starts: number[] = [];
+  const ends: number[] = [];
+  for (let i = 0; i < snippet.length; ) {
+    const char = String.fromCodePoint(snippet.codePointAt(i) ?? 0);
+    const low = char.toLocaleLowerCase();
+    for (let k = 0; k < low.length; k++) {
+      starts.push(i);
+      ends.push(i + char.length);
+    }
+    lowered += low;
+    i += char.length;
+  }
+  const at = lowered.indexOf(needle);
   if (at < 0) return [snippet, "", ""];
-  return [snippet.slice(0, at), snippet.slice(at, at + needle.length), snippet.slice(at + needle.length)];
+  const from = starts[at];
+  const to = ends[at + needle.length - 1];
+  return [snippet.slice(0, from), snippet.slice(from, to), snippet.slice(to)];
 }
