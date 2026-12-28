@@ -26,11 +26,11 @@ DISALLOWED_PATHS = (
 # endpoints run server-side without access to the frontend's locale bundle.
 # Keep in sync with frontend/src/locales/he/*.json when wording changes
 # (tests/api/test_seo_locale_sync.py checks the landing and nav copy).
-HOME_TITLE = "RS Recruiting — גיוס ניהול ותפעול נכסים"
+HOME_TITLE = "חברת השמה לניהול נכסים ואחזקת מבנים | RS Recruiting"
 HOME_HEADLINE = "גיוס לתפקידי ניהול ותפעול מבנים ונכסים"
 HOME_DESCRIPTION = (
-    "משרד גיוס והשמה בוטיקי המתמחה בגיוס לתפקידי ניהול ותפעול מבנים ונכסים. "
-    "חיפוש עבודה עם ליווי אישי ושיבוץ מדויק."
+    "משרד השמה בוטיקי לתפקידי ניהול נכסים, אחזקת מבנים, תפעול וכספים בחברות "
+    "נדל״ן. משרות חמות, ליווי אישי וסודיות מלאה למעסיקים."
 )
 
 # Home page sections, mirroring frontend/src/locales/he/landing.json (hero,
@@ -76,22 +76,22 @@ NAV_PRIVACY = "מדיניות פרטיות"
 NAV_TERMS = "תנאי שימוש"
 FOOTER_COPYRIGHT = "כל הזכויות שמורות."
 
-JOBS_TITLE = "RS Recruiting — משרות פתוחות"
+JOBS_TITLE = "דרושים: משרות ניהול נכסים ואחזקת מבנים | RS Recruiting"
 JOBS_HEADLINE = "משרות בתחום ניהול ותפעול מבנים"
 JOBS_DESCRIPTION = (
-    "כל המשרות הפתוחות בתחום ניהול ותפעול נכסים ומבנים — "
-    "תפקידי ניהול, תפעול, אחזקה, בנייה, נדל״ן ועוד."
+    "משרות פתוחות בניהול נכסים, אחזקה, תפעול וכספים בנדל״ן, בעיקר בגוש דן "
+    "והשרון. כל משרה עם טווח שכר וליווי אישי עד החתימה."
 )
 
 # /articles — mirrors ArticlesIndexPage.tsx PAGE_TITLE / PAGE_DESCRIPTION.
-ARTICLES_TITLE = "RS Recruiting — מאמרים ומדריכים"
+ARTICLES_TITLE = "מאמרים: קריירה ושכר בניהול נכסים ואחזקה | RS Recruiting"
 ARTICLES_HEADLINE = "מאמרים ומדריכים"
 ARTICLES_DESCRIPTION = (
     "מדריכים, ניתוחי שוק וטיפים לתפקידים בתחום ניהול ותפעול מבנים ונכסים בישראל."
 )
 
 # /about — mirrors frontend/src/locales/he/about.json.
-ABOUT_TITLE = "RS Recruiting — אודות"
+ABOUT_TITLE = "אודות: השמה בוטיקית בניהול נכסים | RS Recruiting"
 ABOUT_DESCRIPTION = (
     "הכירו את RS Recruiting — משרד גיוס והשמה בוטיקי המתמחה בניהול ותפעול נכסים ומבנים."
 )
@@ -135,10 +135,28 @@ ABOUT_PROCESS_STEPS = (
 )
 
 # /contact — mirrors `contact.*`.
-CONTACT_TITLE = "צרו קשר — RS Recruiting"
+CONTACT_TITLE = "צרו קשר: גיוס עובדים לניהול נכסים | RS Recruiting"
 CONTACT_DESCRIPTION = (
     "צרו קשר עם RS Recruiting — משרד גיוס והשמה בוטיקי. נשמח לשמוע מכם."
 )
 CONTACT_HEADLINE = "נשמח לשמוע מכם"
 CONTACT_SUBTITLE = "מעסיקים שמחפשים מועמדים, או מועמדים שרוצים לשמוע עוד — פנו אלינו."
 CONTACT_EMAIL = "support@rs-recruiting.com"
+
+# Job-page templates and the organization entity, mirroring locales/he/seo.json
+# (`job.*`, `org.*`); the {{x}} placeholders are filled by _meta.py.
+JOB_TITLE_TEMPLATE = "דרושים {{title}}"
+JOB_TITLE_CITY_TEMPLATE = "דרושים {{title}} ב{{city}}"
+JOB_SALARY_TEMPLATE = "שכר {{min}}–{{max}} ₪"
+JOB_CTA = "הגשה מהירה וליווי אישי."
+
+ORG_DESCRIPTION = (
+    "משרד השמה בוטיקי לתפקידי ניהול נכסים, אחזקת מבנים, תפעול וכספים בחברות "
+    "נדל״ן בישראל"
+)
+ORG_LINKEDIN = "https://www.linkedin.com/company/rs-recruiting"
+ORG_AREA_COUNTRY = "ישראל"
+# Cities of the open jobs. No street address anywhere: the office is at home.
+ORG_AREA_CITIES = ("תל אביב", "בני ברק", "הרצליה", "כפר סבא", "צור יגאל")
+ORG_LOGO_PATH = "/logo-512.png"
+ARTICLE_BYLINE_TEMPLATE = "מאת: {{name}}"

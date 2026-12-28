@@ -30,6 +30,7 @@ from ._content import (
     HOME_STATEMENT,
     HOME_TAGLINE,
 )
+from ._meta import normalize_city
 from ._render import site_nav_html
 
 
@@ -38,7 +39,8 @@ def home_body_html(site_url: str, featured: Sequence[Job]) -> str:
     u = e(site_url)
     jobs_items = "".join(
         f'    <li><a href="{u}/jobs/{j.id}">'
-        f"<strong>{e(j.title.strip())}</strong> — {e(j.location.strip())}</a></li>\n"
+        f"<strong>{e(j.title.strip())}</strong> — "
+        f"{e(normalize_city(j.location))}</a></li>\n"
         for j in featured
     )
     sectors = "".join(
