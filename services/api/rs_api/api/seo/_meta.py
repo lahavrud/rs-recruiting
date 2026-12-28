@@ -44,6 +44,10 @@ _DEFINITE_REGIONS = frozenset(
         "הצפון",
         "הדרום",
         "השומרון",
+        "הקריות",
+        "העמקים",
+        "הבקעה",
+        "העמק",
     }
 )
 _HEBREW_START = re.compile(r"^[א-ת]")
@@ -70,6 +74,22 @@ def _shorten(text: str, limit: int) -> str:
     if opened > 0 and opened > cut.rfind(")"):
         cut = cut[:opened]
     return re.sub(r"[\s,.:;-]+$", "", cut) + "…"
+
+
+def _shorten_role(text: str, room: int) -> str:
+    """Shorten a role name for the title tag.
+
+    A name with a closed "(English name)" is cut right after the ")" when that
+    fits, so the English role is kept; otherwise it is cut at a word and gets an
+    ellipsis.
+    """
+    if len(text) <= room:
+        return text
+    end = -1
+    for m in re.finditer(r"\([^()]*\)", text):
+        if m.end() <= room:
+            end = m.end()
+    return text[:end] if end > 0 else _shorten(text, room)
 
 
 def _fill(template: str, **values: str) -> str:
@@ -100,7 +120,9 @@ def job_title_tag(title: str, location: str | None) -> str:
     # Keep the city (it is the keyword) and shorten the role name instead.
     room = TITLE_MAX - (len(full) - len(t))
     if room >= _MIN_TITLE_KEEP:
-        return _fill(JOB_TITLE_CITY_TEMPLATE, title=_shorten(t, room), city=city)
+        short = _fill(JOB_TITLE_CITY_TEMPLATE, title=_shorten_role(t, room), city=city)
+        # The cut may have freed room for the brand.
+        return short + SUFFIX if len(short) + len(SUFFIX) <= TITLE_MAX else short
     return _shorten(plain, TITLE_MAX)
 
 

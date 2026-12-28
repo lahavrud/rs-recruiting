@@ -76,7 +76,7 @@
       "salary_min": 30000,
       "salary_max": 32000
     },
-    "title": "דרושים מנהל/ת טכני/ת… בתל אביב",
+    "title": "דרושים מנהל/ת טכני/ת (Technical Facilities Manager) בתל אביב",
     "description": "חברת הייטק גדולה ומצליחה בתל אביב מתרחבת ומחפשת מנהל/ת טכני/ת עם ניסיון באחזקת מבנים ומערכות. תל אביב · שכר 30,000–32,000 ₪ · תנאים טובים, קרן השתלמות."
   },
   {
@@ -119,5 +119,44 @@
     },
     "title": "דרושים מנהל כספים בבני ברק | RS Recruiting",
     "description": "ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה… בני ברק · שכר 30,000–33,000 ₪ · קרן השתלמות."
+  },
+  {
+    "name": "cut after the closed parenthesis frees room for the brand",
+    "input": {
+      "title": "מנהל (Facility Manager) בכיר ואחראי על כל הנכסים ברחבי הארץ",
+      "location": "חיפה",
+      "short_description": "תיאור",
+      "tags": [],
+      "salary_min": 0,
+      "salary_max": 0
+    },
+    "title": "דרושים מנהל (Facility Manager) בחיפה | RS Recruiting",
+    "description": "תיאור. חיפה. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "unclosed parenthesis is cut before the opening one",
+    "input": {
+      "title": "מנהל אחזקה ראשי למתחם (בניין משרדים גדול ומתפתח ברחבי המרכז",
+      "location": "תל אביב",
+      "short_description": "תיאור",
+      "tags": [],
+      "salary_min": 0,
+      "salary_max": 0
+    },
+    "title": "דרושים מנהל אחזקה ראשי למתחם… בתל אביב | RS Recruiting",
+    "description": "תיאור. תל אביב. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "definite region with the new names",
+    "input": {
+      "title": "מזכיר",
+      "location": "הקריות",
+      "short_description": "תיאור",
+      "tags": [],
+      "salary_min": 0,
+      "salary_max": 0
+    },
+    "title": "דרושים מזכיר בקריות | RS Recruiting",
+    "description": "תיאור. הקריות. הגשה מהירה וליווי אישי."
   }
 ]

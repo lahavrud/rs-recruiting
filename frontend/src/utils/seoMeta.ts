@@ -18,7 +18,7 @@ const MIN_TAG_LEN = 4;
 
 const ELLIPSIS = "…";
 /** Regions whose name carries the definite article, so "ב" replaces the "ה". */
-const DEFINITE_REGIONS = new Set(["השרון", "הגליל", "הנגב", "הכרמל", "הערבה", "השפלה", "הגולן", "המרכז", "הצפון", "הדרום", "השומרון"]);
+const DEFINITE_REGIONS = new Set(["השרון", "הגליל", "הנגב", "הכרמל", "הערבה", "השפלה", "הגולן", "המרכז", "הצפון", "הדרום", "השומרון", "הקריות", "העמקים", "הבקעה", "העמק"]);
 
 const fill = (tpl: string, vars: Record<string, string>) =>
   tpl.replace(/\{\{(\w+)\}\}/g, (_, k: string) => vars[k] ?? "");
@@ -45,6 +45,21 @@ function shorten(text: string, max: number): string {
   return out.replace(/[\s,.:;-]+$/, "") + ELLIPSIS;
 }
 
+/**
+ * Shorten a role name for the title tag. A name with a closed "(English name)"
+ * is cut right after the ")" when that fits, so the English role is kept;
+ * otherwise it is cut at a word and gets an ellipsis.
+ */
+function shortenRole(text: string, room: number): string {
+  if (text.length <= room) return text;
+  let end = -1;
+  for (const m of text.matchAll(/\([^()]*\)/g)) {
+    const stop = m.index + m[0].length;
+    if (stop <= room) end = stop;
+  }
+  return end > 0 ? text.slice(0, end) : shorten(text, room);
+}
+
 export function withBrand(title: string): string {
   const t = clean(title);
   return t.includes(BRAND) ? t : `${t}${SUFFIX}`;
@@ -68,7 +83,9 @@ export function jobTitleTag(title: string, location: string | null | undefined):
   // Keep the city (it is the keyword) and shorten the role name instead.
   const room = TITLE_MAX - (full.length - t.length);
   if (room >= MIN_TITLE_KEEP) {
-    return fill(seo.job.titleCity, { title: shorten(t, room), city });
+    const short = fill(seo.job.titleCity, { title: shortenRole(t, room), city });
+    // The cut may have freed room for the brand.
+    return short.length + SUFFIX.length <= TITLE_MAX ? short + SUFFIX : short;
   }
   return shorten(plain, TITLE_MAX);
 }

@@ -2,13 +2,15 @@
 
 import json
 import re
+from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from httpx import AsyncClient
 
 from rs_api.api.seo import _content as c
-from rs_api.api.seo._jsonld import author_person, site
+from rs_api.api.seo._jsonld import author_person, job_posting, site
 from rs_api.api.seo._meta import (
     TITLE_MAX,
     job_description,
@@ -166,17 +168,13 @@ def test_index_html_og_description_matches_home():
 
 
 def test_job_posting_title_is_cleaned_like_the_spa():
-    from types import SimpleNamespace
-
-    from rs_api.api.seo._jsonld import job_posting
-
     job = SimpleNamespace(
         id=1,
         title=" חשמלאי   אחזקה ",
         description="x",
         requirements=[],
         published_at=None,
-        created_at=__import__("datetime").datetime(2026, 1, 1),
+        created_at=datetime(2026, 1, 1),
         location="בני-ברק ",
         salary_min=None,
         salary_max=None,
