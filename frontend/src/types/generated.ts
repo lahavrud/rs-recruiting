@@ -3220,6 +3220,8 @@ export interface components {
             /** Location */
             location: string;
             my_application?: components["schemas"]["MyApplicationInfo"] | null;
+            /** Published At */
+            published_at?: string | null;
             /** Requirements */
             requirements: components["schemas"]["JobRequirementItem"][];
             /** Salary Max */

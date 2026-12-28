@@ -3861,6 +3861,18 @@
               }
             ]
           },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
           "requirements": {
             "items": {
               "$ref": "#/components/schemas/JobRequirementItem"

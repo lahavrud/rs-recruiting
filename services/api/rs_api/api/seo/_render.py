@@ -7,13 +7,20 @@ helpers live alongside so the endpoints stay thin.
 
 import html
 import json
+from datetime import UTC, datetime
 
 from fastapi.responses import HTMLResponse
 
 from rs_shared.core.infrastructure.config import settings
 
 from ._content import (
-    JOBS_HEADLINE,
+    FOOTER_COPYRIGHT,
+    NAV_ABOUT,
+    NAV_ARTICLES,
+    NAV_CONTACT,
+    NAV_JOBS,
+    NAV_PRIVACY,
+    NAV_TERMS,
     OG_DESCRIPTION_LIMIT,
     SITE_NAME,
 )
@@ -79,6 +86,7 @@ def render_page(
         "</head>\n"
         "<body>\n"
         f"{body_html}\n"
+        f"{site_footer_html(site_url)}"
         "</body>\n"
         "</html>\n"
     )
@@ -88,14 +96,43 @@ def render_page(
 
 
 def site_nav_html(site_url: str) -> str:
+    """Main nav, with the same labels and targets as the SPA's PublicHeader."""
     e = html.escape
+    links = [
+        ("/", SITE_NAME),
+        ("/jobs", NAV_JOBS),
+        ("/articles", NAV_ARTICLES),
+        ("/about", NAV_ABOUT),
+        ("/contact", NAV_CONTACT),
+    ]
+    items = "".join(
+        f'    <li><a href="{e(site_url)}{path}">{e(label)}</a></li>\n'
+        for path, label in links
+    )
+    return f'<nav aria-label="ניווט ראשי">\n  <ul>\n{items}  </ul>\n</nav>\n'
+
+
+def site_footer_html(site_url: str) -> str:
+    """Footer links, same set as the SPA's PublicFooter (minus the cookie button)."""
+    e = html.escape
+    links = [
+        ("/jobs", NAV_JOBS),
+        ("/articles", NAV_ARTICLES),
+        ("/about", NAV_ABOUT),
+        ("/contact", NAV_CONTACT),
+        ("/privacy-policy", NAV_PRIVACY),
+        ("/terms", NAV_TERMS),
+    ]
+    items = "".join(
+        f'    <li><a href="{e(site_url)}{path}">{e(label)}</a></li>\n'
+        for path, label in links
+    )
     return (
-        '<nav aria-label="ניווט ראשי">\n'
-        "  <ul>\n"
-        f'    <li><a href="{e(site_url)}/">{e(SITE_NAME)}</a></li>\n'
-        f'    <li><a href="{e(site_url)}/jobs">{e(JOBS_HEADLINE)}</a></li>\n'
-        "  </ul>\n"
-        "</nav>\n"
+        "<footer>\n"
+        f"  <nav>\n  <ul>\n{items}  </ul>\n  </nav>\n"
+        f"  <p>&copy; {datetime.now(UTC).year} {e(SITE_NAME)}. "
+        f"{e(FOOTER_COPYRIGHT)}</p>\n"
+        "</footer>\n"
     )
 
 

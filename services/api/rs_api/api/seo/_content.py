@@ -8,11 +8,6 @@ OG_DESCRIPTION_LIMIT = 160
 # Cap on how many jobs we list in the prerendered job board for crawlers.
 JOBS_INDEX_LIMIT = 50
 
-# Google drops JobPostings from rich results after 6 months without an
-# explicit validThrough. 90 days matches typical Israeli recruitment cadence —
-# admins can refresh by editing the job (updated_at change → sitemap lastmod).
-JOB_POSTING_VALID_DAYS = 90
-
 # Routes that should never appear in search results: authenticated areas and
 # auth flow pages. Public routes (/, /jobs, /jobs/:id) remain crawlable.
 DISALLOWED_PATHS = (
@@ -29,13 +24,58 @@ DISALLOWED_PATHS = (
 # Hebrew copy for prerendered pages. Mirrors the SPA's `landing.seo.*` and
 # `publicJobs.board.*` i18n keys — duplicated here because the prerender
 # endpoints run server-side without access to the frontend's locale bundle.
-# Keep in sync with frontend/src/locales/he.json when wording changes.
+# Keep in sync with frontend/src/locales/he/*.json when wording changes
+# (tests/api/test_seo_locale_sync.py checks the landing and nav copy).
 HOME_TITLE = "RS Recruiting — גיוס ניהול ותפעול נכסים"
 HOME_HEADLINE = "גיוס לתפקידי ניהול ותפעול מבנים ונכסים"
 HOME_DESCRIPTION = (
     "משרד גיוס והשמה בוטיקי המתמחה בגיוס לתפקידי ניהול ותפעול מבנים ונכסים. "
     "חיפוש עבודה עם ליווי אישי ושיבוץ מדויק."
 )
+
+# Home page sections, mirroring frontend/src/locales/he/landing.json (hero,
+# sectors, featuredJobs, closing). The SPA's client logos carry no text.
+HOME_EYEBROW = "השמה בוטיקית · ניהול ותפעול נכסים"
+HOME_STATEMENT = (
+    "האנשים הנכונים",
+    "מנהלים את הנכסים הנכונים.",
+    "אנחנו מחברים ביניהם.",
+)
+HOME_TAGLINE = (
+    "משרד גיוס קטן שמכיר את השוק לעומק.",
+    "בלי מאגרים אינסופיים — רק התאמה אישית ומדויקת.",
+)
+HOME_ALL_JOBS = "לכל המשרות"
+HOME_EMPLOYERS_PROMPT = "מעסיקים?"
+HOME_EMPLOYERS_LINK = "דברו איתנו"
+HOME_SECTORS_TITLE = "אנחנו מגייסים בתחום אחד. לעומק."
+HOME_SECTORS_EYEBROW = "תחומי התמחות"
+HOME_SECTORS = (
+    ("ניהול נכסים", "מנהלי נכסים, מנהלי בניינים, ממונים על מתקנים"),
+    ("תחזוקה ותפעול", "טכנאים, מהנדסי מבנים, ראשי צוות תחזוקה"),
+    ("ביטחון ואחזקה", "מנהלי ביטחון, רכזי בטיחות, מנהלי מיקור חוץ"),
+)
+HOME_FEATURED_TITLE = "משרות נבחרות"
+HOME_FEATURED_SUBTITLE = (
+    "ההזדמנויות הבולטות בלוח כרגע. כל משרה נבדקה ואושרה - "
+    "ומאחוריה ליווי אישי, מההגשה ועד החתימה."
+)
+HOME_FEATURED_VIEW_ALL = "כל המשרות בתחום"
+HOME_CLOSING_TITLE = "בואו נמצא את ההתאמה."
+HOME_CLOSING_SUBTITLE = "המשרה הנכונה כבר מחכה בלוח. ואם אתם מגייסים - נשמח להכיר."
+HOME_CLOSING_COMPANIES_NOTE = "מעסיקים? הגישה לפלטפורמה בהזמנה בלבד -"
+HOME_CLOSING_COMPANIES_LINK = "צרו קשר ונתאם שיחה"
+
+# Site-wide nav and footer labels, mirroring `nav.*` and `landing.footer.*`
+# (PublicHeader / PublicFooter in AppShell.tsx).
+NAV_JOBS = "משרות"
+NAV_ARTICLES = "מאמרים"
+NAV_ABOUT = "אודות"
+NAV_CONTACT = "צרו קשר"
+NAV_PRIVACY = "מדיניות פרטיות"
+NAV_TERMS = "תנאי שימוש"
+FOOTER_COPYRIGHT = "כל הזכויות שמורות."
+
 JOBS_TITLE = "RS Recruiting — משרות פתוחות"
 JOBS_HEADLINE = "משרות בתחום ניהול ותפעול מבנים"
 JOBS_DESCRIPTION = (
@@ -50,7 +90,7 @@ ARTICLES_DESCRIPTION = (
     "מדריכים, ניתוחי שוק וטיפים לתפקידים בתחום ניהול ותפעול מבנים ונכסים בישראל."
 )
 
-# /about — mirrors frontend/src/locales/he.json `about.*`.
+# /about — mirrors frontend/src/locales/he/about.json.
 ABOUT_TITLE = "RS Recruiting — אודות"
 ABOUT_DESCRIPTION = (
     "הכירו את RS Recruiting — משרד גיוס והשמה בוטיקי המתמחה בניהול ותפעול נכסים ומבנים."
