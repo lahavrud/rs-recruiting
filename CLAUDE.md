@@ -85,6 +85,10 @@ Non-obvious constraints in `core/`:
   log correlation.
 - Storage and email are ABC + provider factories (`storage_local` for dev/test,
   `storage_s3` for prod) — code against the abstraction, never a provider.
+  Nothing may delete a key referenced by `retained_document`: a deleted
+  company's signed contract and signature stay at their original keys,
+  belong to no live row, and only the nightly purge deletes them
+  (`services/admin/retained_documents.py`, `docs/runbooks/retained-contracts.md`).
 - `health.py` backs the public `/health`, which is the ECS container health
   check, the Grafana Synthetic Monitoring uptime probe and the deploy smoke
   check. It returns 503 if any
