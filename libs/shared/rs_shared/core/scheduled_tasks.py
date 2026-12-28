@@ -65,6 +65,11 @@ _mfa_purged_counter = _meter.create_counter(
     name="purged_mfa_rows",
     description="Expired MFA challenges and abandoned enrolments deleted nightly",
 )
+_retained_documents_purged_counter = _meter.create_counter(
+    name="purged_retained_documents",
+    description="Retained contract files of deleted companies purged after 7 years",
+    unit="1",
+)
 _last_purge_ran_gauge = _meter.create_gauge(
     name="last_purge_ran_at",
     description="Unix timestamp of the last successful nightly cleanup run",
@@ -75,7 +80,7 @@ _last_purge_ran_gauge = _meter.create_gauge(
 async def nightly_cleanup_task() -> dict:
     """Nightly data-hygiene dispatcher.
 
-    Runs nine independent sub-tasks in sequence; a failure in one does not
+    Runs ten independent sub-tasks in sequence; a failure in one does not
     abort the rest. Each sub-task is wrapped in its own transaction.
 
     Triggered nightly by EventBridge Scheduler → SQS (message task key:
@@ -94,6 +99,9 @@ async def nightly_cleanup_task() -> dict:
         purge_stale_mfa_rows,
         purge_unactivated_candidate_users,
         redact_expired_email_outbox,
+    )
+    from rs_shared.services.admin.retained_documents import (
+        purge_expired_retained_documents,
     )
 
     results: dict[str, int | None] = {}
@@ -132,6 +140,9 @@ async def nightly_cleanup_task() -> dict:
         "purge_login_throttle", purge_expired_login_throttle
     )
     results["purge_mfa"] = await _run("purge_mfa", purge_stale_mfa_rows)
+    results["purge_retained_documents"] = await _run(
+        "purge_retained_documents", purge_expired_retained_documents
+    )
 
     attrs_env = {"environment": settings.environment}
     _purged_counter.add(results["purge_expired_candidates"] or 0, attrs_env)
@@ -143,6 +154,9 @@ async def nightly_cleanup_task() -> dict:
     _outbox_purged_counter.add(results["purge_email_outbox"] or 0, attrs_env)
     _login_throttle_purged_counter.add(results["purge_login_throttle"] or 0, attrs_env)
     _mfa_purged_counter.add(results["purge_mfa"] or 0, attrs_env)
+    _retained_documents_purged_counter.add(
+        results["purge_retained_documents"] or 0, attrs_env
+    )
     if any(v is not None for v in results.values()):
         _last_purge_ran_gauge.set(time.time(), attrs_env)
 

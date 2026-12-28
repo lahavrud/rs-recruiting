@@ -18,6 +18,7 @@ import JobBoardHero from "./components/JobBoardHero";
 import { FilterSidebarSkeleton, SearchBarSkeleton } from "./components/JobBoardSkeletons";
 import { getSalaryBounds } from "./components/jobBoardUtils";
 import JobCardGrid from "./components/JobCardGrid";
+import JobHubLinks from "./components/JobHubLinks";
 import MobileFilterDrawer from "./components/MobileFilterDrawer";
 
 import type { SalaryBounds } from "./components/JobBoardFilterPanel";
@@ -232,6 +233,7 @@ export default function JobBoardPage() {
       />
 
       <JobBoardHero initialQuery={initialQuery} onSearch={onSearch} />
+      <JobHubLinks className="mx-auto max-w-4xl px-6 pt-8" />
 
       {/* ── Job list ────────────────────────────────────────────────────── */}
       <div className="mx-auto max-w-4xl px-6 pt-10">

@@ -40,7 +40,9 @@ EXCLUDED_SOURCE_FILES: set[str] = {
     "services/api/rs_api/api/seo/_articles.py",
     "services/api/rs_api/api/seo/_content.py",
     "services/api/rs_api/api/seo/_home.py",
+    "services/api/rs_api/api/seo/_hubs.py",
     "services/api/rs_api/api/seo/_jsonld.py",
+    "services/api/rs_api/api/seo/_jsonld_article.py",
     "services/api/rs_api/api/seo/_meta.py",
     "services/api/rs_api/api/seo/_pages.py",
     "services/api/rs_api/api/seo/_render.py",
@@ -100,6 +102,7 @@ EXCLUDED_TEST_FILES: set[str] = {
     # modules via real HTTP. The package's internal _*.py files are listed in
     # EXCLUDED_SOURCE_FILES above for the same reason.
     "tests/api/test_seo.py",
+    "tests/api/test_seo_hubs.py",
     "tests/api/test_seo_locale_sync.py",
     "tests/api/test_seo_meta.py",
     # Executes data migrations' real SQL against a seeded database. Maps to
