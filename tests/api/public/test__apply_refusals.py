@@ -6,10 +6,14 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi import HTTPException
 from httpx import AsyncClient
+from sqlalchemy import select
 
 from rs_api.api.public import _apply_refusals
 from rs_api.api.public._apply_refusals import recording_refusals, refusal_code
-from rs_shared.models import Job
+from rs_shared.core.infrastructure.security import get_password_hash
+from rs_shared.enums import ApplicationStatus, UserRole
+from rs_shared.models import Application, Job, User
+from tests.conftest import TestSessionLocal
 
 _LOGGER = "rs_api.api.public._apply_refusals"
 _RESUME = {"resume": ("resume.pdf", b"%PDF-1.4\x00" * 4, "application/pdf")}
@@ -76,17 +80,50 @@ def test_recording_refusals_ignores_success_and_other_errors(caplog):
     counter.add.assert_not_called()
 
 
+async def _add_active_candidate(email: str) -> None:
+    async with TestSessionLocal() as session:
+        session.add(
+            User(
+                email=email,
+                hashed_password=get_password_hash(
+                    "Secret1!"  # pragma: allowlist secret
+                ),
+                role=UserRole.CANDIDATE,
+                is_active=True,
+            )
+        )
+        await session.commit()
+
+
+async def _set_application_status(
+    job_id: int | None, status: ApplicationStatus
+) -> None:
+    async with TestSessionLocal() as session:
+        app_row = (
+            await session.execute(
+                select(Application).where(Application.job_id == job_id)  # pyright: ignore[reportArgumentType]
+            )
+        ).scalar_one()
+        app_row.status = status
+        await session.commit()
+
+
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "error_code",
+    ["already_applied_editable", "already_applied_locked", "email_already_registered"],
+)
 @patch("rs_shared.services.public._application_helpers.queue_email")
-async def test_second_apply_logs_its_refusal_without_personal_data(
+async def test_apply_409_is_logged_and_counted_once_without_personal_data(
     mock_enqueue_email,
     public_client: AsyncClient,
     published_job: Job,
     test_db,
     caplog,
+    error_code: str,
 ):
-    """A re-apply 409 is logged with its code and the job only: no email,
-    name, phone or file key anywhere on the record."""
+    """Each 409 is logged and counted once with its code and the job only:
+    no email, name, phone or file key anywhere on the record."""
     mock_enqueue_email.return_value = "test-job-id"
     form = {
         "full_name": "Refused Twice",
@@ -96,18 +133,30 @@ async def test_second_apply_logs_its_refusal_without_personal_data(
         "terms_accepted": "true",
     }
     url = f"/api/jobs/{published_job.id}/apply"
-    with caplog.at_level(logging.INFO, logger=_LOGGER):
+    if error_code == "email_already_registered":
+        await _add_active_candidate(_EMAIL)
+    else:
         first = await public_client.post(url, data=form, files=_RESUME)
         assert first.status_code == 201
-        assert _refusals(caplog) == []
+    if error_code == "already_applied_locked":
+        await _set_application_status(
+            published_job.id, ApplicationStatus.APPROVED_BY_ADMIN
+        )
 
-        second = await public_client.post(url, data=form, files=_RESUME)
+    counter = MagicMock()
+    with (
+        patch.object(_apply_refusals, "_refused_counter", counter),
+        caplog.at_level(logging.INFO, logger=_LOGGER),
+    ):
+        refused = await public_client.post(url, data=form, files=_RESUME)
 
-    assert second.status_code == 409
+    assert refused.status_code == 409
+    assert refused.json()["detail"]["error_code"] == error_code
     [record] = _refusals(caplog)
-    assert record.error_code == "already_applied_editable"  # type: ignore[attr-defined]
+    assert record.error_code == error_code  # type: ignore[attr-defined]
     assert record.status_code == 409  # type: ignore[attr-defined]
     assert record.job_id == published_job.id  # type: ignore[attr-defined]
+    counter.add.assert_called_once_with(1, {"error_code": error_code})
     flat = repr(record.__dict__)
     for leaked in (_EMAIL, "Refused Twice", "050-555-5555", "resumes/"):
         assert leaked not in flat
