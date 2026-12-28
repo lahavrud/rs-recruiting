@@ -102,7 +102,7 @@ describe("AdminCompaniesPage: companies waiting for approval", () => {
       </MemoryRouter>,
     );
     await within(await pendingHeading()).findByText("3");
-    const [approve] = await screen.findAllByRole("button", { name: "אישור" });
+    const [approve] = await screen.findAllByRole("button", { name: /^אישור: / });
     await act(async () => approve.click());
     expect(svc.approveCompany).toHaveBeenCalledWith(1);
     expect(await within(await pendingHeading()).findByText("2")).toBeInTheDocument();
@@ -119,7 +119,7 @@ describe("AdminCompaniesPage: companies waiting for approval", () => {
     );
     expect((await screen.findAllByText("הקישור פג תוקף")).length).toBeGreaterThan(0);
     expect(screen.queryByText("אישור נשלח")).toBeNull();
-    const [resend] = await screen.findAllByRole("button", { name: "שליחת מייל אישור חדש" });
+    const [resend] = await screen.findAllByRole("button", { name: /^שליחת מייל אישור חדש: / });
     await act(async () => resend.click());
     expect(svc.approveCompany).toHaveBeenCalledWith(5);
     // Re-approved: a live link again, so the expired note gives way to the sent mark.

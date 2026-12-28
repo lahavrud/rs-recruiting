@@ -39,6 +39,7 @@ EXCLUDED_SOURCE_FILES: set[str] = {
     # only to satisfy the 200-line file cap, not for test isolation.
     "services/api/rs_api/api/seo/_articles.py",
     "services/api/rs_api/api/seo/_content.py",
+    "services/api/rs_api/api/seo/_home.py",
     "services/api/rs_api/api/seo/_jsonld.py",
     "services/api/rs_api/api/seo/_pages.py",
     "services/api/rs_api/api/seo/_render.py",
@@ -98,6 +99,7 @@ EXCLUDED_TEST_FILES: set[str] = {
     # modules via real HTTP. The package's internal _*.py files are listed in
     # EXCLUDED_SOURCE_FILES above for the same reason.
     "tests/api/test_seo.py",
+    "tests/api/test_seo_locale_sync.py",
     # Executes data migrations' real SQL against a seeded database. Maps to
     # alembic/versions/, which is outside SOURCE_TO_TEST_MAPPING and has no
     # per-module test convention.

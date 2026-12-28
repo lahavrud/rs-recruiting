@@ -42,7 +42,8 @@ export default function SortControl({
       trigger={
         <button
           type="button"
-          aria-label={ariaLabel}
+          // The visible choice stays in the name (WCAG 2.5.3), after what the control sorts.
+          aria-label={active ? `${ariaLabel}: ${active.label}` : ariaLabel}
           className={`${SELECT_CLS} flex w-full items-center justify-between gap-2 text-start transition-colors duration-200 active:scale-[0.99]`}
         >
           <span className="truncate">{active?.label ?? ariaLabel}</span>

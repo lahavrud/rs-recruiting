@@ -41,7 +41,7 @@ export default function Header({ onMenuToggle, isMenuOpen = false }: HeaderProps
           </svg>
         </button>
         <Link to={user?.role === UserRole.ADMIN ? "/admin" : "/dashboard"} className="flex items-center gap-2.5 transition hover:opacity-80">
-          <Logo size={26} />
+          <Logo size={26} isDecorative />
           <span className="text-sm font-medium text-white/55">{t("auth:appName")}</span>
         </Link>
       </div>

@@ -7,14 +7,12 @@ inside a ``<script type="application/ld+json">`` element.
 
 import html
 from collections.abc import Sequence
-from datetime import timedelta
 from typing import Any
 
 from rs_shared.models import Job
 
 from ._articles import Article
 from ._content import (
-    JOB_POSTING_VALID_DAYS,
     JOBS_HEADLINE,
     SITE_NAME,
 )
@@ -42,13 +40,15 @@ def description_html(job: Job) -> str:
 
 
 def job_posting(job: Job, site_url: str) -> dict:
-    valid_through = job.created_at + timedelta(days=JOB_POSTING_VALID_DAYS)
+    # No validThrough: the Job model has no planned end date, and Google says
+    # to omit the property when the expiry is unknown. An invented one marked
+    # still-open jobs as expired. Closed jobs 404 for crawlers instead.
+    date_posted = job.published_at or job.created_at
     posting: dict[str, Any] = {
         "@type": "JobPosting",
-        "title": job.title,
+        "title": job.title.strip(),
         "description": description_html(job),
-        "datePosted": job.created_at.isoformat(),
-        "validThrough": valid_through.isoformat(),
+        "datePosted": date_posted.isoformat(),
         "employmentType": "FULL_TIME",
         "directApply": True,
         "identifier": {
@@ -66,7 +66,7 @@ def job_posting(job: Job, site_url: str) -> dict:
             "@type": "Place",
             "address": {
                 "@type": "PostalAddress",
-                "addressLocality": job.location,
+                "addressLocality": job.location.strip(),
                 "addressCountry": "IL",
             },
         },
@@ -175,7 +175,7 @@ def item_list(jobs: list[Job], site_url: str) -> dict:
             {
                 "@type": "ListItem",
                 "position": i + 1,
-                "name": j.title,
+                "name": j.title.strip(),
                 "url": f"{site_url}/jobs/{j.id}",
             }
             for i, j in enumerate(jobs[:10])

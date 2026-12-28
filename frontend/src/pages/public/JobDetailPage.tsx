@@ -17,8 +17,6 @@ import { formatSalary } from "@/utils/salary";
 
 import JobLoadError from "./components/JobLoadError";
 
-const JOB_POSTING_VALID_DAYS = 90;
-
 function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -203,19 +201,12 @@ export default function JobDetailPage() {
   const applyDisabled = Boolean(myApp && !myApp.editable);
   const salaryStr = formatSalary(t, job.salary_min, job.salary_max, { perMonth: true });
 
-  // toISOString() throws on an invalid date, which would take the whole page
-  // down for a JSON-LD hint; drop validThrough instead (#1217).
-  const createdMs = new Date(job.created_at).getTime();
-  const validThrough = Number.isNaN(createdMs)
-    ? undefined
-    : new Date(createdMs + JOB_POSTING_VALID_DAYS * 86_400_000).toISOString();
-
   const jobPosting = {
     "@type": "JobPosting",
     title: job.title,
     description: buildDescriptionHtml(job),
-    datePosted: job.created_at,
-    validThrough,
+    // No validThrough: a job has no planned end date, and Google says to omit it then.
+    datePosted: job.published_at ?? job.created_at,
     employmentType: "FULL_TIME",
     directApply: true,
     identifier: {

@@ -125,8 +125,8 @@ export default function CandidateRecordPane({ candidateId, candidate, onDeleted 
                 <button
                   type="button"
                   onClick={() => setDeleteOpen(true)}
-                  aria-label={t("admin:candidates.deleteAction")}
-                  title={t("admin:candidates.deleteAction")}
+                  aria-label={t("admin:candidates.deleteNamed", { name: c.full_name })}
+                  title={t("admin:candidates.deleteNamed", { name: c.full_name })}
                   className="group inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-danger/30 text-danger transition hover:border-danger/50 hover:bg-danger/10 hover:text-danger"
                 >
                   <TrashIcon className="size-4" />

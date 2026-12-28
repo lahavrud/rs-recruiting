@@ -44,7 +44,7 @@ export default function CandidatesRailList({
             onClick={() => onView(c)}
             actions={
               <DropdownMenu
-                ariaLabel={t("admin:candidates.rowActionsLabel")}
+                ariaLabel={t("common:moreFor", { name: c.full_name })}
                 trigger={<KebabButton />}
               >
                 <DropdownMenuItem onSelect={() => onView(c)}>
