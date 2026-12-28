@@ -41,7 +41,7 @@ async def test_defaults_and_no_company_fk(session):
 
     assert row.id is not None
     assert row.created_at is not None
-    assert (row.signer_name, row.signed_at, row.signer_ip, row.terms_version) == (
+    assert (row.contact_name, row.signed_at, row.signer_ip, row.terms_version) == (
         None,
         None,
         None,

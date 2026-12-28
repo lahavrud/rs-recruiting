@@ -13,6 +13,7 @@ from rs_shared.core.infrastructure.pagination import (
     clamp_limit,
 )
 from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
+from rs_shared.core.infrastructure.transactions import defer_after_commit
 from rs_shared.core.services.storage import get_storage_provider
 from rs_shared.core.tasks import queue_email
 from rs_shared.enums import UserRole
@@ -34,6 +35,7 @@ from rs_shared.services.admin._helpers import validate_company_user_pending
 from rs_shared.services.admin.company_approval import approve_company  # re-exported
 from rs_shared.services.admin.retained_documents import (
     ContractRetention,
+    company_was_approved,
     plan_contract_retention,
     retain_contract_documents,
 )
@@ -75,10 +77,10 @@ def _company_files_to_delete(
 ) -> list[str]:
     """The company's storage keys, less those the contract retention takes over.
 
-    Read before the company row is deleted; the files go once the deletion
-    (and the retention, which may fail it) has run.
+    Read before the company row is deleted. The retained keys must never be
+    deleted here: the nightly purge deletes them after ``retain_until``.
     """
-    keep = retention.original_keys if retention else frozenset()
+    keep = retention.keys if retention else frozenset()
     return [
         key
         for key in (
@@ -90,11 +92,21 @@ def _company_files_to_delete(
     ]
 
 
-async def _delete_files(keys: list[str]) -> None:
-    """Delete storage files (best-effort)."""
+def _delete_files_after_commit(keys: list[str]) -> None:
+    """Delete storage files (best-effort) once the deletion has committed.
+
+    Before the commit, a rollback would leave the company pointing at files
+    that are gone.
+    """
+    if not keys:
+        return
     storage = get_storage_provider()
-    for key in keys:
-        await delete_file_best_effort(storage, key, _logger)
+
+    async def delete() -> None:
+        for key in keys:
+            await delete_file_best_effort(storage, key, _logger)
+
+    defer_after_commit(delete)
 
 
 async def list_pending_companies(
@@ -184,8 +196,11 @@ async def reject_company(
     )
 
     rejected_target_id = company_profile.id
-    # Only a company approved before (its link expired) has a contract to keep.
-    retention = plan_contract_retention(company_profile, approved=False)
+    # Pending, but approved before (its link expired): a contract was sent.
+    retention = plan_contract_retention(
+        company_profile,
+        approved=await company_was_approved(session, company_profile, active=False),
+    )
     files = _company_files_to_delete(company_profile, retention)
 
     # CompanyProfile, ActivationToken, RefreshToken, PasswordResetToken all
@@ -198,7 +213,7 @@ async def reject_company(
         await retain_contract_documents(
             session, retention, actor_user_id=actor_user_id, ip_address=ip_address
         )
-    await _delete_files(files)
+    _delete_files_after_commit(files)
 
     await record_audit_event(
         session,
@@ -266,9 +281,10 @@ async def delete_active_company(
 ) -> None:
     """Hard-delete a company. DB cascades through dependent rows.
 
-    An approved company's signed contract (PDF and signature) is kept for
-    7 years in ``retained_document`` (``retained_documents.py``); its other
-    files are deleted.
+    An approved company's signed contract (PDF and signature) stays in
+    storage, listed in ``retained_document`` (``retained_documents.py``)
+    until 7 years after the end of the tax year; its other files are deleted
+    after commit.
 
     CompanyProfile, Job, Application, ActivationToken, RefreshToken, and
     PasswordResetToken all cascade from user.id / companyprofile.id at the
@@ -287,7 +303,9 @@ async def delete_active_company(
         raise CompanyNotFoundError(f"Company user with ID {company_user_id} not found")
     user, cp = row
     cp_id = cp.id
-    retention = plan_contract_retention(cp, approved=user.is_active)
+    retention = plan_contract_retention(
+        cp, approved=await company_was_approved(session, cp, active=user.is_active)
+    )
     files = _company_files_to_delete(cp, retention)
 
     await audit_application_deletes(
@@ -304,7 +322,7 @@ async def delete_active_company(
         await retain_contract_documents(
             session, retention, actor_user_id=actor_user_id, ip_address=ip_address
         )
-    await _delete_files(files)
+    _delete_files_after_commit(files)
 
     await record_audit_event(
         session,

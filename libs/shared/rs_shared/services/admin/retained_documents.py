@@ -1,26 +1,25 @@
-"""Keep a deleted company's signed contract for 7 years, then purge it.
+"""Keep a deleted company's signed contract until 7 years after its tax year.
 
 Deleting a company (admin delete, reject, orphan-profile delete) deletes the
 company and everything it owns, except the signed service agreement: the
 bookkeeping instructions (הוראות מס הכנסה (ניהול פנקסי חשבונות), s. 25)
-require keeping business documents for years, and the owner decided
-(2026-12-28) to keep it 7 years from the deletion.
+require keeping business documents for 7 years from the end of the tax year
+they relate to. The owner decided (2026-12-28) to keep the contract; the
+architect set the clock (2026-12-28): until 31 December, Israel time, of the
+deletion's year plus 7.
 
-Two steps, so a deletion that fails leaves nothing behind:
+The files stay where they are. The deletion only records their existing
+storage keys in ``retained_document`` (one row per file, with an audit row)
+and leaves them out of the files it deletes; the nightly purge is the only
+thing that deletes them. Nothing is copied, so a deletion can't fail on
+storage, and no file can end up with no row pointing at it.
 
 1. ``plan_contract_retention`` (before the company row is deleted) reads what
-   must be kept from the profile. There is a contract once RS approved the
-   company: the account is active, or the approval generated the PDF. A
-   registration that was never approved has only the company's signature on
-   an offer RS did not accept, so it is deleted as before.
-2. ``retain_contract_documents`` (after the delete is flushed) copies each file
-   to the ``retained/`` storage prefix through the storage abstraction, writes
-   a ``retained_document`` row and an audit row per file, and deletes the
-   originals only after the transaction commits. A failure while copying
-   deletes the copies it made and propagates, so the deletion rolls back and
-   the company keeps its files. Losing the contract is the failure this
-   module exists to prevent, so a storage outage fails the deletion rather
-   than proceeding without it.
+   to keep from the profile. There is a contract once RS approved the
+   company (``company_was_approved``). A registration that was never approved
+   has only the company's signature on an offer RS did not accept, so it is
+   deleted as before.
+2. ``retain_contract_documents`` (in the same transaction) writes the rows.
 
 ``purge_expired_retained_documents`` is a sub-task of the nightly cleanup.
 """
@@ -30,34 +29,23 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
-from rs_shared.core.infrastructure.transactions import defer_after_commit
-from rs_shared.core.services.storage import StorageProvider, get_storage_provider
+from rs_shared.core.services.storage import get_storage_provider
 from rs_shared.enums import RetainedDocumentKind
-from rs_shared.models import CompanyProfile, RetainedDocument
+from rs_shared.models import AuditLog, CompanyProfile, RetainedDocument
 from rs_shared.services.utils.audit import record_audit_event
 
 _logger = logging.getLogger(__name__)
 
 RETENTION_YEARS = 7
+# The Israeli tax year is the calendar year, in Israel's time zone.
+_TAX_YEAR_TZ = ZoneInfo("Asia/Jerusalem")
 # Rows the nightly purge handles per run; the rest wait for the next night.
 _PURGE_BATCH = 200
-# Storage name (the provider swaps the stem for a fresh uuid, keeping the
-# folder and suffix) and content type of each kind's retained copy.
-_COPY_SPEC: dict[RetainedDocumentKind, tuple[str, str]] = {
-    RetainedDocumentKind.CONTRACT_PDF: (
-        "retained/contracts/contract.pdf",
-        "application/pdf",
-    ),
-    RetainedDocumentKind.AGREEMENT_SIGNATURE: (
-        "retained/signatures/signature.png",
-        "image/png",
-    ),
-}
 
 
 @dataclass(frozen=True)
@@ -67,16 +55,41 @@ class ContractRetention:
     company_profile_id: int
     company_name: str
     company_registration_number: str | None
-    signer_name: str | None
+    contact_name: str | None
     signed_at: datetime | None
     signer_ip: str | None
     terms_version: str | None
     files: tuple[tuple[RetainedDocumentKind, str], ...]
 
     @property
-    def original_keys(self) -> frozenset[str]:
-        """The company's own storage keys that the retention takes over."""
+    def keys(self) -> frozenset[str]:
+        """The storage keys the retention keeps; the deletion must not delete them."""
         return frozenset(key for _, key in self.files)
+
+
+async def company_was_approved(
+    session: AsyncSession, company_profile: CompanyProfile, *, active: bool
+) -> bool:
+    """Whether RS approved this company, so a contract exists.
+
+    An active account was approved. So was one whose approval generated the
+    PDF, or that has a ``company.approve`` audit row: approved, then the link
+    expired (the nightly purge deletes the token) or the PDF step failed
+    (it is best-effort). The audit log is never purged.
+    """
+    if active or company_profile.contract_pdf_url:
+        return True
+    return bool(
+        await session.scalar(
+            select(
+                exists().where(
+                    AuditLog.action == "company.approve",  # pyright: ignore[reportArgumentType]
+                    AuditLog.target_type == "CompanyProfile",  # pyright: ignore[reportArgumentType]
+                    AuditLog.target_id == company_profile.id,  # pyright: ignore[reportArgumentType]
+                )
+            )
+        )
+    )
 
 
 def plan_contract_retention(
@@ -84,9 +97,8 @@ def plan_contract_retention(
 ) -> ContractRetention | None:
     """What must survive this company's deletion, or None if nothing must.
 
-    ``approved``: the company's account is active. A profile whose approval
-    generated the contract PDF counts as approved too (approved, then the
-    link expired and the admin rejected it).
+    An approved company keeps whatever it has of the contract PDF and the
+    signature. A generated PDF always counts as approval.
     """
     cp = company_profile
     if not (approved or cp.contract_pdf_url):
@@ -101,14 +113,14 @@ def plan_contract_retention(
     )
     if not files:
         return None
-    signer = " ".join(
+    contact = " ".join(
         part for part in (cp.contact_first_name, cp.contact_last_name) if part
     )
     return ContractRetention(
         company_profile_id=cp.id,  # pyright: ignore[reportArgumentType]
         company_name=cp.name or "",
         company_registration_number=cp.company_id or None,
-        signer_name=signer or None,
+        contact_name=contact or None,
         signed_at=cp.agreement_signed_at,
         signer_ip=cp.acceptance_ip,
         terms_version=cp.terms_version,
@@ -116,18 +128,15 @@ def plan_contract_retention(
     )
 
 
-def years_after(moment: datetime, years: int) -> datetime:
-    """The same calendar moment ``years`` later; 29 February becomes the 28th."""
-    try:
-        return moment.replace(year=moment.year + years)
-    except ValueError:
-        return moment.replace(year=moment.year + years, day=28)
+def retain_until_for(deleted_at: datetime) -> datetime:
+    """The end of the deletion's tax year plus 7 years, in UTC.
 
-
-async def _copy(storage: StorageProvider, kind: RetainedDocumentKind, key: str) -> str:
-    name, content_type = _COPY_SPEC[kind]
-    data = await storage.download_file(key)
-    return await storage.upload_file(data, name, content_type)
+    31 December, 23:59:59 Israel time, of the year the deletion falls in
+    (Israel time) plus ``RETENTION_YEARS``.
+    """
+    year = deleted_at.astimezone(_TAX_YEAR_TZ).year + RETENTION_YEARS
+    end = datetime(year, 12, 31, 23, 59, 59, tzinfo=_TAX_YEAR_TZ)
+    return end.astimezone(timezone.utc)
 
 
 async def retain_contract_documents(
@@ -137,65 +146,45 @@ async def retain_contract_documents(
     actor_user_id: int | None = None,
     ip_address: str | None = None,
 ) -> list[RetainedDocument]:
-    """Copy the plan's files to ``retained/`` and record them. See the module doc.
+    """Record the plan's files in ``retained_document``, with an audit row each.
 
-    Call inside the deletion's ``transactional()`` block, after the company
-    row's delete is flushed, so a failure in the deletion itself can't leave
-    retained copies without a company deletion behind them.
+    Call inside the deletion's ``transactional()`` block. Storage is not
+    touched: a file that is already missing still gets its row (the purge
+    treats a missing file as deleted).
     """
-    storage = get_storage_provider()
     now = datetime.now(timezone.utc)
-    retain_until = years_after(now, RETENTION_YEARS)
-    copies: list[str] = []
-    rows: list[RetainedDocument] = []
-    try:
-        for kind, key in plan.files:
-            new_key = await _copy(storage, kind, key)
-            copies.append(new_key)
-            row = RetainedDocument(
-                kind=kind,
-                storage_key=new_key,
-                deleted_company_id=plan.company_profile_id,
-                company_name=plan.company_name,
-                company_registration_number=plan.company_registration_number,
-                signer_name=plan.signer_name,
-                signed_at=plan.signed_at,
-                signer_ip=plan.signer_ip,
-                terms_version=plan.terms_version,
-                retain_until=retain_until,
-                created_at=now,
-            )
-            session.add(row)
-            rows.append(row)
-        await session.flush()
-        for row in rows:
-            await record_audit_event(
-                session,
-                actor_user_id=actor_user_id,
-                action="company.contract_retained",
-                target_type="RetainedDocument",
-                target_id=row.id,  # pyright: ignore[reportArgumentType]
-                detail=(
-                    f"kind={RetainedDocumentKind(row.kind).value} "
-                    f"company_profile_id={plan.company_profile_id} "
-                    f"retain_until={retain_until.date().isoformat()}"
-                ),
-                ip_address=ip_address,
-            )
-    except Exception:
-        for new_key in copies:
-            await delete_file_best_effort(
-                storage, new_key, _logger, "retained copy of a failed company deletion"
-            )
-        raise
-
-    for _, key in plan.files:
-        # After commit: if the deletion rolls back, the company still
-        # points at its originals.
-        defer_after_commit(
-            lambda key=key: delete_file_best_effort(
-                storage, key, _logger, "original of a retained contract file"
-            )
+    retain_until = retain_until_for(now)
+    rows = [
+        RetainedDocument(
+            kind=kind,
+            storage_key=key,
+            deleted_company_id=plan.company_profile_id,
+            company_name=plan.company_name,
+            company_registration_number=plan.company_registration_number,
+            contact_name=plan.contact_name,
+            signed_at=plan.signed_at,
+            signer_ip=plan.signer_ip,
+            terms_version=plan.terms_version,
+            retain_until=retain_until,
+            created_at=now,
+        )
+        for kind, key in plan.files
+    ]
+    session.add_all(rows)
+    await session.flush()
+    for row in rows:
+        await record_audit_event(
+            session,
+            actor_user_id=actor_user_id,
+            action="company.contract_retained",
+            target_type="RetainedDocument",
+            target_id=row.id,  # pyright: ignore[reportArgumentType]
+            detail=(
+                f"kind={RetainedDocumentKind(row.kind).value} "
+                f"company_profile_id={plan.company_profile_id} "
+                f"retain_until={retain_until.isoformat()}"
+            ),
+            ip_address=ip_address,
         )
     return rows
 

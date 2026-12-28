@@ -10,7 +10,6 @@ from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, 
 from contextlib import ExitStack, asynccontextmanager, contextmanager
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
-from uuid import uuid4
 
 # Single source of truth for the test JWT secret.
 # Set with os.environ[] (not setdefault) so it always wins over any value that
@@ -281,30 +280,6 @@ def mock_storage_provider():
     mock.upload_file = AsyncMock(return_value="logos/test-logo.png")
     with patch(
         "rs_shared.services.auth.registration.get_storage_provider", return_value=mock
-    ):
-        yield mock
-
-
-@pytest.fixture(autouse=True)
-def mock_retention_storage():
-    """Storage for the contract retention of company deletions, for all tests.
-
-    A deleted approved company's contract is copied to ``retained/``
-    (``services/admin/retained_documents.py``): download, upload, then delete
-    the original. Registration's mock storage hands out one fixed key, which
-    can't be downloaded and would repeat a unique ``storage_key``, so this
-    store answers each upload with a fresh key. Tests that look at the files
-    patch a real ``LocalStorageProvider`` over it.
-    """
-    mock = MagicMock()
-    mock.download_file = AsyncMock(return_value=b"retained-bytes")
-    mock.upload_file = AsyncMock(
-        side_effect=lambda _data, name, _ct=None: f"{name}.{uuid4().hex}"
-    )
-    mock.delete_file = AsyncMock(return_value=True)
-    with patch(
-        "rs_shared.services.admin.retained_documents.get_storage_provider",
-        return_value=mock,
     ):
         yield mock
 

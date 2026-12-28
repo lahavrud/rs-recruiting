@@ -6,9 +6,10 @@ Create Date: 2026-12-28 12:00:00.000000
 
 Deleting a company used to delete its signed contract PDF and signature image
 at once. The bookkeeping instructions (s. 25) require keeping business
-documents for years, so the deletion now copies them to a ``retained/``
-storage prefix and records one row per file here; the nightly cleanup deletes
-file and row after ``retain_until`` (7 years from the deletion).
+documents for 7 years from the end of the tax year, so the deletion now leaves
+those files in storage and records one row per file here; the nightly cleanup
+deletes file and row after ``retain_until`` (31 December, Israel time, of the
+deletion's year plus 7).
 
 Expand-only: a new table, no backfill, nothing existing is touched or locked.
 The release before this one never reads it, so rolling the app back leaves it
@@ -61,7 +62,7 @@ def upgrade() -> None:
         sa.Column("deleted_company_id", sa.Integer(), nullable=False),
         sa.Column("company_name", sa.Text(), nullable=False),
         sa.Column("company_registration_number", sa.String(length=9), nullable=True),
-        sa.Column("signer_name", sa.String(length=201), nullable=True),
+        sa.Column("contact_name", sa.String(length=201), nullable=True),
         sa.Column("signed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("signer_ip", sa.String(length=45), nullable=True),
         sa.Column("terms_version", sa.String(length=20), nullable=True),

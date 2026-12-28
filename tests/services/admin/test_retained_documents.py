@@ -3,12 +3,14 @@
 Source: ``services/admin/retained_documents.py``.
 
 Storage is a real ``LocalStorageProvider`` under ``tmp_path``, so the tests see
-which files exist, not which mock calls were made.
+which files exist, not which mock calls were made. Deletions run inside
+``transactional()`` so the after-commit file deletes really run.
 """
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import func, select
@@ -21,22 +23,23 @@ from rs_shared.models import AuditLog, CompanyProfile, RetainedDocument, User
 from rs_shared.services.admin.companies import delete_active_company, reject_company
 from rs_shared.services.admin.company_profiles import delete_orphan_company_profile
 from rs_shared.services.admin.retained_documents import (
-    RETENTION_YEARS,
     plan_contract_retention,
     purge_expired_retained_documents,
-    years_after,
+    retain_until_for,
 )
 from rs_shared.services.exceptions import CompanyNotFoundError
+from rs_shared.services.utils.audit import record_audit_event
 
 _PDF = b"%PDF-1.7 signed contract"
 _PNG = b"\x89PNG signature"
 _LOGO = b"\x89PNG logo"
 _SIGNED_AT = datetime(2026, 3, 1, 9, 30, tzinfo=timezone.utc)
+_IL = ZoneInfo("Asia/Jerusalem")
 
 
 @pytest.fixture
 def storage(tmp_path: Path):
-    """One local store behind every module that deletes or retains files."""
+    """One local store behind every module that deletes files."""
     provider = LocalStorageProvider(storage_path=str(tmp_path))
     with (
         patch(
@@ -51,7 +54,8 @@ def storage(tmp_path: Path):
         yield provider
 
 
-def _exists(storage: LocalStorageProvider, key: str) -> bool:
+def _exists(storage: LocalStorageProvider, key: str | None) -> bool:
+    assert key is not None
     return (storage.storage_path / key).exists()
 
 
@@ -101,17 +105,32 @@ async def _retained(session: AsyncSession) -> list[RetainedDocument]:
     )
 
 
+async def _audits(session: AsyncSession, action: str) -> list[AuditLog]:
+    return list(
+        (
+            await session.execute(
+                select(AuditLog).where(AuditLog.action == action)  # pyright: ignore[reportArgumentType]
+            )
+        )
+        .scalars()
+        .all()
+    )
+
+
 # ── deletion keeps the contract ───────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
-async def test_delete_active_company_keeps_contract_and_signature(
+async def test_delete_active_company_keeps_contract_and_signature_in_place(
     session: AsyncSession, storage: LocalStorageProvider
 ):
     user, cp = await _company(session, storage, active=True)
-    cp_id, originals = cp.id, (cp.contract_pdf_url, cp.agreement_signature_url)
-    logo = cp.logo_url
-    assert logo is not None
+    cp_id, pdf_key, sig_key, logo = (
+        cp.id,
+        cp.contract_pdf_url,
+        cp.agreement_signature_url,
+        cp.logo_url,
+    )
     before = datetime.now(timezone.utc)
 
     async with transactional(session):
@@ -123,42 +142,27 @@ async def test_delete_active_company_keeps_contract_and_signature(
         )
 
     rows = await _retained(session)
-    assert [r.kind for r in rows] == [
-        RetainedDocumentKind.CONTRACT_PDF,
-        RetainedDocumentKind.AGREEMENT_SIGNATURE,
+    assert [(r.kind, r.storage_key) for r in rows] == [
+        (RetainedDocumentKind.CONTRACT_PDF, pdf_key),
+        (RetainedDocumentKind.AGREEMENT_SIGNATURE, sig_key),
     ]
-    pdf, sig = rows
-    assert pdf.storage_key.startswith("retained/contracts/")
-    assert sig.storage_key.startswith("retained/signatures/")
-    assert await storage.download_file(pdf.storage_key) == _PDF
-    assert await storage.download_file(sig.storage_key) == _PNG
+    # Kept where they were, byte for byte; only the logo goes.
+    assert await storage.download_file(pdf_key) == _PDF  # type: ignore[arg-type]
+    assert await storage.download_file(sig_key) == _PNG  # type: ignore[arg-type]
+    assert not _exists(storage, logo)
+    assert not (storage.storage_path / "retained").exists()
     for row in rows:
         assert row.deleted_company_id == cp_id
         assert row.company_name == "חברה בע״מ"
         assert row.company_registration_number == "512345678"
-        assert row.signer_name == "דנה לוי"
+        assert row.contact_name == "דנה לוי"
         assert row.signed_at == _SIGNED_AT
         assert row.signer_ip == "203.0.113.7"
         assert row.terms_version == "2.1"
-        assert row.retain_until >= years_after(before, RETENTION_YEARS)
-        assert row.retain_until < years_after(before, RETENTION_YEARS) + timedelta(
-            minutes=5
-        )
-    # The originals and the logo go; the company is gone.
-    assert not any(_exists(storage, k) for k in (*originals, logo))  # type: ignore[arg-type]
+        assert row.retain_until == retain_until_for(before)
     assert await session.get(CompanyProfile, cp_id) is None
 
-    audits = (
-        (
-            await session.execute(
-                select(AuditLog).where(
-                    AuditLog.action == "company.contract_retained"  # pyright: ignore[reportArgumentType]
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
+    audits = await _audits(session, "company.contract_retained")
     assert sorted(a.target_id for a in audits) == sorted(r.id for r in rows)
     assert all(a.actor_user_id == 7 for a in audits)
     assert all(a.target_type == "RetainedDocument" for a in audits)
@@ -171,13 +175,40 @@ async def test_active_company_without_pdf_keeps_its_signature(
     session: AsyncSession, storage: LocalStorageProvider
 ):
     """The approval's PDF generation is best-effort; the signature still proves it."""
-    user, _ = await _company(session, storage, active=True, with_pdf=False)
+    user, cp = await _company(session, storage, active=True, with_pdf=False)
+    signature = cp.agreement_signature_url
+
+    async with transactional(session):
+        await delete_active_company(user.id, session)  # pyright: ignore[reportArgumentType]
+
+    rows = await _retained(session)
+    assert [(r.kind, r.storage_key) for r in rows] == [
+        (RetainedDocumentKind.AGREEMENT_SIGNATURE, signature)
+    ]
+    assert _exists(storage, signature)
+
+
+@pytest.mark.asyncio
+async def test_approved_but_not_activated_without_pdf_keeps_its_signature(
+    session: AsyncSession, storage: LocalStorageProvider
+):
+    """Approved (audited), PDF step failed, never activated: still a contract."""
+    user, cp = await _company(session, storage, active=False, with_pdf=False)
+    await record_audit_event(
+        session,
+        actor_user_id=1,
+        action="company.approve",
+        target_type="CompanyProfile",
+        target_id=cp.id,  # pyright: ignore[reportArgumentType]
+    )
+    await session.commit()
 
     async with transactional(session):
         await delete_active_company(user.id, session)  # pyright: ignore[reportArgumentType]
 
     rows = await _retained(session)
     assert [r.kind for r in rows] == [RetainedDocumentKind.AGREEMENT_SIGNATURE]
+    assert _exists(storage, rows[0].storage_key)
 
 
 @pytest.mark.asyncio
@@ -191,7 +222,7 @@ async def test_never_approved_company_keeps_nothing(
         await delete_active_company(user.id, session)  # pyright: ignore[reportArgumentType]
 
     assert await _retained(session) == []
-    assert not any(_exists(storage, k) for k in keys)  # type: ignore[arg-type]
+    assert not any(_exists(storage, k) for k in keys)
 
 
 @pytest.mark.asyncio
@@ -200,14 +231,16 @@ async def test_reject_after_an_expired_approval_keeps_the_contract(
 ):
     """Approved (PDF generated), link expired, then rejected: a contract was sent."""
     user, cp = await _company(session, storage, active=False)
-    originals = (cp.contract_pdf_url, cp.agreement_signature_url)
+    kept = (cp.contract_pdf_url, cp.agreement_signature_url)
+    logo = cp.logo_url
 
     async with transactional(session):
         await reject_company(user.id, session, actor_user_id=1)  # pyright: ignore[reportArgumentType]
 
     rows = await _retained(session)
     assert {r.kind for r in rows} == set(RetainedDocumentKind)
-    assert not any(_exists(storage, k) for k in originals)  # type: ignore[arg-type]
+    assert all(_exists(storage, k) for k in kept)
+    assert not _exists(storage, logo)
 
 
 @pytest.mark.asyncio
@@ -221,7 +254,7 @@ async def test_reject_never_approved_keeps_nothing(
         await reject_company(user.id, session)  # pyright: ignore[reportArgumentType]
 
     assert await _retained(session) == []
-    assert not _exists(storage, signature)  # type: ignore[arg-type]
+    assert not _exists(storage, signature)
 
 
 @pytest.mark.asyncio
@@ -253,32 +286,38 @@ async def test_orphan_profile_with_a_contract_keeps_it(
 
 
 @pytest.mark.asyncio
-async def test_failed_copy_rolls_back_and_leaves_no_copies(
+async def test_a_missing_original_still_gets_its_row(
     session: AsyncSession, storage: LocalStorageProvider
 ):
-    """The signature copy fails after the PDF copy: the deletion must not happen."""
+    """Storage isn't read at deletion: a lost file can't block the deletion."""
+    user, cp = await _company(session, storage, active=True)
+    pdf_key = cp.contract_pdf_url
+    await storage.delete_file(pdf_key)  # type: ignore[arg-type]
+
+    async with transactional(session):
+        await delete_active_company(user.id, session)  # pyright: ignore[reportArgumentType]
+
+    assert pdf_key in [r.storage_key for r in await _retained(session)]
+
+
+@pytest.mark.asyncio
+async def test_rolled_back_deletion_deletes_no_file(
+    session: AsyncSession, storage: LocalStorageProvider
+):
+    """The logo is deleted after commit, so a rollback leaves every file."""
     user, cp = await _company(session, storage, active=True)
     cp_id = cp.id
-    originals = (cp.contract_pdf_url, cp.agreement_signature_url, cp.logo_url)
-    real_upload = storage.upload_file
+    keys = (cp.logo_url, cp.contract_pdf_url, cp.agreement_signature_url)
 
-    async def upload(data, name, content_type=None):
-        if name.startswith("retained/signatures/"):
-            raise ValueError("storage down")
-        return await real_upload(data, name, content_type)
-
-    with (
-        patch.object(storage, "upload_file", side_effect=upload),
-        pytest.raises(ValueError, match="storage down"),
-    ):
+    with pytest.raises(RuntimeError, match="boom"):
         async with transactional(session):
             await delete_active_company(user.id, session)  # pyright: ignore[reportArgumentType]
+            raise RuntimeError("boom")
 
     session.expire_all()
     assert await session.get(CompanyProfile, cp_id) is not None
     assert await _retained(session) == []
-    assert all(_exists(storage, k) for k in originals)  # type: ignore[arg-type]
-    assert list((storage.storage_path / "retained" / "contracts").iterdir()) == []
+    assert all(_exists(storage, k) for k in keys)
 
 
 @pytest.mark.asyncio
@@ -329,11 +368,32 @@ def test_plan_is_none_without_files():
     assert plan_contract_retention(cp, approved=True) is None
 
 
-def test_years_after_moves_29_february_to_the_28th():
-    leap = datetime(2028, 2, 29, 12, tzinfo=timezone.utc)
-    assert years_after(leap, 7) == datetime(2035, 2, 28, 12, tzinfo=timezone.utc)
-    expected = datetime(2033, 3, 1, 9, 30, tzinfo=timezone.utc)
-    assert years_after(_SIGNED_AT, 7) == expected
+# ── retain_until: end of the tax year + 7 ─────────────────────────────────────
+
+
+def _end_of_year_il(year: int) -> datetime:
+    return datetime(year, 12, 31, 23, 59, 59, tzinfo=_IL).astimezone(timezone.utc)
+
+
+@pytest.mark.parametrize(
+    ("deleted_at", "until_year"),
+    [
+        # 1 January, 00:30 Israel time, is still 31 December in UTC.
+        (datetime(2027, 1, 1, 0, 30, tzinfo=_IL), 2034),
+        (datetime(2027, 1, 1, 12, 0, tzinfo=_IL), 2034),
+        # 31 December, 23:30 Israel time: the deletion's year, not the next.
+        (datetime(2026, 12, 31, 23, 30, tzinfo=_IL), 2033),
+        (datetime(2026, 12, 31, 8, 0, tzinfo=timezone.utc), 2033),
+        # Mid-year and a leap day.
+        (datetime(2027, 2, 1, 10, 0, tzinfo=timezone.utc), 2034),
+        (datetime(2028, 2, 29, 10, 0, tzinfo=timezone.utc), 2035),
+    ],
+)
+def test_retain_until_is_the_end_of_the_tax_year_plus_seven(deleted_at, until_year):
+    until = retain_until_for(deleted_at.astimezone(timezone.utc))
+    assert until == _end_of_year_il(until_year)
+    assert until.tzinfo == timezone.utc
+    assert until.astimezone(_IL).date().isoformat() == f"{until_year}-12-31"
 
 
 # ── the nightly purge ─────────────────────────────────────────────────────────
@@ -347,9 +407,9 @@ async def _row(
     with_file: bool = True,
 ) -> RetainedDocument:
     key = (
-        await storage.upload_file(_PDF, "retained/contracts/contract.pdf")
+        await storage.upload_file(_PDF, "contracts/c.pdf")
         if with_file
-        else "retained/contracts/already-gone.pdf"
+        else "contracts/already-gone.pdf"
     )
     row = RetainedDocument(
         kind=RetainedDocumentKind.CONTRACT_PDF,
@@ -378,11 +438,7 @@ async def test_purge_removes_only_expired_documents(
     assert [r.id for r in await _retained(session)] == [kept.id]
     assert not _exists(storage, expired_key)
     assert _exists(storage, kept.storage_key)
-    audit = (
-        await session.execute(
-            select(AuditLog).where(AuditLog.action == "retained_document.purge")  # pyright: ignore[reportArgumentType]
-        )
-    ).scalar_one()
+    (audit,) = await _audits(session, "retained_document.purge")
     assert (audit.target_id, audit.actor_user_id) == (expired_id, None)
 
 

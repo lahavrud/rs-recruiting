@@ -19,6 +19,7 @@ from rs_shared.schemas import (
     CompanyProfileRead,
 )
 from rs_shared.services.admin.retained_documents import (
+    company_was_approved,
     plan_contract_retention,
     retain_contract_documents,
 )
@@ -119,7 +120,10 @@ async def delete_orphan_company_profile(
     )
     # Admin-created profiles carry no signed agreement today; if one ever
     # does, its contract outlives the profile like any company's.
-    retention = plan_contract_retention(profile, approved=False)
+    retention = plan_contract_retention(
+        profile,
+        approved=await company_was_approved(session, profile, active=False),
+    )
     await session.delete(profile)
     await session.flush()
     if retention:
