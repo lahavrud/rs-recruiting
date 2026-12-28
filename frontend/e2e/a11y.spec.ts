@@ -14,11 +14,24 @@ const JOB = PUBLIC_JOBS[0];
 /** Enough of axe's failure summary to name the colours and the ratio. */
 const SUMMARY_CHARS = 300;
 
+const HUB = "nihul-veachzakat-mivnim";
+const HUB_BODY = {
+  slug: HUB,
+  name: "אחזקה ותפעול נכסים",
+  h1: "דרושים באחזקת מבנים ותפעול נכסים",
+  intro: "משרות באחזקת מבנים ותפעול נכסים. אנחנו מגייסים לתפקידים האלה בליווי אישי.",
+  seo_title: "דרושים מנהל אחזקה | RS Recruiting",
+  seo_description: "משרות אחזקת מבנים.",
+  article_slugs: ["mah-ze-nihul-mabnim"],
+  jobs: PUBLIC_JOBS,
+};
+
 const PAGES = [
   "/",
   "/about",
   "/jobs",
   `/jobs/${JOB.id}`,
+  `/jobs/category/${HUB}`,
   `/jobs/${JOB.id}/apply`,
   "/articles",
   "/articles/mah-ze-nihul-mabnim",
@@ -45,6 +58,13 @@ async function mockApi(page: Page): Promise<void> {
       const { pathname } = new URL(route.request().url());
       if (pathname === "/api/public/jobs") {
         return route.fulfill({ json: { items: PUBLIC_JOBS, next_cursor: null } });
+      }
+      if (pathname === "/api/public/job-categories") {
+        const { slug, name } = HUB_BODY;
+        return route.fulfill({ json: [{ slug, name, job_count: PUBLIC_JOBS.length }] });
+      }
+      if (pathname === `/api/public/job-categories/${HUB}`) {
+        return route.fulfill({ json: HUB_BODY });
       }
       const one = /^\/api\/public\/jobs\/(\d+)$/.exec(pathname);
       const job = one && PUBLIC_JOBS.find((j) => j.id === Number(one[1]));

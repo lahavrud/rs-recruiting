@@ -282,7 +282,31 @@ class JobPublicRead(BaseModel):
     created_at: datetime
     # When the job went live; JobPosting `datePosted` (created_at is the draft date).
     published_at: datetime | None = None
+    # Slug of the job's hub (/jobs/category/<slug>), or None. Set by the service
+    # (rs_shared.services.public.job_categories), not read from the model.
+    category: str | None = None
     my_application: MyApplicationInfo | None = None
+
+
+class JobCategorySummary(BaseModel):
+    """A hub for the links on /jobs and the home page."""
+
+    slug: str
+    name: str
+    job_count: int
+
+
+class JobCategoryRead(BaseModel):
+    """A hub page: its copy and its open jobs, featured first."""
+
+    slug: str
+    name: str
+    h1: str
+    intro: str
+    seo_title: str
+    seo_description: str
+    article_slugs: list[str]
+    jobs: list[JobPublicRead]
 
 
 class JobContactEmailRequest(BaseModel):

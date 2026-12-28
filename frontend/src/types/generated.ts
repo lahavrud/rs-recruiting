@@ -1249,6 +1249,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/job-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Job Categories
+         * @description The job hubs with their open-job counts (links on /jobs and the home page).
+         */
+        get: operations["get_job_categories_api_public_job_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/job-categories/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Job Category
+         * @description One hub: its copy and open jobs. 404 for an unknown slug, 200 when empty.
+         */
+        get: operations["get_job_category_api_public_job_categories__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/jobs": {
         parameters: {
             query?: never;
@@ -3147,6 +3187,40 @@ export interface components {
             title: string;
         };
         /**
+         * JobCategoryRead
+         * @description A hub page: its copy and its open jobs, featured first.
+         */
+        JobCategoryRead: {
+            /** Article Slugs */
+            article_slugs: string[];
+            /** H1 */
+            h1: string;
+            /** Intro */
+            intro: string;
+            /** Jobs */
+            jobs: components["schemas"]["JobPublicRead"][];
+            /** Name */
+            name: string;
+            /** Seo Description */
+            seo_description: string;
+            /** Seo Title */
+            seo_title: string;
+            /** Slug */
+            slug: string;
+        };
+        /**
+         * JobCategorySummary
+         * @description A hub for the links on /jobs and the home page.
+         */
+        JobCategorySummary: {
+            /** Job Count */
+            job_count: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /**
          * JobCompanyContact
          * @description The company's contact person, as captured on its profile.
          */
@@ -3206,6 +3280,8 @@ export interface components {
          *     and list-endpoint responses leave it ``None``.
          */
         JobPublicRead: {
+            /** Category */
+            category?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -5850,6 +5926,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationSubmitted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_job_categories_api_public_job_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobCategorySummary"][];
+                };
+            };
+        };
+    };
+    get_job_category_api_public_job_categories__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobCategoryRead"];
                 };
             };
             /** @description Validation Error */
