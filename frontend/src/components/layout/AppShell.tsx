@@ -395,8 +395,12 @@ function isPublicShellPath(pathname: string): boolean {
 // container. The old record's address (/admin/applications/:id) shows the
 // job page's skeleton until it lands there, so it shares the layout. The bare
 // list views (/admin/candidates) are regular table pages and scroll with the page.
+// Only a page that has its own scrolling panes belongs here: <main> doesn't scroll
+// for these, so a plain page listed here is cut off at the screen's height. The
+// company page (/admin/companies/:id) is a plain page since #1313, and a long jobs
+// list on it could not be scrolled to while it was still listed.
 function isSplitPaneWorkspacePath(pathname: string): boolean {
-  return /^\/admin\/(candidates|applications|companies|jobs)\/\d+$/.test(pathname);
+  return /^\/admin\/(candidates|applications|jobs)\/\d+$/.test(pathname);
 }
 
 /* ── Shell ───────────────────────────────────────────────────────────────── */
