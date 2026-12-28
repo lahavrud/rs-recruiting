@@ -12,6 +12,9 @@ _logger = logging.getLogger(__name__)
 _post_commit_hooks: contextvars.ContextVar[
     list[Callable[[], Awaitable[object]]] | None
 ] = contextvars.ContextVar("_post_commit_hooks", default=None)
+_rollback_hooks: contextvars.ContextVar[
+    list[Callable[[], Awaitable[object]]] | None
+] = contextvars.ContextVar("_rollback_hooks", default=None)
 
 
 def defer_after_commit(fn: Callable[[], Awaitable[object]]) -> None:
@@ -28,6 +31,35 @@ def defer_after_commit(fn: Callable[[], Awaitable[object]]) -> None:
     hooks.append(fn)
 
 
+def defer_on_rollback(fn: Callable[[], Awaitable[object]]) -> None:
+    """Register an async callable to run if the current transaction rolls back.
+
+    For undoing a side effect outside the database that only a committed row
+    makes sense of, e.g. deleting a file uploaded for a row that never lands.
+    Must be called from within a `transactional()` block; on commit the
+    callables are discarded.
+
+    They run only when the body (or the final flush) raised, i.e. when nothing
+    was committed for certain. A failure of the COMMIT itself leaves the outcome
+    unknown, so they are skipped there: a stray file is preferable to a
+    committed row that points at a deleted one.
+
+    Raises RuntimeError when called outside of a transactional() context.
+    """
+    hooks = _rollback_hooks.get()
+    if hooks is None:
+        raise RuntimeError("defer_on_rollback() called outside of transactional()")
+    hooks.append(fn)
+
+
+async def _run_hooks(hooks: list[Callable[[], Awaitable[object]]], what: str) -> None:
+    for hook in hooks:
+        try:
+            await hook()
+        except Exception:
+            _logger.exception("%s hook failed", what)
+
+
 @asynccontextmanager
 async def transactional(session: AsyncSession) -> AsyncGenerator[None, None]:
     """Commit on success; rollback and re-raise on any exception.
@@ -41,8 +73,10 @@ async def transactional(session: AsyncSession) -> AsyncGenerator[None, None]:
     before the first DML statement.
 
     Side effects registered via defer_after_commit() run after the commit
-    succeeds and are discarded on rollback.  Hook failures are logged but
-    never propagate back to the caller or corrupt the HTTP response.
+    succeeds and are discarded on rollback; those registered via
+    defer_on_rollback() run after a rollback and are discarded on commit.
+    Hook failures are logged but never propagate back to the caller or
+    corrupt the HTTP response.
 
     Usage in API endpoints::
 
@@ -56,21 +90,28 @@ async def transactional(session: AsyncSession) -> AsyncGenerator[None, None]:
     block only needs to handle HTTP mapping of domain exceptions.
     """
     hooks: list[Callable[[], Awaitable[object]]] = []
+    undo_hooks: list[Callable[[], Awaitable[object]]] = []
     token = _post_commit_hooks.set(hooks)
-    committed = False
+    undo_token = _rollback_hooks.set(undo_hooks)
     try:
-        yield
-        await session.commit()
-        committed = True
-    except Exception:
-        await session.rollback()
-        raise
+        try:
+            yield
+            # Flushed apart from the COMMIT so a failure here is known to have
+            # written nothing (see ``defer_on_rollback``).
+            await session.flush()
+        except Exception:
+            try:
+                await session.rollback()
+            finally:
+                await _run_hooks(undo_hooks, "rollback")
+            raise
+        try:
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
     finally:
         _post_commit_hooks.reset(token)
+        _rollback_hooks.reset(undo_token)
 
-    if committed:
-        for hook in hooks:
-            try:
-                await hook()
-            except Exception:
-                _logger.exception("post-commit hook failed")
+    await _run_hooks(hooks, "post-commit")

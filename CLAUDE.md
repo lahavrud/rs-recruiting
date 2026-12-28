@@ -85,6 +85,12 @@ Non-obvious constraints in `core/`:
   log correlation.
 - Storage and email are ABC + provider factories (`storage_local` for dev/test,
   `storage_s3` for prod) — code against the abstraction, never a provider.
+- An upload made inside a request registers its own delete with
+  `defer_on_rollback` (`transactions.py`) right after it lands: a request that
+  fails later leaves no row pointing at the file, and nothing else would ever
+  find it. `validate_and_upload_resume` does it for every CV path; a new
+  upload path must too. Run the checks that can refuse the request before the
+  upload where you can.
 - `health.py` backs the public `/health`, which is the ECS container health
   check, the Grafana Synthetic Monitoring uptime probe and the deploy smoke
   check. It returns 503 if any

@@ -150,14 +150,21 @@ def _provide_post_commit_hooks_context():
     RuntimeError. Tests that need the deferred hooks to actually execute
     (so that @patch mocks observe the calls) should still wrap their service
     call in transactional() inside the test body, where mocks are active.
-    Tests that don't care whether the hook runs are unaffected.
+    Tests that don't care whether the hook runs are unaffected. The same goes
+    for defer_on_rollback(): a test that needs its hooks to run (e.g. an
+    upload removed when the request fails) wraps the call in transactional().
     """
-    from rs_shared.core.infrastructure.transactions import _post_commit_hooks
+    from rs_shared.core.infrastructure.transactions import (
+        _post_commit_hooks,
+        _rollback_hooks,
+    )
 
     token = _post_commit_hooks.set([])
+    undo_token = _rollback_hooks.set([])
     try:
         yield
     finally:
+        _rollback_hooks.reset(undo_token)
         _post_commit_hooks.reset(token)
 
 
