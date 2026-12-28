@@ -204,3 +204,39 @@ async def test_register_signature_invalid_png_rejected(session: AsyncSession):
                 logo_content_type=FAKE_LOGO_TYPE, agreement_signature=not_a_png
             ),
         )
+
+
+@pytest.mark.asyncio
+async def test_registration_failing_after_the_uploads_removes_both_files(tmp_path):
+    """Anything that fails after the logo and signature are stored (here the
+    invite check that follows in the same transaction) rolls the registration
+    back, and both files go with it."""
+    from rs_shared.core.infrastructure.transactions import transactional
+    from rs_shared.core.services.storage_local import LocalStorageProvider
+    from tests.conftest import TestSessionLocal
+
+    storage = LocalStorageProvider(storage_path=str(tmp_path))
+    with (
+        patch(
+            "rs_shared.services.auth.registration.get_storage_provider",
+            return_value=storage,
+        ),
+        pytest.raises(RuntimeError, match="invite already used"),
+    ):
+        async with TestSessionLocal() as s, transactional(s):
+            await register_company_user(
+                _make_user_create("rolled.back@example.com"),
+                s,
+                FAKE_LOGO,
+                FAKE_LOGO_NAME,
+                CompanyRegistrationData(
+                    logo_content_type=FAKE_LOGO_TYPE,
+                    agreement_signature=FAKE_SIGNATURE_B64,
+                ),
+            )
+            assert list((tmp_path / "logos").iterdir())
+            assert list((tmp_path / "signatures").iterdir())
+            raise RuntimeError("invite already used")
+
+    assert list((tmp_path / "logos").iterdir()) == []
+    assert list((tmp_path / "signatures").iterdir()) == []

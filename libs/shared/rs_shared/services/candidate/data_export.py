@@ -28,6 +28,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from rs_shared.core.infrastructure.security import hash_token
+from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
+from rs_shared.core.infrastructure.transactions import defer_on_rollback
 from rs_shared.core.services.storage import StorageProvider
 from rs_shared.models import (
     Application,
@@ -170,6 +172,13 @@ async def build_and_persist_export(
         file_content=zip_bytes,
         file_name=f"exports/{user_id}/{secrets.token_urlsafe(16)}.zip",
         content_type="application/zip",
+    )
+    # A full copy of the candidate's data: if the export row or its email
+    # never commits, nothing would ever find (or expire) this file.
+    defer_on_rollback(
+        lambda: delete_file_best_effort(
+            storage, storage_key, logger, context="export of a failed task"
+        )
     )
 
     raw_token = secrets.token_urlsafe(32)

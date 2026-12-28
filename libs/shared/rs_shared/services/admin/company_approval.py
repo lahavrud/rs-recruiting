@@ -16,6 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.infrastructure.security import hash_token
+from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
+from rs_shared.core.infrastructure.transactions import defer_on_rollback
 from rs_shared.core.services.storage import get_storage_provider
 from rs_shared.core.tasks import queue_email
 from rs_shared.models import ActivationToken
@@ -101,6 +103,13 @@ async def approve_company(
                     pdf_bytes,
                     f"contracts/{company_profile.company_id}_contract.pdf",
                     "application/pdf",
+                )
+                # Regenerated from the stored signature: if the approval
+                # rolls back, no row points at this copy.
+                defer_on_rollback(
+                    lambda: delete_file_best_effort(
+                        storage, pdf_key, _logger, context="failed approval"
+                    )
                 )
                 company_profile.contract_pdf_url = pdf_key
                 await session.flush()

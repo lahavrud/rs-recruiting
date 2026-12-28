@@ -193,3 +193,36 @@ async def test_approve_company_writes_audit_row(
     assert matching[0].actor_user_id == 42
     assert matching[0].ip_address == "10.0.0.1"
     assert matching[0].target_type == "CompanyProfile"
+
+
+@pytest.mark.asyncio
+@patch("rs_shared.services.admin.company_approval.generate_signed_contract")
+@patch("rs_shared.services.admin.company_approval.get_storage_provider")
+async def test_an_approval_that_rolls_back_deletes_its_contract_copy(
+    mock_storage, mock_pdf, session: AsyncSession
+):
+    """The contract PDF is uploaded mid-approval: if the approval then fails,
+    no row points at it, so it is deleted."""
+    from rs_shared.core.infrastructure.transactions import transactional
+    from tests.conftest import TestSessionLocal
+
+    mock_pdf.return_value = b"%PDF-fake"
+    storage = mock_storage.return_value
+    storage.download_file = AsyncMock(return_value=b"fake-sig-bytes")
+    storage.upload_file = AsyncMock(return_value="contracts/k.pdf")
+    storage.delete_file = AsyncMock(return_value=True)
+    user = await _register(_company_create("undo@example.com", "Undo Co"), session)
+    user_id = user.id
+
+    with (
+        patch(
+            "rs_shared.services.admin.company_approval.queue_email",
+            AsyncMock(side_effect=RuntimeError("outbox down")),
+        ),
+        pytest.raises(RuntimeError, match="outbox down"),
+    ):
+        async with TestSessionLocal() as s, transactional(s):
+            await approve_company(user_id, s)
+
+    storage.upload_file.assert_awaited_once()
+    storage.delete_file.assert_awaited_once_with("contracts/k.pdf")

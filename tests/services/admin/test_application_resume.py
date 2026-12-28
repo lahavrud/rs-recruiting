@@ -260,3 +260,50 @@ async def test_the_candidates_filename_is_cleaned(
 async def test_missing_application(session: AsyncSession, test_db):
     with pytest.raises(ApplicationNotFoundError):
         await _replace(session, 999_999, _storage())
+
+
+def _cv_files(root) -> list[str]:
+    return sorted(p.name for p in (root / "resumes").iterdir())
+
+
+@pytest.mark.asyncio
+async def test_a_refused_replace_stores_no_file(
+    session: AsyncSession, published_job: Job, tmp_path
+):
+    """The withdrawn check runs before the upload."""
+    from rs_shared.core.services.storage_local import LocalStorageProvider
+
+    app = await _seed(session, published_job, status=ApplicationStatus.WITHDRAWN)
+    storage = LocalStorageProvider(storage_path=str(tmp_path))
+
+    with pytest.raises(ApplicationNotEditableError):
+        await _replace(session, app.id, storage)  # pyright: ignore[reportArgumentType]
+
+    assert _cv_files(tmp_path) == []
+
+
+@pytest.mark.asyncio
+async def test_a_replace_failing_after_the_upload_removes_the_new_file(
+    session: AsyncSession, published_job: Job, tmp_path
+):
+    """The replace rolls back, so no row points at the uploaded file: it goes."""
+    from rs_shared.core.services.storage_local import LocalStorageProvider
+
+    app = await _seed(session, published_job)
+    app_id = app.id
+    storage = LocalStorageProvider(storage_path=str(tmp_path))
+
+    with (
+        patch(
+            "rs_shared.services.admin.application_resume.record_audit_event",
+            AsyncMock(side_effect=RuntimeError("audit down")),
+        ),
+        pytest.raises(RuntimeError, match="audit down"),
+    ):
+        await _replace(session, app_id, storage)  # pyright: ignore[reportArgumentType]
+
+    assert _cv_files(tmp_path) == []
+    stored = await session.scalar(
+        select(Application.resume_path).where(Application.id == app_id)  # pyright: ignore[reportArgumentType]
+    )
+    assert stored == OLD

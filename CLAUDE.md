@@ -89,6 +89,12 @@ Non-obvious constraints in `core/`:
   company's signed contract and signature stay at their original keys,
   belong to no live row, and only the nightly purge deletes them
   (`services/admin/retained_documents.py`, `docs/runbooks/retained-contracts.md`).
+- An upload made inside a request registers its own delete with
+  `defer_on_rollback` (`transactions.py`) right after it lands: a request that
+  fails later leaves no row pointing at the file, and nothing else would ever
+  find it. `validate_and_upload_resume` does it for every CV path; a new
+  upload path must too. Run the checks that can refuse the request before the
+  upload where you can.
 - `health.py` backs the public `/health`, which is the ECS container health
   check, the Grafana Synthetic Monitoring uptime probe and the deploy smoke
   check. It returns 503 if any
