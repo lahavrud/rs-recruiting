@@ -250,7 +250,7 @@ async def test_groups_by_job_and_truncates_long_lists(
     # Several jobs: the button goes to the admin home, each title to its job.
     home = f"{settings.frontend_base_url}/login?redirect=/admin"
     assert f'href="{home}"' in html
-    assert digest.body.endswith(f"מעבר לניהול מועמדויות: {home}")
+    assert f"מעבר לניהול מועמדויות:\n{home}" in digest.body
     for job in (published_job, quiet_job):
         url = _job_url(job)
         assert f'href="{url}"' in html
@@ -353,4 +353,4 @@ async def test_single_job_button_opens_that_job(
     url = _job_url(published_job)
     assert "%3Fstage%3Dnew" in url  # the redirect's own "?" is encoded
     assert (digest.html_body or "").count(f'href="{url}"') == 2  # title + button
-    assert digest.body.endswith(f"מעבר לניהול מועמדויות: {url}")
+    assert f"מעבר לניהול מועמדויות:\n{url}" in digest.body

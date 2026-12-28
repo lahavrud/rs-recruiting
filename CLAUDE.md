@@ -148,8 +148,8 @@ dispatcher can't read them. Unsuppressing is manual:
 
 Each email is an `EmailBlocks` (subject, preheader, blocks) in
 `rs_shared/templates/email_types.py`, keyed by email type. `email.render_email`
-renders the HTML (inside `emails/_base.html`, which holds the locked logo,
-footer and legal links) and the plain text from the same blocks, so wording
+renders the HTML (inside `emails/_base.html`, which holds the locked logo and
+footer) and the plain text from the same blocks, so wording
 never lives in two places; services call `build_*_email(...)` and pass
 `.as_message()` to `queue_email`. Never add a plain-text literal at a call
 site. Whitespace in the HTML is pinned byte for byte by

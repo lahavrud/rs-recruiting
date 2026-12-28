@@ -10,10 +10,10 @@ Text in a block is a template with ``{field}`` placeholders. A field may carry
 an HTML emphasis, ``{job:strong}`` or ``{company:copper}`` (text ignores it).
 Field values are escaped at render; the literal text is ours. A ``\\n`` in a
 template is a source line wrap: HTML keeps it as a wrap, text joins with a
-space. Placeholders are strict: an unknown one raises ``KeyError``.
+space. Placeholders are strict: an unknown field or style raises ``KeyError``.
 
-Locked parts stay out of anything an admin may edit later: the logo, footer,
-legal links and unsubscribe lines live in ``_base.html``, and the blocks here
+Locked parts stay out of anything an admin may edit later: the logo and the
+footer (jobs, about and support links) live in ``_base.html``, and the blocks here
 that carry links or layout (button, rule, details, support line) are
 ``locked``. Only the subject, preheader and the text of heading/paragraph/
 sign-off blocks are editable, and only the placeholders an ``EmailType``
@@ -30,6 +30,15 @@ from markupsafe import Markup, escape
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif"
 
 _FIELD = re.compile(r"\{(\w+)(?::(\w+))?\}")
+_STYLES = {None, "strong", "copper"}
+
+
+def _style(m: re.Match[str]) -> str | None:
+    style = m.group(2)
+    if style not in _STYLES:
+        raise KeyError(f"unknown style {style!r} in {m.group(0)}")
+    return style
+
 
 # tone -> (css class, font-size, line-height, palette colour)
 _TONES = {
@@ -189,7 +198,7 @@ def _html(text: str, fields: Mapping[str, Any], c: Mapping[str, str]) -> Markup:
     pos = 0
     for m in _FIELD.finditer(text):
         out += Markup(_lite(text[pos : m.start()]).replace("\n", "\n  "))
-        out += _emph(escape(fields[m.group(1)]), m.group(2), c)
+        out += _emph(escape(fields[m.group(1)]), _style(m), c)
         pos = m.end()
     return out + Markup(_lite(text[pos:]).replace("\n", "\n  "))
 
@@ -201,6 +210,7 @@ def _plain(text: str, fields: Mapping[str, Any]) -> str:
     for m in _FIELD.finditer(text):
         out.append(text[pos : m.start()].replace("\n", " "))
         out.append(str(fields[m.group(1)]))
+        _style(m)
         pos = m.end()
     out.append(text[pos:].replace("\n", " "))
     return "".join(out)
@@ -471,7 +481,7 @@ def _block_text(b: Block, f: Mapping[str, Any]) -> str | None:
         case Rule():
             return None
         case Button() | LinkLine():
-            return f"{b.label}: {f[b.url]}"
+            return f"{b.label}:\n{f[b.url]}"
         case NumberedList():
             return "\n".join(f"{i}. {_plain(t, f)}" for i, t in enumerate(b.items, 1))
         case Details():
@@ -484,7 +494,11 @@ def _block_text(b: Block, f: Mapping[str, Any]) -> str | None:
 
 
 def render_text(blocks: tuple[Block, ...], fields: Mapping[str, Any]) -> str:
-    """The same blocks as plain text: one paragraph per block."""
+    """The same blocks as plain text: one paragraph per block.
+
+    A closing line with the support address is added unless the text already
+    carries it (the HTML has it in the locked footer, which text has no copy of).
+    """
     parts = []
     for b in blocks:
         if _skipped(b, fields):
@@ -492,4 +506,8 @@ def render_text(blocks: tuple[Block, ...], fields: Mapping[str, Any]) -> str:
         part = _block_text(b, fields)
         if part is not None:
             parts.append(part)
-    return "\n\n".join(parts)
+    text = "\n\n".join(parts)
+    support = fields.get("support_email")
+    if support and support not in text:
+        text += f"\n\nלשאלות ופניות: {support}"
+    return text

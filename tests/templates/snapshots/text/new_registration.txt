@@ -11,4 +11,7 @@ Subject: בקשת הרשמה חדשה ממתינה לאישור – RS Recruitin
 דוא"ל: dana@example.com
 נייד: 050-1234567
 
-מעבר לניהול חברות: https://rs.test/login?redirect=/admin/companies
+מעבר לניהול חברות:
+https://rs.test/login?redirect=/admin/companies
+
+לשאלות ופניות: support@rs.test

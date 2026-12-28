@@ -5,6 +5,7 @@ import pytest
 from rs_shared.templates.email import render_email
 from rs_shared.templates.email_blocks import (
     Button,
+    DigestJobs,
     EmailBlocks,
     Heading,
     Para,
@@ -61,7 +62,7 @@ def test_button_is_a_link_in_html_and_label_url_in_text():
     blocks = (Button("לחצו", "url"),)
     fields = {"url": "https://x.test/?a=1&b=2"}
     assert 'href="https://x.test/?a=1&amp;b=2"' in render_html(blocks, fields, PALETTE)
-    assert render_text(blocks, fields) == "לחצו: https://x.test/?a=1&b=2"
+    assert render_text(blocks, fields) == "לחצו:\nhttps://x.test/?a=1&b=2"
 
 
 def test_rule_is_html_only_and_signoff_is_two_lines_in_text():
@@ -87,3 +88,42 @@ def test_as_message_is_what_queue_email_takes():
     email = render_email("rejection", {"company": "Acme"})
     assert set(email.as_message()) == {"subject", "body", "html_body"}
     assert email.as_message()["body"] == email.text
+
+
+def test_unknown_style_raises_like_an_unknown_field():
+    with pytest.raises(KeyError):
+        render_html((Para("{job:bold}"),), {"job": "x"}, PALETTE)
+    with pytest.raises(KeyError):
+        render_text((Para("{job:bold}"),), {"job": "x"})
+
+
+def test_a_value_that_looks_like_a_placeholder_is_not_expanded():
+    fields = {"a": "{b}", "b": "BOOM"}
+    assert render_text((Para("{a}"),), fields) == "{b}"
+    assert "{b}" in render_html((Para("{a}"),), fields, PALETTE)
+    assert fill("{a}", fields) == "{b}"
+
+
+def test_text_ends_with_the_support_address_unless_it_is_already_there():
+    fields = {"support_email": "help@rs.test"}
+    assert render_text((Para("שלום"),), fields).endswith("לשאלות ופניות: help@rs.test")
+    already = render_text((Para("כתבו ל-{support_email}"),), fields)
+    assert already == "כתבו ל-help@rs.test"
+
+
+def test_digest_applicant_with_an_empty_status_label():
+    jobs = [
+        {
+            "title": "T",
+            "url": "https://x.test/1",
+            "company_name": "C",
+            "count": 1,
+            "applicants": [{"name": "דנה", "status_label": ""}],
+            "more": 0,
+        }
+    ]
+    fields = {"jobs": jobs, "others": None}
+    text = render_text((DigestJobs(),), fields)
+    assert "  • דנה" in text and "—  " not in text and "• דנה —" not in text
+    html = render_html((DigestJobs(),), fields, PALETTE)
+    assert "דנה" in html and "— " not in html.split("דנה", 1)[1].split("</p>")[0]

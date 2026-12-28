@@ -2,7 +2,17 @@
 
 import re
 
-from rs_shared.templates.email_blocks import Details, Heading, NumberedList, Para
+from rs_shared.templates.email_blocks import (
+    Button,
+    Details,
+    DigestJobs,
+    Heading,
+    LinkLine,
+    NumberedList,
+    Para,
+    Rule,
+    SupportLine,
+)
 from rs_shared.templates.email_types import EMAIL_TYPES
 
 EDITABLE = {
@@ -36,14 +46,15 @@ def test_editable_text_only_uses_allowed_fields():
         for b in t.default.blocks:
             if isinstance(b, (Heading, Para)):
                 texts.append(b.text)
-            elif isinstance(b, (NumberedList, Details)):
-                continue
+            elif isinstance(b, NumberedList):
+                texts.extend(b.items)
         used = {m for text in texts for m in _PLACEHOLDER.findall(text)}
         assert used <= set(t.fields), (t.id, used - set(t.fields))
 
 
 def test_locked_blocks_carry_the_links_and_layout():
+    locked = (Button, Rule, SupportLine, Details, LinkLine, DigestJobs)
     for t in EMAIL_TYPES.values():
         for b in t.default.blocks:
-            if type(b).__name__ in {"Button", "Rule", "SupportLine", "Details"}:
-                assert b.locked
+            if isinstance(b, locked):
+                assert b.locked, (t.id, b)

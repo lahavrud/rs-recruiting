@@ -8,6 +8,10 @@ Subject: ברוכים הבאים ל-RS Recruiting
 2. מלאו את הפרופיל האישי והעלו קורות חיים
 3. עקבו אחרי סטטוס ההגשות שלכם באזור האישי
 
-למשרות הפתוחות: https://rs.test/login?redirect=/jobs
+למשרות הפתוחות:
+https://rs.test/login?redirect=/jobs
 
-לניהול הפרופיל וההגשות שלכם: https://rs.test/login?redirect=/candidate/profile
+לניהול הפרופיל וההגשות שלכם:
+https://rs.test/login?redirect=/candidate/profile
+
+לשאלות ופניות: support@rs.test

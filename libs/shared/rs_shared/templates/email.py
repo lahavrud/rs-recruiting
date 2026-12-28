@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from markupsafe import Markup, escape
+from markupsafe import Markup
 from premailer import transform as _premailer_transform
 
 from rs_shared.core.infrastructure.config import settings as _settings
@@ -32,8 +32,6 @@ from rs_shared.templates.email_blocks import (
     render_text,
 )
 from rs_shared.templates.email_types import EMAIL_TYPES
-
-logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Jinja2 environment
@@ -47,17 +45,6 @@ _env = Environment(
     trim_blocks=True,
     lstrip_blocks=True,
 )
-
-
-def _company_filter(name: str) -> Markup:
-    """Copper-accent company name — mirrors <CompanyName> in the frontend."""
-    copper = PALETTE["c_copper"]  # accessed lazily; PALETTE is built at module load
-    return Markup(
-        f'<span style="color:{copper};font-weight:500;">{escape(name)}</span>'
-    )
-
-
-_env.filters["company"] = _company_filter
 
 
 _LOGO_PATH = Path(__file__).parent.parent / "assets" / "rs-logo-email.png"

@@ -7,4 +7,7 @@ Subject: משרה חדשה ממתינה לאישור – RS Recruiting
 מיקום: תל אביב
 מזהה: #7
 
-מעבר לניהול משרות: https://rs.test/admin/jobs/7
+מעבר לניהול משרות:
+https://rs.test/admin/jobs/7
+
+לשאלות ופניות: support@rs.test

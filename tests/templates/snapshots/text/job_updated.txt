@@ -8,4 +8,7 @@ Subject: פרסום משרה עודכן – RS Recruiting
 מזהה: #7
 סטטוס: OPEN
 
-מעבר לניהול משרות: https://rs.test/admin/jobs/7
+מעבר לניהול משרות:
+https://rs.test/admin/jobs/7
+
+לשאלות ופניות: support@rs.test

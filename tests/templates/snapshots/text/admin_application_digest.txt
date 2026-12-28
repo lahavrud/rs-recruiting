@@ -15,4 +15,7 @@ Backend <Engineer> (Acme & Sons) — 12
 
 ועוד 2 משרות
 
-מעבר לניהול מועמדויות: https://rs.test/login?redirect=/admin
+מעבר לניהול מועמדויות:
+https://rs.test/login?redirect=/admin
+
+לשאלות ופניות: support@rs.test

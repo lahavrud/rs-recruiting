@@ -9,4 +9,7 @@ Backend <Engineer> (Acme & Sons) — 12
   • Dana Levi — ממתין לבדיקה
   ועוד 11
 
-מעבר לניהול מועמדויות: https://rs.test/login?redirect=/admin/jobs/1
+מעבר לניהול מועמדויות:
+https://rs.test/login?redirect=/admin/jobs/1
+
+לשאלות ופניות: support@rs.test
