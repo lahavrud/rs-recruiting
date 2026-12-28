@@ -238,8 +238,6 @@ the support address instead. The text is right-to-left. All are sent from norepl
 
 > הוזמנתם להצטרף ל-RS Recruiting
 >
-> שלום Sample Contact,
->
 > קיבלתם הזמנה אישית להירשם לפלטפורמת RS Recruiting ולהתחיל לפרסם משרות ולמצוא את המועמדים הנכונים.
 >
 > [השלמת תהליך ההרשמה]
@@ -249,8 +247,6 @@ the support address instead. The text is right-to-left. All are sent from norepl
 **English**
 
 > You have been invited to join RS Recruiting
->
-> Hello Sample Contact,
 >
 > You have received a personal invitation to register on the RS Recruiting platform, post jobs and find the right
 > candidates.

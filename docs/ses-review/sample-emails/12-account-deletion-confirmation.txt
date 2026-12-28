@@ -7,7 +7,7 @@ Subject: בקשה למחיקת החשבון שלכם — יש לאשר
 פעולה זו בלתי הפיכה — כל הנתונים האישיים שלכם יימחקו לצמיתות.
 
 אישור מחיקת החשבון:
-https://rs-recruiting.com/confirm-deletion?token=SAMPLE-TOKEN
+https://rs-recruiting.com/candidate/delete-account?token=SAMPLE-TOKEN
 
 הקישור תקף ל-24 שעות בלבד.
 

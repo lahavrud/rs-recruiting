@@ -6,36 +6,47 @@ From the repo root:
 
 Writes <name>.html (the text/html part, as sent) and <name>.txt (a "Subject:" line,
 a blank line, then the text/plain part, as sent) for each sample.
+
+Links, TTLs and labels come from the same helpers and constants the app's call
+sites use, where the app has one; the comments name the call site for the rest.
 """
 
 import sys
 from pathlib import Path
 
 import rs_shared.templates.email as E
+from rs_shared.core.infrastructure.config import settings
+from rs_shared.enums import ApplicationStatus
+from rs_shared.services.admin.application_digest import STATUS_LABELS, _job_login_url
+from rs_shared.services.auth.candidate_registration import (
+    _CANDIDATE_ACTIVATION_TTL_HOURS,
+)
+from rs_shared.services.candidate.data_export import DATA_EXPORT_TTL_HOURS
 
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
 
-B = "https://rs-recruiting.com"
+B = settings.frontend_base_url
+NEW = STATUS_LABELS[ApplicationStatus.PENDING_ADMIN_REVIEW]
 JOB = "Property Operations Coordinator"
 DIGEST_JOBS = [
     {
         "title": JOB,
-        "url": f"{B}/admin/jobs/101",
+        "url": _job_login_url(B, 101),
         "company_name": "Sample Company A",
         "count": 2,
         "applicants": [
-            {"name": "Dana Sample", "status_label": "חדשה"},
-            {"name": "Ron Example", "status_label": "חדשה"},
+            {"name": "Dana Sample", "status_label": NEW},
+            {"name": "Ron Example", "status_label": NEW},
         ],
         "more": 0,
     },
     {
         "title": "Building Maintenance Supervisor",
-        "url": f"{B}/admin/jobs/102",
+        "url": _job_login_url(B, 102),
         "company_name": "Sample Company B",
         "count": 1,
-        "applicants": [{"name": "Lior Test", "status_label": "חדשה"}],
+        "applicants": [{"name": "Lior Test", "status_label": NEW}],
         "more": 0,
     },
 ]
@@ -43,7 +54,7 @@ DIGEST_JOBS = [
 SAMPLES = {
     "01-candidate-activation": (
         "candidate_activation",
-        (f"{B}/activate?token=SAMPLE-TOKEN", 24),
+        (f"{B}/activate?token=SAMPLE-TOKEN", _CANDIDATE_ACTIVATION_TTL_HOURS),
         {},
     ),
     "02-password-reset": (
@@ -61,7 +72,8 @@ SAMPLES = {
     ),
     "07-company-invite": (
         "invite",
-        (f"{B}/register?token=SAMPLE-TOKEN", "Sample Contact"),
+        # services/admin/invites.py passes no contact name.
+        (f"{B}/register?token=SAMPLE-TOKEN",),
         {},
     ),
     "08-mfa-security-notice": (
@@ -79,7 +91,9 @@ SAMPLES = {
     ),
     "09-admin-digest": (
         "admin_application_digest",
-        (3, DIGEST_JOBS, f"{B}/admin/applications"),
+        # services/admin/application_digest.py: with more than one job, the
+        # button opens the admin home.
+        (3, DIGEST_JOBS, f"{B}/login?redirect=/admin"),
         {},
     ),
     "10-candidate-welcome": (
@@ -89,12 +103,14 @@ SAMPLES = {
     ),
     "11-data-export-ready": (
         "data_export_ready",
-        (f"{B}/download?token=SAMPLE-TOKEN", 24),
+        # core/tasks.py, build_data_export_task.
+        (f"{B}/api/candidate/me/export/SAMPLE-TOKEN", DATA_EXPORT_TTL_HOURS),
         {},
     ),
     "12-account-deletion-confirmation": (
         "account_deletion_confirmation",
-        (f"{B}/confirm-deletion?token=SAMPLE-TOKEN",),
+        # services/candidate/account_deletion.py.
+        (f"{B}/candidate/delete-account?token=SAMPLE-TOKEN",),
         {},
     ),
     "13-company-registration-declined": ("rejection", ("Sample Company A Ltd",), {}),

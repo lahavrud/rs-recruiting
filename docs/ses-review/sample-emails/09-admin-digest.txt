@@ -5,15 +5,15 @@ Subject: סיכום מועמדויות יומי — 3 מועמדויות חדש�
 התקבלו 3 מועמדויות חדשות מאז הסיכום הקודם.
 
 Property Operations Coordinator (Sample Company A) — 2
-  https://rs-recruiting.com/admin/jobs/101
+  https://rs-recruiting.com/login?redirect=%2Fadmin%2Fjobs%2F101%3Fstage%3Dnew
   • Dana Sample — חדשה
   • Ron Example — חדשה
 
 Building Maintenance Supervisor (Sample Company B) — 1
-  https://rs-recruiting.com/admin/jobs/102
+  https://rs-recruiting.com/login?redirect=%2Fadmin%2Fjobs%2F102%3Fstage%3Dnew
   • Lior Test — חדשה
 
 מעבר לניהול מועמדויות:
-https://rs-recruiting.com/admin/applications
+https://rs-recruiting.com/login?redirect=/admin
 
 לשאלות ופניות: support@rs-recruiting.com

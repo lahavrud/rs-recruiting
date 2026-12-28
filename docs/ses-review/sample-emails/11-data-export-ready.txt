@@ -5,7 +5,7 @@ Subject: ייצוא הנתונים שלכם מוכן – RS Recruiting
 ייצוא הנתונים האישיים שביקשתם הוכן. הוא מכיל את פרטי הפרופיל שלכם ואת כל ההגשות.
 
 הורדת הנתונים:
-https://rs-recruiting.com/download?token=SAMPLE-TOKEN
+https://rs-recruiting.com/api/candidate/me/export/SAMPLE-TOKEN
 
 הקישור תקף ל-24 שעות בלבד ויפוג לאחר הורדה ראשונה.
 
