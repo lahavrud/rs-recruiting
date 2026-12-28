@@ -17,6 +17,9 @@ export type ApplicationNoteRead = Schemas["ApplicationNoteRead"];
 /** A person found by the admin's search, with every application (newest first). */
 export type CandidateSearchHit = Schemas["CandidateSearchHit"];
 export type CandidateSearchApplication = Schemas["CandidateSearchApplication"];
+/** One person on the candidates page: contact, applications, last activity, and why the search matched. */
+export type CandidateListRow = Schemas["CandidateListRow"];
+export type CandidateListMatch = Schemas["CandidateListMatch"];
 
 export interface ApplicationStatusUpdate {
   status: ApplicationStatus;
