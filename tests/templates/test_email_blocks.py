@@ -1,5 +1,7 @@
 """Tests for the block model: placeholders, escaping, HTML and text rendering."""
 
+import dataclasses
+
 import pytest
 
 from rs_shared.templates.email import render_email
@@ -86,8 +88,18 @@ def test_render_email_uses_given_blocks_in_place_of_the_default():
 
 def test_as_message_is_what_queue_email_takes():
     email = render_email("rejection", {"company": "Acme"})
-    assert set(email.as_message()) == {"subject", "body", "html_body"}
+    assert set(email.as_message()) == {"subject", "body", "html_body", "email_type"}
     assert email.as_message()["body"] == email.text
+    # The registry key goes on the outbox row.
+    assert email.as_message()["email_type"] == "rejection"
+
+
+def test_as_message_carries_extra_headers_only_when_there_are_some():
+    email = render_email("rejection", {"company": "Acme"})
+    with_headers = dataclasses.replace(email, headers={"X-Test": "1"})
+
+    assert "headers" not in email.as_message()
+    assert with_headers.as_message()["headers"] == {"X-Test": "1"}
 
 
 def test_unknown_style_raises_like_an_unknown_field():

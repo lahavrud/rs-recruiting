@@ -75,6 +75,8 @@ async def insert_email(
     attachments: list[Attachment] | None = None,
     from_email: str | None = None,
     dedup_key: str | None = None,
+    email_type: str | None = None,
+    headers: dict[str, str] | None = None,
 ) -> int | None:
     """Insert a PENDING outbox row in the caller's transaction.
 
@@ -108,6 +110,8 @@ async def insert_email(
             html_body=html_body,
             attachments=encode_attachments(attachments),
             from_email=from_email,
+            email_type=email_type,
+            headers=headers or None,
             status=status.value,
             last_error=_SUPPRESSED_ERROR if status == EmailStatus.SUPPRESSED else None,
             attempts=0,

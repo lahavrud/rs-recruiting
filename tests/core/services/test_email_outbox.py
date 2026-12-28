@@ -269,3 +269,29 @@ async def test_claim_sends_to_the_recipients_left(session):
     assert row is not None
     assert row.status == EmailStatus.SENDING
     assert row.to_addrs == ["ok@test.com"]
+
+
+# ---------------------------------------------------------------------------
+# Email type and per-email headers
+# ---------------------------------------------------------------------------
+
+
+async def test_insert_stores_the_email_type_and_headers(session):
+    headers = {"List-Unsubscribe": "<https://example.com/u?token=x>"}
+    outbox_id = await _queue_row(
+        session, email_type="application_rejection", headers=headers
+    )
+
+    row = await _get(session, outbox_id)
+    assert row.email_type == "application_rejection"
+    assert row.headers == headers
+
+
+async def test_insert_stores_no_headers_as_null(session):
+    """An email with no extra headers stores NULL, not an empty object, like
+    every row queued before the column existed."""
+    outbox_id = await _queue_row(session, headers={})
+
+    row = await _get(session, outbox_id)
+    assert row.headers is None
+    assert row.email_type is None
