@@ -15,6 +15,8 @@ interface SeoHeadProps {
   /** Pass a single object or an array to emit multiple JSON-LD blocks. */
   structuredData?: object | object[];
   noIndex?: boolean;
+  /** With `noIndex`: still let crawlers follow the links on the page (a hub with no jobs yet). */
+  follow?: boolean;
   /** Append " | RS Recruiting" (default). Pass false when the title already decided about the brand. */
   brand?: boolean;
 }
@@ -27,6 +29,7 @@ export default function SeoHead({
   ogType = "website",
   structuredData,
   noIndex = false,
+  follow = false,
   brand = true,
 }: SeoHeadProps) {
   // Keyword first, brand last, once (withBrand skips a title that has it).
@@ -36,7 +39,9 @@ export default function SeoHead({
     <Helmet>
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
-      {noIndex && <meta name="robots" content="noindex,nofollow" />}
+      {noIndex && (
+        <meta name="robots" content={follow ? "noindex,follow" : "noindex,nofollow"} />
+      )}
       {canonical && <link rel="canonical" href={canonical} />}
 
       {/* Open Graph */}

@@ -17,6 +17,14 @@ from rs_shared.models import Application, CandidateProfile, Job, User
 from rs_shared.schemas import JobPublicRead
 from rs_shared.schemas.jobs import MyApplicationInfo
 from rs_shared.services.exceptions import JobNotFoundError
+from rs_shared.services.public.job_categories import category_slug_for
+
+
+def to_public_read(job: Job) -> JobPublicRead:
+    """The public shape of a job, with its hub slug."""
+    read = JobPublicRead.model_validate(job)
+    read.category = category_slug_for(job.title)
+    return read
 
 
 async def list_published_jobs(
@@ -48,7 +56,7 @@ async def list_published_jobs(
     rows = list((await session.execute(query)).scalars().all())
     return build_cursor_page(
         rows,
-        serializer=JobPublicRead.model_validate,
+        serializer=to_public_read,
         cursor_key=lambda j: (j.created_at, j.id),
         limit=page_size,
     )
@@ -74,7 +82,7 @@ async def get_published_job(
     if job.status != JobStatus.PUBLISHED:
         raise JobNotFoundError(f"Job with ID {job_id} is not published")
 
-    job_read = JobPublicRead.model_validate(job)
+    job_read = to_public_read(job)
 
     if current_user is not None and current_user.role == UserRole.CANDIDATE:
         # Find this candidate's most-relevant non-WITHDRAWN application for

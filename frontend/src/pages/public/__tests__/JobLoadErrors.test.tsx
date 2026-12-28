@@ -20,6 +20,8 @@ vi.mock("@/utils/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/services/jobs", () => ({
   getPublicJob: vi.fn(),
   getPublicJobs: vi.fn(),
+  getJobCategories: vi.fn(async () => []),
+  getJobCategory: vi.fn(),
   submitApplication: vi.fn(),
 }));
 
