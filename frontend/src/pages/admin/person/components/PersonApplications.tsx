@@ -61,7 +61,7 @@ function ApplicationItem({
   const cv = applicationCv(app, person);
   return (
     <li className="py-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+      <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
         <Link
           to={jobPath(app.job_id, { status: app.status, applicationId: app.id })}
           className={`${interactive.link} inline-flex min-w-0 items-center gap-2 text-lead font-medium text-fg`}
