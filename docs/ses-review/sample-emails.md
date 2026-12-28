@@ -1,16 +1,20 @@
 # Sample emails: Hebrew originals with English translations
 
-These are the real templates (`libs/shared/rs_shared/templates/emails/`), rendered on 2026-12-28 with fake sample data
-(made-up names, "Sample Company" names, placeholder links, an RFC 5737 documentation IP). The full rendered HTML of each
-is in [sample-emails/](sample-emails/). The English text is a translation for reviewers; recipients get only the Hebrew.
+These are the real emails (`libs/shared/rs_shared/templates/email_types.py`, inside the layout
+`libs/shared/rs_shared/templates/emails/_base.html`), rendered on 2026-12-28 with fake sample data (made-up names,
+"Sample Company" names, placeholder links, an RFC 5737 documentation IP) by [render_samples.py](render_samples.py).
+Each email is sent as multipart, HTML and plain text, both rendered from the same content. For each sample,
+[sample-emails/](sample-emails/) has the HTML part (`.html`) and the plain-text part (`.txt`, after a `Subject:` line).
+The quotes below follow the HTML. The English text is a translation for reviewers; recipients get only the Hebrew.
 
-The subject lines are the ones the app actually sends. Every email has the same frame: a header with the RS Recruiting logo; a footer with three links (open jobs
-"משרות פתוחות", about "אודות", support "תמיכה"); and the line "RS Recruiting · נתניה, ישראל" ("RS Recruiting, Netanya,
-Israel") with a copyright line. The text is right-to-left. All are sent from noreply@rs-recruiting.com.
+The subject lines are the ones the app actually sends. Every HTML email has the same frame: a header with the RS
+Recruiting logo; a footer with three links (open jobs "משרות פתוחות", about "אודות", support "תמיכה"); and the line
+"RS Recruiting · נתניה, ישראל" ("RS Recruiting, Netanya, Israel") with a copyright line. The plain-text part ends with
+the support address instead. The text is right-to-left. All are sent from noreply@rs-recruiting.com.
 
 ---
 
-## 1. Candidate account activation ([html](sample-emails/01-candidate-activation.html))
+## 1. Candidate account activation ([html](sample-emails/01-candidate-activation.html), [text](sample-emails/01-candidate-activation.txt))
 
 **Subject:** הפעלת חשבון מועמד – RS Recruiting
 *Candidate account activation, RS Recruiting*
@@ -42,7 +46,7 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ---
 
-## 2. Password reset ([html](sample-emails/02-password-reset.html))
+## 2. Password reset ([html](sample-emails/02-password-reset.html), [text](sample-emails/02-password-reset.txt))
 
 **Subject:** איפוס סיסמה — RS Recruiting
 *Password reset, RS Recruiting*
@@ -73,7 +77,7 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ---
 
-## 3. Application received ([html](sample-emails/03-application-received.html))
+## 3. Application received ([html](sample-emails/03-application-received.html), [text](sample-emails/03-application-received.txt))
 
 **Subject:** מועמדותך למשרת 'Property Operations Coordinator' התקבלה
 *Your application for the position 'Property Operations Coordinator' was received*
@@ -104,7 +108,7 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ---
 
-## 4. Application declined ([html](sample-emails/04-application-decline.html))
+## 4. Application declined ([html](sample-emails/04-application-decline.html), [text](sample-emails/04-application-decline.txt))
 
 **Subject:** עדכון בנוגע למועמדותך למשרת Property Operations Coordinator — RS Recruiting
 *An update about your application for the position Property Operations Coordinator, RS Recruiting*
@@ -151,7 +155,7 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ---
 
-## 5. Job closed ([html](sample-emails/05-job-closed-candidate.html))
+## 5. Job closed ([html](sample-emails/05-job-closed-candidate.html), [text](sample-emails/05-job-closed-candidate.txt))
 
 **Subject:** עדכון בנוגע למועמדותך למשרת Property Operations Coordinator — RS Recruiting
 *An update about your application for the position Property Operations Coordinator, RS Recruiting*
@@ -193,7 +197,7 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ---
 
-## 6. Company registration approved ([html](sample-emails/06-company-approval.html))
+## 6. Company registration approved ([html](sample-emails/06-company-approval.html), [text](sample-emails/06-company-approval.txt))
 
 **Subject:** בקשת ההרשמה שלכם אושרה – RS Recruiting
 *Your registration request was approved, RS Recruiting*
@@ -225,7 +229,7 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ---
 
-## 7. Company invitation ([html](sample-emails/07-company-invite.html))
+## 7. Company invitation ([html](sample-emails/07-company-invite.html), [text](sample-emails/07-company-invite.txt))
 
 **Subject:** הזמנה להרשמה ל-RS Recruiting
 *Invitation to register with RS Recruiting*
@@ -257,7 +261,7 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ---
 
-## 8. Security notice, two-step login enabled ([html](sample-emails/08-mfa-security-notice.html))
+## 8. Security notice, two-step login enabled ([html](sample-emails/08-mfa-security-notice.html), [text](sample-emails/08-mfa-security-notice.txt))
 
 **Subject:** אימות דו-שלבי הופעל — RS Recruiting
 *Two-step verification enabled, RS Recruiting*
@@ -285,7 +289,7 @@ Israel") with a copyright line. The text is right-to-left. All are sent from nor
 
 ---
 
-## 9. Daily application digest, internal ([html](sample-emails/09-admin-digest.html))
+## 9. Daily application digest, internal ([html](sample-emails/09-admin-digest.html), [text](sample-emails/09-admin-digest.txt))
 
 Sent only to the two RS staff members, never to candidates or employers.
 
@@ -324,7 +328,7 @@ Sent only to the two RS staff members, never to candidates or employers.
 
 ---
 
-## 10. Welcome, after activation ([html](sample-emails/10-candidate-welcome.html))
+## 10. Welcome, after activation ([html](sample-emails/10-candidate-welcome.html), [text](sample-emails/10-candidate-welcome.txt))
 
 **Subject:** ברוכים הבאים ל-RS Recruiting
 *Welcome to RS Recruiting*
@@ -355,7 +359,7 @@ Sent only to the two RS staff members, never to candidates or employers.
 
 ---
 
-## 11. Data export ready ([html](sample-emails/11-data-export-ready.html))
+## 11. Data export ready ([html](sample-emails/11-data-export-ready.html), [text](sample-emails/11-data-export-ready.txt))
 
 **Subject:** ייצוא הנתונים שלכם מוכן – RS Recruiting
 *Your data export is ready, RS Recruiting*
@@ -382,7 +386,7 @@ Sent only to the two RS staff members, never to candidates or employers.
 
 ---
 
-## 12. Account deletion confirmation ([html](sample-emails/12-account-deletion-confirmation.html))
+## 12. Account deletion confirmation ([html](sample-emails/12-account-deletion-confirmation.html), [text](sample-emails/12-account-deletion-confirmation.txt))
 
 **Subject:** בקשה למחיקת החשבון שלכם — יש לאשר
 *Your account deletion request: confirmation needed*
@@ -417,7 +421,7 @@ Sent only to the two RS staff members, never to candidates or employers.
 
 ---
 
-## 13. Company registration declined ([html](sample-emails/13-company-registration-declined.html))
+## 13. Company registration declined ([html](sample-emails/13-company-registration-declined.html), [text](sample-emails/13-company-registration-declined.txt))
 
 **Subject:** בקשת ההרשמה נדחתה – RS Recruiting
 *The registration request was declined, RS Recruiting*
@@ -440,7 +444,7 @@ Sent only to the two RS staff members, never to candidates or employers.
 
 ---
 
-## 14. Message from RS staff about a job posting ([html](sample-emails/14-job-contact-from-admin.html))
+## 14. Message from RS staff about a job posting ([html](sample-emails/14-job-contact-from-admin.html), [text](sample-emails/14-job-contact-from-admin.txt))
 
 **Subject:** פנייה בנוגע למשרה — RS Recruiting
 *About a job posting, RS Recruiting*
