@@ -15,10 +15,6 @@ import MatchLine from "./MatchLine";
 /** Columns shared by the list's header and its rows, so they align. */
 export const CANDIDATE_COLS = "wide:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_8.5rem_2.5rem] wide:gap-x-8";
 
-// The name's link covers the row (the row opens the person); chips and contacts sit above it.
-const coverLink =
-  "after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus";
-
 /**
  * One person: name (opens their page), a line with the CV and the last activity, the search's
  * "why" when it matched in the CV or a job title, a link per application, the contact icons and
@@ -40,7 +36,9 @@ export default function CandidateRow({
   return (
     <li className={`relative grid gap-y-3 border-b border-line py-4 ${interactive.overlay} wide:items-center ${CANDIDATE_COLS}`}>
       <div className="min-w-0 pe-10 wide:pe-0">
-        <Link to={`/admin/candidates/${row.id}`} className={`block ${coverLink}`}>
+        {/* This link covers the row (the row opens the person). Only the controls in it (the
+            application links, contacts and menu) sit above it; text and gaps open the row. */}
+        <Link to={`/admin/candidates/${row.id}`} className={`block ${interactive.cover}`}>
           <span dir="auto" className={`text-lead font-medium ${row.is_deleted ? "text-fg-muted" : "text-fg"}`}>
             {row.full_name}
           </span>
