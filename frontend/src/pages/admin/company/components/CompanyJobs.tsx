@@ -9,6 +9,7 @@ import {
 } from "@/components/admin/workspace/workspaceStages";
 import { interactiveOverlay } from "@/components/ui/interaction";
 import Skeleton from "@/components/ui/Skeleton";
+import { interactive } from "@/design/interactive";
 import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
 import type { CompanyPageJob } from "@/types/companies";
 import { JobStatus } from "@/types/enums";
@@ -22,9 +23,6 @@ const WAITING_HUE = WORKSPACE_STAGES[0].hue;
 
 /** The home ledger's columns: the job, then its four stages, so the two pages read alike. */
 const COLS = "wide:grid-cols-[minmax(0,1fr)_440px] wide:gap-x-8";
-
-const titleLink =
-  "after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-1 focus-visible:after:outline-offset-2 focus-visible:after:outline-(--color-focus)";
 
 /**
  * The company's jobs, open ones first: each with its status, when it went live, and its
@@ -108,7 +106,7 @@ function JobRow({
       <div className="min-w-0">
         <Link
           to={jobPath(job.id)}
-          className={`block text-body font-medium text-fg ${titleLink}`}
+          className={`block text-body font-medium text-fg ${interactive.cover}`}
         >
           {job.title}
         </Link>

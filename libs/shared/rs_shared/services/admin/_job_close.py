@@ -14,7 +14,7 @@ from rs_shared.core.tasks import queue_email
 from rs_shared.enums import ACTIVE_APPLICATION_STATUSES, ApplicationStatus
 from rs_shared.models import Application, CandidateProfile
 from rs_shared.services.utils.audit import record_audit_event
-from rs_shared.templates.email import build_job_closed_candidate_html
+from rs_shared.templates.email import build_job_closed_candidate_email
 
 
 async def close_active_applications(
@@ -81,19 +81,8 @@ async def close_active_applications(
         await queue_email(
             session,
             to=candidate.email,
-            subject=f"עדכון בנוגע למועמדותך למשרת {job_title} — RS Recruiting",
-            body=(
-                f"{name} שלום,\n\n"
-                f"תודה על מועמדותך ועל העניין שגילית בתפקיד {job_title}.\n\n"
-                "לצערנו, המשרה נסגרה. הדבר אינו קשור לפרופיל שלך אלא נובע "
-                "מנסיבות פנימיות — כגון איוש המשרה או שינוי בצרכי הגיוס.\n\n"
-                "נשמח לשמור את קורות החיים שלך ולפנות אליך כשתעמוד על הפרק "
-                "משרה שתתאים לכישוריך.\n\n"
-                "בברכה,\nצוות RS Recruiting"
-            ),
-            html_body=build_job_closed_candidate_html(
-                candidate_name=name,
-                job_title=job_title,
-            ),
+            **build_job_closed_candidate_email(
+                candidate_name=name, job_title=job_title
+            ).as_message(),
             dedup_key=f"job_closed:{app.id}",
         )

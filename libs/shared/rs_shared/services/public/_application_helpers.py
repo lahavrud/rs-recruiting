@@ -46,7 +46,7 @@ from rs_shared.services.utils.legal import (
     CURRENT_PRIVACY_POLICY_VERSION,
     CURRENT_TERMS_OF_SERVICE_VERSION,
 )
-from rs_shared.templates.email import build_application_received_html
+from rs_shared.templates.email import build_application_received_email
 
 logger = logging.getLogger(__name__)
 
@@ -259,14 +259,8 @@ async def _queue_candidate_confirmation(
     await queue_email(
         session,
         to=candidate.email,
-        subject=f"מועמדותך למשרת '{job.title}' התקבלה",
-        body=(
-            f"שלום {candidate.full_name},\n\n"
-            f"קיבלנו את מועמדותך למשרת '{job.title}'. צוות RS Recruiting "
-            "יבחן את הפרטים בקרוב ויחזור אליך עם עדכון."
-        ),
-        html_body=build_application_received_html(
+        **build_application_received_email(
             candidate_name=candidate.full_name,
             job_title=job.title,
-        ),
+        ).as_message(),
     )

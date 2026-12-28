@@ -40,7 +40,7 @@ export function ContactItem({
       href={href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       aria-label={`${label}: ${name}`}
-      className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative`}
+      className={`${buttonClass({ variant: "quiet", size: "icon" })} group pointer-events-auto relative`}
     >
       <Icon name={ICONS[kind]} className={kind === "emailSuppressed" ? "text-destructive" : undefined} />
       <Tip label={label} align={tipAlign} />
