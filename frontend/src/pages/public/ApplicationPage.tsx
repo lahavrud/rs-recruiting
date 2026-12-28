@@ -588,7 +588,8 @@ export default function ApplicationPage() {
   }
 
   if (isSuccess) {
-    return <SuccessScreen job={job} isClaimingAccount={isClaimingAccount} />;
+    const success = { job, isClaimingAccount, isSignedIn: isLoggedInCandidate, email: form.email.trim() };
+    return <SuccessScreen {...success} />;
   }
 
   // ── Main render ─────────────────────────────────────────────────────────
