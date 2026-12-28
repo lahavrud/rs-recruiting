@@ -14,7 +14,9 @@ Run the full pre-PR validation suite for rs-recruiting.
 
    If `ruff format --check` fails, run `uv run ruff format .` to fix, then re-run.
 
-2. Report a final summary:
+2. For a change to a page or layout, look at it in a browser at desktop (1440) and phone (400) width. Render every list and record page with content longer than the screen (dozens of rows, not the short seed data) and scroll to its end: a page that fits at seed size can still be cut off, with no scrollbar, once it overflows (the company page, 2026-12).
+
+3. Report a final summary:
 
    ```
    ✓/✗ backend lint + format

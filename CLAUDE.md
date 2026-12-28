@@ -144,6 +144,20 @@ ends `SUPPRESSED`, never sent. SES events reach the worker on their own queue
 dispatcher can't read them. Unsuppressing is manual:
 `docs/runbooks/email-suppression.md`.
 
+### Email content is blocks, defined once
+
+Each email is an `EmailBlocks` (subject, preheader, blocks) in
+`rs_shared/templates/email_types.py`, keyed by email type. `email.render_email`
+renders the HTML (inside `emails/_base.html`, which holds the locked logo and
+footer) and the plain text from the same blocks, so wording
+never lives in two places; services call `build_*_email(...)` and pass
+`.as_message()` to `queue_email`. Never add a plain-text literal at a call
+site. Whitespace in the HTML is pinned byte for byte by
+`tests/templates/snapshots/` (`UPDATE_SNAPSHOTS=1 pytest tests/templates` to
+regenerate, then read the diff); the `Para.layout` modes exist only to keep
+two old templates' spacing. `EmailType.editable`/`fields` say which types and
+placeholders a stored template may use later; nothing reads them yet.
+
 ## Frontend architecture
 
 Routing, shells, guards and the frontend invariants are in

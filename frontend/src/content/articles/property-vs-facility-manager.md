@@ -1,4 +1,5 @@
 ---
+seoTitle: "Property Manager או Facility Manager: מה ההבדל"
 title: "Property Manager לעומת Facility Manager — מה ההבדל ולמה זה חשוב לקריירה שלך"
 description: "שני התפקידים נשמעים דומים, אבל מדובר בשתי קריירות שונות. המדריך הזה מסביר את ההבדלים, מתי הם חופפים, ואיפה כדאי להתמקד אם אתם מתחילים."
 date: "2026-05-20"

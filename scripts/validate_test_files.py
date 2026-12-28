@@ -41,6 +41,7 @@ EXCLUDED_SOURCE_FILES: set[str] = {
     "services/api/rs_api/api/seo/_content.py",
     "services/api/rs_api/api/seo/_home.py",
     "services/api/rs_api/api/seo/_jsonld.py",
+    "services/api/rs_api/api/seo/_meta.py",
     "services/api/rs_api/api/seo/_pages.py",
     "services/api/rs_api/api/seo/_render.py",
     "services/api/rs_api/api/seo/_routes.py",
@@ -100,6 +101,7 @@ EXCLUDED_TEST_FILES: set[str] = {
     # EXCLUDED_SOURCE_FILES above for the same reason.
     "tests/api/test_seo.py",
     "tests/api/test_seo_locale_sync.py",
+    "tests/api/test_seo_meta.py",
     # Executes data migrations' real SQL against a seeded database. Maps to
     # alembic/versions/, which is outside SOURCE_TO_TEST_MAPPING and has no
     # per-module test convention.

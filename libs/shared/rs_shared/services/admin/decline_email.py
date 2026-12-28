@@ -16,42 +16,22 @@ from datetime import datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.infrastructure.database_helpers import get_by_id_or_raise
 from rs_shared.core.tasks import queue_email
 from rs_shared.models import Application
 from rs_shared.schemas import DeclineEmailPreview
 from rs_shared.services.exceptions import ApplicationNotFoundError
-from rs_shared.templates.email import build_application_rejection_html
+from rs_shared.templates.email import build_application_rejection_email
 
 
 def build_decline_email(
     *, to: str, candidate_name: str, job_title: str
 ) -> dict[str, str]:
     """The decline email as ``queue_email`` takes it: to, subject, body, html_body."""
-    plain = (
-        f"{candidate_name} שלום,\n\n"
-        "ראשית, אנו רוצים להודות לך על הזמן שהשקעת בהגשת המועמדות ועל העניין "
-        "שגילית בתפקיד.\n\n"
-        "לאחר בחינה מעמיקה של קורות החיים מול צרכי הלקוח, הרינו לעדכנך כי בשלב "
-        "זה הוחלט לבחון מועמדים שרקעם התעסוקתי תואם באופן מדויק יותר את הפרופיל "
-        "המבוקש.\n\n"
-        "יחד עם זאת, התרשמנו מהפרופיל המקצועי ונשמח לשמור את קורות החיים אצלנו. "
-        "במידה ותעמוד על הפרק משרה שתהלם את הכישורים והניסיון הרלוונטיים, "
-        "נשמח מאוד ליצור קשר.\n\n"
-        "שוב תודה, והרבה הצלחה בהמשך הדרך המקצועית.\n\n"
-        "בברכה,\nצוות RS Recruiting\n\n"
-        f"סבורים שחלה טעות? ניתן לפנות אלינו: {settings.support_email}"
+    email = build_application_rejection_email(
+        candidate_name=candidate_name, job_title=job_title
     )
-    return {
-        "to": to,
-        "subject": f"עדכון בנוגע למועמדותך למשרת {job_title} — RS Recruiting",
-        "body": plain,
-        "html_body": build_application_rejection_html(
-            candidate_name=candidate_name,
-            job_title=job_title,
-        ),
-    }
+    return {"to": to, **email.as_message()}
 
 
 def _decline_email_for(application: Application) -> dict[str, str]:

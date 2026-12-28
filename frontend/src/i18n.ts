@@ -14,6 +14,7 @@ import legalHe from "./locales/he/legal.json";
 import navHe from "./locales/he/nav.json";
 import publicJobsHe from "./locales/he/publicJobs.json";
 import resumeHe from "./locales/he/resume.json";
+import seoHe from "./locales/he/seo.json";
 import uiHe from "./locales/he/ui.json";
 
 i18n.use(initReactI18next).init({
@@ -32,6 +33,7 @@ i18n.use(initReactI18next).init({
       nav: navHe,
       publicJobs: publicJobsHe,
       resume: resumeHe,
+      seo: seoHe,
       ui: uiHe,
     },
   },
@@ -51,6 +53,7 @@ i18n.use(initReactI18next).init({
     "nav",
     "publicJobs",
     "resume",
+    "seo",
     "ui",
   ],
   interpolation: { escapeValue: false },

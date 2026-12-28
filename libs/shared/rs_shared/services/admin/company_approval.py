@@ -23,7 +23,7 @@ from rs_shared.schemas import CompanyProfileRead, UserRead
 from rs_shared.services.admin._helpers import validate_company_user_pending
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.contract_pdf import generate_signed_contract
-from rs_shared.templates.email import build_approval_html
+from rs_shared.templates.email import build_approval_email
 
 _ACTIVATION_TTL_HOURS = 48
 _logger = logging.getLogger(__name__)
@@ -111,18 +111,11 @@ async def approve_company(
         )
 
     company_name = company_profile.name or ""
-    plain = (
-        f"שלום,\n\n"
-        f"בקשת ההרשמה של {company_name} אושרה.\n\n"
-        f"לחצו על הקישור להפעלת החשבון:\n{activation_url}\n\n"
-        "בברכה,\nצוות RS Recruiting"
-    )
+    message = build_approval_email(company_name, activation_url)
     await queue_email(
         session,
         to=user.email,
-        subject="בקשת ההרשמה שלכם אושרה – RS Recruiting",
-        body=plain,
-        html_body=build_approval_html(company_name, activation_url),
+        **message.as_message(),
         attachments=(
             [("חוזה-RS.pdf", pdf_bytes, "application/pdf")] if pdf_bytes else None
         ),

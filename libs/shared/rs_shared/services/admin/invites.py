@@ -24,23 +24,16 @@ from rs_shared.services.exceptions import (
     InvitePendingForEmailError,
 )
 from rs_shared.services.utils.audit import record_audit_event
-from rs_shared.templates.email import build_invite_html
+from rs_shared.templates.email import build_invite_email
 
 
 async def _send_invite_email(
     session: AsyncSession, email: str, registration_url: str
 ) -> None:
-    plain = (
-        f"הוזמנת להירשם לפלטפורמת RS Recruiting.\n\n"
-        f"לחצו על הקישור הבא להשלמת תהליך ההרשמה:\n{registration_url}\n\n"
-        "שימו לב: הקישור תקף לשעתיים בלבד.\n\nבברכה,\nצוות RS Recruiting"
-    )
     await queue_email(
         session,
         to=email,
-        subject="הזמנה להרשמה ל-RS Recruiting",
-        body=plain,
-        html_body=build_invite_html(registration_url),
+        **build_invite_email(registration_url).as_message(),
     )
 
 

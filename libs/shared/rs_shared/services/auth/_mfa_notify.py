@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.tasks import queue_email
-from rs_shared.templates.email import build_mfa_security_notice_html
+from rs_shared.templates.email import build_mfa_security_notice_email
 
 _TZ = ZoneInfo("Asia/Jerusalem")
 
@@ -72,15 +72,10 @@ async def notify_mfa_event(
     message = _MESSAGES[event].format(remaining=remaining)
     occurred_at = datetime.now(timezone.utc).astimezone(_TZ).strftime("%d/%m/%Y %H:%M")
     when = f"{occurred_at} (שעון ישראל)"
-    plain = (
-        f"{message}\n{when}{f' · {ip}' if ip else ''}\nלא אתם? החליפו מיד את הסיסמה."
-    )
     await queue_email(
         session,
         to=email,
-        subject=f"{title} — RS Recruiting",
-        body=plain,
-        html_body=build_mfa_security_notice_html(
+        **build_mfa_security_notice_email(
             title=title, message=message, occurred_at=when, ip=ip
-        ),
+        ).as_message(),
     )

@@ -5,11 +5,10 @@ import FadeInImage from "@/components/ui/FadeInImage";
 import SeoHead from "@/components/ui/SeoHead";
 import { SITE_URL, SITE_NAME } from "@/components/ui/SeoHeadUtils";
 import { ARTICLES } from "@/content/articles";
+import seo from "@/locales/he/seo.json";
 import { formatDateLong as formatDate } from "@/utils/formatDate";
 
-const PAGE_TITLE = "RS Recruiting — מאמרים ומדריכים";
-const PAGE_DESCRIPTION =
-  "מדריכים, ניתוחי שוק וטיפים לתפקידים בתחום ניהול ותפעול מבנים ונכסים בישראל.";
+const PAGE_HEADLINE = "מאמרים ומדריכים";
 
 export default function ArticlesIndexPage() {
   const breadcrumb = {
@@ -26,7 +25,7 @@ export default function ArticlesIndexPage() {
   };
   const itemList = {
     "@type": "ItemList",
-    name: PAGE_TITLE,
+    name: PAGE_HEADLINE,
     url: `${SITE_URL}/articles`,
     numberOfItems: ARTICLES.length,
     itemListElement: ARTICLES.map((a, i) => ({
@@ -44,8 +43,8 @@ export default function ArticlesIndexPage() {
   return (
     <div className="mx-auto max-w-4xl px-6 pt-24 pb-16">
       <SeoHead
-        title={PAGE_TITLE}
-        description={PAGE_DESCRIPTION}
+        title={seo.articles.title}
+        description={seo.articles.description}
         canonical={`${SITE_URL}/articles`}
         structuredData={structuredData}
       />
@@ -56,7 +55,7 @@ export default function ArticlesIndexPage() {
         <h1 className="mt-4 text-2xl font-semibold text-white/90 sm:text-3xl">
           מדריכים וניתוחי שוק
         </h1>
-        <p className="mt-2 text-sm text-white/50">{PAGE_DESCRIPTION}</p>
+        <p className="mt-2 text-sm text-white/50">{seo.articles.description}</p>
       </header>
 
       {ARTICLES.length === 0 ? (
