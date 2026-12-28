@@ -2,10 +2,8 @@
 
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass
-from email.mime.application import MIMEApplication
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
 from typing import List, Optional
 
 import aiosmtplib
@@ -13,11 +11,9 @@ from botocore.exceptions import ClientError
 
 from rs_shared.core.infrastructure.aws import get_aws_session
 from rs_shared.core.infrastructure.config import settings
+from rs_shared.core.services.email_mime import Attachment, build_mime_message
 
 logger = logging.getLogger(__name__)
-
-# (filename, raw_bytes, mimetype)
-Attachment = tuple[str, bytes, str]
 
 
 @dataclass(frozen=True)
@@ -50,8 +46,14 @@ class EmailProvider(ABC):
         html_body: Optional[str] = None,
         attachments: Optional[List[Attachment]] = None,
         from_email: Optional[str] = None,
+        headers: Optional[Mapping[str, str]] = None,
     ) -> SendResult:
-        pass
+        """Send one email.
+
+        ``headers`` are extra message headers for this email only (e.g.
+        ``List-Unsubscribe``); every provider puts them on the message it
+        sends. The provider's ``reply_to`` goes on every email.
+        """
 
 
 class SESEmailProvider(EmailProvider):
@@ -63,9 +65,11 @@ class SESEmailProvider(EmailProvider):
         from_email: str,
         access_key_id: Optional[str] = None,
         secret_access_key: Optional[str] = None,
+        reply_to: Optional[str] = None,
     ):
         self.region = region
         self.from_email = from_email
+        self.reply_to = reply_to
         self.access_key_id = access_key_id
         self.secret_access_key = secret_access_key
         self.session = get_aws_session()
@@ -78,14 +82,25 @@ class SESEmailProvider(EmailProvider):
         html_body: Optional[str] = None,
         attachments: Optional[List[Attachment]] = None,
         from_email: Optional[str] = None,
+        headers: Optional[Mapping[str, str]] = None,
     ) -> SendResult:
         recipients = [to] if isinstance(to, str) else to
         sender = from_email or self.from_email
 
-        if html_body or attachments:
+        # The simple SendEmail call has no field for custom headers, so any
+        # email that carries them goes out as a raw MIME message.
+        if html_body or attachments or headers:
             return await self._send_raw(
-                recipients, sender, subject, body, html_body, attachments or []
+                recipients,
+                sender,
+                subject,
+                body,
+                html_body,
+                attachments or [],
+                headers or {},
             )
+
+        reply_to = {"ReplyToAddresses": [self.reply_to]} if self.reply_to else {}
 
         async with self.session.client(  # type: ignore[attr-defined]  # aioboto3 session.client() is untyped; stubs incomplete
             "ses",
@@ -97,6 +112,7 @@ class SESEmailProvider(EmailProvider):
                 response = await ses.send_email(
                     Source=sender,
                     Destination={"ToAddresses": recipients},
+                    **reply_to,
                     Message={
                         "Subject": {"Data": subject, "Charset": "UTF-8"},
                         "Body": {"Text": {"Data": body, "Charset": "UTF-8"}},
@@ -115,9 +131,17 @@ class SESEmailProvider(EmailProvider):
         body: str,
         html_body: Optional[str],
         attachments: List[Attachment],
+        headers: Mapping[str, str],
     ) -> SendResult:
-        msg = _build_mime_message(
-            sender, recipients, subject, body, html_body, attachments
+        msg = build_mime_message(
+            sender,
+            recipients,
+            subject,
+            body,
+            html_body,
+            attachments,
+            reply_to=self.reply_to,
+            headers=headers,
         )
         async with self.session.client(  # type: ignore[attr-defined]  # aioboto3 session.client() is untyped; stubs incomplete
             "ses",
@@ -148,6 +172,7 @@ class SMTPEmailProvider(EmailProvider):
         smtp_password: Optional[str] = None,
         from_email: Optional[str] = None,
         use_tls: bool = True,
+        reply_to: Optional[str] = None,
     ):
         self.smtp_host = smtp_host
         self.smtp_port = smtp_port
@@ -155,6 +180,7 @@ class SMTPEmailProvider(EmailProvider):
         self.smtp_password = smtp_password
         self.from_email = from_email or smtp_user
         self.use_tls = use_tls
+        self.reply_to = reply_to
 
     async def send_email(
         self,
@@ -164,6 +190,7 @@ class SMTPEmailProvider(EmailProvider):
         html_body: Optional[str] = None,
         attachments: Optional[List[Attachment]] = None,
         from_email: Optional[str] = None,
+        headers: Optional[Mapping[str, str]] = None,
     ) -> SendResult:
         recipients = [to] if isinstance(to, str) else to
         sender = from_email or self.from_email
@@ -171,8 +198,15 @@ class SMTPEmailProvider(EmailProvider):
         if not sender:
             raise ValueError("No sender email address configured")
 
-        msg = _build_mime_message(
-            sender, recipients, subject, body, html_body, attachments or []
+        msg = build_mime_message(
+            sender,
+            recipients,
+            subject,
+            body,
+            html_body,
+            attachments or [],
+            reply_to=self.reply_to,
+            headers=headers or {},
         )
         try:
             await aiosmtplib.send(
@@ -190,37 +224,14 @@ class SMTPEmailProvider(EmailProvider):
             return SendResult(sent=False)
 
 
-def _build_mime_message(
-    sender: str,
-    recipients: List[str],
-    subject: str,
-    body: str,
-    html_body: Optional[str],
-    attachments: List[Attachment],
-) -> MIMEMultipart:
-    """Build a MIME message supporting plain text, HTML, and attachments."""
-    outer = MIMEMultipart("mixed")
-    outer["From"] = sender
-    outer["To"] = ", ".join(recipients)
-    outer["Subject"] = subject
-
-    alt = MIMEMultipart("alternative")
-    alt.attach(MIMEText(body, "plain", "utf-8"))
-    if html_body:
-        alt.attach(MIMEText(html_body, "html", "utf-8"))
-    outer.attach(alt)
-
-    for filename, data, mimetype in attachments:
-        part = MIMEApplication(data, Name=filename)
-        part["Content-Disposition"] = f'attachment; filename="{filename}"'
-        part["Content-Type"] = f'{mimetype}; name="{filename}"'
-        outer.attach(part)
-
-    return outer
-
-
 def get_email_provider() -> EmailProvider:
-    """Factory function to get email provider based on configuration."""
+    """Factory function to get email provider based on configuration.
+
+    Every email gets ``Reply-To: settings.support_email`` (#1204): mail is sent
+    from noreply@, an archive-only group nobody reads, so a reply to an app
+    email would otherwise reach no one. It is the same address as the footer's
+    support link.
+    """
     if settings.email_provider == "ses":
         if not settings.aws_ses_from_email:
             raise ValueError("AWS_SES_FROM_EMAIL must be set when using SES")
@@ -229,6 +240,7 @@ def get_email_provider() -> EmailProvider:
             from_email=settings.aws_ses_from_email,
             access_key_id=settings.aws_access_key_id,
             secret_access_key=settings.aws_secret_access_key,
+            reply_to=settings.support_email,
         )
     else:  # smtp
         return SMTPEmailProvider(
@@ -238,4 +250,5 @@ def get_email_provider() -> EmailProvider:
             smtp_password=settings.smtp_password,
             from_email=settings.smtp_from_email,
             use_tls=settings.smtp_use_tls,
+            reply_to=settings.support_email,
         )

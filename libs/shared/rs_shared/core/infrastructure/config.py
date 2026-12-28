@@ -181,7 +181,7 @@ class Settings(BaseSettings):
     frontend_base_url: str = "http://localhost:3000"
     # public PNG URL for email logo; empty = use inline SVG (dev)
     logo_public_url: str = ""
-    # Support email shown in email footer
+    # Support email: the email footer's support link and every email's Reply-To
     support_email: str = "support@rs-recruiting.com"
 
     # RS assets in S3 (contract template + agency signature)
