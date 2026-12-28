@@ -388,19 +388,17 @@ function isPublicShellPath(pathname: string): boolean {
   );
 }
 
-// Record workspaces (/admin/candidates/:id, the job page) are split panes —
+// The job page is a split pane —
 // the rail and the record pane each scroll independently so a long list
 // doesn't push the record content (or the rail itself) out of view. `<main>`
 // must give them a bounded height instead of being the page's scroll
 // container. The old record's address (/admin/applications/:id) shows the
 // job page's skeleton until it lands there, so it shares the layout. The bare
-// list views (/admin/candidates) are regular table pages and scroll with the page.
-// Only a page that has its own scrolling panes belongs here: <main> doesn't scroll
-// for these, so a plain page listed here is cut off at the screen's height. The
-// company page (/admin/companies/:id) is a plain page since #1313, and a long jobs
-// list on it could not be scrolled to while it was still listed.
+// other admin pages (the candidates list and a person's page included) are plain pages and
+// scroll with the page. Only a page that has its own scrolling panes belongs here: <main>
+// doesn't scroll for these, so a plain page listed here is cut off at the screen's height.
 function isSplitPaneWorkspacePath(pathname: string): boolean {
-  return /^\/admin\/(candidates|applications|jobs)\/\d+$/.test(pathname);
+  return /^\/admin\/(applications|jobs)\/\d+$/.test(pathname);
 }
 
 /* ── Shell ───────────────────────────────────────────────────────────────── */

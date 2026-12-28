@@ -39,6 +39,7 @@ describe("which admin pages scroll in <main>", () => {
     ["the company page", "/admin/companies/3"],
     ["the companies list", "/admin/companies"],
     ["the candidates list", "/admin/candidates"],
+    ["a person's page", "/admin/candidates/5"],
     ["the settings page", "/admin/settings"],
   ])("%s scrolls in <main>", (_page, path) => {
     const classes = mainClasses(path);
@@ -48,7 +49,6 @@ describe("which admin pages scroll in <main>", () => {
 
   it.each([
     ["the job page", "/admin/jobs/43"],
-    ["a candidate record", "/admin/candidates/5"],
   ])("%s scrolls in its own panes", (_page, path) => {
     const classes = mainClasses(path);
     expect(classes).toContain("overflow-hidden");

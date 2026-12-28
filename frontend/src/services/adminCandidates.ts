@@ -10,33 +10,6 @@ export interface CandidateListParams {
   limit?: number;
 }
 
-export interface CandidateSearchParams extends CandidateListParams {
-  q?: string;
-  sort?: "name" | "created_at";
-  order?: "asc" | "desc";
-  has_account?: boolean | null;
-  include_deleted?: boolean;
-}
-
-export async function getCandidates(
-  params?: CandidateSearchParams,
-  signal?: AbortSignal,
-): Promise<CursorPage<CandidateAdminRead>> {
-  const query: Record<string, string | number | boolean> = {};
-  if (params?.cursor) query.cursor = params.cursor;
-  if (params?.limit != null) query.limit = params.limit;
-  if (params?.q) query.q = params.q;
-  if (params?.sort) query.sort = params.sort;
-  if (params?.order) query.order = params.order;
-  if (params?.has_account != null) query.has_account = params.has_account;
-  if (params?.include_deleted) query.include_deleted = true;
-  const res = await api.get<CursorPage<CandidateAdminRead>>("/api/admin/candidates", {
-    params: query,
-    signal,
-  });
-  return res.data;
-}
-
 export interface CandidateRowsParams extends CandidateListParams {
   q?: string;
   stage?: ApplicationStatus;
