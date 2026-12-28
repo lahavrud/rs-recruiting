@@ -1780,6 +1780,105 @@
         "title": "CandidateApplicationState",
         "type": "string"
       },
+      "CandidateListMatch": {
+        "description": "Why a row matched the page search, when the name, email and phone didn't.\n\n``field`` says where the hit is (the CV text or a job title the person applied\nto); ``snippet`` is one trimmed line of text around the first hit, never HTML.",
+        "properties": {
+          "field": {
+            "enum": [
+              "cv",
+              "job"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "snippet": {
+            "title": "Snippet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "snippet"
+        ],
+        "title": "CandidateListMatch",
+        "type": "object"
+      },
+      "CandidateListRow": {
+        "description": "One person on the admin candidates page: who, how to reach, where they stand.",
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateSearchApplication"
+            },
+            "title": "Applications",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "has_cv": {
+            "title": "Has Cv",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_deleted": {
+            "title": "Is Deleted",
+            "type": "boolean"
+          },
+          "last_activity": {
+            "format": "date-time",
+            "title": "Last Activity",
+            "type": "string"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CandidateListMatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "email",
+          "phone",
+          "has_cv",
+          "is_deleted",
+          "created_at",
+          "last_activity",
+          "applications"
+        ],
+        "title": "CandidateListRow",
+        "type": "object"
+      },
       "CandidateMeRead": {
         "description": "Self-service candidate profile read.\n\nReturned by ``GET /api/candidate/me``. Pulls ``email`` from the linked\n``User`` (since the auth identity is the source of truth) and exposes\nthe editable identity fields + the consent record. Excludes admin-only\nfields like ``deleted_at`` and per-application ``resume_path`` snapshots\n(those live on ``Application``).",
         "properties": {
@@ -3021,6 +3120,33 @@
           "items"
         ],
         "title": "CursorPage[CandidateApplicationListItem]",
+        "type": "object"
+      },
+      "CursorPage_CandidateListRow_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateListRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "CursorPage[CandidateListRow]",
         "type": "object"
       },
       "CursorPage_InviteTokenRead_": {
@@ -5600,6 +5726,193 @@
           }
         ],
         "summary": "Get Candidates",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/candidates/list": {
+      "get": {
+        "description": "The candidates page: people with their applications, narrowed and sorted.\n\n`q` matches name/email (case-insensitive substring), phone (digits only,\n+972 equal to a leading 0, at least 4 digits), the titles of the jobs the\nperson applied to and the CV's text; a row that matched only in the CV or a\njob title carries `match` with one trimmed line around the first hit.\n`stage` and `job_id` keep people with an application in that stage / for\nthat job (both: one application with both). `has_cv` filters by a CV on file,\n`no_applications` keeps people with none. `sort` is `activity` (default,\nnewest first), `created_at` or `name` (A to Z); `order` overrides the\ndirection. Deleted people appear only with `include_deleted`.",
+        "operationId": "list_candidate_rows_endpoint_api_admin_candidates_list_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "stage",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ApplicationStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage"
+            }
+          },
+          {
+            "in": "query",
+            "name": "job_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Job Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "has_cv",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Cv"
+            }
+          },
+          {
+            "in": "query",
+            "name": "no_applications",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "No Applications",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_deleted",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Deleted",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "activity",
+              "enum": [
+                "activity",
+                "created_at",
+                "name"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Order"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPage_CandidateListRow_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Candidate Rows Endpoint",
         "tags": [
           "admin"
         ]

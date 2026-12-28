@@ -45,6 +45,8 @@ from rs_shared.schemas.candidates import (
     CandidateApplicationListItem,
     CandidateApplicationMyAnswers,
     CandidateApplicationResumeMeta,
+    CandidateListMatch,
+    CandidateListRow,
     CandidateMeRead,
     CandidateMeUpdate,
     CandidateProfileCreate,
@@ -168,6 +170,8 @@ __all__ = [
     "CandidateMeUpdate",
     "CandidateProfileCreate",
     "CandidateProfileRead",
+    "CandidateListMatch",
+    "CandidateListRow",
     "CandidateSearchApplication",
     "CandidateSearchHit",
     # invites
