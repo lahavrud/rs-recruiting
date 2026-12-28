@@ -123,10 +123,11 @@ class S3StorageProvider(StorageProvider):
         s3:ListBucketVersions and s3:DeleteObjectVersion in addition to the
         usual s3:DeleteObject.
         """
+        to_delete: list[dict] = []
+        error_codes: Counter[str] = Counter()
         async with self.session.client("s3", **self._client_kwargs()) as s3:  # type: ignore[attr-defined]  # aioboto3 session.client() is untyped; stubs incomplete
             try:
                 paginator = s3.get_paginator("list_object_versions")
-                to_delete: list[dict] = []
                 async for page in paginator.paginate(
                     Bucket=self.bucket_name, Prefix=file_identifier
                 ):
@@ -145,7 +146,6 @@ class S3StorageProvider(StorageProvider):
                 # 200 even when single versions are refused (e.g. a missing
                 # s3:DeleteObjectVersion): those come back in "Errors", and the
                 # version stays, so they make the delete a failure.
-                error_codes: Counter[str] = Counter()
                 for i in range(0, len(to_delete), 1000):
                     resp = await s3.delete_objects(
                         Bucket=self.bucket_name,

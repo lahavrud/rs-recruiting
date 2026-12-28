@@ -184,16 +184,23 @@ class TestS3StorageProviderErrors:
                 await provider.download_file("missing-key.txt")
 
     @pytest.mark.asyncio
-    async def test_delete_file_failure_returns_false(self, provider: S3StorageProvider):
-        """delete_file swallows ClientError and returns False (idempotent semantics)."""
+    async def test_delete_file_failure_returns_false(
+        self, provider: S3StorageProvider, caplog: pytest.LogCaptureFixture
+    ):
+        """delete_file swallows ClientError and returns False (idempotent semantics),
+        logging the error code but not S3's message."""
         mock_s3 = AsyncMock()
         mock_s3.get_paginator = MagicMock(
-            side_effect=self._client_error("AccessDenied")
+            side_effect=self._client_error("AccessDenied", "Access Denied by policy")
         )
 
         with patch.object(provider.session, "client") as mock_client:
             mock_client.return_value.__aenter__.return_value = mock_s3
-            assert await provider.delete_file("file.txt") is False
+            with caplog.at_level("WARNING"):
+                assert await provider.delete_file("file.txt") is False
+
+        assert "AccessDenied" in caplog.text
+        assert "Access Denied by policy" not in caplog.text
 
     @pytest.mark.asyncio
     async def test_delete_file_returns_false_when_a_version_delete_is_refused(

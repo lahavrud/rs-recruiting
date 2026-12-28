@@ -28,7 +28,11 @@ class StorageProvider(ABC):
 
     @abstractmethod
     async def delete_file(self, file_identifier: str) -> bool:
-        """Delete a file; returns True even if it did not exist (idempotent)."""
+        """Delete a file; returns True even if it did not exist (idempotent).
+
+        Returns False when the backend refuses the delete (or any part of it),
+        so the file may remain. Implementations don't raise for that.
+        """
         pass
 
     async def check_health(self) -> None:
