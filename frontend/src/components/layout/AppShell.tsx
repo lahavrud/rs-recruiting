@@ -51,6 +51,9 @@ export function PublicFooter() {
           <Link to="/terms" className="transition hover:text-white/60">
             {t("nav:terms")}
           </Link>
+          <Link to="/accessibility" className="transition hover:text-white/60">
+            {t("nav:accessibility")}
+          </Link>
           <button type="button" onClick={openCookieSettings} className="transition hover:text-white/60">
             {t("cookies:settingsLink")}
           </button>
@@ -374,6 +377,7 @@ const PUBLIC_SHELL_EXACT = new Set([
   "/contact",
   "/privacy-policy",
   "/terms",
+  "/accessibility",
   "/activate",
 ]);
 
@@ -482,18 +486,19 @@ function ShellContent({ children }: Props) {
 
   // Hero pages start their own full-bleed section from y=0 (navbar floats over it)
   const heroRoutes = new Set(["/", "/about", "/contact", "/jobs"]);
-  // Single-screen pages: constrain to viewport height so nothing scrolls
+  // Single-screen pages fill the viewport height, but grow and scroll when the content
+  // doesn't fit (a short phone, 200% zoom): a fixed height cut the footer off (WCAG 1.4.10).
   const singleScreenRoutes = new Set(["/contact"]);
 
   // All public pages: single shell — header and footer owned here (DRY).
   // Heights leave out the phone cookie sheet while it is open (body pads its
-  // end by --cookie-sheet-h), so a single-screen page doesn't scroll and a
+  // end by --cookie-sheet-h), so a single-screen page doesn't scroll when it fits and a
   // short page isn't pushed a sheet's height past the screen.
   return (
     <div
       className={`flex flex-col bg-void ${
         singleScreenRoutes.has(pathname)
-          ? "h-[calc(100dvh-var(--cookie-sheet-h,0px))] overflow-hidden"
+          ? "min-h-[calc(100dvh-var(--cookie-sheet-h,0px))]"
           : "min-h-[calc(100vh-var(--cookie-sheet-h,0px))]"
       }`}
     >

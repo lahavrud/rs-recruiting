@@ -47,7 +47,7 @@ function shellRoot(path: string, isSignedIn: boolean) {
 describe("shell height while the phone cookie sheet is open", () => {
   it.each([
     ["the signed-in shell", "/candidate/applications", true, "h-[calc(100vh-var(--cookie-sheet-h,0px))]"],
-    ["a single-screen public page", "/contact", false, "h-[calc(100dvh-var(--cookie-sheet-h,0px))]"],
+    ["a single-screen public page (grows when it does not fit)", "/contact", false, "min-h-[calc(100dvh-var(--cookie-sheet-h,0px))]"],
     ["the public shell", "/jobs", false, "min-h-[calc(100vh-var(--cookie-sheet-h,0px))]"],
   ])("%s leaves the sheet out of its height", (_shell, path, isSignedIn, height) => {
     const classes = shellRoot(path, isSignedIn);

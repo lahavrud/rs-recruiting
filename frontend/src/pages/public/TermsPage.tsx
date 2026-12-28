@@ -1,12 +1,17 @@
+import { useTranslation } from "react-i18next";
+
+import LegalProse from "@/components/ui/LegalProse";
 import PolicyLayout from "@/pages/public/components/PolicyLayout";
 
 export default function TermsPage() {
+  const { t } = useTranslation("legal");
   return (
     <PolicyLayout
-      titleKey="legal:terms.title"
-      bodyKey="legal:terms.body"
+      title={t("legal:terms.title")}
+      eyebrow={t("legal:terms.updated")}
       canonicalPath="/terms"
-      eyebrowKey="legal:terms.updated"
-    />
+    >
+      <LegalProse bodyKey="legal:terms.body" />
+    </PolicyLayout>
   );
 }
