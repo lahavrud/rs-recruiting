@@ -16,6 +16,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 // these in the main bundle is critical for LCP / Core Web Vitals on the
 // pages that receive organic search traffic.
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminSettingsPage } from "@/pages/admin/adminNavRoutes";
+import { AdminCompanyRoute } from "@/pages/admin/company/companyRoute";
 import { AdminJobRoute } from "@/pages/admin/job/preloadJobPage";
 import LegacyRedirect from "@/pages/admin/LegacyRedirect";
 import { LEGACY_ADMIN_ROUTES } from "@/pages/admin/legacyRoutes";
@@ -38,6 +39,9 @@ const PrivacyPolicyPage = lazyWithRetry(
   () => import("@/pages/public/PrivacyPolicyPage"),
 );
 const TermsPage = lazyWithRetry(() => import("@/pages/public/TermsPage"));
+const AccessibilityStatementPage = lazyWithRetry(
+  () => import("@/pages/public/AccessibilityStatementPage"),
+);
 const ArticlesIndexPage = lazyWithRetry(
   () => import("@/pages/public/ArticlesIndexPage"),
 );
@@ -51,9 +55,6 @@ const ForgotPasswordPage = lazyWithRetry(() => import("@/pages/ForgotPasswordPag
 const ResetPasswordPage = lazyWithRetry(() => import("@/pages/ResetPasswordPage"));
 const DashboardPage = lazyWithRetry(() => import("@/pages/DashboardPage"));
 const NotFoundPage = lazyWithRetry(() => import("@/pages/NotFoundPage"));
-const AdminApplicationsPage = lazyWithRetry(
-  () => import("@/pages/admin/AdminApplicationsPage"),
-);
 const MfaSetupPage = lazyWithRetry(() => import("@/pages/admin/MfaSetupPage"));
 const AdminNotFoundPage = lazyWithRetry(() => import("@/pages/admin/AdminNotFoundPage"));
 const ApplicationRecordRoute = lazyWithRetry(() => import("@/pages/admin/ApplicationRecordRoute"));
@@ -145,6 +146,7 @@ export default function App() {
                 {/* Public informational pages */}
                 <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
                 <Route path="/terms" element={<TermsPage />} />
+                <Route path="/accessibility" element={<AccessibilityStatementPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
 
@@ -214,7 +216,7 @@ export default function App() {
                   element={
                     <AdminRoute>
                       <RouteErrorBoundary>
-                        <AdminCompaniesPage />
+                        <AdminCompanyRoute />
                       </RouteErrorBoundary>
                     </AdminRoute>
                   }
@@ -225,16 +227,6 @@ export default function App() {
                     <AdminRoute>
                       <RouteErrorBoundary>
                         <AdminJobRoute />
-                      </RouteErrorBoundary>
-                    </AdminRoute>
-                  }
-                />
-                <Route
-                  path="/admin/applications"
-                  element={
-                    <AdminRoute>
-                      <RouteErrorBoundary>
-                        <AdminApplicationsPage />
                       </RouteErrorBoundary>
                     </AdminRoute>
                   }

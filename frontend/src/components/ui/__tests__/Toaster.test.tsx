@@ -33,6 +33,12 @@ describe("Toaster", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
+  // A failed delete toasts from inside the stacked confirmation (overlay z-[55], content z-[56]).
+  it("sits above a stacked dialog's overlay, below the CV viewer", () => {
+    setup();
+    expect(screen.getByRole("region")).toHaveClass("z-[60]");
+  });
+
   it("sits a logical gap from the start edge (class exists in Tailwind v4)", () => {
     setup();
     expect(screen.getByRole("region")).toHaveClass("start-6");

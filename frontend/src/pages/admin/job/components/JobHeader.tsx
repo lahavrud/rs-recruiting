@@ -18,6 +18,8 @@ interface Props {
   jobId: number;
   title: string | null;
   company: string | null;
+  /** The company's profile id: the name links to its page. Null until the job loads. */
+  companyId: number | null;
   location: string | null;
   jobs: JobApplicationCounts[];
   onEdit: () => void;
@@ -27,7 +29,7 @@ interface Props {
 }
 
 /** Back link, the title (a button that opens the job switcher), company and place, and the job's own actions. */
-export default function JobHeader({ jobId, title, company, location, jobs, onEdit, onContact, canEmail }: Props) {
+export default function JobHeader({ jobId, title, company, companyId, location, jobs, onEdit, onContact, canEmail }: Props) {
   const { t } = useTranslation("admin");
   const [switcher, setSwitcher] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
@@ -56,7 +58,14 @@ export default function JobHeader({ jobId, title, company, location, jobs, onEdi
         {switcher && <JobSwitcher jobs={jobs} currentId={jobId} anchorRef={anchor} onClose={() => setSwitcher(false)} />}
       </div>
       <p className="mt-0.5 min-h-5 text-body text-fg-muted">
-        {company && <CompanyName name={company} />}
+        {company &&
+          (companyId != null ? (
+            <Link to={`/admin/companies/${companyId}`} className={`-mx-1 rounded-sm px-1 hover:underline ${interactiveRow}`}>
+              <CompanyName name={company} />
+            </Link>
+          ) : (
+            <CompanyName name={company} />
+          ))}
         {company && location ? ", " : ""}
         {location}
       </p>

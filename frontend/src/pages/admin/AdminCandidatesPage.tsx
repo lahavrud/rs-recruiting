@@ -19,7 +19,12 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { useInfiniteList, type CursorPage } from "@/hooks/useInfiniteList";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useToast } from "@/hooks/useToast";
-import { deleteCandidate, getCandidates } from "@/services/adminCandidates";
+import {
+  DELETE_FAILURE_KEYS,
+  deleteCandidate,
+  deleteFailureKind,
+  getCandidates,
+} from "@/services/adminCandidates";
 import type { CandidateAdminRead } from "@/types/candidates";
 import { isPhoneQueryTooShort, PHONE_SEARCH_MIN_DIGITS } from "@/utils/phoneSearch";
 
@@ -30,11 +35,12 @@ import CandidatesTable from "./components/CandidatesTable";
 
 export default function AdminCandidatesPage() {
   const { t } = useTranslation(["admin", "common", "md"]);
-  usePageTitle(t("admin:candidates.title"));
   const toast = useToast();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const selectedId = id != null ? Number(id) : null;
+  // An open record titles the page with its name (RecordPane's pageTitle).
+  usePageTitle(selectedId == null ? t("admin:candidates.title") : null);
 
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebounce(query, 200);
@@ -97,16 +103,9 @@ export default function AdminCandidatesPage() {
         navigate("/admin/candidates");
       }
     } catch (err) {
-      const isAlreadyDeleted =
-        typeof err === "object" &&
-        err !== null &&
-        "response" in err &&
-        (err as { response?: { status?: number } }).response?.status === 409;
-      toast.error(
-        isAlreadyDeleted
-          ? t("admin:candidates.errors.alreadyDeleted")
-          : t("admin:candidates.errors.deleteFailed"),
-      );
+      const kind = deleteFailureKind(err);
+      toast.error(t(DELETE_FAILURE_KEYS[kind]));
+      if (kind !== "failed") setDeletePending(null); // a retry cannot succeed
     } finally {
       setPendingDelete(false);
     }
@@ -134,9 +133,12 @@ export default function AdminCandidatesPage() {
 
   const header = (
     <>
-      <h1 data-page-heading className="sr-only">
-        {t("admin:candidates.title")}
-      </h1>
+      {/* An open record's name is the page's h1 (CandidateRecordPane). */}
+      {selectedId == null && (
+        <h1 data-page-heading className="sr-only">
+          {t("admin:candidates.title")}
+        </h1>
+      )}
       <PageHeader
         eyebrow={t("admin:candidates.title")}
         subtitle={t("admin:candidates.subtitle")}

@@ -1,37 +1,15 @@
 """API tests for GET /api/admin/jobs/application-counts."""
 
-from collections.abc import AsyncGenerator
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import update
 
-from rs_api.infrastructure.dependencies import get_current_user
-from rs_api.main import app
-from rs_shared.enums import ApplicationStatus, UserRole
-from rs_shared.models import Application, CandidateProfile, Job, User
+from rs_shared.enums import ApplicationStatus
+from rs_shared.models import Application, CandidateProfile, Job
 
 URL = "/api/admin/jobs/application-counts"
-
-
-@pytest.fixture
-async def candidate_role_client(
-    public_client: AsyncClient,
-) -> AsyncGenerator[AsyncClient, None]:
-    """Client authenticated as a CANDIDATE-role user (wrong role for admin)."""
-    user = User(
-        email="cand@test.com",
-        hashed_password="x",
-        role=UserRole.CANDIDATE,
-        is_active=True,
-    )
-
-    async def _current_user(credentials=None, session=None):  # noqa: ARG001
-        return user
-
-    app.dependency_overrides[get_current_user] = _current_user
-    yield public_client
 
 
 @pytest.mark.asyncio
@@ -82,6 +60,7 @@ async def test_admin_gets_counts_shape(
     assert item["job_id"] == published_job.id
     assert item["job_status"] == "PUBLISHED"
     assert item["company_name"] == "Approved Company"
+    assert item["company_id"] == published_job.company_id
     assert item["counts"]["PENDING_ADMIN_REVIEW"] == 1
     assert item["counts"]["OFFER"] == 0
     assert "WITHDRAWN" not in item["counts"]

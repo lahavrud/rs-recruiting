@@ -12,7 +12,8 @@ import { useJobCounts } from "@/hooks/useJobCounts";
 import { useModalFocus } from "@/hooks/useModalFocus";
 import { usePendingCompanies } from "@/hooks/usePendingCompanies";
 import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminSettingsPage } from "@/pages/admin/adminNavRoutes";
-import { isOldRecordState, isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
+import { isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
+import CandidateSearchTrigger from "@/pages/admin/search/CandidateSearchTrigger";
 import { UserRole } from "@/types/enums";
 import { preloadOnIdle } from "@/utils/lazyWithRetry";
 
@@ -151,9 +152,10 @@ function AdminNavRow({
       to={item.to}
       aria-current={isActive ? "page" : undefined}
       onClick={onClose}
-      title={label}
-      aria-label={hasBadge ? `${label}, ${badge}` : label}
-      className={`relative flex h-10 items-center gap-3 rounded-sm px-3 text-(length:--text-body) ${pressGive} focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
+      // The name is the visible label and count (WCAG 2.5.3: a voice user says what they
+      // see). Collapsed, both stay in the accessibility tree; the tooltip names the icon.
+      title={isCollapsed ? label : undefined}
+      className={`relative isolate flex h-10 items-center gap-3 rounded-sm px-3 text-(length:--text-body) ${pressGive} focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
         isCollapsed ? "md:justify-center md:px-0" : ""
       } ${
         isActive
@@ -168,7 +170,7 @@ function AdminNavRow({
           data-indicator="nav"
           aria-hidden="true"
           transition={reduced ? { duration: 0 } : SPRING}
-          className="absolute inset-0 rounded-sm bg-surface-row"
+          className="absolute inset-0 -z-10 rounded-sm bg-surface-row"
         />
       )}
       <span className="relative flex">
@@ -180,10 +182,12 @@ function AdminNavRow({
           />
         )}
       </span>
-      <span className={`relative flex-1 ${isCollapsed ? "md:hidden" : ""}`}>{label}</span>
+      <span className={`relative flex-1 ${isCollapsed ? "md:sr-only" : ""}`}>{label}</span>
+      {/* A flex row lays this space out as nothing; it keeps the name "משרות 5", not "משרות5". */}
+      {hasBadge && " "}
       {hasBadge && (
         <span
-          className={`relative text-(length:--text-meta) tabular-nums text-stage-new-text ${isCollapsed ? "md:hidden" : ""}`}
+          className={`relative text-(length:--text-meta) tabular-nums text-stage-new-text ${isCollapsed ? "md:sr-only" : ""}`}
         >
           {badge}
         </span>
@@ -216,9 +220,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   // it knows it leads nowhere (not found, failed), the nav opens again.
   const isCollapsed =
     matchPath("/admin/jobs/:id", pathname) != null ||
-    (matchPath("/admin/applications/:id", pathname) != null &&
-      !isOldRecordState(state) &&
-      !isUnresolvedRecordState(state));
+    (matchPath("/admin/applications/:id", pathname) != null && !isUnresolvedRecordState(state));
 
   const companyNav: NavItemDef[] = [
     { labelKey: "nav:dashboard", to: "/dashboard" },
@@ -256,10 +258,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   });
 
   const navContent = (
-    <nav className={`flex flex-1 flex-col p-3 ${isCollapsed ? "md:px-0" : ""}`}>
+    <nav aria-label={t("nav:mainNavigation")} className={`flex flex-1 flex-col p-3 ${isCollapsed ? "md:px-0" : ""}`}>
       {user?.role === UserRole.ADMIN ? (
         <>
           <ul className="space-y-0.5">
+            <li className="pb-2">
+              <CandidateSearchTrigger variant="nav" isCollapsed={isCollapsed} onOpen={onClose} />
+            </li>
             {ADMIN_NAV.map((item) => (
               <li key={item.to}>
                 <AdminNavRow
@@ -300,6 +305,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       {/* Closed below md it is off-screen and invisible, so its links are no Tab stops;
           visibility is in the transition so it hides only after sliding out. */}
       <aside
+        aria-label={t("nav:sidebar")}
         ref={asideRef}
         id={SIDEBAR_ID}
         className={`

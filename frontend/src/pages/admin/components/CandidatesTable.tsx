@@ -9,6 +9,7 @@ import InfiniteScrollFooter from "@/components/ui/InfiniteScrollFooter";
 import KebabButton from "@/components/ui/KebabButton";
 import ResumeButton from "@/components/ui/ResumeViewer";
 import StatusBadge from "@/components/ui/StatusBadge";
+import { interactive } from "@/design/interactive";
 import type { SortOrder } from "@/hooks/useColumnSort";
 import type { CandidateAdminRead } from "@/types/candidates";
 import { formatDate } from "@/utils/formatDate";
@@ -82,7 +83,9 @@ export default function CandidatesTable({
                   onClick={() => onSort("created_at")}
                 />
               </th>
-              <th className="px-4 py-3 text-end" aria-hidden />
+              <th className="px-4 py-3 text-end">
+                <span className="sr-only">{t("admin:candidates.table.actions")}</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-white/6">
@@ -99,7 +102,17 @@ export default function CandidatesTable({
               >
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <p className="font-medium text-white/85">{c.full_name}</p>
+                    {/* The row opens on click; this is its keyboard way in. */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onView(c);
+                      }}
+                      className={`text-start font-medium text-white/85 ${interactive.link}`}
+                    >
+                      {c.full_name}
+                    </button>
                     {c.is_deleted && (
                       <StatusBadge
                         label={t("admin:candidates.statusDeleted")}
@@ -141,9 +154,10 @@ export default function CandidatesTable({
                       href={sanitizeLinkedInUrl(c.linkedin_url)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={t("common:labelFor", { label: "LinkedIn", name: c.full_name })}
                       className="text-copper hover:text-gold"
                     >
-                      LinkedIn ↗
+                      LinkedIn <span aria-hidden="true">↗</span>
                     </a>
                   ) : (
                     <span className="text-white/50">—</span>
@@ -152,7 +166,7 @@ export default function CandidatesTable({
                 <td className="px-4 py-3 text-white/50">{formatDate(c.created_at)}</td>
                 <td className="px-4 py-3 text-end" onClick={(e) => e.stopPropagation()}>
                   <DropdownMenu
-                    ariaLabel={t("admin:candidates.rowActionsLabel")}
+                    ariaLabel={t("common:moreFor", { name: c.full_name })}
                     trigger={<KebabButton size="sm" />}
                   >
                     <DropdownMenuItem onSelect={() => onView(c)}>

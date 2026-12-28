@@ -28,6 +28,7 @@ const PAGES = [
   "/forgot-password",
   "/privacy-policy",
   "/terms",
+  "/accessibility",
   "/no-such-page",
 ];
 
@@ -90,3 +91,27 @@ test("the cookie banner has no serious or critical axe violations", async ({
   await open(page, "/", { consent: false });
   expect(await blockingViolations(page)).toEqual([]);
 });
+
+/**
+ * Error states: a refused submit shows red text on the page, which axe then measures,
+ * and focus must land on the first invalid field with its error as the description.
+ */
+const ERROR_STATES = [
+  { path: "/register-candidate", submit: "יצירת חשבון" },
+  { path: "/forgot-password", submit: "שליחת קישור איפוס" },
+  { path: "/login", submit: "התחברות" },
+  { path: `/jobs/${JOB.id}/apply`, submit: "המשך" },
+];
+
+for (const { path, submit } of ERROR_STATES) {
+  test(`${path} after an empty submit focuses an invalid field and has no blocking violations`, async ({
+    page,
+  }) => {
+    await open(page, path);
+    await page.getByRole("button", { name: submit, exact: true }).click();
+    const focused = page.locator(":focus");
+    await expect(focused).toHaveAttribute("aria-invalid", "true");
+    await expect(focused).toHaveAccessibleDescription(/\S/);
+    expect(await blockingViolations(page)).toEqual([]);
+  });
+}

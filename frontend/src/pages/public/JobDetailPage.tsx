@@ -17,8 +17,6 @@ import { formatSalary } from "@/utils/salary";
 
 import JobLoadError from "./components/JobLoadError";
 
-const JOB_POSTING_VALID_DAYS = 90;
-
 function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -203,19 +201,12 @@ export default function JobDetailPage() {
   const applyDisabled = Boolean(myApp && !myApp.editable);
   const salaryStr = formatSalary(t, job.salary_min, job.salary_max, { perMonth: true });
 
-  // toISOString() throws on an invalid date, which would take the whole page
-  // down for a JSON-LD hint; drop validThrough instead (#1217).
-  const createdMs = new Date(job.created_at).getTime();
-  const validThrough = Number.isNaN(createdMs)
-    ? undefined
-    : new Date(createdMs + JOB_POSTING_VALID_DAYS * 86_400_000).toISOString();
-
   const jobPosting = {
     "@type": "JobPosting",
     title: job.title,
     description: buildDescriptionHtml(job),
-    datePosted: job.created_at,
-    validThrough,
+    // No validThrough: a job has no planned end date, and Google says to omit it then.
+    datePosted: job.published_at ?? job.created_at,
     employmentType: "FULL_TIME",
     directApply: true,
     identifier: {
@@ -364,7 +355,7 @@ export default function JobDetailPage() {
 
           {/* About the role */}
           <div>
-            <Eyebrow className="mb-3">{t("publicJobs:detail.aboutRole")}</Eyebrow>
+            <Eyebrow as="h2" className="mb-3">{t("publicJobs:detail.aboutRole")}</Eyebrow>
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-white/65 sm:text-[15px]">
               {job.description}
             </p>
@@ -373,7 +364,7 @@ export default function JobDetailPage() {
           {/* Requirements */}
           {job.requirements.length > 0 && (
             <div className="mt-8">
-              <Eyebrow className="mb-3">{t("publicJobs:detail.requirements")}</Eyebrow>
+              <Eyebrow as="h2" className="mb-3">{t("publicJobs:detail.requirements")}</Eyebrow>
               <ul className="space-y-2 text-sm leading-relaxed text-white/65 sm:text-[15px]">
                 {job.requirements.map((req, i) => (
                   <li key={i} className="flex items-start gap-2">
@@ -392,7 +383,8 @@ export default function JobDetailPage() {
         {/* ── Sticky desktop sidebar (hidden on mobile — replaced by fixed bottom bar) ── */}
         <aside className="hidden lg:sticky lg:top-6 lg:mt-0 lg:block">
           <div className="rounded-xl border border-white/8 bg-card p-6">
-            <h2 className="font-medium text-white/90">{job.title}</h2>
+            {/* Not a heading: it repeats the page's h1 beside the apply button. */}
+            <p className="font-medium text-white/90">{job.title}</p>
             <p className="mt-1.5 flex items-center gap-1.5 text-sm text-white/50">
               <LocationIcon />
               {job.location}

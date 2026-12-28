@@ -1,5 +1,5 @@
 /** The detail page shows the application's coarse state with its explanation. */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -145,5 +145,15 @@ describe("CandidateApplicationDetailPage resume download", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(t("candidate:applications.errors.generic"));
     expect(screen.getByText(WITH_FILE.job.title, { selector: "h3" })).toBeInTheDocument();
     expect(screen.queryByText(t("candidate:applications.detail.resumeMissing"))).not.toBeInTheDocument();
+  });
+});
+
+describe("CandidateApplicationDetailPage title", () => {
+  it("names the tab after the job, so several open applications are told apart", async () => {
+    vi.mocked(getMyApplication).mockResolvedValueOnce(DETAIL);
+    renderPage();
+    await screen.findByRole("heading", { level: 1 });
+    await waitFor(() => expect(document.title).toContain("מנהל פעילות ניקיון"));
+    expect(document.title).toBe("הגשת מועמדות: מנהל פעילות ניקיון — RS Recruiting");
   });
 });

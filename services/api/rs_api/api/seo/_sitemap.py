@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.config import settings
@@ -43,17 +43,20 @@ async def robots_txt() -> str:
 @router.api_route(
     "/sitemap.xml",
     methods=["GET", "HEAD"],
-    response_class=PlainTextResponse,
+    response_class=Response,
     include_in_schema=False,
 )
-async def sitemap_xml(session: AsyncSession = Depends(get_session)) -> str:
+async def sitemap_xml(session: AsyncSession = Depends(get_session)) -> Response:
     base = settings.frontend_base_url
     today = datetime.now(UTC).date().isoformat()
 
     jobs = await list_published_job_sitemap_entries(session)
 
     entries = _url_entry(f"{base}/", changefreq="monthly")
-    entries += _url_entry(f"{base}/jobs", lastmod=today, changefreq="daily")
+    # Newest job change, not "today": a lastmod that is always fresh gets ignored.
+    stamps = [u for _, u in jobs if u]
+    jobs_lastmod = max(stamps).date().isoformat() if stamps else None
+    entries += _url_entry(f"{base}/jobs", lastmod=jobs_lastmod, changefreq="daily")
     entries += _url_entry(f"{base}/about", changefreq="monthly")
     entries += _url_entry(f"{base}/contact", changefreq="yearly")
     entries += _url_entry(f"{base}/articles", changefreq="weekly")
@@ -67,4 +70,7 @@ async def sitemap_xml(session: AsyncSession = Depends(get_session)) -> str:
         lastmod = updated_at.date().isoformat() if updated_at else today
         entries += _url_entry(f"{base}/jobs/{job_id}", lastmod=lastmod)
 
-    return _SITEMAP_HEADER + entries + _SITEMAP_FOOTER
+    return Response(
+        content=_SITEMAP_HEADER + entries + _SITEMAP_FOOTER,
+        media_type="application/xml",
+    )

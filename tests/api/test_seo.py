@@ -1,8 +1,12 @@
 """Tests for SEO endpoints: /robots.txt, /sitemap.xml, /api/og/*."""
 
+import re
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from httpx import AsyncClient
 
+from rs_shared.core.infrastructure.config import settings
 from rs_shared.enums import JobStatus
 from rs_shared.models import Job
 
@@ -34,7 +38,7 @@ async def test_sitemap_xml_empty(public_client: AsyncClient):
     """sitemap.xml returns valid XML even when no jobs are published."""
     response = await public_client.get("/sitemap.xml")
     assert response.status_code == 200
-    assert "text/plain" in response.headers["content-type"]
+    assert response.headers["content-type"].startswith("application/xml")
     body = response.text
     assert '<?xml version="1.0"' in body
     assert "<urlset" in body
@@ -77,8 +81,10 @@ async def test_og_job_published_returns_meta_html(
     assert "application/ld+json" in body
     assert '"@type": "JobPosting"' in body
     assert '"currency": "ILS"' in body
-    # Google-recommended fields for rich-result eligibility.
-    assert '"validThrough"' in body
+    # Google-recommended fields for rich-result eligibility. validThrough is
+    # deliberately absent: the job has no real end date.
+    assert '"validThrough"' not in body
+    assert '"datePosted"' in body
     assert '"employmentType": "FULL_TIME"' in body
     assert '"directApply": true' in body
     assert '"identifier"' in body
@@ -105,8 +111,44 @@ async def test_og_home_returns_landing_html(public_client: AsyncClient):
     # Brand schema graph + WebSite type for canonical brand entity.
     assert '"@type": "WebSite"' in body
     assert "EmploymentAgency" in body
-    # Internal nav so crawlers can follow.
-    assert 'href="' in body and "/jobs" in body
+    # Landing copy from the SPA (hero, sectors, featured jobs, closing CTA),
+    # not just a headline.
+    assert "האנשים הנכונים" in body
+    assert "אנחנו מגייסים בתחום אחד. לעומק." in body
+    assert "ניהול נכסים" in body
+    assert "משרות נבחרות" in body
+    assert "בואו נמצא את ההתאמה." in body
+    assert body.count('<a href="') > 10
+    assert len(re.sub(r"<[^>]+>", " ", body.split("<body>")[1])) > 1200
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/og/home",
+        "/api/og/jobs",
+        "/api/og/about",
+        "/api/og/contact",
+        "/api/og/articles",
+    ],
+)
+async def test_og_pages_link_every_public_section(
+    public_client: AsyncClient, path: str
+):
+    """Nav and footer carry the SPA's links, so no public page is an orphan."""
+    body = (await public_client.get(path)).text
+    base = settings.frontend_base_url
+    for target, label in (
+        ("/jobs", "משרות"),
+        ("/articles", "מאמרים"),
+        ("/about", "אודות"),
+        ("/contact", "צרו קשר"),
+    ):
+        assert f'<a href="{base}{target}">{label}</a>' in body
+    footer = body.split("<footer>")[1]
+    assert f'<a href="{base}/privacy-policy">מדיניות פרטיות</a>' in footer
+    assert f'<a href="{base}/terms">תנאי שימוש</a>' in footer
 
 
 @pytest.mark.asyncio
@@ -237,3 +279,89 @@ async def test_og_job_escapes_html_in_title(
     assert "<script>alert" not in body
     assert "&lt;script&gt;alert" in body
     assert "&amp;" in body
+
+
+@pytest.mark.asyncio
+async def test_job_posting_date_posted_uses_published_at(
+    public_client: AsyncClient, published_job: Job
+):
+    """datePosted is when the job went live; falls back to created_at."""
+    from tests.conftest import TestSessionLocal
+
+    published_at = datetime(2026, 6, 15, 9, 30, tzinfo=UTC)
+    async with TestSessionLocal() as session:
+        job = await session.get(Job, published_job.id)
+        job.created_at = published_at - timedelta(days=30)
+        job.published_at = published_at
+        session.add(job)
+        await session.commit()
+
+    body = (await public_client.get(f"/api/og/jobs/{published_job.id}")).text
+    assert '"datePosted": "2026-06-15T09:30:00+00:00"' in body
+
+
+def test_job_posting_date_posted_falls_back_to_created_at():
+    """A job without published_at (the DB stamps it, but be safe) uses created_at."""
+    from rs_api.api.seo._jsonld import job_posting
+
+    created = datetime(2026, 5, 1, 8, 0, tzinfo=UTC)
+    job = Job(
+        id=1,
+        company_id=1,
+        title="t",
+        short_description="s",
+        description="d",
+        requirements=[],
+        location="חיפה",
+        salary_min=1,
+        salary_max=2,
+        created_at=created,
+        published_at=None,
+    )
+    posting = job_posting(job, "https://example.com")
+    assert posting["datePosted"] == created.isoformat()
+    assert "validThrough" not in posting
+
+
+@pytest.mark.asyncio
+async def test_sitemap_jobs_lastmod_follows_newest_job(
+    public_client: AsyncClient, published_job: Job
+):
+    """/jobs lastmod is the newest job change, not today's date."""
+    from tests.conftest import TestSessionLocal
+
+    stamp = datetime(2026, 3, 2, 12, 0, tzinfo=UTC)
+    async with TestSessionLocal() as session:
+        job = await session.get(Job, published_job.id)
+        job.updated_at = stamp
+        session.add(job)
+        await session.commit()
+
+    body = (await public_client.get("/sitemap.xml")).text
+    assert re.search(r"/jobs</loc>\s*<lastmod>2026-03-02</lastmod>", body)
+
+
+@pytest.mark.asyncio
+async def test_sitemap_jobs_lastmod_omitted_without_jobs(public_client: AsyncClient):
+    body = (await public_client.get("/sitemap.xml")).text
+    assert not re.search(r"/jobs</loc>\s*<lastmod>", body)
+
+
+@pytest.mark.asyncio
+async def test_og_job_trims_title_and_location(
+    public_client: AsyncClient, published_job: Job
+):
+    """Admin-entered stray spaces don't leak into the title, h1 or JSON-LD."""
+    from tests.conftest import TestSessionLocal
+
+    async with TestSessionLocal() as session:
+        job = await session.get(Job, published_job.id)
+        job.title = "חשמלאי אחזקה  "
+        job.location = "בני-ברק "
+        session.add(job)
+        await session.commit()
+
+    body = (await public_client.get(f"/api/og/jobs/{published_job.id}")).text
+    assert "<title>חשמלאי אחזקה — RS Recruiting</title>" in body
+    assert "<h1>חשמלאי אחזקה</h1>" in body
+    assert "<strong>מיקום:</strong> בני-ברק</p>" in body

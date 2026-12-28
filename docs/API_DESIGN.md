@@ -245,8 +245,6 @@ Send the agency-contact email to the company associated with a pending job.
 | `GET` | `/api/admin/applications` | List all applications |
 | `GET` | `/api/admin/applications/{application_id}` | Application detail |
 | `PUT` | `/api/admin/applications/{application_id}/status` | Update application status (triggers candidate email) |
-| `PUT` | `/api/admin/applications/{application_id}/notes` | Update `admin_notes` only — does not change status or send email |
-| `DELETE` | `/api/admin/applications/{application_id}` | Delete an application (candidate profile preserved) |
 
 > Schemas (request bodies, response shapes, error codes) live in the `libs/shared/rs_shared/schemas/` package (split by domain) and are surfaced via the OpenAPI schema at `/docs`.
 

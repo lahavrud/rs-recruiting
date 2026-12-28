@@ -280,6 +280,8 @@ class JobPublicRead(BaseModel):
     salary_min: int
     salary_max: int
     created_at: datetime
+    # When the job went live; JobPosting `datePosted` (created_at is the draft date).
+    published_at: datetime | None = None
     my_application: MyApplicationInfo | None = None
 
 

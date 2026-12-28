@@ -48,11 +48,7 @@ export interface paths {
         get: operations["get_application_detail_api_admin_applications__application_id__get"];
         put?: never;
         post?: never;
-        /**
-         * Delete Application Endpoint
-         * @description Delete an application record. The candidate profile is preserved.
-         */
-        delete: operations["delete_application_endpoint_api_admin_applications__application_id__delete"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -78,6 +74,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/applications/{application_id}/decline-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Decline Email Preview
+         * @description The decline email this candidate would get now, rendered from the real
+         *     template, and when they last got one for this application. Sends nothing.
+         */
+        get: operations["get_decline_email_preview_api_admin_applications__application_id__decline_email_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/applications/{application_id}/notes": {
         parameters: {
             query?: never;
@@ -90,11 +107,7 @@ export interface paths {
          * @description Notes on an application, newest first (a plain list: there are few).
          */
         get: operations["list_application_notes_endpoint_api_admin_applications__application_id__notes_get"];
-        /**
-         * Update Application Notes Endpoint
-         * @description Update only the admin_notes field. Does not change status or send email.
-         */
-        put: operations["update_application_notes_endpoint_api_admin_applications__application_id__notes_put"];
+        put?: never;
         /**
          * Create Application Note Endpoint
          * @description Add a note authored by the calling admin.
@@ -166,7 +179,11 @@ export interface paths {
         get?: never;
         /**
          * Update Application Status Endpoint
-         * @description Update application status. Emails (if any) queued in the same transaction.
+         * @description Update application status.
+         *
+         *     A fresh RS decline (to REJECTED_BY_ADMIN) emails the candidate, queued in
+         *     the same transaction. With `expected_status`, `notify_candidate: false`
+         *     sends nothing (audited as "(no email)").
          */
         put: operations["update_application_status_endpoint_api_admin_applications__application_id__status_put"];
         post?: never;
@@ -193,6 +210,30 @@ export interface paths {
          *     `include_deleted` (default false) controls whether tombstoned rows appear.
          */
         get: operations["get_candidates_api_admin_candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/candidates/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Candidates Endpoint
+         * @description Find people by name or phone for the admin's search, with their applications.
+         *
+         *     The same match as `GET /candidates?q=`: name/email as a case-insensitive
+         *     substring, the phone on digits only (+972 equal to a leading 0, at least 4
+         *     digits). At most 10 people, by name; deleted candidates are never returned.
+         */
+        get: operations["search_candidates_endpoint_api_admin_candidates_search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -437,6 +478,30 @@ export interface paths {
          * @description Delete an admin-created CompanyProfile that has no user account.
          */
         delete: operations["delete_orphan_company_api_admin_companies_profile__profile_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/companies/profile/{profile_id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Admin Company Page
+         * @description One company for the admin's company page, by its profile id.
+         *
+         *     `account` says where its sign-in account stands (none, awaiting approval,
+         *     approval link expired, invited, active). `delete_impact` counts what a
+         *     delete takes with it: its jobs, every application on them, and its account.
+         */
+        get: operations["get_admin_company_page_api_admin_companies_profile__profile_id__page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1770,6 +1835,21 @@ export interface components {
             company_profile: components["schemas"]["CompanyProfileRead"];
             user: components["schemas"]["UserRead"] | null;
         };
+        /**
+         * AdminCompanyPage
+         * @description ``GET /api/admin/companies/profile/{profile_id}/page``.
+         */
+        AdminCompanyPage: {
+            /**
+             * Account
+             * @enum {string}
+             */
+            account: "no_account" | "awaiting_approval" | "link_expired" | "invited" | "active";
+            delete_impact: components["schemas"]["CompanyDeleteImpact"];
+            /** Jobs */
+            jobs: components["schemas"]["CompanyPageJob"][];
+            profile: components["schemas"]["CompanyProfileRead"];
+        };
         /** AdminInboxCounts */
         AdminInboxCounts: {
             /** New Applications */
@@ -1893,14 +1973,6 @@ export interface components {
             is_legacy: boolean;
         };
         /**
-         * ApplicationNotesUpdate
-         * @description Schema for updating only the admin_notes field on an application.
-         */
-        ApplicationNotesUpdate: {
-            /** Admin Notes */
-            admin_notes?: string | null;
-        };
-        /**
          * ApplicationRead
          * @description Schema for reading application data.
          */
@@ -1917,6 +1989,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Decline Emailed At */
+            decline_emailed_at?: string | null;
             /** Growth Area */
             growth_area: string | null;
             /** Id */
@@ -2027,6 +2101,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Decline Emailed At */
+            decline_emailed_at?: string | null;
             /** Growth Area */
             growth_area: string | null;
             /** Id */
@@ -2485,6 +2561,39 @@ export interface components {
             terms_accepted: boolean;
         };
         /**
+         * CandidateSearchApplication
+         * @description One application of a search hit: enough to show it as a job chip.
+         */
+        CandidateSearchApplication: {
+            /** Id */
+            id: number;
+            /** Job Id */
+            job_id: number;
+            /** Job Title */
+            job_title: string;
+            status: components["schemas"]["ApplicationStatus"];
+        };
+        /**
+         * CandidateSearchHit
+         * @description A person found by the admin's search: who, how to reach, where they applied.
+         */
+        CandidateSearchHit: {
+            /** Applications */
+            applications: components["schemas"]["CandidateSearchApplication"][];
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Id */
+            id: number;
+            /** Linkedin Url */
+            linkedin_url: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Resume Path */
+            resume_path: string | null;
+        };
+        /**
          * ChangePasswordRequest
          * @description Authenticated in-session password change.
          *
@@ -2569,6 +2678,37 @@ export interface components {
             /** Jobs */
             jobs: components["schemas"]["JobRead"][];
             user: components["schemas"]["UserRead"];
+        };
+        /**
+         * CompanyDeleteImpact
+         * @description What deleting the company takes with it (the DB cascades).
+         */
+        CompanyDeleteImpact: {
+            /** Applications */
+            applications: number;
+            /** Jobs */
+            jobs: number;
+            /** Users */
+            users: number;
+        };
+        /**
+         * CompanyPageJob
+         * @description One of the company's jobs. Its stage counts come from the shared counts
+         *     endpoint (``/api/admin/jobs/application-counts``), which the page reads too.
+         */
+        CompanyPageJob: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /** Published At */
+            published_at: string | null;
+            status: components["schemas"]["JobStatus"];
+            /** Title */
+            title: string;
         };
         /**
          * CompanyProfileAdminCreate
@@ -2783,6 +2923,20 @@ export interface components {
             next_cursor?: string | null;
         };
         /**
+         * DeclineEmailPreview
+         * @description RS's decline email for one application, as it would be sent now.
+         */
+        DeclineEmailPreview: {
+            /** Decline Emailed At */
+            decline_emailed_at: string | null;
+            /** Html Body */
+            html_body: string;
+            /** Subject */
+            subject: string;
+            /** To */
+            to: string;
+        };
+        /**
          * ForgotPasswordRequest
          * @description Schema for requesting a password reset email.
          *
@@ -2972,6 +3126,8 @@ export interface components {
          * @description One job's active-pipeline counts plus its pending candidates.
          */
         JobApplicationCounts: {
+            /** Company Id */
+            company_id: number;
             /** Company Name */
             company_name: string;
             /** Counts */
@@ -3064,6 +3220,8 @@ export interface components {
             /** Location */
             location: string;
             my_application?: components["schemas"]["MyApplicationInfo"] | null;
+            /** Published At */
+            published_at?: string | null;
             /** Requirements */
             requirements: components["schemas"]["JobRequirementItem"][];
             /** Salary Max */
@@ -3545,35 +3703,6 @@ export interface operations {
             };
         };
     };
-    delete_application_endpoint_api_admin_applications__application_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                application_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_application_activity_endpoint_api_admin_applications__application_id__activity_get: {
         parameters: {
             query?: {
@@ -3608,6 +3737,37 @@ export interface operations {
             };
         };
     };
+    get_decline_email_preview_api_admin_applications__application_id__decline_email_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeclineEmailPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_application_notes_endpoint_api_admin_applications__application_id__notes_get: {
         parameters: {
             query?: never;
@@ -3626,41 +3786,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationNoteRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_application_notes_endpoint_api_admin_applications__application_id__notes_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                application_id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApplicationNotesUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApplicationRead"];
                 };
             };
             /** @description Validation Error */
@@ -3869,6 +3994,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CursorPage_CandidateAdminRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_candidates_endpoint_api_admin_candidates_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateSearchHit"][];
                 };
             };
             /** @description Validation Error */
@@ -4331,6 +4487,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_admin_company_page_api_admin_companies_profile__profile_id__page_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCompanyPage"];
+                };
             };
             /** @description Validation Error */
             422: {

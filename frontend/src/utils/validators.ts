@@ -69,6 +69,8 @@ export const JOB_EDIT_FIELD_ORDER = JOB_CREATE_FIELD_ORDER.slice(1);
 
 // ── Company profile ─────────────────────────────────────────────────────────
 
+const CONTACT_NAME_MIN = 2;
+
 export interface CompanyProfileValidatable {
   name?: string;
   company_id?: string;
@@ -97,10 +99,15 @@ export function validateCompanyProfile(
   if (!form.contact_email?.trim()) e.contact_email = t("common:validation.required");
   else if (!EMAIL_RE.test(form.contact_email))
     e.contact_email = t("admin:companies.validation.email");
+  // The backend takes a contact name of at least two letters (its schema's min_length).
   if (!form.contact_first_name?.trim())
     e.contact_first_name = t("common:validation.required");
+  else if (form.contact_first_name.trim().length < CONTACT_NAME_MIN)
+    e.contact_first_name = t("admin:companies.validation.nameMin");
   if (!form.contact_last_name?.trim())
     e.contact_last_name = t("common:validation.required");
+  else if (form.contact_last_name.trim().length < CONTACT_NAME_MIN)
+    e.contact_last_name = t("admin:companies.validation.nameMin");
   if (!form.contact_mobile_phone?.trim())
     e.contact_mobile_phone = t("common:validation.required");
   else if (!MOBILE_RE.test(form.contact_mobile_phone))

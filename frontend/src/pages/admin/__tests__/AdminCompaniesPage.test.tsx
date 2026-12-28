@@ -1,5 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
@@ -14,17 +14,24 @@ const { svc } = vi.hoisted(() => ({
     approveCompany: vi.fn(),
     rejectCompany: vi.fn(),
     getActiveCompanies: vi.fn(),
+    getCompanyProfile: vi.fn(),
     deleteCompany: vi.fn(),
     deleteOrphanCompany: vi.fn(),
   },
 }));
 vi.mock("@/services/adminCompanies", () => svc);
-// The overview still counts every company not yet active: the tab must not read it.
+vi.mock("@/services/adminInvites", () => ({ getInvites: vi.fn().mockResolvedValue({ items: [], next_cursor: null }) }));
+vi.mock("@/services/adminJobs", () => ({
+  getJobApplicationCounts: vi.fn().mockResolvedValue([]),
+  getJobs: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+}));
+// The overview still counts every company not yet active: the list must not read it.
 vi.mock("@/hooks/useAdminOverview", () => ({
   useAdminOverview: () => ({
     data: { inbox: { pending_companies: 4, pending_invites: 0 }, stats: { active_companies: 5 } },
     loading: false,
     error: null,
+    reload: () => undefined,
   }),
 }));
 vi.mock("@/hooks/useToast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
@@ -48,11 +55,12 @@ function row(id: number, name: string, invitationSent: boolean, linkExpired = fa
   } as unknown as PendingCompanyRead;
 }
 
-function pendingTab() {
-  return screen.getByRole("button", { name: /ממתינות לאישור/ });
+// The section's heading carries the count of companies awaiting approval.
+function pendingHeading() {
+  return screen.findByRole("heading", { name: /ממתינות לאישור/ });
 }
 
-describe("AdminCompaniesPage pending tab", () => {
+describe("AdminCompaniesPage: companies waiting for approval", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetPendingCompaniesCache();
@@ -64,6 +72,7 @@ describe("AdminCompaniesPage pending tab", () => {
       },
     );
     window.history.replaceState({}, "", "/admin/companies?view=pending");
+    svc.getActiveCompanies.mockResolvedValue({ items: [], next_cursor: null });
     svc.getPendingCompanies.mockResolvedValue({
       // The API lists those awaiting approval first, then the approved ones not yet activated.
       items: [row(1, "אבטחה פלוס", false), row(2, "נקודת מגן", false), row(3, "שמירה ושירות", false), row(4, "גלבוע מערכות", true)],
@@ -78,7 +87,7 @@ describe("AdminCompaniesPage pending tab", () => {
         <AdminCompaniesPage />
       </MemoryRouter>,
     );
-    expect(await within(pendingTab()).findByText("3")).toBeInTheDocument();
+    expect(await within(await pendingHeading()).findByText("3")).toBeInTheDocument();
     const marked = await screen.findAllByText("אישור נשלח");
     expect(marked.length).toBeGreaterThan(0);
     expect(screen.getAllByText("גלבוע מערכות").length).toBeGreaterThan(0);
@@ -92,11 +101,11 @@ describe("AdminCompaniesPage pending tab", () => {
         <AdminCompaniesPage />
       </MemoryRouter>,
     );
-    await within(pendingTab()).findByText("3");
-    const [approve] = await screen.findAllByRole("button", { name: "אישור" });
+    await within(await pendingHeading()).findByText("3");
+    const [approve] = await screen.findAllByRole("button", { name: /^אישור: / });
     await act(async () => approve.click());
     expect(svc.approveCompany).toHaveBeenCalledWith(1);
-    expect(await within(pendingTab()).findByText("2")).toBeInTheDocument();
+    expect(await within(await pendingHeading()).findByText("2")).toBeInTheDocument();
   });
 
   it("marks an approved company whose link expired, and offers a new link", async () => {
@@ -110,7 +119,7 @@ describe("AdminCompaniesPage pending tab", () => {
     );
     expect((await screen.findAllByText("הקישור פג תוקף")).length).toBeGreaterThan(0);
     expect(screen.queryByText("אישור נשלח")).toBeNull();
-    const [resend] = await screen.findAllByRole("button", { name: "שליחת מייל אישור חדש" });
+    const [resend] = await screen.findAllByRole("button", { name: /^שליחת מייל אישור חדש: / });
     await act(async () => resend.click());
     expect(svc.approveCompany).toHaveBeenCalledWith(5);
     // Re-approved: a live link again, so the expired note gives way to the sent mark.
@@ -125,8 +134,43 @@ describe("AdminCompaniesPage pending tab", () => {
         <AdminCompaniesPage />
       </MemoryRouter>,
     );
-    await within(pendingTab()).findByText("3");
+    await within(await pendingHeading()).findByText("3");
     await act(async () => reloadPendingCompanies());
-    expect(await within(pendingTab()).findByText("1")).toBeInTheDocument();
+    expect(await within(await pendingHeading()).findByText("1")).toBeInTheDocument();
+  });
+});
+
+describe("AdminCompaniesPage headings", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetPendingCompaniesCache();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    window.history.replaceState({}, "", "/admin/companies");
+    svc.getPendingCompanyCount.mockResolvedValue(0);
+    svc.getPendingCompanies.mockResolvedValue({ items: [], next_cursor: null });
+    svc.getActiveCompanies.mockResolvedValue({ items: [], next_cursor: null });
+    svc.getCompanyProfile.mockResolvedValue({ id: 3, name: "אופק שירותים" });
+  });
+
+  function renderAt(path: string) {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/admin/companies/:id?" element={<AdminCompaniesPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it("the list names the page with its own h1 while no record is open", async () => {
+    renderAt("/admin/companies");
+    expect(await screen.findByRole("heading", { level: 1, name: "חברות" })).toBeInTheDocument();
+    expect(document.title).toBe("חברות — RS Recruiting");
   });
 });

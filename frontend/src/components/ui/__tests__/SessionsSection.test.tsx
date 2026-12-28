@@ -83,6 +83,19 @@ describe("SessionsSection", () => {
     expect(m.logout).not.toHaveBeenCalled();
   });
 
+  it("keeps focus in the section after signing out of the others (their button is gone)", async () => {
+    m.revokeOtherSessions.mockResolvedValue(undefined);
+    render(<SessionsSection />);
+    const button = await screen.findByRole("button", { name: t("ui:sessions.logoutOthers") });
+    button.focus();
+    fireEvent.click(button);
+    m.listSessions.mockResolvedValue([row(1, true)]);
+
+    await confirmIn(t("ui:sessions.logoutOthers"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: t("ui:sessions.logoutOthers") })).toBeNull());
+    await waitFor(() => expect(screen.getByText(t("ui:sessions.description"))).toHaveFocus());
+  });
+
   it("cancelling the confirmation does nothing", async () => {
     render(<SessionsSection />);
     fireEvent.click(await screen.findByRole("button", { name: t("ui:sessions.logoutOthers") }));

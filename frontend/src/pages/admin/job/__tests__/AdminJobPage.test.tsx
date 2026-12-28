@@ -24,6 +24,9 @@ vi.mock("@/services/adminApplications", () => ({
   updateApplicationStatus: mockUpdateStatus,
   getApplicationActivity: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
   getApplicationNotes: vi.fn().mockResolvedValue([]),
+  getDeclineEmailPreview: vi
+    .fn()
+    .mockResolvedValue({ to: "1@example.com", subject: "עדכון", html_body: "<p>x</p>", decline_emailed_at: null }),
 }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "1", email: "admin@example.com", role: "ADMIN" } }) }));
 vi.mock("@/services/adminJobs", () => ({
@@ -171,7 +174,9 @@ describe("AdminJobPage", () => {
   it("opens the stage and candidate named in the query params", async () => {
     renderPage("/admin/jobs/7?stage=PENDING_CONTACT&candidate=3");
     const page = await screen.findByRole("article", { name: "אבי שלוש" });
-    expect(within(page).getByRole("heading", { level: 1, name: "אבי שלוש" })).toBeInTheDocument();
+    // The job is the page's one h1; the candidate is the h2 under it.
+    expect(within(page).getByRole("heading", { level: 2, name: "אבי שלוש" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["מנהל מתקנים"]);
     expect(screen.getByRole("button", { name: /לשיחה/, expanded: true })).toBeInTheDocument();
     expect(screen.queryByText("דנה אחת")).not.toBeInTheDocument();
   });
@@ -248,7 +253,11 @@ describe("AdminJobPage", () => {
     const alert = await within(page).findByRole("alert");
     fireEvent.click(within(alert).getByRole("button", { name: "נסו שוב" }));
     await waitFor(() => expect(mockUpdateStatus).toHaveBeenCalledTimes(2));
-    expect(mockUpdateStatus).toHaveBeenLastCalledWith(1, { status: ApplicationStatus.REJECTED_BY_ADMIN });
+    expect(mockUpdateStatus).toHaveBeenLastCalledWith(1, {
+      status: ApplicationStatus.REJECTED_BY_ADMIN,
+      expected_status: ApplicationStatus.PENDING_ADMIN_REVIEW,
+      notify_candidate: true,
+    });
   });
 
   it("switching job opens the new job's first candidate and none of the old job's remain", async () => {
@@ -349,9 +358,18 @@ describe("AdminJobPage", () => {
   });
 
   it("ignores a press in the first moments after a button appears, unless the pointer went down", async () => {
+    // The guard reads performance.now(). On a loaded runner the page can take longer than ARM_MS
+    // to appear, so the click must not depend on the real clock: hold it at a time before the
+    // button mounted, which keeps the click inside the window.
+    const beforeMount = performance.now();
     renderPage();
     const page = await screen.findByRole("article", { name: "דנה אחת" });
-    fireEvent.click(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    const now = vi.spyOn(performance, "now").mockReturnValue(beforeMount);
+    try {
+      fireEvent.click(within(page).getByRole("button", { name: "אישור לשיחה" }));
+    } finally {
+      now.mockRestore();
+    }
     expect(mockUpdateStatus).not.toHaveBeenCalled();
   });
 
@@ -360,11 +378,16 @@ describe("AdminJobPage", () => {
     const page = await screen.findByRole("article", { name: "דנה אחת" });
     fireEvent.click(within(page).getByRole("button", { name: "דחייה" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(/מייל דחייה יישלח אל דנה אחת/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/המועמדות של דנה אחת תעבור לסגורות/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/יישלח אל 1@example.com מיד עם הדחייה/)).toBeInTheDocument();
     expect(mockUpdateStatus).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "דחייה ושליחת מייל" }));
     await waitFor(() =>
-      expect(mockUpdateStatus).toHaveBeenCalledWith(1, { status: ApplicationStatus.REJECTED_BY_ADMIN }),
+      expect(mockUpdateStatus).toHaveBeenCalledWith(1, {
+        status: ApplicationStatus.REJECTED_BY_ADMIN,
+        expected_status: ApplicationStatus.PENDING_ADMIN_REVIEW,
+        notify_candidate: true,
+      }),
     );
   });
 
@@ -482,7 +505,9 @@ describe("AdminJobPage", () => {
   it("says the job was not found, with a way back, when the job does not exist", async () => {
     mockGetJob.mockRejectedValue(Object.assign(new Error("nf"), { isAxiosError: true, response: { status: 404 } }));
     renderPage("/admin/jobs/999");
-    expect(await screen.findByRole("heading", { name: "המשרה לא נמצאה" })).toBeInTheDocument();
+    const h1 = await screen.findByRole("heading", { level: 1, name: "המשרה לא נמצאה" });
+    await waitFor(() => expect(h1).toHaveFocus());
+    expect(document.title).toBe("המשרה לא נמצאה — RS Recruiting");
     expect(screen.getByRole("link", { name: "כל המשרות" })).toHaveAttribute("href", "/admin");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });

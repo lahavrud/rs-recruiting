@@ -124,7 +124,7 @@ export function CompanyDetailBody({
             <dd className="text-white/70">
               <a
                 href={`mailto:${profile.contact_email}`}
-                className="text-copper transition hover:text-copper-light hover:underline"
+                className="text-copper-light transition hover:underline"
               >
                 {profile.contact_email}
               </a>
@@ -174,7 +174,7 @@ export function CompanyDetailBody({
       </dl>
 
       <div className="border-t border-white/8 pt-4">
-        <Eyebrow>{t("admin:companies.jobsSection")}</Eyebrow>
+        <Eyebrow color="copper-light">{t("admin:companies.jobsSection")}</Eyebrow>
         {hasJobsError ? (
           <p className="mt-3 text-xs text-danger">
             {t("admin:companies.errors.jobsLoadFailed")}

@@ -16,7 +16,6 @@ from rs_shared.services.public.jobs import (
 from . import _jsonld as jsonld
 from ._content import (
     HOME_DESCRIPTION,
-    HOME_HEADLINE,
     HOME_TITLE,
     JOBS_DESCRIPTION,
     JOBS_HEADLINE,
@@ -24,6 +23,7 @@ from ._content import (
     JOBS_TITLE,
     SITE_NAME,
 )
+from ._home import home_body_html
 from ._render import format_salary, render_page, site_nav_html
 
 router = APIRouter()
@@ -44,22 +44,7 @@ async def og_home(
 
     featured = await list_featured_published_jobs(session, limit=6)
 
-    e = html.escape
-    items = "".join(
-        f'  <li><a href="{e(site_url)}/jobs/{j.id}">'
-        f"<strong>{e(j.title)}</strong> — {e(j.location)}</a></li>\n"
-        for j in featured
-    )
-    body_html = (
-        f"<header>\n  <h1>{e(HOME_HEADLINE)}</h1>\n"
-        f"  <p>{e(HOME_DESCRIPTION)}</p>\n</header>\n"
-        f"{site_nav_html(site_url)}"
-        f'<section aria-label="משרות נבחרות">\n'
-        f"  <h2>משרות נבחרות</h2>\n"
-        f"  <ul>\n{items}  </ul>\n"
-        f'  <p><a href="{e(site_url)}/jobs">לכל המשרות</a></p>\n'
-        f"</section>\n"
-    )
+    body_html = home_body_html(site_url, featured)
 
     return render_page(
         title=title,
@@ -93,8 +78,8 @@ async def og_jobs_index(
         salary_html = f"      <span>{e(salary)}</span>\n" if salary else ""
         items.append(
             f'    <li>\n      <a href="{e(site_url)}/jobs/{j.id}">'
-            f"<strong>{e(j.title)}</strong></a>\n"
-            f"      <span>{e(j.location)}</span>\n"
+            f"<strong>{e(j.title.strip())}</strong></a>\n"
+            f"      <span>{e(j.location.strip())}</span>\n"
             f"{salary_html}"
             f"    </li>\n"
         )
@@ -148,7 +133,8 @@ async def og_job(
     site_url = settings.frontend_base_url
     canonical = f"{site_url}/jobs/{job.id}"
     description = job.description.strip().replace("\n", " ")
-    title = f"{job.title} — {SITE_NAME}"
+    job_title = job.title.strip()  # admin-entered titles carry stray spaces
+    title = f"{job_title} — {SITE_NAME}"
 
     e = html.escape
     salary = format_salary(job.salary_min, job.salary_max)
@@ -162,8 +148,8 @@ async def og_job(
     )
 
     body_html = (
-        f"<header>\n  <h1>{e(job.title)}</h1>\n"
-        f"  <p><strong>מיקום:</strong> {e(job.location)}</p>\n"
+        f"<header>\n  <h1>{e(job_title)}</h1>\n"
+        f"  <p><strong>מיקום:</strong> {e(job.location.strip())}</p>\n"
         + (f"  <p><strong>שכר:</strong> {e(salary)}</p>\n" if salary else "")
         + "</header>\n"
         + site_nav_html(site_url)
@@ -185,7 +171,7 @@ async def og_job(
             [
                 (SITE_NAME, site_url),
                 (JOBS_HEADLINE, f"{site_url}/jobs"),
-                (job.title, canonical),
+                (job_title, canonical),
             ]
         ),
     ]

@@ -25,11 +25,12 @@ from rs_shared.services.admin._application_status import (
     update_application_status as update_application_status,
 )
 from rs_shared.services.admin._filters import (
+    LIKE_ESCAPE,
     candidate_matches_search,
     candidate_not_deleted,
+    contains_pattern,
 )
 from rs_shared.services.exceptions import ApplicationNotFoundError
-from rs_shared.services.utils.application_audit import audit_application_deletes
 from rs_shared.services.utils.audit import list_audit_events
 
 ApplicationSortColumn = Literal["name", "created_at", "status"]
@@ -134,7 +135,7 @@ async def list_applications(
         base = base.join(Job, Application.job_id == Job.id).where(  # pyright: ignore[reportArgumentType]
             or_(
                 candidate_matches_search(term),
-                Job.title.ilike(f"%{term}%"),  # pyright: ignore[reportArgumentType]
+                Job.title.ilike(contains_pattern(term), escape=LIKE_ESCAPE),  # pyright: ignore[reportArgumentType]
             )
         )
 
@@ -240,30 +241,3 @@ async def get_application_activity(
             )
         )
     return page
-
-
-async def delete_application(
-    application_id: int,
-    session: AsyncSession,
-    *,
-    actor_user_id: int | None = None,
-    ip_address: str | None = None,
-) -> None:
-    """Removes only the job <-> candidate link; candidate profile and job are untouched.
-
-    Raises:
-        ApplicationNotFoundError: If application not found
-    """
-    application = await session.get(Application, application_id)
-    if application is None:
-        raise ApplicationNotFoundError(
-            f"Application with ID {application_id} not found"
-        )
-    await audit_application_deletes(
-        session,
-        Application.id == application_id,  # pyright: ignore[reportArgumentType]
-        actor_user_id=actor_user_id,
-        ip_address=ip_address,
-    )
-    await session.delete(application)
-    await session.flush()

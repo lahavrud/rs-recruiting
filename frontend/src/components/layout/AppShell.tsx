@@ -51,6 +51,9 @@ export function PublicFooter() {
           <Link to="/terms" className="transition hover:text-white/60">
             {t("nav:terms")}
           </Link>
+          <Link to="/accessibility" className="transition hover:text-white/60">
+            {t("nav:accessibility")}
+          </Link>
           <button type="button" onClick={openCookieSettings} className="transition hover:text-white/60">
             {t("cookies:settingsLink")}
           </button>
@@ -146,7 +149,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <Logo size={26} />
+            <Logo size={26} isDecorative />
             <span className="font-wordmark text-[15px] tracking-widest text-gold/80 transition hover:text-gold">
               RS Recruiting
             </span>
@@ -253,7 +256,7 @@ export function PublicHeader({ isTransparent = false }: { isTransparent?: boolea
               onClick={() => setIsMenuOpen(false)}
               className="flex items-center gap-2.5"
             >
-              <Logo size={26} />
+              <Logo size={26} isDecorative />
               <span className="font-wordmark text-[15px] font-light tracking-widest text-gold/80">
                 RS Recruiting
               </span>
@@ -374,6 +377,7 @@ const PUBLIC_SHELL_EXACT = new Set([
   "/contact",
   "/privacy-policy",
   "/terms",
+  "/accessibility",
   "/activate",
 ]);
 
@@ -384,12 +388,13 @@ function isPublicShellPath(pathname: string): boolean {
   );
 }
 
-// Record workspaces (/admin/candidates/:id, /admin/applications/:id) are
-// split panes — the rail and the record pane each scroll independently so a
-// long list doesn't push the record content (or the rail itself) out of
-// view. `<main>` must give them a bounded height instead of being the
-// page's scroll container. The bare list views (/admin/candidates,
-// /admin/applications) are regular table pages and scroll with the page.
+// Record workspaces (/admin/candidates/:id, the job page) are split panes —
+// the rail and the record pane each scroll independently so a long list
+// doesn't push the record content (or the rail itself) out of view. `<main>`
+// must give them a bounded height instead of being the page's scroll
+// container. The old record's address (/admin/applications/:id) shows the
+// job page's skeleton until it lands there, so it shares the layout. The bare
+// list views (/admin/candidates) are regular table pages and scroll with the page.
 function isSplitPaneWorkspacePath(pathname: string): boolean {
   return /^\/admin\/(candidates|applications|companies|jobs)\/\d+$/.test(pathname);
 }
@@ -438,7 +443,7 @@ function ShellContent({ children }: Props) {
     // Strip a trailing numeric :id segment so a record route (e.g.
     // /admin/candidates/123) shares its key with the list route
     // (/admin/candidates) — switching between them shouldn't remount the
-    // page and lose list state/scroll position. Same for /admin/applications.
+    // page and lose list state/scroll position.
     const pageKey = pathname.replace(/\/\d+$/, "");
     const splitPane = isSplitPaneWorkspacePath(pathname);
     return (
@@ -452,12 +457,15 @@ function ShellContent({ children }: Props) {
           <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} isMenuOpen={isSidebarOpen} />
           <div className="flex flex-1 overflow-hidden">
             <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+            {/* In the admin the scrollbar's room is reserved, so a centred column does not shift between a short and a long page. */}
             <main
               key={pageKey}
               id="main-content"
               tabIndex={-1}
               className={`${isAdminPath ? "" : "page-enter "}flex-1 focus:outline-none bg-surface p-4 sm:p-6 ${
-                splitPane ? "flex min-h-0 flex-col overflow-hidden" : "overflow-y-auto"
+                splitPane
+                  ? "flex min-h-0 flex-col overflow-hidden"
+                  : `overflow-y-auto ${isAdminPath ? "[scrollbar-gutter:stable]" : ""}`
               }`}
             >
               {isAdminPath ? (
@@ -478,18 +486,19 @@ function ShellContent({ children }: Props) {
 
   // Hero pages start their own full-bleed section from y=0 (navbar floats over it)
   const heroRoutes = new Set(["/", "/about", "/contact", "/jobs"]);
-  // Single-screen pages: constrain to viewport height so nothing scrolls
+  // Single-screen pages fill the viewport height, but grow and scroll when the content
+  // doesn't fit (a short phone, 200% zoom): a fixed height cut the footer off (WCAG 1.4.10).
   const singleScreenRoutes = new Set(["/contact"]);
 
   // All public pages: single shell — header and footer owned here (DRY).
   // Heights leave out the phone cookie sheet while it is open (body pads its
-  // end by --cookie-sheet-h), so a single-screen page doesn't scroll and a
+  // end by --cookie-sheet-h), so a single-screen page doesn't scroll when it fits and a
   // short page isn't pushed a sheet's height past the screen.
   return (
     <div
       className={`flex flex-col bg-void ${
         singleScreenRoutes.has(pathname)
-          ? "h-[calc(100dvh-var(--cookie-sheet-h,0px))] overflow-hidden"
+          ? "min-h-[calc(100dvh-var(--cookie-sheet-h,0px))]"
           : "min-h-[calc(100vh-var(--cookie-sheet-h,0px))]"
       }`}
     >

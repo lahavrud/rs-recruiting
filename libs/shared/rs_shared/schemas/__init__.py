@@ -33,7 +33,6 @@ from rs_shared.schemas.auth import (
 )
 from rs_shared.schemas.candidates import (
     ApplicationCreate,
-    ApplicationNotesUpdate,
     ApplicationRead,
     ApplicationStatusUpdate,
     ApplicationSubmitted,
@@ -50,6 +49,9 @@ from rs_shared.schemas.candidates import (
     CandidateMeUpdate,
     CandidateProfileCreate,
     CandidateProfileRead,
+    CandidateSearchApplication,
+    CandidateSearchHit,
+    DeclineEmailPreview,
 )
 from rs_shared.schemas.companies import (
     ActiveCompanyRead,
@@ -149,12 +151,12 @@ __all__ = [
     "ApplicationNoteBody",
     "ApplicationNoteRead",
     "ApplicationCreate",
-    "ApplicationNotesUpdate",
     "ApplicationRead",
     "ApplicationStatusUpdate",
     "ApplicationSubmitted",
     "ApplicationUpdate",
     "ApplicationWithDetails",
+    "DeclineEmailPreview",
     "CandidateApplicationDetail",
     "CandidateApplicationJobDetail",
     "CandidateApplicationJobSummary",
@@ -166,6 +168,8 @@ __all__ = [
     "CandidateMeUpdate",
     "CandidateProfileCreate",
     "CandidateProfileRead",
+    "CandidateSearchApplication",
+    "CandidateSearchHit",
     # invites
     "InviteMetadataPublic",
     "InviteTokenCreate",

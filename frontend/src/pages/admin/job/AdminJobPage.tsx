@@ -33,7 +33,7 @@ import { stageCountsOfRow } from "./jobStages";
 import { useJob } from "./useJob";
 import { useJobApplications } from "./useJobApplications";
 import { useJobRoute } from "./useJobRoute";
-import { useStageFlow } from "./useStageFlow";
+import { useStageFlow, type MoveOptions } from "./useStageFlow";
 
 /** Keeps the page's toasts above the phone's action bar. */
 const TOAST_ABOVE_BAR = "6.25rem";
@@ -64,7 +64,12 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   const { data: allJobs, reload: reloadCounts } = useJobCounts();
   const countsRow = allJobs?.find((j) => j.job_id === jobId);
   const { job, error: jobError, setJob, reload: reloadJob } = useJob(jobId);
-  usePageTitle(job?.title ?? countsRow?.title ?? t("admin:jobPage.title"));
+  // A job that is not found is titled by its not-found headline: the change re-runs the focus onto that h1.
+  const pageTitle =
+    jobError === "notFound"
+      ? t("admin:jobPage.notFound.headline")
+      : (job?.title ?? countsRow?.title ?? t("admin:jobPage.title"));
+  usePageTitle(pageTitle);
   // A job waiting for approval: the desk shows the job itself, since approving publishes it.
   const pending = job?.status === JobStatus.PENDING_APPROVAL;
 
@@ -132,7 +137,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   function resetScroll() {
     if (deskRef.current) deskRef.current.scrollTop = 0;
   }
-  const move = (app: NonNullable<typeof openApp>) => (to: ApplicationStatus) => flow.move(app, to);
+  const move = (app: NonNullable<typeof openApp>) => (to: ApplicationStatus, options?: MoveOptions) =>
+    flow.move(app, to, options);
   // The phone bar keeps the leaving candidate's confirmation until the next card is fully in: name it
   // here, because no card animation has run yet when the first candidate was opened from the list.
   const settle = (app: NonNullable<typeof openApp>) => {
@@ -145,6 +151,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
     return (
       <EmptyState
         variant="plain"
+        isPageTitle
         headline={t("admin:jobPage.notFound.headline")}
         description={t("admin:jobPage.notFound.description")}
         action={
@@ -184,6 +191,11 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   return (
     <AnnounceContext.Provider value={setAnnouncement}>
     <div className="flex min-h-0 flex-1 flex-col">
+    {/* The page's h1 is the job, at every width: the title on screen is the switcher's button, and
+        below wide an open candidate hides it. The candidate's name is the h2 under it. */}
+    <h1 data-page-heading className="sr-only">
+      {pageTitle}
+    </h1>
     {/* A job waiting for approval says so above everything, until it is decided. */}
     <AnimatePresence initial={false}>
       {job?.status === JobStatus.PENDING_APPROVAL && (
@@ -212,11 +224,15 @@ function JobWorkspace({ jobId }: { jobId: number }) {
       {showStages && (
         // Below wide: bleed 12px each side and pad it back, so the header's negative margins (hover wash, focus
       // outline) sit inside the scrollport instead of being clipped by its overflow.
-      <aside className={`min-h-0 overflow-y-auto pb-10 max-wide:-mx-3 max-wide:px-3 ${JOB_ASIDE_SURFACE_CLS}`}>
+      <aside
+        aria-label={t("admin:jobPage.jobColumnLabel")}
+        className={`min-h-0 overflow-y-auto pb-10 max-wide:-mx-3 max-wide:px-3 ${JOB_ASIDE_SURFACE_CLS}`}
+      >
           <JobHeader
             jobId={jobId}
             title={job?.title ?? countsRow?.title ?? null}
             company={countsRow?.company_name ?? null}
+            companyId={job?.company_id ?? null}
             location={job?.location ?? null}
             jobs={allJobs ?? []}
             onEdit={() => setEditOpen(true)}

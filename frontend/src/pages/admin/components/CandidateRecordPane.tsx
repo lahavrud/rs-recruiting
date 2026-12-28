@@ -8,7 +8,12 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Eyebrow from "@/components/ui/Eyebrow";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { useToast } from "@/hooks/useToast";
-import { deleteCandidate, getCandidate } from "@/services/adminCandidates";
+import {
+  DELETE_FAILURE_KEYS,
+  deleteCandidate,
+  deleteFailureKind,
+  getCandidate,
+} from "@/services/adminCandidates";
 import type { CandidateAdminRead } from "@/types/candidates";
 
 import CandidateActivityPanel from "./CandidateActivityPanel";
@@ -37,8 +42,10 @@ export default function CandidateRecordPane({ candidateId, candidate, onDeleted 
       setDeleteOpen(false);
       onDeleted(recordId);
       navigate("/admin/candidates");
-    } catch {
-      toast.error(t("admin:candidates.errors.deleteFailed"));
+    } catch (err) {
+      const kind = deleteFailureKind(err);
+      toast.error(t(DELETE_FAILURE_KEYS[kind]));
+      if (kind !== "failed") setDeleteOpen(false); // a retry cannot succeed
     } finally {
       setDeleting(false);
     }
@@ -52,6 +59,7 @@ export default function CandidateRecordPane({ candidateId, candidate, onDeleted 
       listPath="/admin/candidates"
       listLabel={t("admin:candidates.title")}
       crumbLabel={(c) => c.full_name}
+      pageTitle={(c) => c.full_name}
       emptyHeadline={t("admin:candidates.record.emptyHeadline")}
       emptyDescription={t("admin:candidates.record.emptyDescription")}
       notFoundHeadline={t("admin:candidates.record.notFound")}
@@ -75,9 +83,9 @@ export default function CandidateRecordPane({ candidateId, candidate, onDeleted 
               <div className="min-w-0 flex-1">
                 <Eyebrow>{t("admin:candidates.record.eyebrow")}</Eyebrow>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <h2 className="text-xl font-semibold text-white/95 @sm:text-2xl @lg:text-3xl">
+                  <h1 data-page-heading className="text-xl font-semibold text-white/95 @sm:text-2xl @lg:text-3xl">
                     {c.full_name}
-                  </h2>
+                  </h1>
                   {c.is_deleted ? (
                     <StatusBadge
                       label={t("admin:candidates.statusDeleted")}
@@ -117,8 +125,8 @@ export default function CandidateRecordPane({ candidateId, candidate, onDeleted 
                 <button
                   type="button"
                   onClick={() => setDeleteOpen(true)}
-                  aria-label={t("admin:candidates.deleteAction")}
-                  title={t("admin:candidates.deleteAction")}
+                  aria-label={t("admin:candidates.deleteNamed", { name: c.full_name })}
+                  title={t("admin:candidates.deleteNamed", { name: c.full_name })}
                   className="group inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-danger/30 text-danger transition hover:border-danger/50 hover:bg-danger/10 hover:text-danger"
                 >
                   <TrashIcon className="size-4" />

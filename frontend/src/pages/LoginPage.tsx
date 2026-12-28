@@ -11,13 +11,17 @@ import axios from "axios";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
+import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
+import FieldError from "@/components/ui/FieldError";
 import Logo from "@/components/ui/Logo";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { ADMIN_HOME_PATH } from "@/services/api";
 import { resendCandidateActivation } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { UserRole } from "@/types/enums";
 import { apiErrorKey } from "@/utils/apiError";
+import { focusFirstError } from "@/utils/focusFirstError";
 import { retryAfterMinutes } from "@/utils/mfa";
 import { EMAIL_RE, isSafeRedirect } from "@/utils/validators";
 
@@ -26,6 +30,7 @@ import MfaCodeStep, { type MfaRestartReason } from "./components/MfaCodeStep";
 
 export default function LoginPage() {
   const { t } = useTranslation('auth');
+  usePageTitle(t("auth:login.subtitle"));
   const { login, isAuthenticated, isInitializing, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -43,6 +48,9 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [isRememberMeChecked, setIsRememberMeChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A refused sign-in names no field, so focus goes to the form's alert: otherwise it
+  // falls to <body> and a keyboard user starts again from the top.
+  const errorRef = useRef<HTMLDivElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({ email: "", password: "" });
   // When login fails with `account_pending_activation`, expose a resend link
@@ -91,6 +99,7 @@ export default function LoginPage() {
       password: validateField("password", password),
     };
     setFieldErrors(errors);
+    focusFirstError(errors, ["email", "password"]);
     return !errors.email && !errors.password;
   }
 
@@ -168,6 +177,7 @@ export default function LoginPage() {
       } else {
         setError(t("auth:login.errors.unexpectedError"));
       }
+      requestAnimationFrame(() => errorRef.current?.focus());
     } finally {
       setIsSubmitting(false);
     }
@@ -193,9 +203,11 @@ export default function LoginPage() {
             onRestart={handleMfaRestart}
           />
         ) : (
-          <form className="space-y-5 px-6 sm:px-8" onSubmit={handleSubmit}>
+          // noValidate: the browser's own bubble ("Please fill out this field.", in the
+          // browser's language) would block the Hebrew errors and the first-field focus.
+          <form noValidate className="space-y-5 px-6 sm:px-8" onSubmit={handleSubmit}>
             {error && (
-              <div role="alert" className={errorAlertCls}>
+              <div ref={errorRef} role="alert" tabIndex={-1} className={`${errorAlertCls} outline-none`}>
                 {error}
                 {pendingActivationEmail && (
                   <div className="mt-2 text-xs text-white/60">
@@ -236,10 +248,13 @@ export default function LoginPage() {
                   className={`mt-1 ${INPUT_CLS}`}
                   placeholder={t("auth:login.emailPlaceholder")}
                   autoComplete="email"
+                  {...fieldErrorProps("email", fieldErrors.email)}
                 />
-                {fieldErrors.email && (
-                  <p className="mt-1 text-xs text-danger">{fieldErrors.email}</p>
-                )}
+                <FieldError
+                  id={fieldErrorId("email")}
+                  error={fieldErrors.email}
+                  className="mt-1 text-xs text-danger"
+                />
               </div>
 
               <div>
@@ -258,10 +273,13 @@ export default function LoginPage() {
                   className={`mt-1 ${INPUT_CLS}`}
                   placeholder={t("auth:login.passwordPlaceholder")}
                   autoComplete="current-password"
+                  {...fieldErrorProps("password", fieldErrors.password)}
                 />
-                {fieldErrors.password && (
-                  <p className="mt-1 text-xs text-danger">{fieldErrors.password}</p>
-                )}
+                <FieldError
+                  id={fieldErrorId("password")}
+                  error={fieldErrors.password}
+                  className="mt-1 text-xs text-danger"
+                />
               </div>
             </div>
 

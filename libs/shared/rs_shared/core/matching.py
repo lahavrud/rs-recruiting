@@ -48,7 +48,9 @@ async def match_candidate_task(candidate_id: int) -> None:
     legacy ``.doc``), it clears ``parsed_text``/``resume_summary`` instead: a
     summary must describe the CV on file, never an earlier one. If the summary
     call fails the exception propagates, so the transaction rolls back and SQS
-    retries; the upload path has already cleared the old summary.
+    retries; the upload path has already cleared the old summary. The same goes
+    for a fault of the extraction child that is not the file's (see
+    ``cv_extraction``); a fault of the file itself yields no text.
 
     Before writing, the row is re-read under ``FOR UPDATE``. If the CV was
     removed or replaced, or the profile deleted, while this run downloaded and
@@ -62,7 +64,9 @@ async def match_candidate_task(candidate_id: int) -> None:
     async with async_session() as session:
         async with transactional(session):
             profile = await session.get(CandidateProfile, candidate_id)
-            if profile is None:
+            if profile is None or profile.deleted_at is not None:
+                # Gone or erased: the CV must not be downloaded or sent to the
+                # summary provider.
                 logger.info(
                     "match_skipped_no_resume", extra={"candidate_id": candidate_id}
                 )
@@ -79,7 +83,7 @@ async def match_candidate_task(candidate_id: int) -> None:
             else:
                 content = await get_storage_provider().download_file(resume_path)
                 ext = _extension_of(profile.resume_filename or resume_path)
-                text = extract_text(content, ext) or None
+                text = await extract_text(content, ext) or None
                 if text is None:
                     logger.info(
                         "match_skipped_no_text", extra={"candidate_id": candidate_id}

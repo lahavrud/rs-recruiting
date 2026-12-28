@@ -6,6 +6,7 @@ import type {
   ApplicationRead,
   ApplicationStatusUpdate,
   ApplicationWithDetails,
+  DeclineEmailPreview,
 } from "@/types/candidates";
 import type { ApplicationStatus } from "@/types/enums";
 export interface ApplicationListParams {
@@ -75,16 +76,6 @@ export async function getApplicationActivity(
   return res.data;
 }
 
-export async function updateApplicationNotes(
-  appId: number,
-  adminNotes: string | null,
-): Promise<ApplicationRead> {
-  const res = await api.put<ApplicationRead>(`/api/admin/applications/${appId}/notes`, {
-    admin_notes: adminNotes,
-  });
-  return res.data;
-}
-
 /** The application's notes, newest first. */
 export async function getApplicationNotes(
   appId: number,
@@ -134,6 +125,18 @@ export async function updateApplicationStatus(
   return res.data;
 }
 
+/** The decline email this candidate would get now, from the real template. Sends nothing. */
+export async function getDeclineEmailPreview(
+  appId: number,
+  signal?: AbortSignal,
+): Promise<DeclineEmailPreview> {
+  const res = await api.get<DeclineEmailPreview>(
+    `/api/admin/applications/${appId}/decline-email`,
+    { signal },
+  );
+  return res.data;
+}
+
 /** Replaces the application's CV (and the profile's, when it was the same file). Answers with the application. */
 export async function replaceApplicationResume(appId: number, file: File): Promise<ApplicationWithDetails> {
   const data = new FormData();
@@ -142,8 +145,4 @@ export async function replaceApplicationResume(appId: number, file: File): Promi
     headers: { "Content-Type": "multipart/form-data" },
   });
   return res.data;
-}
-
-export async function deleteApplication(appId: number): Promise<void> {
-  await api.delete(`/api/admin/applications/${appId}`);
 }

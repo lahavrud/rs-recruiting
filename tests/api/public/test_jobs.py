@@ -202,6 +202,7 @@ async def test_get_public_job_payload_integrity(
         "salary_min",
         "salary_max",
         "created_at",
+        "published_at",
         "my_application",
     }
     assert set(data.keys()) == expected_keys

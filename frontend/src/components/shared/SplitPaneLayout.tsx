@@ -38,7 +38,10 @@ export default function SplitPaneLayout({
     <div className="relative flex h-full min-h-0 flex-col md:flex-row">
       {/* Rail — transitions width; inner div keeps content at full width so
           items don't reflowing during the animation. */}
+      {/* Collapsed it is only clipped to zero width, so `inert` takes its buttons out of the Tab
+          order and the accessibility tree (they would be invisible stops). */}
       <div
+        inert={collapsed}
         className={`hidden min-h-0 flex-none overflow-hidden transition-[width] duration-300 ease-in-out md:block ${
           collapsed ? "w-0" : "w-72"
         }`}
