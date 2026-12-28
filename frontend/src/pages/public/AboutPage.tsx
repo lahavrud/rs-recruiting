@@ -9,6 +9,7 @@ import Button from "@/components/ui/Button";
 import Eyebrow from "@/components/ui/Eyebrow";
 import SeoHead from "@/components/ui/SeoHead";
 import { SITE_URL } from "@/components/ui/SeoHeadUtils";
+import { siteSchema } from "@/components/ui/seoSchemas";
 import { useImageLoaded } from "@/hooks/useImageLoaded";
 
 
@@ -125,7 +126,7 @@ function CharRise({
 }
 
 export default function AboutPage() {
-  const { t } = useTranslation(['about', 'http', 'https']);
+  const { t } = useTranslation(['about', 'http', 'https', 'seo']);
   const navigate = useNavigate();
   // The theatrical reveals, the parallax and the bounce all stop under
   // prefers-reduced-motion; the page renders in its settled state.
@@ -178,19 +179,12 @@ export default function AboutPage() {
       />
 
       <SeoHead
-        title={t("about:seo.title")}
-        description={t("about:seo.description")}
+        title={t("seo:about.title")}
+        description={t("seo:about.description")}
         canonical={`${SITE_URL}/about`}
         ogImage={`${SITE_URL}/og/about.svg`}
         structuredData={[
-          {
-            "@context": "https://schema.org",
-            "@type": "Organization",
-            name: "RS Recruiting",
-            url: SITE_URL,
-            description: t("about:seo.description"),
-            email: "support@rs-recruiting.com",
-          },
+          siteSchema(),
           {
             "@context": "https://schema.org",
             "@type": "FAQPage",

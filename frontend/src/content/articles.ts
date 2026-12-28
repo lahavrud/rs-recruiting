@@ -11,6 +11,8 @@ export interface ArticleMeta {
   /** Alt text for the banner image. Falls back to the title. */
   imageAlt?: string;
   keywords?: string;
+  /** Query-first <title> (brand is appended); the long `title` stays the H1. */
+  seoTitle?: string;
 }
 
 export interface Article extends ArticleMeta {
@@ -56,6 +58,7 @@ function loadAll(): Article[] {
       image: meta.image,
       imageAlt: meta.imageAlt,
       keywords: meta.keywords,
+      seoTitle: meta.seoTitle,
       bodyHtml: DOMPurify.sanitize(typeof html === "string" ? html : ""),
     });
   }

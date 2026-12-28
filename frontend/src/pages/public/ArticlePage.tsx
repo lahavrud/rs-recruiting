@@ -5,7 +5,9 @@ import Eyebrow from "@/components/ui/Eyebrow";
 import FadeInImage from "@/components/ui/FadeInImage";
 import SeoHead from "@/components/ui/SeoHead";
 import { SITE_URL, SITE_NAME } from "@/components/ui/SeoHeadUtils";
+import { ORGANIZATION_ID, authorPerson, siteGraph } from "@/components/ui/seoSchemas";
 import { getArticle } from "@/content/articles";
+import author from "@/content/articles/author.json";
 import { useFetch } from "@/hooks/useFetch";
 import { getPublicJobs } from "@/services/jobs";
 import { formatDateLong as formatDate } from "@/utils/formatDate";
@@ -62,6 +64,26 @@ function RelatedJobs() {
   );
 }
 
+function ArticleByline() {
+  const { t } = useTranslation("seo");
+  const byline = t("seo:article.byline", { name: author.name });
+  return (
+    <div className="mt-4 text-sm text-white/55" data-testid="article-byline">
+      <p>
+        {author.sameAs ? (
+          <a href={author.sameAs} rel="author noopener" className="underline hover:text-copper">
+            {byline}
+          </a>
+        ) : (
+          byline
+        )}
+        {author.jobTitle ? `, ${author.jobTitle}` : null}
+      </p>
+      {author.bio ? <p className="mt-1">{author.bio}</p> : null}
+    </div>
+  );
+}
+
 export default function ArticlePage() {
   const { slug } = useParams<{ slug: string }>();
   const article = slug ? getArticle(slug) : undefined;
@@ -96,12 +118,8 @@ export default function ArticlePage() {
     dateModified: article.date,
     inLanguage: "he-IL",
     mainEntityOfPage: canonical,
-    author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-    publisher: {
-      "@type": "Organization",
-      name: SITE_NAME,
-      logo: { "@type": "ImageObject", url: `${SITE_URL}/logo.svg` },
-    },
+    author: authorPerson(),
+    publisher: { "@id": ORGANIZATION_ID },
     ...(absoluteImage ? { image: absoluteImage } : {}),
     ...(article.keywords ? { keywords: article.keywords } : {}),
   };
@@ -120,13 +138,13 @@ export default function ArticlePage() {
   };
   const structuredData = {
     "@context": "https://schema.org",
-    "@graph": [articleSchema, breadcrumb],
+    "@graph": [...siteGraph(), articleSchema, breadcrumb],
   };
 
   return (
     <div className="pt-16">
       <SeoHead
-        title={article.title}
+        title={article.seoTitle ?? article.title}
         description={article.description}
         canonical={canonical}
         ogType="article"
@@ -169,6 +187,7 @@ export default function ArticlePage() {
             <p className="mt-3 text-sm text-white/55 sm:text-base">
               {article.description}
             </p>
+            <ArticleByline />
           </header>
 
           <div

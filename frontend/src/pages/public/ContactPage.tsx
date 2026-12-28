@@ -25,13 +25,13 @@ function ruleDraw(delay = "0s"): CSSProperties {
 }
 
 export default function ContactPage() {
-  const { t } = useTranslation('ui');
+  const { t } = useTranslation(['ui', 'seo']);
 
   return (
     <>
       <SeoHead
-        title={t("ui:contact.seo.title")}
-        description={t("ui:contact.seo.description")}
+        title={t("seo:contact.title")}
+        description={t("seo:contact.description")}
         canonical={`${SITE_URL}/contact`}
         ogImage={`${SITE_URL}/og/contact.svg`}
       />

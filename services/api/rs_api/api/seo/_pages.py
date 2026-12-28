@@ -31,6 +31,7 @@ from ._content import (
     CONTACT_TITLE,
     SITE_NAME,
 )
+from ._meta import byline_html, with_brand
 from ._render import render_page, site_nav_html
 
 router = APIRouter()
@@ -186,7 +187,7 @@ async def og_article(slug: str) -> HTMLResponse:
 
     site_url = settings.frontend_base_url
     canonical = f"{site_url}/articles/{item.slug}"
-    title = f"{item.title} — {SITE_NAME}"
+    title = with_brand(item.seo_title or item.title)
     e = html.escape
 
     body_html = (
@@ -194,6 +195,7 @@ async def og_article(slug: str) -> HTMLResponse:
         f'  <p><time datetime="{e(item.date)}">{e(item.date)}</time></p>\n'
         f"  <h1>{e(item.title)}</h1>\n"
         f"  <p>{e(item.description)}</p>\n"
+        f"{byline_html()}"
         "</header>\n"
         f"{site_nav_html(site_url)}"
         # body_html is rendered from in-repo markdown (not user input), so
@@ -203,6 +205,7 @@ async def og_article(slug: str) -> HTMLResponse:
     )
 
     graph: list[dict] = [
+        *jsonld.site(site_url),
         jsonld.article(item, site_url),
         jsonld.breadcrumb(
             [

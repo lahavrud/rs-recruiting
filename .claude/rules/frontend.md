@@ -143,7 +143,7 @@ Never surface raw backend `detail` strings — may be English. Map to Hebrew `t(
 
 ## Translations
 
-All strings in `frontend/src/locales/he/<namespace>.json` (namespace = filename: about, admin, auth, candidate, common, company, cookies, dashboard, landing, legal, nav, publicJobs, resume, ui).
+All strings in `frontend/src/locales/he/<namespace>.json` (namespace = filename: about, admin, auth, candidate, common, company, cookies, dashboard, landing, legal, nav, publicJobs, resume, seo, ui).
 
 - Always pass namespace: `useTranslation('admin')` + `t("admin:key")`
 - Multiple namespaces: `useTranslation(['admin', 'common'])` + explicit prefix at every call site

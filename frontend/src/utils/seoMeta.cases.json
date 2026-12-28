@@ -1,0 +1,162 @@
+[
+  {
+    "name": "plain job with city, brand fits",
+    "input": {
+      "title": "מנהל/ת אחזקה",
+      "location": "תל אביב",
+      "short_description": "מנהל אחזקה בעל ניסיון לאתר חדש בתל אביב ",
+      "tags": [
+        "רכב",
+        "תל אביב",
+        "קרן השתלמות",
+        "סיבוס"
+      ],
+      "salary_min": 22000,
+      "salary_max": 24000
+    },
+    "title": "דרושים מנהל/ת אחזקה בתל אביב | RS Recruiting",
+    "description": "מנהל אחזקה בעל ניסיון לאתר חדש בתל אביב. תל אביב · שכר 22,000–24,000 ₪ · קרן השתלמות, סיבוס. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "spelling and stray spaces normalised, no tags, no salary",
+    "input": {
+      "title": " כלכלן/ית בקרה, תהליכים ואוטומציה עסקית ",
+      "location": "בני-ברק ",
+      "short_description": "",
+      "description": "לחברה דרוש כלכלן.\n\nעוד.",
+      "tags": [],
+      "salary_min": 0,
+      "salary_max": 0
+    },
+    "title": "דרושים כלכלן/ית בקרה, תהליכים ואוטומציה עסקית בבני ברק",
+    "description": "לחברה דרוש כלכלן. עוד. בני ברק. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "missing city",
+    "input": {
+      "title": "חשב/ת שכר",
+      "location": "",
+      "short_description": "אחריות מלאה על תהליך השכר",
+      "tags": [],
+      "salary_min": 17000,
+      "salary_max": 19000
+    },
+    "title": "דרושים חשב/ת שכר | RS Recruiting",
+    "description": "אחריות מלאה על תהליך השכר. שכר 17,000–19,000 ₪. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "brand dropped when it does not fit",
+    "input": {
+      "title": "מנהל.ת רכש / Procurement Director",
+      "location": "בני-ברק ",
+      "short_description": "אחריות כוללת על תכנון והובלה של פעילות הרכש",
+      "tags": [
+        "חבר הנהלה",
+        "בני ברק",
+        "רכש",
+        "רכב"
+      ],
+      "salary_min": 30000,
+      "salary_max": 32000
+    },
+    "title": "דרושים מנהל.ת רכש / Procurement Director בבני ברק",
+    "description": "אחריות כוללת על תכנון והובלה של פעילות הרכש. בני ברק · שכר 30,000–32,000 ₪ · חבר הנהלה. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "long title is shortened, city kept",
+    "input": {
+      "title": "מנהל/ת טכני/ת (Technical Facilities Manager) לחברת הייטק גדולה ",
+      "location": "תל אביב",
+      "short_description": "חברת הייטק גדולה ומצליחה בתל אביב מתרחבת ומחפשת מנהל/ת טכני/ת עם ניסיון באחזקת מבנים ומערכות",
+      "tags": [
+        "ת\"א",
+        "תנאים טובים",
+        "קרן השתלמות"
+      ],
+      "salary_min": 30000,
+      "salary_max": 32000
+    },
+    "title": "דרושים מנהל/ת טכני/ת (Technical Facilities Manager) בתל אביב",
+    "description": "חברת הייטק גדולה ומצליחה בתל אביב מתרחבת ומחפשת מנהל/ת טכני/ת עם ניסיון באחזקת מבנים ומערכות. תל אביב · שכר 30,000–32,000 ₪ · תנאים טובים, קרן השתלמות."
+  },
+  {
+    "name": "latin city gets a hyphen",
+    "input": {
+      "title": "Senior Python Developer",
+      "location": "Tel Aviv, Israel",
+      "short_description": "Senior Python role.",
+      "tags": [],
+      "salary_min": 15000,
+      "salary_max": 25000
+    },
+    "title": "דרושים Senior Python Developer ב-Tel Aviv, Israel",
+    "description": "Senior Python role. Tel Aviv, Israel · שכר 15,000–25,000 ₪. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "definite-article region loses the ה",
+    "input": {
+      "title": "מזכיר",
+      "location": "השרון",
+      "short_description": "תיאור",
+      "tags": [],
+      "salary_min": 0,
+      "salary_max": 0
+    },
+    "title": "דרושים מזכיר בשרון | RS Recruiting",
+    "description": "תיאור. השרון. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "cut short description gets no period after the ellipsis",
+    "input": {
+      "title": "מנהל כספים",
+      "location": "בני ברק",
+      "short_description": "ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה",
+      "tags": [
+        "קרן השתלמות"
+      ],
+      "salary_min": 30000,
+      "salary_max": 33000
+    },
+    "title": "דרושים מנהל כספים בבני ברק | RS Recruiting",
+    "description": "ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה ניהול פיננסי, תכנון ובקרה… בני ברק · שכר 30,000–33,000 ₪ · קרן השתלמות."
+  },
+  {
+    "name": "cut after the closed parenthesis frees room for the brand",
+    "input": {
+      "title": "מנהל (Facility Manager) בכיר ואחראי על כל הנכסים ברחבי הארץ",
+      "location": "חיפה",
+      "short_description": "תיאור",
+      "tags": [],
+      "salary_min": 0,
+      "salary_max": 0
+    },
+    "title": "דרושים מנהל (Facility Manager) בחיפה | RS Recruiting",
+    "description": "תיאור. חיפה. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "unclosed parenthesis is cut before the opening one",
+    "input": {
+      "title": "מנהל אחזקה ראשי למתחם (בניין משרדים גדול ומתפתח ברחבי המרכז",
+      "location": "תל אביב",
+      "short_description": "תיאור",
+      "tags": [],
+      "salary_min": 0,
+      "salary_max": 0
+    },
+    "title": "דרושים מנהל אחזקה ראשי למתחם… בתל אביב | RS Recruiting",
+    "description": "תיאור. תל אביב. הגשה מהירה וליווי אישי."
+  },
+  {
+    "name": "definite region with the new names",
+    "input": {
+      "title": "מזכיר",
+      "location": "הקריות",
+      "short_description": "תיאור",
+      "tags": [],
+      "salary_min": 0,
+      "salary_max": 0
+    },
+    "title": "דרושים מזכיר בקריות | RS Recruiting",
+    "description": "תיאור. הקריות. הגשה מהירה וליווי אישי."
+  }
+]
