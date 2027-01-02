@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import { buttonClass } from "@/components/ui/interaction";
-import ResumeButton from "@/components/ui/ResumeViewer";
+import CvButton from "@/pages/admin/job/components/CvButton";
 import type { CandidateAdminRead } from "@/types/candidates";
 
 /**
@@ -17,7 +17,7 @@ export default function PersonCv({ person }: { person: CandidateAdminRead }) {
       </h2>
       {person.resume_path ? (
         <div className="mt-3">
-          <ResumeButton
+          <CvButton
             resumePath={person.resume_path}
             candidateName={person.full_name}
             label={t("admin:person.cv.open")}

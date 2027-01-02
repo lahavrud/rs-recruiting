@@ -58,7 +58,6 @@ const UI_UPWARD_LEGACY = ["src/components/ui/ResumeViewer.tsx", "src/components/
  * Each feature PR moves its files out of this list.
  */
 export const LEGACY_SERVICES = [
-  "src/pages/admin/components/ApplicationActivityPanel.tsx",
   "src/pages/admin/components/JobCreateDialog.tsx",
   "src/pages/admin/components/JobDialog.tsx",
   "src/pages/admin/components/JobEditForm.tsx",
@@ -73,7 +72,6 @@ export const LEGACY_SERVICES = [
  * surface names, hex, physical sides, svg, title=). Each later PR deletes the files it fixes.
  */
 export const LEGACY = [
-  "src/components/admin/ActivityTimeline.tsx",
   "src/components/admin/StatusSegmentedControl.tsx",
   "src/components/admin/workspace/StagePipeline.tsx",
   // The public site's header and footer: redesigned with the public site, not before.
@@ -97,12 +95,10 @@ export const LEGACY = [
   "src/components/ui/SignatureCanvas.tsx",
   "src/components/ui/Toaster.tsx",
   "src/components/ui/interaction.ts",
-  "src/pages/admin/components/ApplicationActivityPanel.tsx",
   "src/pages/admin/components/JobCreateDialog.tsx",
   "src/pages/admin/components/JobDialog.tsx",
   "src/pages/admin/components/JobEditForm.tsx",
   "src/pages/admin/components/JobFormHelpers.tsx",
-  "src/pages/admin/components/StatusChangeBadges.tsx",
   "src/pages/admin/home/components/HomeHeading.tsx",
   "src/pages/admin/home/components/JobLedger.tsx",
   "src/pages/admin/home/components/JobLedgerRow.tsx",
