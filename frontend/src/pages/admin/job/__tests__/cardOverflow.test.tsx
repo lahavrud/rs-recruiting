@@ -101,4 +101,27 @@ describe("the candidate's page stays inside the desk", () => {
       expect(screen.getByText(req.text).parentElement).toHaveClass("wrap-anywhere");
     }
   });
+
+  it("sets the summary's and description's direction on the paragraph, left to right only when clearly Latin", () => {
+    const base = { id: 4, title: "x", location: "תל אביב", company_id: 1, status: "PENDING_APPROVAL", requirements: [], tags: [], salary_min: null, salary_max: null };
+    const english = {
+      ...base,
+      short_description: "Own the technical systems of a new office tower.",
+      description: "Responsibilities:\n- Plan preventive maintenance.\n- Work with contractors.",
+    } as unknown as JobRead;
+    const { unmount } = render(<JobPreview job={english} />);
+    // English reads as a left-aligned block: its lists line up and its periods end its lines.
+    expect(screen.getByText(english.short_description!)).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText(/^Responsibilities:/)).toHaveAttribute("dir", "ltr");
+    unmount();
+    // A Hebrew text that opens with a Latin company name stays right to left (dir="auto" would flip it).
+    const hebrew = {
+      ...base,
+      short_description: "Acme Facilities Co. מגייסת מנהל/ת אחזקה.",
+      description: "Acme Facilities Co. מגייסת מנהל/ת אחזקה לקמפוס החדש.\nאחריות:\n- תכנון תחזוקה מונעת.",
+    } as unknown as JobRead;
+    render(<JobPreview job={hebrew} />);
+    expect(screen.getByText(hebrew.short_description!)).toHaveAttribute("dir", "rtl");
+    expect(screen.getByText(/לקמפוס החדש/)).toHaveAttribute("dir", "rtl");
+  });
 });

@@ -154,6 +154,9 @@ describe("CompaniesList", () => {
     const pending = await screen.findByRole("region", { name: /ממתינות לאישור/ });
     expect(await within(pending).findByText("1")).toBeInTheDocument();
     expect(within(pending).getByText("אופק שירותים")).toBeInTheDocument();
+    // The contact person is its own direction, the line around it is not.
+    expect(within(pending).getByText("עידו ברק")).toHaveAttribute("dir", "auto");
+    expect(within(pending).getByText("עידו ברק").closest("p")).not.toHaveAttribute("dir");
     fireEvent.click(within(pending).getByRole("button", { name: /^אישור: / }));
     await waitFor(() => expect(approveCompany).toHaveBeenCalledWith(501));
   });
@@ -178,6 +181,12 @@ describe("CompaniesList", () => {
     renderList();
     expect(await screen.findByRole("link", { name: "מגן אבטחה" })).toHaveAttribute("href", "/admin/companies/1");
     expect(await screen.findByRole("link", { name: /מאבטח/ })).toHaveAttribute("href", "/admin/jobs/7");
+    // An open job's title and the contact person are their own direction, on an inline span inside the line.
+    const row = screen.getByRole("link", { name: "מגן אבטחה" }).closest("li")!;
+    expect(within(row).getByText("מאבטח")).toHaveAttribute("dir", "auto");
+    const contactName = within(row).getByText("שירה נחום");
+    expect(contactName).toHaveAttribute("dir", "auto");
+    expect(contactName.closest("p")).not.toHaveAttribute("dir");
     expect(screen.getByText("2 משרות פתוחות")).toBeInTheDocument();
     expect(screen.getByText("3 חדשים")).toBeInTheDocument();
     expect(screen.queryByText("משרה סגורה")).not.toBeInTheDocument();
@@ -278,7 +287,7 @@ describe("CompaniesList", () => {
   });
 
   it("keeps the sent invites collapsed until opened", async () => {
-    vi.mocked(getInvites).mockResolvedValue(page([INVITE] as never));
+    vi.mocked(getInvites).mockResolvedValue(page([{ ...INVITE, contact_first_name: "רון", contact_last_name: "לוי" }] as never));
     renderList();
     const toggle = await screen.findByRole("button", { name: /הזמנות שנשלחו/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -286,6 +295,10 @@ describe("CompaniesList", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(await screen.findByText("hr@keshet.example.com")).toBeInTheDocument();
+    // The invited company and its contact are each their own direction, the line around them is not.
+    expect(screen.getByText("קשת אבטחה")).toHaveAttribute("dir", "auto");
+    expect(screen.getByText("רון לוי")).toHaveAttribute("dir", "auto");
+    expect(screen.getByText("רון לוי").closest("p")).not.toHaveAttribute("dir");
   });
 
   it("opens the invites for ?view=invites", async () => {
