@@ -72,7 +72,7 @@ export default function AccountExists({
             i18nKey="publicJobs:accountExists.description"
             values={{ email }}
             components={{
-              email: <bdi dir="ltr" className="break-all text-white/75" />,
+              email: <bdi dir="ltr" className="wrap-anywhere text-white/75" />,
             }}
           />
         }
