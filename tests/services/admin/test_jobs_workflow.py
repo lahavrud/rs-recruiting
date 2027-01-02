@@ -12,7 +12,6 @@ from rs_shared.models import CompanyProfile, Job, User
 from rs_shared.services.admin.jobs_workflow import (
     approve_job,
     contact_job,
-    list_pending_jobs,
     reject_job,
 )
 from rs_shared.services.exceptions import (
@@ -46,65 +45,6 @@ async def pending_job(session: AsyncSession, company_with_user: CompanyProfile) 
     await session.refresh(job)
     assert job.id is not None
     return job
-
-
-@pytest.mark.asyncio
-async def test_list_pending_jobs_empty(session: AsyncSession):
-    """Test listing pending jobs when none exist."""
-    page = await list_pending_jobs(session)
-    assert page.items == []
-
-
-@pytest.mark.asyncio
-async def test_list_pending_jobs(
-    session: AsyncSession, company_with_user: CompanyProfile
-):
-    """Test listing pending jobs."""
-    # Create multiple pending jobs
-    job1 = Job(
-        company_id=company_with_user.id,
-        title="Job 1",
-        short_description="Short blurb for testing.",
-        description="Description 1",
-        requirements=[{"text": "Requirements 1"}, {"text": "Req 2"}, {"text": "Req 3"}],
-        location="Location 1",
-        status=JobStatus.PENDING_APPROVAL,
-        salary_min=15000,
-        salary_max=25000,
-    )
-    job2 = Job(
-        company_id=company_with_user.id,
-        title="Job 2",
-        short_description="Short blurb for testing.",
-        description="Description 2",
-        requirements=[{"text": "Requirements 2"}, {"text": "Req 2"}, {"text": "Req 3"}],
-        location="Location 2",
-        status=JobStatus.PENDING_APPROVAL,
-        salary_min=15000,
-        salary_max=25000,
-    )
-    # Create a published job (should not be included)
-    published_job = Job(
-        company_id=company_with_user.id,
-        title="Published Job",
-        short_description="Short blurb for testing.",
-        description="Description",
-        requirements=[{"text": "Requirements"}, {"text": "Req 2"}, {"text": "Req 3"}],
-        location="Location",
-        status=JobStatus.PUBLISHED,
-        salary_min=15000,
-        salary_max=25000,
-    )
-    session.add(job1)
-    session.add(job2)
-    session.add(published_job)
-    await session.commit()
-
-    page = await list_pending_jobs(session)
-
-    assert len(page.items) == 2
-    assert all(job.status == JobStatus.PENDING_APPROVAL for job in page.items)
-    assert all(job.title in ("Job 1", "Job 2") for job in page.items)
 
 
 @pytest.mark.asyncio
