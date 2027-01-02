@@ -19,10 +19,15 @@ export default function CandidateApplications({ applications, name }: { applicat
   const shown = isOpen ? applications : applications.slice(0, SHOWN);
   const more = applications.length - shown.length;
   return (
-    <ul aria-label={t("admin:candidatesList.applicationsOf", { name })} className="relative z-10 flex flex-col items-start gap-1.5">
+    // Above the row's cover link, but only the links and the button catch the pointer: a click
+    // beside them opens the row, as on the companies list.
+    <ul
+      aria-label={t("admin:candidatesList.applicationsOf", { name })}
+      className="pointer-events-none relative z-10 flex flex-col items-start gap-1.5"
+    >
       {shown.map((app) => (
         <li key={app.id} className="max-w-full">
-          <ApplicationLink app={app} />
+          <ApplicationLink app={app} className="pointer-events-auto" />
         </li>
       ))}
       {(more > 0 || isOpen) && applications.length > SHOWN && (
@@ -31,7 +36,7 @@ export default function CandidateApplications({ applications, name }: { applicat
             type="button"
             aria-expanded={isOpen}
             onClick={() => setOpen(!isOpen)}
-            className={`${interactive.link} text-meta text-fg-muted underline underline-offset-4`}
+            className={`${interactive.link} pointer-events-auto text-meta text-fg-muted underline underline-offset-4`}
           >
             {isOpen ? t("admin:candidatesList.fewer") : t("admin:candidatesList.moreApplications", { count: more })}
           </button>

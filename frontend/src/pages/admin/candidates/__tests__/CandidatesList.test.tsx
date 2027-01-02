@@ -4,14 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import { resetJobCountsCache } from "@/hooks/useJobCounts";
-import { deleteCandidate, getCandidateRows } from "@/services/adminCandidates";
+import { deleteCandidate, getCandidate, getCandidateRows } from "@/services/adminCandidates";
 import { getJobApplicationCounts } from "@/services/adminJobs";
-import type { CandidateListRow } from "@/types/candidates";
+import type { CandidateAdminRead, CandidateListRow } from "@/types/candidates";
 
 import CandidatesList from "../CandidatesList";
+import { CANDIDATE_QUERY_MAX } from "../candidatesUtils";
 
 vi.mock("@/services/adminCandidates", () => ({
   getCandidateRows: vi.fn(),
+  getCandidate: vi.fn(),
   deleteCandidate: vi.fn(),
   searchCandidates: vi.fn(),
 }));
@@ -38,6 +40,29 @@ function row(id: number, name: string, over: Partial<CandidateListRow> = {}): Ca
   };
 }
 
+/** A person as the server returns them once erased (the tombstone scrub). */
+function scrubbed(id: number): CandidateAdminRead {
+  return {
+    id,
+    full_name: "[מחוק]",
+    email: `deleted-${id}@deleted`,
+    phone: null,
+    resume_path: null,
+    resume_summary: null,
+    linkedin_url: null,
+    consent_given_at: null,
+    consent_policy_version: null,
+    tos_accepted_at: null,
+    tos_version: null,
+    created_at: "2026-11-01T08:00:00Z",
+    deleted_at: "2026-12-28T08:00:00Z",
+    has_account: false,
+    is_deleted: true,
+    user_email: null,
+    user_is_active: null,
+  };
+}
+
 const page = (items: CandidateListRow[], next_cursor: string | null = null) => ({ items, next_cursor });
 
 function Where() {
@@ -56,10 +81,36 @@ function renderList(path = "/admin/candidates") {
 
 const lastCall = () => vi.mocked(getCandidateRows).mock.lastCall?.[0];
 
+let reachEnd: IntersectionObserverCallback | null = null;
+
+/** The bottom of the list scrolls into view: the next page loads. */
+async function scrollToEnd() {
+  await act(async () => reachEnd?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+}
+
+/** Erase Noa from her row menu, typing her name to confirm. */
+async function eraseNoa() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "פעולות נוספות: נועה כהן" }), { key: "Enter" });
+  const item = await screen.findByRole("menuitem", { name: "מחיקת הפרטים האישיים" });
+  item.focus();
+  fireEvent.keyDown(item, { key: "Enter" });
+  const dialog = await screen.findByRole("dialog", { name: /מחיקת הפרטים/ });
+  fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "נועה כהן" } });
+  await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "מחיקה לצמיתות" })));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+}
+
+/** The rows' own links (each row's name), in order. */
+const rowLinks = () => screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/admin/candidates/"));
+
 beforeEach(() => {
+  reachEnd = null;
   vi.stubGlobal(
     "IntersectionObserver",
     class {
+      constructor(cb: IntersectionObserverCallback) {
+        reachEnd = cb;
+      }
       observe() {}
       disconnect() {}
       unobserve() {}
@@ -213,6 +264,84 @@ describe("CandidatesList", () => {
     await waitFor(() => expect(deleteCandidate).toHaveBeenCalledWith(1));
     await waitFor(() => expect(screen.queryByRole("link", { name: "נועה כהן" })).toBeNull());
     expect(toast.success).toHaveBeenCalled();
+  });
+
+  it("with deleted people shown, keeps an erased person's row where it was, now marked deleted, and lists them once", async () => {
+    // As on a real list sorted by name: the erased person is renamed "[מחוק]", which sorts onto a
+    // later page, so the server's first page no longer has them. The row must stay anyway.
+    vi.mocked(deleteCandidate).mockResolvedValue(undefined);
+    vi.mocked(getCandidate).mockResolvedValue(scrubbed(1));
+    vi.mocked(getCandidateRows).mockResolvedValue(page([row(3, "אביב אברהם"), row(1, "נועה כהן"), row(2, "דן לוי")], "c1"));
+    renderList("/admin/candidates?deleted=1&sort=name");
+    await screen.findByRole("link", { name: "נועה כהן" });
+    vi.mocked(getCandidateRows).mockResolvedValue(page([row(3, "אביב אברהם"), row(2, "דן לוי")], "c1"));
+    await eraseNoa();
+    // Give any refetch time to land, as the live check waited 1.5s.
+    const settleMs = 50;
+    await act(async () => new Promise((r) => setTimeout(r, settleMs)));
+    const links = rowLinks();
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/admin/candidates/3", "/admin/candidates/1", "/admin/candidates/2"]);
+    expect(links[1]).toHaveTextContent("[מחוק]");
+    expect(screen.queryByText("נועה כהן")).toBeNull();
+    expect(within(links[1].closest("li")!).queryByRole("group")).toBeNull();
+
+    // Scrolling on reaches where "[מחוק]" now sorts: the server lists her again. One row, not two.
+    const keyWarning = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(getCandidateRows).mockResolvedValue(page([row(1, "[מחוק]", { is_deleted: true, has_cv: false, phone: null }), row(4, "רון שגיא")]));
+    await scrollToEnd();
+    await screen.findByRole("link", { name: "רון שגיא" });
+    expect(lastCall()).toMatchObject({ cursor: "c1" });
+    expect(rowLinks().map((a) => a.getAttribute("href"))).toEqual([
+      "/admin/candidates/3",
+      "/admin/candidates/1",
+      "/admin/candidates/2",
+      "/admin/candidates/4",
+    ]);
+    expect(keyWarning.mock.calls.filter((c) => String(c[0]).includes("same key"))).toEqual([]);
+    keyWarning.mockRestore();
+  });
+
+  it("with deleted people shown, drops the row when the erased person is gone by the read-back (404: purged)", async () => {
+    vi.mocked(deleteCandidate).mockResolvedValue(undefined);
+    vi.mocked(getCandidate).mockRejectedValue({ response: { status: 404 } });
+    renderList("/admin/candidates?deleted=1");
+    await screen.findByRole("link", { name: "נועה כהן" });
+    await eraseNoa();
+    await waitFor(() => expect(screen.queryByRole("link", { name: "נועה כהן" })).toBeNull());
+    expect(getCandidate).toHaveBeenCalledWith(1);
+    expect(rowLinks().map((a) => a.getAttribute("href"))).toEqual(["/admin/candidates/2"]);
+  });
+
+  it.each([
+    ["a server error", { response: { status: 500 } }],
+    ["a network failure", new Error("Network Error")],
+  ])("with deleted people shown, keeps the row scrubbed when the read-back fails with %s (the erase itself succeeded)", async (_, failure) => {
+    vi.mocked(deleteCandidate).mockResolvedValue(undefined);
+    vi.mocked(getCandidate).mockRejectedValue(failure);
+    vi.mocked(getCandidateRows).mockResolvedValue(
+      page([row(1, "נועה כהן", { match: { field: "cv", snippet: "ניסיון בנועה" } }), row(2, "דן לוי")]),
+    );
+    renderList("/admin/candidates?deleted=1&q=%D7%A0%D7%95%D7%A2%D7%94");
+    await screen.findByRole("link", { name: "נועה כהן" });
+    await eraseNoa();
+    const links = rowLinks();
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(["/admin/candidates/1", "/admin/candidates/2"]);
+    expect(links[0]).toHaveTextContent("[מחוק]");
+    expect(links[0]).toHaveTextContent("נמחק");
+    const noa = links[0].closest("li")!;
+    expect(within(noa).queryByRole("group")).toBeNull();
+    expect(within(noa).queryByText("קורות חיים")).toBeNull();
+    expect(within(noa).queryByText(/ניסיון/)).toBeNull();
+    expect(screen.queryByText("נועה כהן")).toBeNull();
+  });
+
+  it("never sends a search longer than the API takes: the field stops at 100 and a long ?q= is cut", async () => {
+    const long = "א".repeat(CANDIDATE_QUERY_MAX * 2);
+    renderList(`/admin/candidates?q=${long}`);
+    await screen.findByRole("link", { name: "נועה כהן" });
+    expect(lastCall()?.q).toHaveLength(100);
+    expect(screen.getByRole("searchbox")).toHaveAttribute("maxLength", "100");
+    expect(screen.getByRole("searchbox")).toHaveValue("א".repeat(100));
   });
 
   it("explains a phone number that is too short to match", async () => {

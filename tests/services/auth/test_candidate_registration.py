@@ -86,7 +86,7 @@ async def test_activation_email_states_the_token_ttl(
     )
 
     kwargs = _patch_email.await_args.kwargs
-    assert f"בתוך {_CANDIDATE_ACTIVATION_TTL_HOURS} שעות" in kwargs["body"]
+    assert f"תקף ל-{_CANDIDATE_ACTIVATION_TTL_HOURS} שעות" in kwargs["body"]
     assert "שעתיים" not in kwargs["body"]
     assert f"תקף ל-{_CANDIDATE_ACTIVATION_TTL_HOURS} שעות" in kwargs["html_body"]
 

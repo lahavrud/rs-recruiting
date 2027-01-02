@@ -16,6 +16,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.security import get_password_hash
+from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
+from rs_shared.core.infrastructure.transactions import defer_on_rollback
 from rs_shared.core.services.file_validation import is_valid_image_magic_bytes
 from rs_shared.core.services.storage import StorageProvider, get_storage_provider
 from rs_shared.core.tasks import queue_email
@@ -36,7 +38,7 @@ from rs_shared.services.utils.legal import (
     CURRENT_TERMS_OF_SERVICE_VERSION,
 )
 from rs_shared.services.utils.recipients import get_all_admin_emails
-from rs_shared.templates.email import build_new_registration_html
+from rs_shared.templates.email import build_new_registration_email
 
 logger = logging.getLogger(__name__)
 
@@ -90,24 +92,6 @@ def _validate_logo(logo_content: bytes, logo_content_type: str | None) -> None:
         raise ValueError("Logo file content does not match the declared image type")
 
 
-async def _cleanup_storage_files(
-    storage: StorageProvider, keys: list[str | None]
-) -> None:
-    """Best-effort delete of already-uploaded S3 objects on rollback.
-
-    Each key is cleaned up independently so one failure doesn't prevent
-    cleanup of the others; failures are logged, never raised, so the
-    original error that triggered the rollback is what propagates.
-    """
-    for key in keys:
-        if not key:
-            continue
-        try:
-            await storage.delete_file(key)
-        except Exception:
-            logger.exception("Failed to clean up S3 file %s after error", key)
-
-
 async def _check_email_available(session: AsyncSession, normalized_email: str) -> None:
     result = await session.execute(
         select(User).where(User.email == normalized_email)  # pyright: ignore[reportArgumentType]
@@ -121,6 +105,24 @@ async def _check_email_available(session: AsyncSession, normalized_email: str) -
         raise EmailAlreadyExistsError(normalized_email)
 
 
+async def _upload_for_this_registration(
+    storage: StorageProvider, content: bytes, file_name: str, content_type: str | None
+) -> str:
+    """Upload a file that is deleted again if the registration rolls back.
+
+    Anything that fails after the upload (the other upload, the profile
+    flush, the audit rows, the admin email, the invite being used up) leaves
+    no row pointing at the file, so it must not stay in storage.
+    """
+    key = await storage.upload_file(content, file_name, content_type)
+    defer_on_rollback(
+        lambda: delete_file_best_effort(
+            storage, key, logger, context="upload of a failed registration"
+        )
+    )
+    return key
+
+
 async def _upload_logo_and_signature(
     storage: StorageProvider,
     logo_content: bytes,
@@ -129,20 +131,14 @@ async def _upload_logo_and_signature(
     sig_bytes: bytes,
     company_id: str,
 ) -> tuple[str, str]:
-    """Upload logo then signature, cleaning up the logo if signature upload fails."""
-    logo_identifier = await storage.upload_file(
-        logo_content, f"logos/{logo_filename}", logo_content_type
+    """Upload logo then signature; both go again if the registration fails."""
+    logo_identifier = await _upload_for_this_registration(
+        storage, logo_content, f"logos/{logo_filename}", logo_content_type
     )
     sig_filename = f"{company_id}_agreement.png"
-    try:
-        sig_identifier = await storage.upload_file(
-            sig_bytes, f"signatures/{sig_filename}", "image/png"
-        )
-    except Exception:
-        # Clean up the already-uploaded logo before re-raising so the
-        # transaction rollback leaves no orphaned S3 objects.
-        await _cleanup_storage_files(storage, [logo_identifier])
-        raise
+    sig_identifier = await _upload_for_this_registration(
+        storage, sig_bytes, f"signatures/{sig_filename}", "image/png"
+    )
     return logo_identifier, sig_identifier
 
 
@@ -183,52 +179,48 @@ def _build_company_profile(
 
 async def _persist_profile_and_audit(
     session: AsyncSession,
-    storage: StorageProvider,
     new_user: User,
     new_company_profile: CompanyProfile,
-    logo_identifier: str,
     sig_identifier: str,
     data: CompanyRegistrationData,
 ) -> None:
-    """Flush the profile and record audit events, cleaning up S3 on any failure."""
-    try:
-        session.add(new_company_profile)
-        await session.flush()
+    """Flush the profile and record the audit events.
 
-        if data.privacy_accepted:
-            await record_audit_event(
-                session,
-                actor_user_id=new_user.id,
-                action="company.privacy_accept",
-                target_type="CompanyProfile",
-                target_id=new_company_profile.id,  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
-                detail=f"policy_version={CURRENT_PRIVACY_POLICY_VERSION}",
-                ip_address=data.acceptance_ip,
-            )
-        if data.terms_accepted:
-            await record_audit_event(
-                session,
-                actor_user_id=new_user.id,
-                action="company.terms_accept",
-                target_type="CompanyProfile",
-                target_id=new_company_profile.id,  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
-                detail=f"terms_version={CURRENT_TERMS_OF_SERVICE_VERSION}",
-                ip_address=data.acceptance_ip,
-            )
+    A failure here rolls back, and the uploads go with it
+    (``_upload_for_this_registration``).
+    """
+    session.add(new_company_profile)
+    await session.flush()
+
+    if data.privacy_accepted:
         await record_audit_event(
             session,
             actor_user_id=new_user.id,
-            action="company.contract_sign",
+            action="company.privacy_accept",
             target_type="CompanyProfile",
             target_id=new_company_profile.id,  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
-            detail=f"signature_url={sig_identifier}",
+            detail=f"policy_version={CURRENT_PRIVACY_POLICY_VERSION}",
             ip_address=data.acceptance_ip,
         )
-    except Exception:
-        # Wrap remaining DB work so any unexpected flush/audit failure
-        # triggers cleanup of both S3 files before propagating.
-        await _cleanup_storage_files(storage, [logo_identifier, sig_identifier])
-        raise
+    if data.terms_accepted:
+        await record_audit_event(
+            session,
+            actor_user_id=new_user.id,
+            action="company.terms_accept",
+            target_type="CompanyProfile",
+            target_id=new_company_profile.id,  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
+            detail=f"terms_version={CURRENT_TERMS_OF_SERVICE_VERSION}",
+            ip_address=data.acceptance_ip,
+        )
+    await record_audit_event(
+        session,
+        actor_user_id=new_user.id,
+        action="company.contract_sign",
+        target_type="CompanyProfile",
+        target_id=new_company_profile.id,  # type: ignore[arg-type]  # model id is int | None pre-flush; always set once persisted
+        detail=f"signature_url={sig_identifier}",
+        ip_address=data.acceptance_ip,
+    )
 
 
 async def _notify_admins_new_registration(
@@ -242,7 +234,7 @@ async def _notify_admins_new_registration(
     from rs_shared.core.infrastructure.config import settings
 
     admin_url = pending_companies_login_url(settings.frontend_base_url)
-    html = build_new_registration_html(
+    message = build_new_registration_email(
         company_name=profile.name or "",
         company_id=profile.company_id or "—",
         address=profile.address or "—",
@@ -267,9 +259,7 @@ async def _notify_admins_new_registration(
     await queue_email(
         session,
         to=admin_emails,
-        subject="בקשת הרשמה חדשה ממתינה לאישור – RS Recruiting",
-        body=f"חברה חדשה '{profile.name}' נרשמה וממתינה לאישור.\nכתובת: {admin_url}",
-        html_body=html,
+        **message.as_message(),
         attachments=(
             [("חוזה-RS.pdf", pdf_bytes, "application/pdf")] if pdf_bytes else None
         ),
@@ -318,13 +308,7 @@ async def register_company_user(
         new_user, user_data, logo_identifier, sig_identifier, now, data
     )
     await _persist_profile_and_audit(
-        session,
-        storage,
-        new_user,
-        new_company_profile,
-        logo_identifier,
-        sig_identifier,
-        data,
+        session, new_user, new_company_profile, sig_identifier, data
     )
 
     admin_emails = await get_all_admin_emails(session)

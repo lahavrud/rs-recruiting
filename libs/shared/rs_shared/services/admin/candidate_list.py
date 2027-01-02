@@ -26,7 +26,7 @@ wall time, 4 KB of Hebrew/English CV text per person, 2 applications each):
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import ColumnElement, Select, exists, false, func, or_, select
+from sqlalchemy import ColumnElement, Select, exists, false, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
@@ -40,14 +40,16 @@ from rs_shared.core.infrastructure.pagination import (
 from rs_shared.enums import ApplicationStatus
 from rs_shared.models import (
     Application,
-    ApplicationNote,
-    AuditLog,
     CandidateProfile,
     Job,
 )
 from rs_shared.schemas import (
     CandidateListRow,
     CandidateSearchApplication,
+)
+from rs_shared.services.admin._candidate_activity import (
+    join_activity,
+    last_activity_of,
 )
 from rs_shared.services.admin._candidate_list_match import match_for
 from rs_shared.services.admin._filters import (
@@ -60,49 +62,6 @@ from rs_shared.services.admin._filters import (
 CandidateListSort = Literal["activity", "created_at", "name"]
 # Each sort's natural direction: the latest first, names A to Z.
 _NATURAL_ORDER: dict[str, Literal["asc", "desc"]] = {"name": "asc"}
-
-
-def _last_activity() -> ColumnElement[datetime]:
-    """The latest of the sign-up, application changes, notes and audited admin actions.
-
-    ``GREATEST`` skips NULLs, so a person with no applications or audit rows is
-    dated by their sign-up. The three aggregates are one row per person, joined
-    by the caller.
-    """
-    return func.greatest(
-        CandidateProfile.created_at,
-        _APPLICATION_ACTIVITY.c.at,
-        _NOTE_ACTIVITY.c.at,
-        _AUDIT_ACTIVITY.c.at,
-    )
-
-
-_APPLICATION_ACTIVITY = (
-    select(
-        Application.candidate_id.label("candidate_id"),
-        func.max(Application.updated_at).label("at"),
-    )
-    .group_by(Application.candidate_id)
-    .subquery("application_activity")
-)
-_NOTE_ACTIVITY = (
-    select(
-        Application.candidate_id.label("candidate_id"),
-        func.max(ApplicationNote.created_at).label("at"),
-    )
-    .join(ApplicationNote, ApplicationNote.application_id == Application.id)  # pyright: ignore[reportArgumentType]
-    .group_by(Application.candidate_id)
-    .subquery("note_activity")
-)
-_AUDIT_ACTIVITY = (
-    select(
-        AuditLog.target_id.label("candidate_id"),
-        func.max(AuditLog.created_at).label("at"),
-    )
-    .where(AuditLog.target_type == "CandidateProfile")  # pyright: ignore[reportArgumentType]
-    .group_by(AuditLog.target_id)
-    .subquery("audit_activity")
-)
 
 
 def _has_application(*conditions: ColumnElement[bool]) -> ColumnElement[bool]:
@@ -218,7 +177,7 @@ async def list_candidate_rows(
     page_size = clamp_limit(limit)
     q = (q or "").strip()
     direction = order or _NATURAL_ORDER.get(sort, "desc")
-    last_activity = _last_activity()
+    last_activity = last_activity_of()
     identity_hit = candidate_matches_search(q) if q else None
 
     columns = [
@@ -240,21 +199,9 @@ async def list_candidate_rows(
             (identity_hit if identity_hit is not None else false()).label(
                 "identity_hit"
             ),
-        )
-        .options(load_only(*columns))  # pyright: ignore[reportArgumentType]
-        .outerjoin(
-            _APPLICATION_ACTIVITY,
-            _APPLICATION_ACTIVITY.c.candidate_id == CandidateProfile.id,  # pyright: ignore[reportArgumentType]
-        )
-        .outerjoin(
-            _NOTE_ACTIVITY,
-            _NOTE_ACTIVITY.c.candidate_id == CandidateProfile.id,  # pyright: ignore[reportArgumentType]
-        )
-        .outerjoin(
-            _AUDIT_ACTIVITY,
-            _AUDIT_ACTIVITY.c.candidate_id == CandidateProfile.id,  # pyright: ignore[reportArgumentType]
-        )
+        ).options(load_only(*columns))  # pyright: ignore[reportArgumentType]
     )
+    stmt = join_activity(stmt)
     stmt = _filtered(
         stmt,
         q=q,

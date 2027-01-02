@@ -25,6 +25,7 @@ export const PUBLIC_JOBS: JobPublicRead[] = [
     ],
     tags: ["ניהול בכיר", "רכב צמוד"],
     is_featured: true,
+    category: "nihul-veachzakat-mivnim",
     location: "ירושלים",
     salary_min: 16000,
     salary_max: 22000,

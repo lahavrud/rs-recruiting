@@ -13,6 +13,8 @@ interface DropdownMenuProps {
   contentClassName?: string;
 }
 
+const COLLISION_PADDING_PX = 8;
+
 /**
  * Standardized dropdown menu around Radix DropdownMenu, painted with the semantic tokens
  * (the admin theme maps them to its warm values). Compose by rendering `<DropdownMenuItem>`
@@ -34,6 +36,8 @@ export default function DropdownMenu({
         <RadixDropdown.Content
           align={align}
           sideOffset={6}
+          // Shifted inward when it would cross the screen, it keeps a margin instead of touching the edge.
+          collisionPadding={COLLISION_PADDING_PX}
           className={`z-50 rounded-container border border-line-strong bg-surface-raised p-1 text-small text-fg shadow-admin-pop ${contentClassName}`}
         >
           {children}

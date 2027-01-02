@@ -434,6 +434,38 @@ async def test_purge_export_zips_preserves_row_on_storage_failure(session):
         assert await s4.get(DataExportRequest, row_id) is not None
 
 
+@pytest.mark.asyncio
+async def test_purge_export_zips_keeps_row_when_delete_is_refused(session, caplog):
+    """A refused delete returns False instead of raising: the ZIP is still in
+    storage, so the row stays (the next run retries) and a warning is logged."""
+    async with TestSessionLocal() as s2:
+        user = await _make_candidate_user(s2, email="refused@test.com", is_active=True)
+        row = await _make_data_export(
+            s2, user_id=user.id, expires_at=_NOW - timedelta(hours=1)
+        )
+        row_id = row.id
+        await s2.commit()
+
+    mock_storage = _mock_storage()
+    mock_storage.delete_file = AsyncMock(return_value=False)
+    with (
+        patch(
+            "rs_shared.services.admin.maintenance.get_storage_provider",
+            return_value=mock_storage,
+        ),
+        caplog.at_level("WARNING", logger="rs_shared.services.admin.maintenance"),
+    ):
+        async with TestSessionLocal() as s3:
+            count = await purge_expired_data_export_zips(s3)
+            await s3.commit()
+
+    assert count == 0
+    mock_storage.delete_file.assert_awaited_once_with("exports/1/test.zip")
+    async with TestSessionLocal() as s4:
+        assert await s4.get(DataExportRequest, row_id) is not None
+    assert any("export_zip_delete_refused" in r.getMessage() for r in caplog.records)
+
+
 # ---------------------------------------------------------------------------
 # purge_expired_account_deletion_tokens
 # ---------------------------------------------------------------------------

@@ -168,6 +168,7 @@ ignore_imports = [
     "rs_shared.core.scheduled_tasks -> rs_shared.services.admin._candidates_purge",
     "rs_shared.core.scheduled_tasks -> rs_shared.services.admin.maintenance",
     "rs_shared.core.scheduled_tasks -> rs_shared.services.admin.application_digest",
+    "rs_shared.core.scheduled_tasks -> rs_shared.services.admin.retained_documents",
     "rs_shared.templates.email -> rs_shared.services.auth.password_reset",
 ]
 

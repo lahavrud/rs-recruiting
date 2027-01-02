@@ -40,7 +40,7 @@ from rs_shared.models import ActivationToken, User
 from rs_shared.services.exceptions import EmailAlreadyExistsError
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.legal import CURRENT_PRIVACY_POLICY_VERSION
-from rs_shared.templates.email import build_candidate_activation_html
+from rs_shared.templates.email import build_candidate_activation_email
 
 logger = logging.getLogger(__name__)
 
@@ -151,23 +151,13 @@ async def _queue_activation_email(
     transaction as the user, so either both land or neither does.
     """
     activation_url = _build_activation_url(raw_token)
-    plain = (
-        "שלום,\n\n"
-        "תודה על ההרשמה ל-RS Recruiting.\n\n"
-        "להפעלת החשבון שלכם, לחצו על הקישור הבא בתוך "
-        f"{_CANDIDATE_ACTIVATION_TTL_HOURS} שעות:\n{activation_url}\n\n"
-        "אם לא התכוונתם להירשם, אפשר להתעלם מהמייל הזה.\n\n"
-        "בברכה,\nצוות RS Recruiting"
-    )
     await queue_email(
         session,
         to=email,
-        subject="הפעלת חשבון מועמד – RS Recruiting",
-        body=plain,
-        html_body=build_candidate_activation_html(
+        **build_candidate_activation_email(
             activation_url=activation_url,
             ttl_hours=_CANDIDATE_ACTIVATION_TTL_HOURS,
-        ),
+        ).as_message(),
     )
 
 

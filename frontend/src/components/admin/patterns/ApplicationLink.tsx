@@ -12,10 +12,13 @@ import type { CandidateSearchApplication } from "@/types/candidates";
 export default function ApplicationLink({
   app,
   onNavigate,
+  className = "",
 }: {
   app: CandidateSearchApplication;
   /** Called when the link is followed (a dialog around it closes). */
   onNavigate?: () => void;
+  /** Extra classes (a row that lets clicks through around the link adds `pointer-events-auto`). */
+  className?: string;
 }) {
   const { t } = useTranslation("admin");
   const hue = statusHue(app.status);
@@ -23,7 +26,7 @@ export default function ApplicationLink({
     <Link
       to={jobPath(app.job_id, { status: app.status, applicationId: app.id })}
       onClick={onNavigate}
-      className={`${interactive.link} inline-flex min-w-0 max-w-full items-center gap-2 text-small text-fg`}
+      className={`${interactive.link} inline-flex min-w-0 max-w-full items-center gap-2 text-small text-fg ${className}`}
     >
       <span aria-hidden="true" className={`h-3.5 w-0.5 shrink-0 rounded-full ${hue.bar}`} />
       <span className="truncate">{app.job_title}</span>

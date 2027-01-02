@@ -149,10 +149,19 @@ async def purge_expired_data_export_zips(session: AsyncSession) -> int:
     for row in rows:
         if row.download_path:
             try:
-                await storage.delete_file(row.download_path)
+                removed = await storage.delete_file(row.download_path)
             except Exception:
                 _logger.warning(
                     "cleanup.export_zip_storage_error path=%s — skipping row",
+                    row.download_path,
+                )
+                continue
+            if removed is False:
+                # A refused delete (e.g. a missing IAM permission) is reported
+                # as False, not raised. The ZIP is still there: keep the row so
+                # the next run retries instead of losing track of the file.
+                _logger.warning(
+                    "cleanup.export_zip_delete_refused path=%s — keeping row",
                     row.download_path,
                 )
                 continue

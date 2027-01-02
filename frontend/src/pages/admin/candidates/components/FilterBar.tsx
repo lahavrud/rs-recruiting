@@ -53,7 +53,8 @@ export default function FilterBar({
         value={query.job != null ? String(query.job) : ALL}
         choices={jobChoices}
         isActive={query.job != null}
-        menuClassName="w-72"
+        // At most the screen less a margin a side: 18rem is most of a 400px phone.
+        menuClassName="w-72 max-w-[calc(100vw-1rem)]"
         onChange={(v) => onChange({ job: v === ALL ? null : Number(v) })}
       />
       <ToggleButton pressed={query.hasCv} onPressedChange={(hasCv) => onChange({ hasCv })}>

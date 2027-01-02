@@ -13,7 +13,7 @@ export default function MatchLine({ match, query }: { match: CandidateListMatch;
   const { t } = useTranslation("admin");
   const [before, hit, after] = splitAtHit(match.snippet, query);
   return (
-    <p className="relative z-10 mt-1 flex min-w-0 gap-1 text-small text-fg-muted">
+    <p className="mt-1 flex min-w-0 gap-1 text-small text-fg-muted">
       <span className="shrink-0">{t(match.field === "cv" ? "admin:candidatesList.match.cv" : "admin:candidatesList.match.job")}</span>
       <span dir="auto" className="min-w-0 truncate">
         {before}

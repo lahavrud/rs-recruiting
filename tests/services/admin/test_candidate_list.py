@@ -269,7 +269,7 @@ async def test_deleted_people_only_with_the_flag_and_keep_their_applications(
 
 
 @pytest.mark.asyncio
-async def test_last_activity_is_the_latest_application_note_or_admin_action(
+async def test_last_activity_is_the_latest_application_note_or_own_action(
     session: AsyncSession, jobs: tuple[Job, Job]
 ):
     old = NOW - timedelta(days=60)
@@ -288,7 +288,7 @@ async def test_last_activity_is_the_latest_application_note_or_admin_action(
     audited = await _person(session, "ד", "d@test.com", created_at=old)
     session.add(
         AuditLog(
-            action="candidate.update",
+            action="candidate.profile_update",
             target_type="CandidateProfile",
             target_id=audited.id,
             created_at=NOW - timedelta(days=1),

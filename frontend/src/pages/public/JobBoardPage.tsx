@@ -18,13 +18,14 @@ import JobBoardHero from "./components/JobBoardHero";
 import { FilterSidebarSkeleton, SearchBarSkeleton } from "./components/JobBoardSkeletons";
 import { getSalaryBounds } from "./components/jobBoardUtils";
 import JobCardGrid from "./components/JobCardGrid";
+import JobHubLinks from "./components/JobHubLinks";
 import MobileFilterDrawer from "./components/MobileFilterDrawer";
 
 import type { SalaryBounds } from "./components/JobBoardFilterPanel";
 
 
 export default function JobBoardPage() {
-  const { t } = useTranslation(['common', 'http', 'https', 'lg', 'publicJobs']);
+  const { t } = useTranslation(['common', 'http', 'https', 'lg', 'publicJobs', 'seo']);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -224,14 +225,15 @@ export default function JobBoardPage() {
   return (
     <div className="pb-14">
       <SeoHead
-        title={t("publicJobs:board.title")}
-        description={t("publicJobs:board.subtitle")}
+        title={t("seo:jobs.title")}
+        description={t("seo:jobs.description")}
         canonical={`${SITE_URL}/jobs`}
         ogImage={`${SITE_URL}/og/jobs.svg`}
         structuredData={structuredData}
       />
 
       <JobBoardHero initialQuery={initialQuery} onSearch={onSearch} />
+      <JobHubLinks className="mx-auto max-w-4xl px-6 pt-8" />
 
       {/* ── Job list ────────────────────────────────────────────────────── */}
       <div className="mx-auto max-w-4xl px-6 pt-10">

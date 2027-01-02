@@ -1,0 +1,15 @@
+Subject: סיכום מועמדויות יומי — מועמדות חדשה אחת
+
+סיכום מועמדויות יומי
+
+התקבלה מועמדות חדשה אחת מאז הסיכום הקודם.
+
+Backend <Engineer> (Acme & Sons) — 12
+  https://rs.test/login?redirect=%2Fadmin%2Fjobs%2F1
+  • Dana Levi — ממתין לבדיקה
+  ועוד 11
+
+מעבר לניהול מועמדויות:
+https://rs.test/login?redirect=/admin/jobs/1
+
+לשאלות ופניות: support@rs.test

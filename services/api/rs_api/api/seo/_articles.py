@@ -10,6 +10,7 @@ without a redeploy, so eager load + dict lookup is correct and zero-cost
 per request.
 """
 
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -39,6 +40,7 @@ class Article:
     image: str | None = None
     image_alt: str | None = None
     keywords: str | None = None
+    seo_title: str | None = None  # query-first <title>; the long title stays the H1
 
 
 def _parse_frontmatter(raw: str) -> tuple[dict[str, str], str]:
@@ -74,6 +76,7 @@ def _load_one(path: Path) -> Article | None:
         image=meta.get("image") or None,
         image_alt=meta.get("imageAlt") or None,
         keywords=meta.get("keywords") or None,
+        seo_title=meta.get("seoTitle") or None,
     )
 
 
@@ -99,3 +102,12 @@ def get_article(slug: str) -> Article | None:
 
 def list_articles() -> list[Article]:
     return list(_ARTICLES_BY_SLUG.values())
+
+
+def _load_author() -> dict:
+    """The one author record (author.json, next to the articles)."""
+    path = _ARTICLES_DIR / "author.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+AUTHOR: dict = _load_author()

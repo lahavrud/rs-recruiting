@@ -36,7 +36,7 @@ from rs_shared.services.auth.session_lock import (
 )
 from rs_shared.services.exceptions import InvalidPasswordResetTokenError
 from rs_shared.services.utils.audit import record_audit_event
-from rs_shared.templates.email import build_password_reset_html
+from rs_shared.templates.email import build_password_reset_email
 
 logger = logging.getLogger(__name__)
 
@@ -109,19 +109,10 @@ async def request_password_reset(email: str, session: AsyncSession) -> None:
 
     reset_url = f"{settings.frontend_base_url}/reset-password?token={raw_token}"
     recipient = user.email
-    html = build_password_reset_html(reset_url)
-    plain = (
-        "קיבלנו בקשה לאיפוס סיסמה לחשבון שלך ב-RS Recruiting.\n"
-        f"להגדרת סיסמה חדשה: {reset_url}\n"
-        "הקישור תקף ל-60 דקות.\n"
-        "אם לא ביקשת איפוס סיסמה, ניתן להתעלם מההודעה."
-    )
     await queue_email(
         session,
         to=recipient,
-        subject="איפוס סיסמה — RS Recruiting",
-        body=plain,
-        html_body=html,
+        **build_password_reset_email(reset_url).as_message(),
     )
 
 

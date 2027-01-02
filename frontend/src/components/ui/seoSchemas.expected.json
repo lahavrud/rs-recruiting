@@ -1,0 +1,88 @@
+{
+  "siteGraph": [
+    {
+      "@type": [
+        "Organization",
+        "EmploymentAgency"
+      ],
+      "@id": "https://rs-recruiting.com/#organization",
+      "name": "RS Recruiting",
+      "url": "https://rs-recruiting.com",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://rs-recruiting.com/logo-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": [
+        "https://www.linkedin.com/company/rs-recruiting"
+      ],
+      "description": "משרד השמה בוטיקי לתפקידי ניהול נכסים, אחזקת מבנים, תפעול וכספים בחברות נדל״ן בישראל",
+      "areaServed": [
+        {
+          "@type": "Country",
+          "name": "ישראל"
+        },
+        {
+          "@type": "City",
+          "name": "תל אביב"
+        },
+        {
+          "@type": "City",
+          "name": "בני ברק"
+        },
+        {
+          "@type": "City",
+          "name": "הרצליה"
+        },
+        {
+          "@type": "City",
+          "name": "כפר סבא"
+        },
+        {
+          "@type": "City",
+          "name": "צור יגאל"
+        }
+      ],
+      "knowsAbout": [
+        "ניהול נכסים",
+        "אחזקת מבנים",
+        "תפעול מבנים",
+        "כספים ורכש בנדל״ן",
+        "גיוס עובדים",
+        "השמה"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "email": "support@rs-recruiting.com",
+        "contactType": "כוח אדם וגיוס",
+        "areaServed": "IL",
+        "availableLanguage": "Hebrew"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://rs-recruiting.com/#website",
+      "url": "https://rs-recruiting.com",
+      "name": "RS Recruiting",
+      "inLanguage": "he-IL",
+      "publisher": {
+        "@id": "https://rs-recruiting.com/#organization"
+      }
+    }
+  ],
+  "authorPerson": {
+    "@type": "Person",
+    "name": "רוני ר.",
+    "url": "https://rs-recruiting.com/about",
+    "worksFor": {
+      "@id": "https://rs-recruiting.com/#organization"
+    },
+    "jobTitle": "מייסד RS Recruiting",
+    "knowsAbout": [
+      "ניהול נכסים",
+      "אחזקת מבנים",
+      "גיוס והשמה"
+    ]
+  }
+}

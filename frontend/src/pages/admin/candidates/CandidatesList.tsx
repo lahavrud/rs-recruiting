@@ -17,6 +17,7 @@ import type { CandidateListRow } from "@/types/candidates";
 import { isPhoneQueryTooShort, PHONE_SEARCH_MIN_DIGITS } from "@/utils/phoneSearch";
 
 import {
+  CANDIDATE_QUERY_MAX,
   CANDIDATE_SORTS,
   type CandidateSort,
   type CandidatesQuery,
@@ -66,7 +67,9 @@ export default function CandidatesList() {
   const { loadMoreAt, ...list } = useCandidateRows(query);
   const { data: jobs } = useJobCounts();
   const [toErase, setToErase] = useState<CandidateListRow | null>(null);
-  const eraser = useEraseCandidate(list.forget);
+  // With deleted people shown, an erased person stays on the list, now as deleted. Otherwise they
+  // are gone from it.
+  const eraser = useEraseCandidate(query.deleted ? list.markErased : list.forget);
 
   const narrowed = isNarrowed(query);
   const clear = () => {
@@ -164,6 +167,7 @@ export default function CandidatesList() {
             label={t("admin:candidatesList.searchLabel")}
             placeholder={t("admin:candidatesList.searchPlaceholder")}
             describedBy="candidates-search-hint"
+            maxLength={CANDIDATE_QUERY_MAX}
           />
         </div>
         <ChoiceMenu

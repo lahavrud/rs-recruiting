@@ -1601,3 +1601,131 @@ def test_tstz_downgrade_warns_and_does_not_raise(caplog):
     with caplog.at_level("WARNING", logger="alembic.runtime.migration"):
         migration.downgrade()
     assert "no-op" in caplog.text
+
+
+# ── 07b18628a384: retained_document table ─────────────────────────────────────
+# The CI drift check compares the whole chain with the models; this pins the
+# new table's shape, its idempotent upgrade and its row-keeping downgrade.
+
+_RETAINED_REVISION = "07b18628a384"
+_RETAINED_SCRATCH = "scratch_retained_mig"
+
+
+def _run_retained_migration(sync_conn, fn_name: str) -> None:
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    migration = _load_migration(_RETAINED_REVISION)
+    ctx = MigrationContext.configure(sync_conn)
+    with Operations.context(ctx):
+        getattr(migration, fn_name)()
+
+
+async def _retained_table_rows(session: AsyncSession) -> int | None:
+    """Row count of the scratch table, or None when it does not exist."""
+    exists = (
+        await session.execute(
+            text("SELECT to_regclass('retained_document') IS NOT NULL")
+        )
+    ).scalar_one()
+    if not exists:
+        return None
+    return (
+        await session.execute(text("SELECT count(*) FROM retained_document"))
+    ).scalar_one()
+
+
+@pytest.mark.asyncio
+async def test_retained_document_upgrade_matches_model_and_downgrade_keeps_rows(
+    session: AsyncSession,
+):
+    from sqlalchemy import inspect
+
+    from rs_shared.models.retained_document import RetainedDocument as Model
+
+    await session.execute(text(f"CREATE SCHEMA {_RETAINED_SCRATCH}"))
+    try:
+        await session.execute(text(f"SET LOCAL search_path TO {_RETAINED_SCRATCH}"))
+        conn = await session.connection()
+
+        await conn.run_sync(_run_retained_migration, "upgrade")
+        await conn.run_sync(_run_retained_migration, "upgrade")  # idempotent
+
+        def compare(sync_conn):
+            insp = inspect(sync_conn)
+            cols = {
+                c["name"]: c
+                for c in insp.get_columns("retained_document", _RETAINED_SCRATCH)
+            }
+            model_cols = {c.name: c for c in Model.__table__.columns}
+            assert set(cols) == set(model_cols)
+            for name, col in model_cols.items():
+                assert cols[name]["nullable"] == col.nullable, name
+                length = getattr(col.type, "length", None)
+                assert getattr(cols[name]["type"], "length", None) == length, name
+            uniques = insp.get_unique_constraints(
+                "retained_document", _RETAINED_SCRATCH
+            )
+            assert [(u["name"], u["column_names"]) for u in uniques] == [
+                ("retained_document_storage_key_key", ["storage_key"])
+            ]
+            indexes = {
+                i["name"]: i["column_names"]
+                for i in insp.get_indexes("retained_document", _RETAINED_SCRATCH)
+                if not i.get("duplicates_constraint")  # the unique key's own index
+            }
+            assert indexes == {
+                index.name: [c.name for c in index.columns]
+                for index in Model.__table__.indexes
+            }
+
+        await conn.run_sync(compare)
+
+        # Empty: downgrade drops it, and re-running is a no-op.
+        await conn.run_sync(_run_retained_migration, "downgrade")
+        assert await _retained_table_rows(session) is None
+        await conn.run_sync(_run_retained_migration, "downgrade")
+
+        # Holding a retained contract: downgrade warns and keeps every row.
+        await conn.run_sync(_run_retained_migration, "upgrade")
+        await session.execute(
+            text(
+                "INSERT INTO retained_document (kind, storage_key, "
+                "deleted_company_id, company_name, retain_until, created_at) "
+                "VALUES ('CONTRACT_PDF', 'retained/contracts/x.pdf', 1, 'Co', "
+                "now() + interval '7 years', now())"
+            )
+        )
+        await conn.run_sync(_run_retained_migration, "downgrade")
+        assert await _retained_table_rows(session) == 1
+    finally:
+        await session.rollback()
+        await session.execute(
+            text(f"DROP SCHEMA IF EXISTS {_RETAINED_SCRATCH} CASCADE")
+        )
+        await session.commit()
+
+
+def test_retained_document_renders_offline():
+    """``upgrade --sql`` prints the table and indexes; nothing existing changes."""
+    root = Path(__file__).resolve().parents[1]
+
+    def render(*args: str) -> str:
+        result = subprocess.run(
+            [sys.executable, "-m", "alembic", *args, "--sql"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    up = render("upgrade", f"{_DECLINE_EMAILED_REVISION}:{_RETAINED_REVISION}")
+    assert "CREATE TABLE IF NOT EXISTS retained_document" in up
+    assert "CONSTRAINT retained_document_storage_key_key UNIQUE (storage_key)" in up
+    assert "CREATE INDEX IF NOT EXISTS ix_retained_document_retain_until" in up
+    assert "ALTER TABLE" not in up and "DROP" not in up
+
+    down = render("downgrade", f"{_RETAINED_REVISION}:{_DECLINE_EMAILED_REVISION}")
+    assert "DO $$" in down and "RAISE WARNING" in down
