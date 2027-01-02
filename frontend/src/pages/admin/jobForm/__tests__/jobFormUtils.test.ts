@@ -73,6 +73,11 @@ describe("parsing", () => {
     ]);
   });
 
+  it("drops a line that is only a bullet marker, or empty once its bullet goes", () => {
+    const lines = ["ניסיון", "-", "•", " - ", "*", "–", "1.", "2)", "•  ", "רישיון", "*  "];
+    expect(parseRequirements(lines.join("\n"))).toEqual(["ניסיון", "רישיון"]);
+  });
+
   it("reads comma-separated tags, trimmed, each kept once whatever its case", () => {
     expect(parseTags(" רכב , BMS,, bms ,קרן השתלמות")).toEqual([
       "רכב",

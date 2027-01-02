@@ -104,11 +104,16 @@ export function jobFormOf(job: JobRead): JobFormValues {
 // bullet with no space would turn it into "5 שנות"), "-5 דקות", "*חובה*", "5+ שנות".
 const BULLET = /^(?:[•·▪◦]\s*|[-–—*]\s+|\d{1,2}[.)]\s+)/;
 
-/** One requirement per non-empty line, trimmed, without a leading bullet or number. */
+/** One requirement per line that has one, trimmed, without a leading bullet or number. */
+// A line that is nothing but a marker ("-", "*", "1.") is an empty bullet, not a requirement.
+const MARKER_ONLY = /^(?:[-–—•·▪◦*]+|\d{1,2}[.)])$/;
+
 export function parseRequirements(text: string): string[] {
   return text
     .split(/\r?\n/)
-    .map((line) => line.trim().replace(BULLET, "").trim())
+    .map((line) => line.trim())
+    .filter((line) => !MARKER_ONLY.test(line))
+    .map((line) => line.replace(BULLET, "").trim())
     .filter((line) => line.length > 0);
 }
 
