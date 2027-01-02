@@ -284,7 +284,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       {isOpen && (
         <div
           ref={scrimRef}
-          className="fixed inset-0 z-20 bg-scrim md:hidden"
+          className="fixed inset-0 z-40 bg-scrim md:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
@@ -292,13 +292,16 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       {/* Closed below md it is off-screen and invisible, so its links are no Tab stops;
           visibility is in the transition so it hides only after sliding out. Below md it scrolls:
           on a short screen (320x256) settings and log out, the admin's only way out, fall below
-          its edge. */}
+          its edge. Below md it and its scrim are z-40, above the page's own fixed bars (the
+          job page's Verdict bar and phone job switcher are z-30, and at a tie the later one in the
+          DOM paints on top, so the Verdict bar covered settings and log out). Dialogs (z-40 overlay,
+          z-50 content, portalled after it) and toasts still cover it. */}
       <aside
         aria-label={t("nav:sidebar")}
         ref={asideRef}
         id={SIDEBAR_ID}
         className={`
-          fixed inset-y-0 start-0 z-30 flex w-52 flex-col overflow-hidden max-md:overflow-y-auto ${isCollapsed ? "md:w-14 md:overflow-visible" : ""} border-e border-chrome-line
+          fixed inset-y-0 start-0 z-30 max-md:z-40 flex w-52 flex-col overflow-hidden max-md:overflow-y-auto ${isCollapsed ? "md:w-14 md:overflow-visible" : ""} border-e border-chrome-line
           bg-chrome transition-[transform,visibility] duration-200 ease-in-out
           md:relative md:visible md:translate-x-0
           ${isOpen ? "translate-x-0" : "max-md:invisible max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"}
