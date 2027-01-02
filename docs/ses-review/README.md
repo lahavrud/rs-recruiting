@@ -1,7 +1,8 @@
 # SES production-access review material (English)
 
 Prepared for the Amazon SES production-access review (tracking issue #1292, this material is #1288). The site and the
-email are in Hebrew (except two plain-text English notices to employers, see issue #1343); reviewers read English.
+email are in Hebrew, except two plain-text English notices to employers (job posting approved / rejected); reviewers
+read English.
 
 - [site-summary-en.md](site-summary-en.md): who we are, what the platform does, what email we send and why, how a
   candidate stops status emails, volume, bounce and complaint handling, and our SES tests and sandbox sending so far.

@@ -1,9 +1,9 @@
 # RS Recruiting: English summary for reviewers
 
 The website (https://rs-recruiting.com) is in Hebrew, and so is the email we send, with one exception: the two short
-notices that tell an employer its job posting was approved or rejected are still plain English text. Moving them to the
-Hebrew templates is tracked in issue #1343. This page describes the service and the email we send in English. The
-Hebrew privacy policy is binding; an English convenience translation is in [privacy-policy-en.md](privacy-policy-en.md).
+notices that tell an employer its job posting was approved or rejected are plain English text. This page describes the
+service and the email we send in English. The Hebrew privacy policy is binding; an English convenience translation is in
+[privacy-policy-en.md](privacy-policy-en.md).
 
 ## Who we are
 
@@ -13,19 +13,21 @@ murshe) under Israeli law. It specialises in property operations and related rol
 ## What the platform does
 
 - **Candidates** register on the site, activate their account from a link sent by email, and apply to open jobs on the
-  public job board (https://rs-recruiting.com/jobs). Each application goes to RS staff, and to the employer that posted
-  the job.
+  public job board (https://rs-recruiting.com/jobs). A candidate can also apply to a job as a guest, without an account,
+  by entering their details in the apply form. Each application goes to RS staff, and to the employer that posted the
+  job.
 - **Employers** (client companies) are invited by RS or ask to register. RS staff review each request. After approval
   the company activates its account from an emailed link and posts jobs.
 - **RS staff** (two people) review applications and update their status in an admin area.
 
-All email recipients are people who registered themselves, or who were invited by RS or asked to register. We do not buy,
-rent, scrape or import address lists.
+Every address we email was entered by its owner, when registering or applying to a job, or by RS staff, when they
+invite a company to register. Internal emails go only to RS staff. We do not buy, rent, scrape or import address
+lists.
 
 ## Email we send
 
-All email is transactional: it is sent because of something the recipient did, or something that happened to their own
-application or account. We send no marketing or promotional email, and no newsletters.
+All email is transactional: it is about the recipient's own account, application or job posting, or it is an
+invitation from RS staff to a company to register. We send no marketing or promotional email, and no newsletters.
 
 Every email is sent from noreply@rs-recruiting.com with `Reply-To: support@rs-recruiting.com`, so a recipient who
 replies reaches our support address.
@@ -62,8 +64,7 @@ candidate:
   (https://rs-recruiting.com/unsubscribe) that confirms the choice. The link works without logging in.
 - Each one carries the RFC 8058 one-click headers: `List-Unsubscribe` with an HTTPS link, and
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. A mail client's one-click request unsubscribes directly.
-  The application adds these headers to the message itself, so they are sent the same way whichever provider delivers
-  the email.
+  The application puts these headers into the message it builds, for either provider.
 - A signed-in candidate can also turn these emails off, and back on, in their profile.
 - The choice is checked when the email is queued and again just before it is sent, so an email queued before the
   candidate opted out is not sent.
@@ -72,8 +73,10 @@ This has been live in production since 2027-01-02 (release v0.44.0). We checked 
 day: the `List-Unsubscribe`, `List-Unsubscribe-Post` and `Reply-To` headers arrived intact and were covered by the DKIM
 signatures, and DKIM, SPF and DMARC all passed. That email went through our current provider (Resend, see below).
 
-Every other email is sent only in answer to the person's own action, is a security, account or legal notice, or is an
-internal email to RS staff, and has no unsubscribe link.
+Every other email is about the person's own account, application or job posting, is a company invitation from RS, is
+a security or legal notice, or is an internal email to RS staff, and has no unsubscribe link. Two of these are started by
+RS staff rather than by the recipient: the company invitation, and a message RS staff write to a company about one of
+its job postings.
 
 Samples, in Hebrew with an English translation, are in [sample-emails.md](sample-emails.md) for every email sent to a
 candidate or an employer, except the plain-text job approved/rejected messages, and for the internal daily summary. The
@@ -84,7 +87,7 @@ other internal emails are listed without samples. The rendered HTML and plain-te
 
 These figures are for our current production sending, which goes through Resend (see below). From 13 to 31 December
 2026 we sent about 170 emails; our logs for the sending service go back no further than 13 December. A typical day is
-under 10 emails. The peak so far is 52 in one day (21 December 2026).
+under 10 emails. The busiest day in that period was 21 December 2026, with 52 emails.
 
 ## Bounces and complaints
 
@@ -102,7 +105,9 @@ The SES side is set up for that move:
 - The account-level SES suppression list is also on, for bounces and complaints.
 - CloudWatch alarms on the account's bounce rate (at 2%) and complaint rate (at 0.05%) notify
   security@rs-recruiting.com by email (via SNS).
-- Addresses come only from self-registered or invited users, and a user's address is the one they entered themselves.
+- Addresses come only from people who entered their own address, when registering or applying to a job, and from RS
+  staff inviting a company. A guest application does not verify the address, so one address receives at most 5
+  application confirmations in any 24 hours; further applications are still recorded, without the email.
 - Candidates can stop the status emails, with a footer link or one-click unsubscribe (see "Stopping status emails").
 - Replies go to support@rs-recruiting.com (`Reply-To`), not to the no-reply sender.
 
@@ -110,8 +115,9 @@ The SES side is set up for that move:
 
 - **Mailbox simulator, 2026-12-28:** we sent 4 messages through the configuration set to the SES mailbox simulator
   (success, bounce, complaint and suppression-list addresses). The bounce, complaint and suppression-list events reached
-  the application, which added those three addresses to its suppression list. The test bounces in the account's sending
-  statistics for 2026-12-28 come from this test; the account's reputation bounce and complaint rates stayed at 0.
+  the application, which added those three addresses to its suppression list. The bounce and complaint events in the
+  account's sending metrics for 2026-12-28 come from this test; the account's reputation bounce and complaint rates
+  stayed at 0.
 - **Sandbox sending history, since 2026-12-28:** every weekday (Sunday to Thursday, the Israeli working week) a schedule
   sends our real email templates, filled with made-up data and marked as samples, through the configuration set to two
   internal mailboxes on rs-recruiting.com. From 28 to 31 December 2026: 27 sent, 27 delivered, 0 bounces, 0 complaints,

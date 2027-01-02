@@ -16,8 +16,10 @@ the support address instead. The text is right-to-left. All are sent from norepl
 The two status emails a candidate can stop (4 and 5) also carry a locked footer line with an unsubscribe link, and
 the RFC 8058 one-click headers (`List-Unsubscribe` with an HTTPS link, `List-Unsubscribe-Post:
 List-Unsubscribe=One-Click`; shown at the top of their `.txt`). The link opens a confirm page; a one-click POST from the
-mail client unsubscribes directly. Every other email here is sent only in answer to the person's own action, is a
-security, account or legal notice, or is an internal email to RS staff, and has no unsubscribe.
+mail client unsubscribes directly. Every other email here is about the person's own account, application or job
+posting, is a company invitation from RS, is a security or legal notice, or is an internal email to RS staff, and has no
+unsubscribe. The company invitation (7) and the message about a job posting (14) are started by RS staff, not by the
+recipient.
 
 ---
 
@@ -490,4 +492,3 @@ Sent only to the two RS staff members, never to candidates or employers.
 
 - **Internal, to RS staff only:** new company registration, new job awaiting approval, job posting updated. See the table in [site-summary-en.md](site-summary-en.md).
 - **Job posting approved / rejected** (to the employer): short plain-text messages in English, with no HTML template.
-  Moving them to the Hebrew templates is tracked in issue #1343.
