@@ -193,31 +193,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/candidates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Candidates
-         * @description List candidate profiles, sorted by `sort`/`order`, cursor-paginated.
-         *
-         *     `q` filters by name/email (case-insensitive substring) or phone (digits
-         *     only, +972 equal to a leading 0, at least 4 digits).
-         *     `has_account` filters by account presence (`user_id NOT NULL`).
-         *     `include_deleted` (default false) controls whether tombstoned rows appear.
-         */
-        get: operations["get_candidates_api_admin_candidates_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/candidates/list": {
         parameters: {
             query?: never;
@@ -259,9 +234,10 @@ export interface paths {
          * Search Candidates Endpoint
          * @description Find people by name or phone for the admin's search, with their applications.
          *
-         *     The same match as `GET /candidates?q=`: name/email as a case-insensitive
-         *     substring, the phone on digits only (+972 equal to a leading 0, at least 4
-         *     digits). At most 10 people, by name; deleted candidates are never returned.
+         *     The same identity match as `GET /candidates/list?q=`: name/email as a
+         *     case-insensitive substring, the phone on digits only (+972 equal to a leading
+         *     0, at least 4 digits). At most 10 people, by name; deleted candidates are
+         *     never returned.
          */
         get: operations["search_candidates_endpoint_api_admin_candidates_search_get"];
         put?: never;
@@ -2444,53 +2420,6 @@ export interface components {
             user_is_active?: boolean | null;
         };
         /**
-         * CandidateAdminRead
-         * @description Admin-only candidate profile read.
-         *
-         *     Superset of ``CandidateProfileRead``: adds tombstone state, account-link
-         *     status, and linked-user metadata for the admin candidates page.
-         *     All fields are populated explicitly by the service layer (not via
-         *     ``from_attributes``), since ``user_email`` / ``user_is_active`` come from
-         *     the related ``User`` row rather than directly from ``CandidateProfile``.
-         */
-        CandidateAdminRead: {
-            /** Consent Given At */
-            consent_given_at: string | null;
-            /** Consent Policy Version */
-            consent_policy_version: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Deleted At */
-            deleted_at?: string | null;
-            /** Email */
-            email: string;
-            /** Full Name */
-            full_name: string;
-            /** Has Account */
-            has_account: boolean;
-            /** Id */
-            id: number;
-            /** Is Deleted */
-            is_deleted: boolean;
-            /** Linkedin Url */
-            linkedin_url: string | null;
-            /** Phone */
-            phone: string | null;
-            /** Resume Path */
-            resume_path: string | null;
-            /** Tos Accepted At */
-            tos_accepted_at: string | null;
-            /** Tos Version */
-            tos_version: string | null;
-            /** User Email */
-            user_email?: string | null;
-            /** User Is Active */
-            user_is_active?: boolean | null;
-        };
-        /**
          * CandidateApplicationDetail
          * @description Response for ``GET /api/candidate/me/applications/:id``.
          *
@@ -3083,13 +3012,6 @@ export interface components {
         CursorPage_CandidateActivityEvent_: {
             /** Items */
             items: components["schemas"]["CandidateActivityEvent"][];
-            /** Next Cursor */
-            next_cursor?: string | null;
-        };
-        /** CursorPage[CandidateAdminRead] */
-        CursorPage_CandidateAdminRead_: {
-            /** Items */
-            items: components["schemas"]["CandidateAdminRead"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -4206,43 +4128,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicationRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_candidates_api_admin_candidates_get: {
-        parameters: {
-            query?: {
-                cursor?: string | null;
-                limit?: number;
-                q?: string | null;
-                sort?: "name" | "created_at";
-                order?: "asc" | "desc";
-                has_account?: boolean | null;
-                include_deleted?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_CandidateAdminRead_"];
                 };
             };
             /** @description Validation Error */
