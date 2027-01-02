@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { ResumeViewer } from "@/components/ui/ResumeViewer";
+import Tooltip from "@/components/ui/Tooltip";
 import { isIOS } from "@/utils/resume";
 
 import { isMissingFile, loadResume } from "../resumeCache";
@@ -151,11 +152,12 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
       variant="quiet"
       onClick={reader.open}
       aria-label={t("admin:jobPage.cv.open")}
-      title={t("admin:jobPage.cv.open")}
       size="icon"
-      className={cls}
+      className={`group relative ${cls}`.trim()}
     >
       <Icon name="expand" />
+      {/* Pinned to its end edge: it opens over the sheet, never past the desk's edge. */}
+      <Tooltip label={t("admin:jobPage.cv.open")} align="end" />
     </Button>
   );
   return (

@@ -1,11 +1,15 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef } from "react";
 
 import { motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, matchPath, useLocation } from "react-router-dom";
 
 import { totalNew } from "@/components/admin/workspace/jobCounts";
+import { stageByKey } from "@/components/admin/workspace/workspaceStages";
+import Icon, { type IconName } from "@/components/ui/Icon";
 import { pressGive } from "@/components/ui/interaction";
+import Tooltip from "@/components/ui/Tooltip";
+import { interactive } from "@/design/interactive";
 import { SPRING } from "@/design/motion";
 import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
@@ -17,6 +21,7 @@ import CandidateSearchTrigger from "@/pages/admin/search/CandidateSearchTrigger"
 import { UserRole } from "@/types/enums";
 import { preloadOnIdle } from "@/utils/lazyWithRetry";
 
+import { CHROME_ICON } from "./chrome";
 import { SIDEBAR_ID } from "./sidebarId";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -51,7 +56,7 @@ function NavRow({
         `flex items-center justify-between rounded-sm px-3 py-2 text-sm transition ${
           isActive
             ? "bg-copper/12 font-medium text-copper-light"
-            : "text-white/50 hover:bg-white/5 hover:text-white/70"
+            : "text-chrome-fg hover:bg-chrome-wash hover:text-chrome-fg-hover"
         }`
       }
     >
@@ -70,61 +75,31 @@ const MD_UP = "(min-width: 48rem)";
 
 // ─── Admin nav: the work above, settings at the foot; icon rail on the job page ─
 
-const ICON_PROPS = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.5,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
-  className: "size-[18px] shrink-0",
-} as const;
-
-const ADMIN_NAV: (NavItemDef & { icon: ReactNode })[] = [
-  {
-    labelKey: "nav:adminHome",
-    to: "/admin",
-    icon: (
-      <svg {...ICON_PROPS}>
-        <rect x="3.5" y="7.5" width="17" height="12" rx="1" />
-        <path d="M9 7.5V5.5h6v2M3.5 13h17" />
-      </svg>
-    ),
-  },
-  {
-    labelKey: "nav:companies",
-    to: "/admin/companies",
-    icon: (
-      <svg {...ICON_PROPS}>
-        <path d="M4.5 20V5.5h10V20M14.5 10h5V20M3 20h18M8 9h2M8 13h2M8 17h2" />
-      </svg>
-    ),
-  },
-  {
-    labelKey: "nav:candidates",
-    to: "/admin/candidates",
-    icon: (
-      <svg {...ICON_PROPS}>
-        <circle cx="12" cy="8.5" r="3.5" />
-        <path d="M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5" />
-      </svg>
-    ),
-  },
+const ADMIN_NAV: (NavItemDef & { icon: IconName })[] = [
+  { labelKey: "nav:adminHome", to: "/admin", icon: "jobs" },
+  { labelKey: "nav:companies", to: "/admin/companies", icon: "companies" },
+  { labelKey: "nav:candidates", to: "/admin/candidates", icon: "candidates" },
 ];
 
 /** Pinned to the foot of the nav, apart from the work: the admin's own settings. */
-const ADMIN_SETTINGS_NAV: (typeof ADMIN_NAV)[number] = {
-  labelKey: "nav:adminSettings",
-  to: "/admin/settings",
-  icon: (
-    <svg {...ICON_PROPS}>
-      <path d="M4.5 7h8M16.5 7h3M4.5 17h3M11.5 17h8" />
-      <circle cx="14.5" cy="7" r="2" />
-      <circle cx="9.5" cy="17" r="2" />
-    </svg>
-  ),
-};
+const ADMIN_SETTINGS_NAV: (typeof ADMIN_NAV)[number] = { labelKey: "nav:adminSettings", to: "/admin/settings", icon: "settings" };
+
+/** The jobs badge counts new candidates, so it takes the "new" stage's hue. */
+const NEW_HUE = stageByKey("new").hue;
+
+/** A row of the admin nav; `ADMIN_ROW_IDLE` is its look when it is not the current page. */
+const ADMIN_ROW = `relative isolate flex h-10 w-full items-center gap-3 rounded-sm px-3 text-(length:--text-body) focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-focus`;
+const ADMIN_ROW_IDLE = "text-fg-muted hover:bg-surface-row/60 hover:text-fg active:bg-surface-row";
+/** Collapsed to the job page's icon rail (md and up): the icon alone, centred. */
+const ADMIN_ROW_RAIL = "md:justify-center md:px-0";
+
+/**
+ * The label of a rail icon, beside it on hover and keyboard focus. The rail exists from md up;
+ * below md the drawer shows every label, so the tooltip is off there.
+ */
+function RailTip({ label }: { label: string }) {
+  return <Tooltip label={label} side="end" className="max-md:hidden" />;
+}
 
 function AdminNavRow({
   item,
@@ -153,15 +128,8 @@ function AdminNavRow({
       aria-current={isActive ? "page" : undefined}
       onClick={onClose}
       // The name is the visible label and count (WCAG 2.5.3: a voice user says what they
-      // see). Collapsed, both stay in the accessibility tree; the tooltip names the icon.
-      title={isCollapsed ? label : undefined}
-      className={`relative isolate flex h-10 items-center gap-3 rounded-sm px-3 text-(length:--text-body) ${pressGive} focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-white/35 ${
-        isCollapsed ? "md:justify-center md:px-0" : ""
-      } ${
-        isActive
-          ? "font-medium text-fg"
-          : "text-fg-muted hover:bg-surface-row/60 hover:text-fg active:bg-surface-row"
-      }`}
+      // see). Collapsed, both stay in the accessibility tree (`sr-only`); the tooltip shows the label.
+      className={`group ${ADMIN_ROW} ${pressGive} ${isCollapsed ? ADMIN_ROW_RAIL : ""} ${isActive ? "font-medium text-fg" : ADMIN_ROW_IDLE}`}
     >
       {isActive && (
         // The current item's background is one shared element: it slides to the next current item.
@@ -174,11 +142,11 @@ function AdminNavRow({
         />
       )}
       <span className="relative flex">
-        {item.icon}
+        <Icon name={item.icon} />
         {hasBadge && isCollapsed && (
           <span
             aria-hidden="true"
-            className="absolute -end-1 -top-1 hidden size-2 rounded-full bg-stage-new md:block"
+            className={`absolute -end-1 -top-1 hidden size-2 rounded-full ${NEW_HUE.bar} md:block`}
           />
         )}
       </span>
@@ -187,12 +155,28 @@ function AdminNavRow({
       {hasBadge && " "}
       {hasBadge && (
         <span
-          className={`relative text-(length:--text-meta) tabular-nums text-stage-new-text ${isCollapsed ? "md:sr-only" : ""}`}
+          className={`relative text-(length:--text-meta) tabular-nums ${NEW_HUE.text} ${isCollapsed ? "md:sr-only" : ""}`}
         >
           {badge}
         </span>
       )}
+      {/* The tooltip reads as the name does ("משרות 5"): the rail shows the count only as a dot. */}
+      {isCollapsed && <RailTip label={hasBadge ? `${label} ${badge}` : label} />}
     </Link>
+  );
+}
+
+/** Log out, at the foot of the admin nav under settings: the one place for it at every width. */
+function AdminLogoutRow({ isCollapsed }: { isCollapsed: boolean }) {
+  const { t } = useTranslation("ui");
+  const { logout } = useAuth();
+  const label = t("ui:header.logout");
+  return (
+    <button type="button" onClick={logout} className={`group ${ADMIN_ROW} ${pressGive} ${ADMIN_ROW_IDLE} ${isCollapsed ? ADMIN_ROW_RAIL : ""}`}>
+      <Icon name="logout" />
+      <span className={`flex-1 text-start ${isCollapsed ? "md:sr-only" : ""}`}>{label}</span>
+      {isCollapsed && <RailTip label={label} />}
+    </button>
   );
 }
 
@@ -280,6 +264,9 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             <li>
               <AdminNavRow item={ADMIN_SETTINGS_NAV} isCollapsed={isCollapsed} badge={null} onClose={onClose} />
             </li>
+            <li>
+              <AdminLogoutRow isCollapsed={isCollapsed} />
+            </li>
           </ul>
         </>
       ) : (
@@ -297,46 +284,36 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       {isOpen && (
         <div
           ref={scrimRef}
-          className="fixed inset-0 z-20 bg-black/50 md:hidden"
+          className="fixed inset-0 z-20 bg-scrim md:hidden"
           onClick={onClose}
           aria-hidden="true"
         />
       )}
       {/* Closed below md it is off-screen and invisible, so its links are no Tab stops;
-          visibility is in the transition so it hides only after sliding out. */}
+          visibility is in the transition so it hides only after sliding out. Below md it scrolls:
+          on a short screen (320x256) settings and log out, the admin's only way out, fall below
+          its edge. */}
       <aside
         aria-label={t("nav:sidebar")}
         ref={asideRef}
         id={SIDEBAR_ID}
         className={`
-          fixed inset-y-0 start-0 z-30 flex w-52 flex-col overflow-hidden ${isCollapsed ? "md:w-14" : ""} border-e border-white/8
-          bg-void transition-[transform,visibility] duration-200 ease-in-out
-          md:static md:visible md:translate-x-0
+          fixed inset-y-0 start-0 z-30 flex w-52 flex-col overflow-hidden max-md:overflow-y-auto ${isCollapsed ? "md:w-14 md:overflow-visible" : ""} border-e border-chrome-line
+          bg-chrome transition-[transform,visibility] duration-200 ease-in-out
+          md:relative md:visible md:translate-x-0
           ${isOpen ? "translate-x-0" : "max-md:invisible max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"}
         `}
       >
-        <div className="flex items-center justify-between border-b border-white/8 px-4 py-3 md:hidden">
-          <span className="text-sm text-white/50">{t("nav:menu")}</span>
+        <div className="flex items-center justify-between border-b border-chrome-line px-4 py-3 md:hidden">
+          <span className="text-sm text-chrome-fg">{t("nav:menu")}</span>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
-            className="rounded-sm p-1 text-white/50 transition hover:bg-white/5 hover:text-white/60"
+            className={`${interactive.press} ${CHROME_ICON} p-1`}
             aria-label={t("nav:closeNavigation")}
           >
-            <svg
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.5}
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
+            <Icon name="close" size="sm" />
           </button>
         </div>
         {navContent}

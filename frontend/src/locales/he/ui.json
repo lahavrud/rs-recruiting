@@ -29,7 +29,6 @@
   "header": {
     "logout": "התנתקות",
     "roleLabel": {
-      "ADMIN": "מנהל מערכת",
       "COMPANY": "חברה",
       "CANDIDATE": "מועמד"
     }
