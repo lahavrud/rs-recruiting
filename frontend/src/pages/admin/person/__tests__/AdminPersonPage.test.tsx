@@ -175,6 +175,19 @@ describe("AdminPersonPage", () => {
     expect(within(notes).queryByText("חשבון שנמחק")).toBeNull();
   });
 
+  it("isolates a Latin job title and company name, so their periods stay at their ends", async () => {
+    const latin = { ...application, job: { id: 7, title: "Senior Facilities Manager.", company_name: "Acme Facilities Co." } } as unknown as ApplicationWithDetails;
+    vi.mocked(getApplications).mockResolvedValue({ items: [latin], next_cursor: null });
+    renderPage();
+    const title = await screen.findByText("Senior Facilities Manager.");
+    expect(title).toHaveAttribute("dir", "auto");
+    expect(title.closest("a")).not.toHaveAttribute("dir");
+    // The company is CompanyName (its own direction, in copper), not plain text in the line.
+    const company = screen.getByText("Acme Facilities Co.");
+    expect(company).toHaveAttribute("dir", "auto");
+    expect(company).toHaveClass("text-copper");
+  });
+
   it("links back to the list with the search and filters it was opened from", async () => {
     renderPage({ pathname: "/admin/candidates/5", state: { listSearch: "?q=%D7%9B%D7%94%D7%9F&cv=1" } });
     const back = await screen.findByRole("link", { name: "חזרה למועמדים" });

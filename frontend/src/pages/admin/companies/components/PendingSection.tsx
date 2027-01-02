@@ -108,8 +108,8 @@ export default function PendingSection({
                   <Link to={`/admin/companies/${p.id}`} className={`block ${interactive.cover}`}>
                     <CompanyName name={p.name} className="text-lead" />
                   </Link>
-                  <p className="mt-0.5 text-small text-fg-muted">
-                    {person}
+                  <p className="mt-0.5 text-small text-fg-muted wrap-anywhere">
+                    <span dir="auto">{person}</span>
                     <span className="mx-2" aria-hidden="true">·</span>
                     {t("admin:companiesList.registered", { date: formatDateLong(row.user.created_at) })}
                     {expired ? (

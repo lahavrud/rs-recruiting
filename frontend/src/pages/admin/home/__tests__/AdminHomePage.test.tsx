@@ -108,6 +108,8 @@ describe("AdminHomePage", () => {
       "/admin/jobs/7?stage=PENDING_ADMIN_REVIEW&candidate=71",
     );
     expect(within(roni).getByText("4 ימים")).toBeInTheDocument();
+    // The name is its own direction, on an inline span inside the link.
+    expect(within(roni).getByText("רוני שפירא")).toHaveAttribute("dir", "auto");
     expect(screen.getByRole("link", { name: /ליאת פרץ/ })).toHaveTextContent("היום");
 
     // Company stage sums sent + interviewing + offer (1 + 1 here).

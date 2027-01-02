@@ -124,7 +124,8 @@ describe("the company page", () => {
     // A Latin name keeps its punctuation at the right end ("Acme Co." read ".Acme Co" in RTL).
     expect(h1).toHaveAttribute("dir", "auto");
     expect(mocks.getCompanyPage).toHaveBeenCalledWith(4, expect.any(AbortSignal));
-    expect(screen.getByText("דנה לוי")).toBeInTheDocument();
+    // The contact person and each job's title are their own direction, on an inline span inside the line.
+    expect(screen.getByText("דנה לוי")).toHaveAttribute("dir", "auto");
     const contact = screen.getByRole("group", { name: "יצירת קשר עם דנה לוי" });
     expect(
       within(contact)
@@ -144,6 +145,9 @@ describe("the company page", () => {
     expect(
       within(rows[0]).getByRole("link", { name: "מאבטח/ת לבניין משרדים" }),
     ).toHaveAttribute("href", "/admin/jobs/11");
+    const title = within(rows[0]).getByText("מאבטח/ת לבניין משרדים");
+    expect(title).toHaveAttribute("dir", "auto");
+    expect(title.closest("a")).not.toHaveAttribute("dir");
     expect(within(rows[0]).getByText(/^פורסמה ב-/)).toBeInTheDocument();
     expect(within(rows[1]).getByText("סגורה")).toBeInTheDocument();
     // Its candidates per stage, from the shared counts: three new ones link to that stage.

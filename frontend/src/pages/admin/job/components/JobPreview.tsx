@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import Eyebrow from "@/components/ui/Eyebrow";
 import type { JobRead } from "@/types/jobs";
 import { formatSalary } from "@/utils/salary";
+import { proseDir } from "@/utils/textDirection";
 
 /**
  * A job waiting for approval (or a closed one, under its own `label`), read-only,
@@ -19,7 +20,14 @@ export default function JobPreview({ job, label, className = "" }: { job: JobRea
     <article aria-label={title} className={`max-w-[768px] text-fg ${className}`}>
       {/* No title: the job header shows it, right beside or above. */}
       <Eyebrow>{title}</Eyebrow>
-      {job.short_description && <p className="mt-3 max-w-[62ch] text-body leading-relaxed wrap-anywhere">{job.short_description}</p>}
+      {/* The summary and description read left to right only when clearly Latin
+          (proseDir, on the paragraph): an English text reads as a left-aligned block with its periods at their
+          ends, and a Hebrew one that opens with a Latin name stays right to left, as dir="auto" would not. */}
+      {job.short_description && (
+        <p dir={proseDir(job.short_description)} className="mt-3 max-w-[62ch] text-body leading-relaxed wrap-anywhere">
+          {job.short_description}
+        </p>
+      )}
       <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-body">
         <dt className="text-fg-muted">{t("admin:jobPage.preview.salary")}</dt>
         <dd>{salary ?? t("admin:jobPage.preview.noSalary")}</dd>
@@ -30,7 +38,9 @@ export default function JobPreview({ job, label, className = "" }: { job: JobRea
       <span aria-hidden="true" className="brass-hairline my-6 block h-px w-[min(420px,70%)]" />
       <section>
         <h3 className="text-body font-semibold">{t("admin:jobPage.preview.aboutRole")}</h3>
-        <p className="mt-2 max-w-[62ch] whitespace-pre-wrap text-body leading-relaxed wrap-anywhere">{job.description}</p>
+        <p dir={proseDir(job.description)} className="mt-2 max-w-[62ch] whitespace-pre-wrap text-body leading-relaxed wrap-anywhere">
+          {job.description}
+        </p>
       </section>
       {job.requirements.length > 0 && (
         <section className="mt-6">

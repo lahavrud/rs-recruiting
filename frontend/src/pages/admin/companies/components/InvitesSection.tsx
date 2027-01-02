@@ -46,19 +46,27 @@ function InviteRow({
   const { t } = useTranslation("admin");
   const isPending = invite.status === InviteTokenStatus.PENDING;
   const canResend = invite.status !== InviteTokenStatus.USED;
+  // The invited company and its contact, each its own direction (a Latin name keeps its period at its end).
   const who = [
     invite.company_name,
     [invite.contact_first_name, invite.contact_last_name].filter(Boolean).join(" "),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  ].filter(Boolean);
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line py-3 wide:grid-cols-[minmax(0,1fr)_7rem_auto_auto]">
       <div className="min-w-0">
         <p className="truncate text-body text-fg">
           <bdi dir="ltr">{invite.email}</bdi>
         </p>
-        {who && <p className="truncate text-small text-fg-muted">{who}</p>}
+        {who.length > 0 && (
+          <p className="truncate text-small text-fg-muted">
+            {who.map((part, i) => (
+              <span key={i}>
+                {i > 0 && " · "}
+                <span dir="auto">{part}</span>
+              </span>
+            ))}
+          </p>
+        )}
       </div>
       <p
         className={`col-start-1 row-start-2 text-small wide:col-start-auto wide:row-start-auto ${statusCls(invite.status)}`}

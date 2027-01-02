@@ -5,7 +5,9 @@ import email
 import pytest
 from aiosmtplib.email import extract_recipients, extract_sender
 
+from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.services.email_mime import build_mime_message, validate_headers
+from rs_shared.core.services.email_optout import unsubscribe_headers
 
 
 def _build(**kwargs):
@@ -109,6 +111,70 @@ def test_allowed_names_pass_in_any_case():
 def test_a_header_value_with_a_line_break_is_refused(value):
     with pytest.raises(ValueError, match="line break"):
         _build(headers={"List-Unsubscribe": value})
+
+
+# Review of #1341, N5: each passed the old CR/LF-only check. \x0b, \x0c and
+# \x1c are line breaks to str.splitlines, so the queued row failed at send
+# with an email.errors header error, retried, then ended FAILED; \x00 and
+# \x7f were written raw; \x85, NBSP, U+2028 and Hebrew were RFC 2047-encoded.
+NON_ASCII_OR_CONTROL = [
+    "\x00",
+    "\x0b",
+    "\x0c",
+    "\x1c",
+    "\x7f",
+    "\x85",
+    "\xa0",  # NBSP
+    "\u2028",
+    "א",
+]
+
+
+@pytest.mark.parametrize("char", NON_ASCII_OR_CONTROL)
+def test_a_value_outside_printable_ascii_is_refused_when_queued(char):
+    with pytest.raises(ValueError, match="outside printable ASCII"):
+        validate_headers({"List-Unsubscribe": f"<https://example.com/u?t={char}x>"})
+
+
+@pytest.mark.parametrize("char", NON_ASCII_OR_CONTROL)
+def test_a_value_outside_printable_ascii_is_refused_at_send(char):
+    """The send re-checks, for a row queued before the queue-time check."""
+    with pytest.raises(ValueError, match="outside printable ASCII"):
+        _build(headers={"List-Unsubscribe-Post": f"List-Unsubscribe=One{char}Click"})
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "List-Unsubscribe=One-Click",
+        "<https://rs.test/api/email/unsubscribe?token=42.Ab-_9xYz%2E>",
+        # Space and tab are allowed: RFC 5322 folding whitespace.
+        "<https://a.test/u>, <https://b.test/u>",
+        "<https://a.test/u>,\t<https://b.test/u>",
+        "",
+        "".join(chr(c) for c in range(0x20, 0x7F)),
+    ],
+)
+def test_a_printable_ascii_value_is_accepted(value):
+    validate_headers({"List-Unsubscribe": value})
+    # And the send serialises it as is, not RFC 2047-encoded.
+    parsed = email.message_from_bytes(
+        _build(headers={"List-Unsubscribe": value}).as_bytes()
+    )
+    # (The parser drops the whitespace after the colon, a leading space too.)
+    assert parsed["List-Unsubscribe"] == value.lstrip(" ")
+
+
+@pytest.mark.parametrize("profile_id", [1, 42, 2_147_483_647])
+def test_the_unsubscribe_headers_pass_the_check(monkeypatch, profile_id):
+    """The only header producer today (RFC 8058 values are ASCII URIs)."""
+    monkeypatch.setattr(settings, "frontend_base_url", "https://rs.test/")
+    headers = unsubscribe_headers(profile_id)
+
+    validate_headers(headers)
+    parsed = email.message_from_bytes(_build(headers=headers).as_bytes())
+    assert parsed["List-Unsubscribe"] == headers["List-Unsubscribe"]
+    assert parsed["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
 
 
 def test_allowed_headers_leave_the_smtp_envelope_alone():
