@@ -226,6 +226,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
               onDecided={(next) => {
                 setJob(next);
                 reloadCounts();
+                // A reject closes it: reload for when it closed (and whether it may be republished).
+                if (next.status === JobStatus.CLOSED) reloadJob();
               }}
             />
           </div>
@@ -245,6 +247,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
               onRepublished={(next) => {
                 setJob(next);
                 reloadCounts();
+                // The answer to a plain `JobRead`: reload what only the detail carries (`can_republish`).
+                reloadJob();
                 // The bar and its button leave: keep the keyboard on the page, at the open stage.
                 requestAnimationFrame(() =>
                   document.querySelector<HTMLElement>('[data-stage-head][aria-expanded="true"]')?.focus({ preventScroll: true }),

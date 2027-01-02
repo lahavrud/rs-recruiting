@@ -128,9 +128,13 @@ describe("a closed job on the job page", () => {
 
   it("republishes: confirms on the button, then the bar leaves", async () => {
     mockUpdate.mockResolvedValue({ ...CLOSED, status: "PUBLISHED" });
+    // The republish reloads the job, published by then.
+    mockGetJob.mockResolvedValueOnce(CLOSED).mockResolvedValue({ ...CLOSED, status: "PUBLISHED", closed_at: null, can_republish: false });
     renderPage();
     press(await screen.findByRole("button", { name: "פרסום מחדש" }));
     expect(mockUpdate).toHaveBeenCalledWith(9, { status: "PUBLISHED" });
+    // The detail is reloaded once the republish is seen (can_republish, closed_at).
+    await waitFor(() => expect(mockGetJob).toHaveBeenCalledTimes(2), HOLD_WAIT);
     expect(await screen.findByText("המשרה פורסמה")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("region", { name: "המשרה סגורה" })).not.toBeInTheDocument(), HOLD_WAIT);
     // Nobody new to open on the published job: the desk keeps the job's details, never blank.
@@ -147,11 +151,11 @@ describe("a closed job on the job page", () => {
     expect(screen.getByRole("region", { name: "המשרה סגורה" })).toBeInTheDocument();
   });
 
-  it("offers no republish for a job that was never on the site (rejected or closed while waiting)", async () => {
+  it("offers no republish for a job with no record of being on the site when it closed (rejected, closed while waiting, or unknown)", async () => {
     mockGetJob.mockResolvedValue({ ...CLOSED, can_republish: false });
     renderPage();
     const bar = await screen.findByRole("region", { name: "המשרה סגורה" });
-    expect(bar).toHaveTextContent("היא לא פורסמה באתר לפני שנסגרה");
+    expect(bar).toHaveTextContent("אין תיעוד לכך שהמשרה הייתה באתר כשנסגרה");
     expect(within(bar).queryByRole("button", { name: "פרסום מחדש" })).toBeNull();
     expect(await screen.findByRole("article", { name: "פרטי המשרה" })).toBeInTheDocument();
     expect(mockUpdate).not.toHaveBeenCalled();

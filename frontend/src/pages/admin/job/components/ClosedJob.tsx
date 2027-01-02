@@ -59,7 +59,7 @@ export default function ClosedJob({
             {t(
               job.can_republish
                 ? "admin:jobPage.closed.body"
-                : "admin:jobPage.closed.bodyNeverLive",
+                : "admin:jobPage.closed.bodyNoRecord",
             )}
           </p>
         </div>
