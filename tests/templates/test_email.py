@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from rs_shared.core.services.email_mime import validate_headers
 from rs_shared.templates import email as email_module
 from rs_shared.templates.email import (
     build_account_deletion_confirmation_email,
@@ -254,6 +255,7 @@ def test_an_opt_out_email_carries_the_link_and_one_click_headers(
     )
     assert email.headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
     assert email.as_message()["headers"] == email.headers
+    validate_headers(email.headers)  # what the outbox and the send accept
 
 
 def test_a_stored_template_cannot_drop_the_unsubscribe_line(frozen_layout):
