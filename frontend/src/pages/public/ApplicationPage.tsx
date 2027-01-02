@@ -30,15 +30,18 @@ import {
   RESUME_MAX_FILE_SIZE_MB,
 } from "@/utils/resume";
 
+import AccountExists from "./components/AccountExists";
 import AlreadyApplied from "./components/AlreadyApplied";
 import ApplicationStatus from "./components/ApplicationStatus";
 import {
   applyFieldErrors,
+  applyRefusal,
   checkClaimPasswords,
   normalizeLinkedInUrl,
   STEP_HEADING_ID,
   validateField,
   describeServerError,
+  type ApplyRefusal,
   type ClaimSubmitError,
 } from "./components/applicationUtils";
 import ClaimAccountSection from "./components/ClaimAccountSection";
@@ -122,12 +125,9 @@ export default function ApplicationPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  // The server refused a second application (409): say how to update the
-  // one already sent instead of an error over a form that cannot be sent.
-  const [refusedAsDuplicate, setRefusedAsDuplicate] = useState<{
-    applicationId: number | null;
-    editable: boolean;
-  } | null>(null);
+  // A 409 that a field error can't fix (applied already, or the address has an
+  // account): a page saying what to do next replaces the form.
+  const [refusal, setRefusal] = useState<ApplyRefusal | null>(null);
   const submitErrorRef = useRef<HTMLDivElement>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -483,24 +483,19 @@ export default function ApplicationPage() {
       // A 409 for an application already sent. A signed-in candidate with
       // one still new goes straight to its editor. Anyone else gets the
       // already-applied screen: a guest's editor is behind a login they do
-      // not have, and a locked application has no editor at all.
-      if (axios.isAxiosError(err) && err.response?.status === 409) {
-        const detail = err.response?.data?.detail;
-        const code = detail && typeof detail === "object" ? detail.error_code : null;
-        if (code === "already_applied_editable" && typeof detail.application_id === "number") {
-          if (isLoggedInCandidate) {
-            navigate(`/candidate/applications/${detail.application_id}`);
-            return;
-          }
-          setRefusedAsDuplicate({ applicationId: detail.application_id, editable: true });
-          window.scrollTo({ top: 0 });
-          return;
-        }
-        if (code === "already_applied_locked") {
-          setRefusedAsDuplicate({ applicationId: null, editable: false });
-          window.scrollTo({ top: 0 });
-          return;
-        }
+      // not have, and a locked application has no editor at all. A guest
+      // whose address has an account gets the page with the way in; the
+      // server refuses only a guest for that, so anyone else falls through
+      // to the field error below.
+      const refused = applyRefusal(err, form.email);
+      if (refused?.kind === "duplicate" && refused.editable && isLoggedInCandidate) {
+        navigate(`/candidate/applications/${refused.applicationId}`);
+        return;
+      }
+      if (refused && !(refused.kind === "accountExists" && isLoggedInCandidate)) {
+        setRefusal(refused);
+        window.scrollTo({ top: 0 });
+        return;
       }
       // A refusal the server pins on a field is shown under that field, on
       // its step, and focus goes there, like a client-side check.
@@ -537,6 +532,13 @@ export default function ApplicationPage() {
     );
   }
 
+  // Back to the wizard, everything kept, on step 1's email field.
+  function retryWithAnotherEmail() {
+    setRefusal(null);
+    setStep(1);
+    requestAnimationFrame(() => document.getElementById("email")?.focus());
+  }
+
   // ── Early returns ───────────────────────────────────────────────────────
 
   if (isJobLoading || jobFetchError) {
@@ -566,21 +568,28 @@ export default function ApplicationPage() {
     );
   }
 
-  if (job && refusedAsDuplicate) {
+  if (job && refusal?.kind === "duplicate") {
     return (
       <AlreadyApplied
         jobId={job.id}
         jobTitle={job.title}
-        applicationId={refusedAsDuplicate.applicationId}
-        isEditable={refusedAsDuplicate.editable}
+        applicationId={refusal.applicationId}
+        isEditable={refusal.editable}
         isSignedIn={isLoggedInCandidate}
         email={form.email.trim() || undefined}
       />
     );
   }
 
+  if (job && refusal?.kind === "accountExists") {
+    return (
+      <AccountExists jobId={job.id} email={refusal.email} onUseAnotherEmail={retryWithAnotherEmail} />
+    );
+  }
+
   if (isSuccess) {
-    return <SuccessScreen job={job} isClaimingAccount={isClaimingAccount} />;
+    const success = { job, isClaimingAccount, isSignedIn: isLoggedInCandidate, email: form.email.trim() };
+    return <SuccessScreen {...success} />;
   }
 
   // ── Main render ─────────────────────────────────────────────────────────
