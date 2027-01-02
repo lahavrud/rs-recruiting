@@ -214,7 +214,8 @@ export default function JobLedgerRow({
         <div className="min-w-0">
           <Link to={to} className={`block ${interactive.cover}`}>
             <span className="block text-[clamp(1.2rem,2vw,1.5rem)] leading-tight font-bold text-fg">
-              {job.title}
+              {/* A title is its own direction: "Senior Facilities Manager." keeps its period at its end. */}
+              <span dir="auto">{job.title}</span>
             </span>
           </Link>
           <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
@@ -239,7 +240,9 @@ export default function JobLedgerRow({
         to={to}
         className={`flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-0.5 ${interactive.cover}`}
       >
-        <span className="text-base font-medium text-fg">{job.title}</span>
+        <span className="text-base font-medium text-fg">
+          <span dir="auto">{job.title}</span>
+        </span>
         <CompanyName name={job.company_name} className="text-small" />
         {isPendingApproval(job) && <PendingLabel />}
         {job.stale && <StaleLabel job={job} />}

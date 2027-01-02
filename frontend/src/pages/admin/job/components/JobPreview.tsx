@@ -39,7 +39,10 @@ export default function JobPreview({ job, label, className = "" }: { job: JobRea
             {job.requirements.map((req, i) => (
               <li key={i} className="flex items-start gap-2.5">
                 <span aria-hidden="true" className="mt-[0.6em] size-1.5 shrink-0 bg-copper" />
-                <span className="wrap-anywhere">{req.text}</span>
+                <span className="min-w-0 wrap-anywhere">
+                  {/* Its own direction: an English requirement keeps its period at its end. */}
+                  <span dir="auto">{req.text}</span>
+                </span>
               </li>
             ))}
           </ul>

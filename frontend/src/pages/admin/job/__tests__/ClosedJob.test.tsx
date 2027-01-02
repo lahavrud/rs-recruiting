@@ -150,3 +150,19 @@ describe("a closed job on the job page", () => {
     expect(screen.queryByRole("region", { name: "המשרה סגורה" })).toBeNull();
   });
 });
+
+describe("names on the job page keep their own direction", () => {
+  it("isolates a Latin name, the company and the title, and lets a long word wrap in the stage column", async () => {
+    mockGetJob.mockResolvedValue({ ...CLOSED, title: "Senior Facilities Manager." });
+    renderPage();
+    const name = await screen.findByText("Alexandra Worthington-Smythe Jr.");
+    // On the name's own inline span, not the row: the row stays RTL.
+    expect(name).toHaveAttribute("dir", "auto");
+    expect(name.closest("button")).not.toHaveAttribute("dir");
+    expect(name.parentElement).toHaveClass("wrap-anywhere", "min-w-0");
+    const company = screen.getAllByText("Acme Facilities Co.")[0];
+    expect(company).toHaveAttribute("dir", "auto");
+    expect(company.closest("p")).toHaveClass("wrap-anywhere");
+    expect(await screen.findByText("Senior Facilities Manager.", { selector: "header span[dir=auto]" })).toBeInTheDocument();
+  });
+});

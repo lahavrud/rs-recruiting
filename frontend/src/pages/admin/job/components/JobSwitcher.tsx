@@ -76,7 +76,9 @@ export default function JobSwitcher({
                 className={`flex min-h-12 items-center justify-between gap-3 rounded-sm px-3 py-2 ${interactiveRow}`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-body text-fg">{j.title}</span>
+                  <span className="block truncate text-body text-fg">
+                    <span dir="auto">{j.title}</span>
+                  </span>
                   <span className="block truncate text-small">
                     <CompanyName name={j.company_name} surface="raised" />
                   </span>
