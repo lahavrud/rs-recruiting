@@ -7,6 +7,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import { buttonClass } from "@/components/ui/interaction";
 import SeoHead from "@/components/ui/SeoHead";
 import { SUPPORT_EMAIL, supportMailto } from "@/constants/contact";
+import { handOverOnPlainClick } from "@/utils/authPrefill";
 
 interface AlreadyAppliedProps {
   jobId: number;
@@ -66,9 +67,14 @@ export default function AlreadyApplied({
     );
   } else if (isEditable && !isSignedIn) {
     description = t("publicJobs:alreadyApplied.guestDescription");
-    const register = email ? `/register-candidate?email=${encodeURIComponent(email)}` : "/register-candidate";
+    // The address goes to the registration form in memory (utils/authPrefill),
+    // never in the URL: a query string reaches GA4's page_location and logs.
     primary = (
-      <Link to={register} className={buttonClass({ variant: "primary", size: "md" })}>
+      <Link
+        to="/register-candidate"
+        onClick={email ? handOverOnPlainClick(email) : undefined}
+        className={buttonClass({ variant: "primary", size: "md" })}
+      >
         {t("publicJobs:alreadyApplied.openAccount")}
       </Link>
     );
