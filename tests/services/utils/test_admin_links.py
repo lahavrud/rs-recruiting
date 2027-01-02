@@ -4,6 +4,7 @@ import pytest
 
 from rs_shared.services.utils.admin_links import (
     admin_login_url,
+    company_jobs_login_url,
     pending_companies_login_url,
 )
 
@@ -22,6 +23,12 @@ def test_pending_companies_login_url_opens_the_pending_tab():
     assert parse_qs(urlsplit(url).query) == {
         "redirect": ["/admin/companies?view=pending"]
     }
+
+
+def test_company_jobs_login_url_lands_on_the_company_jobs_page():
+    url = company_jobs_login_url("https://rs.test")
+
+    assert url == "https://rs.test/login?redirect=%2Fcompany%2Fjobs"
 
 
 @pytest.mark.parametrize(

@@ -19,8 +19,10 @@ from rs_shared.templates.email import (
     build_candidate_welcome_email,
     build_data_export_ready_email,
     build_invite_email,
+    build_job_approved_email,
     build_job_closed_candidate_email,
     build_job_contact_email,
+    build_job_rejected_email,
     build_job_updated_email,
     build_mfa_security_notice_email,
     build_new_job_email,
@@ -88,6 +90,16 @@ SNAPSHOT_CASES = {
     ),
     "job_contact": lambda: build_job_contact_email(
         "מפתח Backend", "אקמה & בניו", "נא לעדכן <שכר>\nתודה"
+    ),
+    "job_approved": lambda: build_job_approved_email(
+        'מפתח "Backend" <senior>',
+        "תל אביב & המרכז",
+        "https://rs.test/login?redirect=%2Fcompany%2Fjobs",
+    ),
+    "job_rejected": lambda: build_job_rejected_email(
+        'מפתח "Backend" <senior>',
+        "תל אביב & המרכז",
+        "https://rs.test/login?redirect=%2Fcompany%2Fjobs",
     ),
     "job_contact_no_note": lambda: build_job_contact_email("מפתח Backend", "אקמה", ""),
     "application_received": lambda: build_application_received_email(
@@ -281,8 +293,17 @@ def test_a_stored_template_cannot_drop_the_unsubscribe_line(frozen_layout):
     assert "/unsubscribe?token=SNAPSHOT-TOKEN-42" in email.text
 
 
-def test_an_essential_email_has_no_unsubscribe(frozen_layout):
-    email = build_application_received_email("דנה", "מפתח")
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda: build_application_received_email("דנה", "מפתח"),
+        # A company's own posting (#1343): essential business mail.
+        lambda: build_job_approved_email("מפתח", "חיפה", "https://rs.test/j"),
+        lambda: build_job_rejected_email("מפתח", "חיפה", "https://rs.test/j"),
+    ],
+)
+def test_an_essential_email_has_no_unsubscribe(build, frozen_layout):
+    email = build()
 
     assert "unsubscribe" not in email.html
     assert "unsubscribe" not in email.text

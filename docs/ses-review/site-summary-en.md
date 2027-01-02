@@ -1,8 +1,7 @@
 # RS Recruiting: English summary for reviewers
 
-The website (https://rs-recruiting.com) is in Hebrew, and so is the email we send, with one exception: the two short
-notices that tell an employer its job posting was approved or rejected are plain English text. This page describes the
-service and the email we send in English. The Hebrew privacy policy is binding; an English convenience translation is in
+The website (https://rs-recruiting.com) is in Hebrew, and so is all the email we send. This page describes the service
+and the email we send in English. The Hebrew privacy policy is binding; an English convenience translation is in
 [privacy-policy-en.md](privacy-policy-en.md).
 
 ## Who we are
@@ -45,7 +44,7 @@ replies reaches our support address.
 | Company invitation | Employer contact | When RS invites a company to register |
 | Company approval and activation | Employer contact | When RS approves a registration request (the signed service agreement is attached) |
 | Company registration declined | Employer contact | When RS declines a registration request |
-| Job posting approved / rejected | Employer contact | When RS approves or rejects a job posting the company submitted (plain text only, in English; see the top of this page) |
+| Job posting approved / not approved | Employer contact | When RS approves or rejects a job posting the company submitted |
 | Message about a job posting | Employer contact | When RS staff write to the company about one of its job postings |
 | Security notices (two-step login) | Account owner | When two-step login is enabled or reset, a recovery code is used, or suspicious login attempts lock the account |
 | **Internal:** new company registration | RS staff only | When a company finishes registering and waits for approval (the signed agreement is attached) |
@@ -79,9 +78,8 @@ RS staff rather than by the recipient: the company invitation, and a message RS 
 its job postings.
 
 Samples, in Hebrew with an English translation, are in [sample-emails.md](sample-emails.md) for every email sent to a
-candidate or an employer, except the plain-text job approved/rejected messages, and for the internal daily summary. The
-other internal emails are listed without samples. The rendered HTML and plain-text parts of each sample are in
-[sample-emails/](sample-emails/).
+candidate or an employer, and for the internal daily summary. The other internal emails are listed without samples.
+The rendered HTML and plain-text parts of each sample are in [sample-emails/](sample-emails/).
 
 ## Volume
 
