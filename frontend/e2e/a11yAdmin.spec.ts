@@ -8,7 +8,7 @@ import { ADMIN_TOKEN, APPLICATION_COUNTS, blankPdf, CANDIDATES, JOB, JOB_APPLICA
  * page (see adminFixtures.ts): the home, whose sidebar and stage links name their
  * counts, and the candidates list (search, sort menu, filters, rows with a match line) and one person's page.
  * The job page gets a layout check instead (below): its shell must never scroll.
- * Then the overlays those pages open (menus, a dialog, the job switcher), checked while open:
+ * Then the overlays those pages open (menus, two dialogs, the job switcher), checked while open:
  * axe only sees what is on the page, and every serious finding of the 2027-01 admin audit was
  * in one of them.
  */
@@ -89,6 +89,12 @@ const OVERLAYS: { name: string; path: string; open: (page: Page) => Promise<void
     path: "/admin/companies",
     role: "dialog",
     open: (page) => page.getByRole("button", { name: "חברה חדשה", exact: true }).click(),
+  },
+  {
+    name: "the invite company dialog",
+    path: "/admin/companies",
+    role: "dialog",
+    open: (page) => page.getByRole("button", { name: "הזמנת חברה", exact: true }).click(),
   },
   {
     name: "the job switcher, with a job under the pointer",

@@ -59,7 +59,7 @@ beforeEach(() => {
 
 describe("InviteFormDialog", () => {
   const renderDialog = () =>
-    render(<InviteFormDialog open onClose={vi.fn()} onCreated={vi.fn()} />);
+    render(<InviteFormDialog open onClose={vi.fn()} onSubmit={mockCreateInvite} />);
 
   async function submit(email: string) {
     renderDialog();
