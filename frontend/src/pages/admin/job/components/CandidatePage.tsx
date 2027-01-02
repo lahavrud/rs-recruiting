@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { useIsPresent } from "motion/react";
 import { useTranslation } from "react-i18next";
 
+import { TITLE_TYPE_CLS } from "@/components/admin/patterns/pageTitleStyles";
 import { stageByKey, stageLabelKey, stageOf } from "@/components/admin/workspace/workspaceStages";
 import Icon from "@/components/ui/Icon";
 import { pressGive } from "@/components/ui/interaction";
@@ -71,12 +72,11 @@ export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, 
         </div>
       )}
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 pt-3 wide:pt-8">
-        <h2
-          ref={heading}
-          tabIndex={-1}
-          className="text-headline leading-tight font-bold text-fg outline-none wide:text-display"
-        >
-          {c.full_name}
+        {/* A record title (the h1 is the job): the page-title type, so the name reads as it does on the person's own page.
+            The name is its own direction (`dir="auto"` on an isolated span), so a Latin name keeps its
+            punctuation in place and the heading keeps the column's start edge. */}
+        <h2 ref={heading} tabIndex={-1} className={`${TITLE_TYPE_CLS} outline-none`}>
+          <span dir="auto">{c.full_name}</span>
         </h2>
         <div className="max-wide:order-last max-wide:col-span-2 max-wide:mt-2">
           <ContactIcons app={app} />

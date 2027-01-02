@@ -4,9 +4,9 @@ import QRCode from "qrcode";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import PageTitle from "@/components/admin/patterns/PageTitle";
 import Button from "@/components/ui/Button";
 import Logo from "@/components/ui/Logo";
-import PageHeader from "@/components/ui/PageHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import AuthShell from "@/pages/components/AuthShell";
@@ -35,7 +35,7 @@ type SetupState =
  */
 export default function MfaSetupPage() {
   const { t } = useTranslation(["admin", "ui"]);
-  usePageTitle(t("admin:mfa.setup.eyebrow"));
+  usePageTitle(t("admin:mfa.setup.title"));
   const { refreshUserFromToken, logout } = useAuth();
   const navigate = useNavigate();
   const [state, setState] = useState<SetupState>({ step: "loading" });
@@ -177,9 +177,12 @@ export default function MfaSetupPage() {
             </Button>
           )}
         </div>
-        <PageHeader
-          isPageTitle
-          eyebrow={t("admin:mfa.setup.eyebrow")}
+        {/* The code field (or the done step's heading) takes focus itself, so the title doesn't. */}
+        <PageTitle
+          as="div"
+          hairline
+          focusOnArrival={false}
+          title={t("admin:mfa.setup.title")}
           subtitle={state.step === "done" ? undefined : t("admin:mfa.setup.subtitle")}
         />
 
