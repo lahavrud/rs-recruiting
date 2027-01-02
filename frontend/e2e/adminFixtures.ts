@@ -142,23 +142,92 @@ export const PERSON_HISTORY = {
   next_cursor: null,
 };
 
-/** Job 1's page (`/admin/jobs/1`): enough for its header, whose title opens the job switcher (job 2 is listed there). */
+/**
+ * Job 1's page (`/admin/jobs/1`): the job, and two new candidates, neither with a note. Its
+ * header's title opens the job switcher, which lists job 2 of APPLICATION_COUNTS.
+ */
 export const JOB: Schemas["JobAdminDetail"] = {
   id: 1,
   company_id: 1,
   company_name: "פתרונות מתקנים בע״מ",
   title: "מנהל מתקנים בכיר",
-  short_description: "ניהול תחזוקה של מגדל משרדים.",
-  description: "ניהול צוות התחזוקה, ספקים ותקציב של מגדל משרדים בתל אביב.",
-  requirements: [{ text: "חמש שנות ניסיון בניהול מתקנים" }],
+  short_description: "אחריות מלאה על קמפוס מסחרי פעיל.",
+  description: "ניהול קמפוס מסחרי: מיזוג, חשמל, אינסטלציה וניקיון.",
+  requirements: [{ text: "5+ שנות ניסיון בניהול מתקנים" }],
   tags: [],
   is_featured: false,
   location: "תל אביב",
   salary_min: 18000,
-  salary_max: 22000,
+  salary_max: 25000,
   status: "PUBLISHED",
   created_at: NOW,
   updated_at: NOW,
   company_has_account: true,
-  company_contact: { name: "מיכל כהן", email: "contact@example.com", phone: "0500000000" },
+  company_contact: { name: "ליאת שפירא", email: "company1@example.com", phone: "0500000201" },
 };
+
+function jobApplication(id: number, full_name: string): Schemas["ApplicationWithDetails"] {
+  return {
+    id,
+    job_id: 1,
+    candidate_id: id,
+    status: "PENDING_ADMIN_REVIEW",
+    admin_notes: null,
+    service_concept: "שירות טוב הוא זמינות ועמידה בהתחייבויות.",
+    salary_expectations: "18,000–22,000 ₪ לחודש",
+    strength: "רגוע תחת לחץ ושיטתי",
+    growth_area: "לפעמים מרבה לעסוק בפרטים הקטנים",
+    pushed_by_admin_id: null,
+    decline_emailed_at: null,
+    resume_path: `resumes/candidate${id}.pdf`,
+    created_at: NOW,
+    updated_at: NOW,
+    job: JOB,
+    candidate: {
+      id,
+      full_name,
+      email: `candidate${id}@example.com`,
+      phone: "0500000000",
+      resume_path: `resumes/candidate${id}.pdf`,
+      resume_summary: null,
+      linkedin_url: null,
+      consent_given_at: NOW,
+      consent_policy_version: "2.1",
+      tos_accepted_at: NOW,
+      tos_version: "2.1",
+      created_at: NOW,
+      status_emails_off_at: null,
+      is_registered: true,
+      is_deleted: false,
+    },
+    candidate_email_suppressed: false,
+  };
+}
+
+export const JOB_APPLICATIONS = {
+  items: [jobApplication(1, "דנה לוי"), jobApplication(2, "רועי טל")],
+  next_cursor: null,
+};
+
+/** An xref entry's byte offset is always 10 digits. */
+const XREF_OFFSET_DIGITS = 10;
+
+/** A valid one-page blank PDF (A4), so the CV sheet renders at its full height. */
+export function blankPdf(): Buffer {
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
+  ];
+  let body = "%PDF-1.4\n";
+  const offsets = objects.map((object, i) => {
+    const at = body.length;
+    body += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return at;
+  });
+  const xref = body.length;
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  body += offsets.map((at) => `${String(at).padStart(XREF_OFFSET_DIGITS, "0")} 00000 n \n`).join("");
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(body, "latin1");
+}
