@@ -9,8 +9,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { buttonClass } from "@/components/ui/interaction";
 import ResumeButton from "@/components/ui/ResumeViewer";
 import { useToast } from "@/hooks/useToast";
-import { ContactItem } from "@/pages/admin/job/components/ContactIcons";
-import { telHref, whatsappNumber } from "@/pages/admin/job/jobPageUtils";
+import { ContactLinks } from "@/pages/admin/job/components/ContactIcons";
 import type { CandidateSearchHit } from "@/types/candidates";
 
 import { erasePerson } from "../useCandidateSearch";
@@ -36,8 +35,6 @@ export default function PersonCard({
   const [isConfirming, setConfirming] = useState(false);
   const [isDeleting, setDeleting] = useState(false);
   const name = person.full_name;
-  const wa = whatsappNumber(person.phone);
-  const tel = telHref(person.phone);
 
   const confirm = (open: boolean) => {
     setConfirming(open);
@@ -65,12 +62,16 @@ export default function PersonCard({
           {name}
         </h2>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <div role="group" aria-label={t("admin:jobPage.contact.label", { name })} className="-ms-2 flex items-center gap-0.5">
-            {wa && <ContactItem kind="whatsapp" href={`https://wa.me/${wa}`} label={t("admin:jobPage.contact.whatsapp")} name={name} tipAlign="start" />}
-            {tel && <ContactItem kind="phone" href={tel} label={t("admin:jobPage.contact.phone")} name={name} />}
-            <ContactItem kind="email" href={`mailto:${person.email}`} label={t("admin:jobPage.contact.email")} name={name} />
-            {person.linkedin_url && <ContactItem kind="linkedin" href={person.linkedin_url} label={t("admin:jobPage.contact.linkedin")} name={name} />}
-          </div>
+          <ContactLinks
+            name={name}
+            audience="candidate"
+            greet={name}
+            phone={person.phone}
+            email={person.email}
+            linkedinUrl={person.linkedin_url}
+            edge="start"
+            className="-ms-2 flex items-center gap-0.5"
+          />
           <div className="flex min-w-0 flex-col text-small text-fg-muted">
             {person.phone && (
               <span dir="ltr" className="text-start tabular-nums">

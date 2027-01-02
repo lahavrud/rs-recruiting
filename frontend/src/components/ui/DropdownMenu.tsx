@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import * as RadixDropdown from "@radix-ui/react-dropdown-menu";
 
 import Icon from "@/components/ui/Icon";
+import { useOutsidePressCloses } from "@/components/ui/useOutsidePressCloses";
 
 interface DropdownMenuProps {
   trigger: ReactNode;
@@ -27,13 +28,24 @@ export default function DropdownMenu({
   align = "end",
   contentClassName = "min-w-[12rem]",
 }: DropdownMenuProps) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  // An outside press only closes, as a modal menu's did: it must not also act on what it lands on.
+  useOutsidePressCloses(open, [triggerRef, contentRef], () => setOpen(false));
   return (
-    <RadixDropdown.Root>
-      <RadixDropdown.Trigger asChild aria-label={ariaLabel}>
+    // Not modal: a modal Radix menu sets aria-hidden on #root while it is open, and axe
+    // reports that as `aria-hidden-focus` (serious): the page's focusable controls sit inside
+    // an aria-hidden region with no modal dialog to excuse it. A menu isn't a dialog (WAI-ARIA
+    // menu button): Escape, an outside press, picking an item or focus leaving still close it,
+    // Tab stays in it, and focus goes back to the trigger. The page still scrolls under it.
+    <RadixDropdown.Root modal={false} open={open} onOpenChange={setOpen}>
+      <RadixDropdown.Trigger ref={triggerRef} asChild aria-label={ariaLabel}>
         {trigger}
       </RadixDropdown.Trigger>
       <RadixDropdown.Portal>
         <RadixDropdown.Content
+          ref={contentRef}
           align={align}
           sideOffset={6}
           // Shifted inward when it would cross the screen, it keeps a margin instead of touching the edge.

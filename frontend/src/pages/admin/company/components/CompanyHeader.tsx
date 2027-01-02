@@ -10,8 +10,7 @@ import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { buttonClass } from "@/components/ui/interaction";
 import { useToast } from "@/hooks/useToast";
-import { ContactItem } from "@/pages/admin/job/components/ContactIcons";
-import { telHref, whatsappNumber } from "@/pages/admin/job/jobPageUtils";
+import { ContactLinks } from "@/pages/admin/job/components/ContactIcons";
 import type { AdminCompanyPage } from "@/types/companies";
 import { formatDateLong } from "@/utils/formatDate";
 
@@ -38,9 +37,6 @@ export default function CompanyHeader({
   const { t } = useTranslation("admin");
   const { profile } = page;
   const person = contactName(profile);
-  const mobile = profile.contact_mobile_phone;
-  const wa = whatsappNumber(mobile);
-  const tel = telHref(mobile);
   const reach = person || profile.name;
   return (
     // The name is the page's title, in the title type like every admin page's, not CompanyName's
@@ -64,37 +60,16 @@ export default function CompanyHeader({
             <span className="text-fg-muted">{t("admin:companyPage.contact.none")}</span>
           )}
         </p>
-        <div
-          role="group"
-          aria-label={t("admin:companyPage.contact.group", { name: reach })}
+        <ContactLinks
+          name={reach}
+          groupLabel={t("admin:companyPage.contact.group", { name: reach })}
+          audience="company"
+          greet={person}
+          phone={profile.contact_mobile_phone}
+          email={profile.contact_email}
+          edge="start"
           className="-mx-2 flex items-center gap-0.5"
-        >
-          {wa && (
-            <ContactItem
-              kind="whatsapp"
-              href={`https://wa.me/${wa}`}
-              label={t("admin:jobPage.contact.whatsapp")}
-              name={reach}
-              tipAlign="start"
-            />
-          )}
-          {tel && (
-            <ContactItem
-              kind="phone"
-              href={tel}
-              label={t("admin:jobPage.contact.phone")}
-              name={reach}
-            />
-          )}
-          {profile.contact_email && (
-            <ContactItem
-              kind="email"
-              href={`mailto:${profile.contact_email}`}
-              label={t("admin:jobPage.contact.email")}
-              name={reach}
-            />
-          )}
-        </div>
+        />
       </div>
       <AccountLine
         page={page}

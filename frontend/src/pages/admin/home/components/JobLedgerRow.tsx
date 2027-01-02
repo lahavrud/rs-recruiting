@@ -215,7 +215,7 @@ export default function JobLedgerRow({
             </span>
           </Link>
           <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-            <CompanyName name={job.company_name} className="text-body" />
+            <CompanyName name={job.company_name} surface="raised" className="text-body" />
             {job.stale && <StaleLabel job={job} />}
           </p>
           <WaitingNames job={job} now={now} />
