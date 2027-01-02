@@ -42,6 +42,8 @@ const PAGES = [
   "/privacy-policy",
   "/terms",
   "/accessibility",
+  // The status emails' unsubscribe link: loading it sends nothing, so it needs no mock.
+  "/unsubscribe?token=1.SAMPLE-TOKEN",
   "/no-such-page",
 ];
 

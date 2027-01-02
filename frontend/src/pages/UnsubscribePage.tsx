@@ -162,7 +162,7 @@ export default function UnsubscribePage() {
               </a>
             </p>
           ) : (
-            <Button variant="ghost" size="lg" className="mt-7" onClick={handleConfirm}>
+            <Button variant="secondary" size="lg" className="mt-7" onClick={handleConfirm}>
               {t("candidate:unsubscribe.error.retry")}
             </Button>
           )}

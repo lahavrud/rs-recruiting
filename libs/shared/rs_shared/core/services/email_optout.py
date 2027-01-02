@@ -8,8 +8,11 @@ application with the same address reuses it, so the link identifies the
 profile and needs no login.
 
 Token: ``<profile id>.<MAC>``, the MAC an HMAC-SHA256 of the profile id under
-a key derived from ``JWT_SECRET_KEY`` with a purpose label (as the login
-throttle keys its hashes), truncated to 128 bits. No expiry and no DB row:
+a key derived from ``JWT_SECRET_KEY`` with a purpose label (``_KEY_LABEL``),
+truncated to 128 bits. The JWT secret itself never signs anything here, so
+this key can't collide with a JWT signature or another use of the secret (the
+login throttle HMACs e-mail addresses with the raw secret; the label has no
+"@", so it is never one of those hashes). No expiry and no DB row:
 an unsubscribe link must keep working for as long as the email exists.
 Rotating ``JWT_SECRET_KEY`` invalidates the links in emails already sent;
 the page then tells the candidate to use the profile toggle or write to
