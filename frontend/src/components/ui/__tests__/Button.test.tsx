@@ -118,7 +118,11 @@ describe("the inactive look, on every variant", () => {
 
   it("is what CvZoomBar's at-limit quiet buttons use: dimmer, no wash", () => {
     const classes = buttonClass({ variant: "quiet", size: "icon" }).split(" ");
-    expect(classes).toContain("data-inactive:opacity-40");
+    // Dimmed by its colour, never `opacity`: opacity would dim the Tooltip inside it too and make the
+    // button a stacking context the CV canvas painted over (review of #1350).
+    expect(classes).toContain("data-inactive:text-fg-muted/40");
+    expect(classes).toContain("data-inactive:hover:text-fg-muted/40");
+    expect(classes.some((c) => c.includes("opacity"))).toBe(false);
     expect(classes).toContain("data-inactive:hover:bg-transparent");
     expect(classes).toContain("data-inactive:active:bg-transparent");
   });

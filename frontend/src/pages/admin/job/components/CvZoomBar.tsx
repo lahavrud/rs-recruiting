@@ -34,7 +34,10 @@ export default function CvZoomBar({
     <div
       role="toolbar"
       aria-label={t("admin:jobPage.cv.zoom.bar")}
-      className="flex shrink-0 items-center gap-1 border-b border-line px-2"
+      // Above the sheet (`relative z-10`): a pressed button scales (a transform), which makes it its own
+      // stacking context, so its tooltip's z-index would count only inside it and the PDF canvas, later
+      // in the page, would paint over the tip while it is pressed (a touch's only way to see it).
+      className="relative z-10 flex shrink-0 items-center gap-1 border-b border-line px-2"
     >
       <Button
         type="button"

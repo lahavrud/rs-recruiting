@@ -148,6 +148,8 @@ describe("Sidebar as the phone's off-canvas menu", () => {
   it("is hidden while closed, so its links are no Tab stops", () => {
     const { container } = renderWith(UserRole.ADMIN, "/admin", <PhoneShell />);
     expect(container.querySelector("aside")).toHaveClass("max-md:invisible");
+    // It scrolls on a short screen: settings and log out (the admin's only way out) sit at its foot.
+    expect(container.querySelector("aside")).toHaveClass("max-md:overflow-y-auto");
     expect(menuButton()).toHaveAttribute("aria-expanded", "false");
     expect(menuButton()).toHaveAttribute("aria-controls", container.querySelector("aside")?.id);
   });

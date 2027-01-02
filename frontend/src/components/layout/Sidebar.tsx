@@ -290,13 +290,15 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         />
       )}
       {/* Closed below md it is off-screen and invisible, so its links are no Tab stops;
-          visibility is in the transition so it hides only after sliding out. */}
+          visibility is in the transition so it hides only after sliding out. Below md it scrolls:
+          on a short screen (320x256) settings and log out, the admin's only way out, fall below
+          its edge. */}
       <aside
         aria-label={t("nav:sidebar")}
         ref={asideRef}
         id={SIDEBAR_ID}
         className={`
-          fixed inset-y-0 start-0 z-30 flex w-52 flex-col overflow-hidden ${isCollapsed ? "md:w-14 md:overflow-visible" : ""} border-e border-chrome-line
+          fixed inset-y-0 start-0 z-30 flex w-52 flex-col overflow-hidden max-md:overflow-y-auto ${isCollapsed ? "md:w-14 md:overflow-visible" : ""} border-e border-chrome-line
           bg-chrome transition-[transform,visibility] duration-200 ease-in-out
           md:relative md:visible md:translate-x-0
           ${isOpen ? "translate-x-0" : "max-md:invisible max-md:ltr:-translate-x-full max-md:rtl:translate-x-full"}

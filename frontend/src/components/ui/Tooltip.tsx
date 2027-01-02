@@ -1,4 +1,8 @@
-/** Which edge of its control a tooltip under it is pinned to; centred when unset. */
+/**
+ * Which edge of its control a tooltip under it is pinned to. Unset, it keeps its static position:
+ * centred under a control that centres its content (Button, an icon link), after the text in an
+ * inline one (a note's author or date).
+ */
 export type TooltipAlign = "start" | "end";
 
 /** Where the tooltip opens: under the control, or beside it on its inline-end side (an icon rail). */
@@ -19,6 +23,11 @@ const ALIGN: Record<TooltipAlign, string> = { start: "start-0", end: "end-0" };
  *
  * It is decoration: the control carries the same words as its accessible name (`aria-label`, or
  * an `sr-only` label), and the classes `group relative` that place and reveal the tooltip.
+ *
+ * Its `z-20` counts only inside the nearest stacking context. A control dimmed with `opacity` (the
+ * `inactive` look of every Button variant but `quiet`, which dims its colour) or scaled by the press
+ * give is one, so content later in the page can paint over the tip, and opacity dims the tip too.
+ * Over a positioned neighbour, lift the control's row (`relative z-10`, as the CV zoom bar does).
  */
 export default function Tooltip({
   label,
