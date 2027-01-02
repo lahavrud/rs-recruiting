@@ -111,7 +111,7 @@ function NameLine({
                 recent ? "text-fg" : "text-fg-muted"
               }`}
             >
-              {c.full_name}
+              <span dir="auto">{c.full_name}</span>
               <small
                 className={`text-meta ${late ? "font-medium text-stage-contact-text" : "text-fg-muted"}`}
               >

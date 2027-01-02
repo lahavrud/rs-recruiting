@@ -178,6 +178,9 @@ describe("CompaniesList", () => {
     renderList();
     expect(await screen.findByRole("link", { name: "מגן אבטחה" })).toHaveAttribute("href", "/admin/companies/1");
     expect(await screen.findByRole("link", { name: /מאבטח/ })).toHaveAttribute("href", "/admin/jobs/7");
+    // An open job's title and the contact person are their own direction, on an inline span inside the line.
+    expect(screen.getByText("מאבטח")).toHaveAttribute("dir", "auto");
+    expect(screen.getAllByText("שירה נחום")[0]).toHaveAttribute("dir", "auto");
     expect(screen.getByText("2 משרות פתוחות")).toBeInTheDocument();
     expect(screen.getByText("3 חדשים")).toBeInTheDocument();
     expect(screen.queryByText("משרה סגורה")).not.toBeInTheDocument();
@@ -286,6 +289,8 @@ describe("CompaniesList", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     expect(await screen.findByText("hr@keshet.example.com")).toBeInTheDocument();
+    // The invited company's name is its own direction.
+    expect(screen.getByText("קשת אבטחה")).toHaveAttribute("dir", "auto");
   });
 
   it("opens the invites for ?view=invites", async () => {

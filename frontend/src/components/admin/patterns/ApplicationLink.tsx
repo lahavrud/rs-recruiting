@@ -29,7 +29,9 @@ export default function ApplicationLink({
       className={`${interactive.link} inline-flex min-w-0 max-w-full items-center gap-2 text-small text-fg ${className}`}
     >
       <span aria-hidden="true" className={`h-3.5 w-0.5 shrink-0 rounded-full ${hue.bar}`} />
-      <span className="truncate">{app.job_title}</span>
+      <span className="truncate">
+        <span dir="auto">{app.job_title}</span>
+      </span>
       <span className="sr-only">, </span>
       <span className={`shrink-0 ${hue.text}`}>{t(statusLabelKey(app.status))}</span>
     </Link>

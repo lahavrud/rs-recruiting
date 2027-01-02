@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { jobPath, statusHue, statusLabelKey } from "@/components/admin/workspace/workspaceStages";
+import CompanyName from "@/components/ui/CompanyName";
 import { buttonClass } from "@/components/ui/interaction";
 import Skeleton from "@/components/ui/Skeleton";
 import { interactive } from "@/design/interactive";
@@ -75,12 +76,15 @@ function ApplicationItem({
           className={`${interactive.link} inline-flex min-w-0 items-center gap-2 text-lead font-medium text-fg`}
         >
           <span aria-hidden="true" className={`h-4 w-0.5 shrink-0 rounded-full ${hue.bar}`} />
-          <span className="truncate">{app.job.title}</span>
+          <span className="truncate">
+            {/* Its own direction: "Senior Facilities Manager." keeps its period at its end. */}
+            <span dir="auto">{app.job.title}</span>
+          </span>
         </Link>
         <p className={`text-small font-medium ${hue.text}`}>{t(statusLabelKey(app.status))}</p>
       </div>
-      <p className="mt-1 text-small text-fg-muted">
-        {app.job.company_name}
+      <p className="mt-1 text-small text-fg-muted wrap-anywhere">
+        {app.job.company_name && <CompanyName name={app.job.company_name} />}
         {app.job.company_name && (
           <span className="mx-1" aria-hidden="true">
             ·

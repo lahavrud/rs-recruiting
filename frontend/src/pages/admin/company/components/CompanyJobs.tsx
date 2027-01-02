@@ -106,9 +106,10 @@ function JobRow({
       <div className="min-w-0">
         <Link
           to={jobPath(job.id)}
-          className={`block text-body font-medium text-fg ${interactive.cover}`}
+          className={`block text-body font-medium text-fg wrap-anywhere ${interactive.cover}`}
         >
-          {job.title}
+          {/* Its own direction: "Senior Facilities Manager." keeps its period at its end. */}
+          <span dir="auto">{job.title}</span>
         </Link>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small">
           {/* A published job says only when it went live ("פורסמה ב-…" already names its status). */}

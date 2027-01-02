@@ -39,7 +39,9 @@ function OpenJobs({ jobs }: { jobs: JobApplicationCounts[] | null }) {
                 to={jobPath(job.job_id)}
                 className={`${interactive.link} pointer-events-auto inline-flex max-w-full items-baseline gap-2 text-small text-fg`}
               >
-                <span className="truncate">{job.title}</span>
+                <span className="truncate">
+                  <span dir="auto">{job.title}</span>
+                </span>
                 {fresh > 0 && (
                   <span className={`shrink-0 text-meta font-medium ${NEW_HUE.text}`}>
                     {t("admin:companiesList.newCount", { count: fresh })}
@@ -78,7 +80,8 @@ export default function CompanyRow({
           <CompanyName name={p.name} className="text-lead" />
         </Link>
         <p className="mt-0.5 truncate text-small text-fg-muted">
-          {person || t("admin:companiesList.noContact")}
+          {/* Names are their own direction: a Latin one keeps its period at its end. */}
+          {person ? <span dir="auto">{person}</span> : t("admin:companiesList.noContact")}
           <span className="mx-1" aria-hidden="true"> · </span>
           {/* A company with no account never joined: the team added it. */}
           {t(row.user == null ? "admin:companiesList.added" : "admin:companiesList.joined", {

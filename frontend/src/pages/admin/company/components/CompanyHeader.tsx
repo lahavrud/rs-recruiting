@@ -57,7 +57,7 @@ export default function CompanyHeader({
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
         <p className="text-body text-fg">
           <span className="text-fg-muted">{t("admin:companyPage.contact.label")} </span>
-          {person || (
+          {person ? <span dir="auto">{person}</span> : (
             <span className="text-fg-muted">{t("admin:companyPage.contact.none")}</span>
           )}
         </p>

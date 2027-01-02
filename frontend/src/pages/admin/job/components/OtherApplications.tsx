@@ -33,9 +33,10 @@ export default function OtherApplications({
           {t("admin:jobPage.otherApplication")}
           <Link
             to={`/admin/jobs/${a.job_id}?candidate=${a.id}`}
-            className="text-fg underline decoration-white/30 underline-offset-4"
+            className="min-w-0 text-fg underline decoration-white/30 underline-offset-4 wrap-anywhere"
           >
-            {a.job.title}
+            {/* Its own direction: a Latin title keeps its period at its end. */}
+            <span dir="auto">{a.job.title}</span>
           </Link>
           <span>{t(statusLabelKey(a.status))}</span>
         </span>
