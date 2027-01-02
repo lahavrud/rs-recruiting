@@ -702,7 +702,17 @@
         "out": "הקטנה",
         "fit": "התאמה לרוחב"
       },
-      "page": "עמוד {{page}} מתוך {{pages}}"
+      "page": "עמוד {{page}} מתוך {{pages}}",
+      "prevPage": "העמוד הקודם",
+      "nextPage": "העמוד הבא",
+      "kind": {
+        "pdf": "PDF",
+        "docx": "Word"
+      },
+      "sheetTitle": "קורות חיים",
+      "download": "הורדה",
+      "openOriginal": "פתיחת הקובץ המקורי",
+      "error": "לא הצלחנו לטעון את קורות החיים."
     },
     "answers": {
       "salary": "ציפיות שכר",

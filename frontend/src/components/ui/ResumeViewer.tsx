@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import axios from "axios";
 import { createPortal } from "react-dom";
@@ -15,8 +15,10 @@ import {
 type LoadState = "loading" | "ready" | "notFound" | "error";
 
 /**
- * Fullscreen on-demand resume viewer. The single source of truth for how the
- * app shows a candidate's resume.
+ * Fullscreen on-demand resume viewer: how a wide screen shows a candidate's
+ * resume (the browser's own PDF viewer, with text selection and find). The
+ * admin's phones and iOS open `CvReader` instead (pdf.js), through
+ * `ResumeButton`'s `reader`.
  *
  * Flow:
  *   1. Fetch the blob on mount (admin endpoint streams the file)
@@ -278,6 +280,7 @@ export default function ResumeButton({
   rowName,
   className,
   onOpenChange,
+  reader,
 }: {
   resumePath: string;
   candidateName: string;
@@ -290,6 +293,8 @@ export default function ResumeButton({
   /** Called whenever the viewer opens or closes — lets a parent Dialog lock
    *  its preventOutsideClose while the viewer is visible. */
   onOpenChange?: (open: boolean) => void;
+  /** Another full-screen reader to open instead of this one (the admin's phone reader, CvReader). */
+  reader?: (onClose: () => void) => ReactNode;
 }) {
   const { t } = useTranslation(['common', 'http', 'resume']);
   const [isOpen, setIsOpen] = useState(false);
@@ -317,7 +322,8 @@ export default function ResumeButton({
       >
         {text} <span aria-hidden="true">↗</span>
       </button>
-      {isOpen && (
+      {isOpen && reader?.(() => handleSetOpen(false))}
+      {isOpen && !reader && (
         <ResumeViewer
           candidateName={candidateName}
           resumePath={resumePath}
