@@ -49,8 +49,11 @@ interface DialogProps {
   restoreFocusTo?: () => HTMLElement | null;
 }
 
-// What a dialog's opening focus lands on: its first field, so typing can start at once.
-const FIRST_FIELD = 'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled])';
+// What a dialog's opening focus lands on: its first field, so typing can start at once. A field
+// whose control is a button (a menu trigger standing in for a select) opts in with
+// `data-dialog-field`, so focus starts on the first field the eye reads, not the first input.
+const FIRST_FIELD =
+  'input:not([type="hidden"]):not([disabled]), textarea:not([disabled]), select:not([disabled]), [data-dialog-field]:not([disabled])';
 
 /**
  * The control to return focus to on close: the one that had focus when the dialog opened. An

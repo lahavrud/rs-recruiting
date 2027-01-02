@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import ChoiceMenu from "@/components/admin/patterns/ChoiceMenu";
+import OptionRow from "@/components/admin/patterns/OptionRow";
 import SearchField from "@/components/admin/patterns/SearchField";
 import ToggleButton from "@/components/admin/patterns/ToggleButton";
 
@@ -85,5 +86,29 @@ describe("ToggleButton", () => {
     expect(button).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(button);
     expect(onChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("OptionRow", () => {
+  it("is named by its label alone, described by its note, and the whole row toggles it", () => {
+    const onChange = vi.fn();
+    render(<OptionRow type="checkbox" checked={false} onChange={onChange} label="משרה חמה" hint="מוצגת בראש הלוח." />);
+    const box = screen.getByRole("checkbox", { name: "משרה חמה" });
+    expect(box).toHaveAccessibleDescription("מוצגת בראש הלוח.");
+    fireEvent.click(screen.getByText("מוצגת בראש הלוח."));
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it("keeps a radio group's native arrow keys: one name, one checked", () => {
+    render(
+      <fieldset>
+        <OptionRow type="radio" name="s" value="a" checked onChange={vi.fn()} label="פורסמה" />
+        <OptionRow type="radio" name="s" value="b" checked={false} onChange={vi.fn()} label="סגורה" />
+      </fieldset>,
+    );
+    expect(screen.getByRole("radio", { name: "פורסמה" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "סגורה" })).toHaveAttribute("name", "s");
+    // Without a note the row is one control tall, like the inputs beside it.
+    expect(screen.getByText("סגורה").closest("label")!.className).toContain("min-h-control");
   });
 });

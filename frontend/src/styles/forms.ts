@@ -22,8 +22,6 @@ export const ADMIN_INPUT_CLS =
   "block h-control w-full rounded-control border border-(--input-border) bg-surface-sunken px-3 text-(length:--text-body) text-fg " +
   "placeholder:text-placeholder focus:border-(--input-focus-border) focus:outline-none aria-invalid:border-destructive";
 
-export const SELECT_CLS = INPUT_CLS;
-
 /** Base danger-alert box; combine with a padding utility at the call site. */
 export const errorAlertBaseCls = "rounded-lg border border-danger/20 bg-danger/10 text-sm text-danger";
 

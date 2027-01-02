@@ -38,7 +38,6 @@
   "discardMessage": "השינויים שביצעת לא יישמרו.",
   "discard": "צא ללא שמירה",
   "continueEditing": "המשך עריכה",
-  "revertChanges": "ביטול שינויים",
   "validation": {
     "required": "שדה חובה",
     "tooLong": "מקסימום {{max}} תווים",
@@ -46,7 +45,6 @@
     "emailInvalid": "כתובת אימייל לא תקינה",
     "phoneInvalid": "מספר טלפון לא תקין",
     "linkedinInvalid": "יש להזין קישור LinkedIn תקין (https://linkedin.com/...)",
-    "salaryMaxBelowMin": "המקסימום חייב להיות גבוה מהמינימום",
     "requirementsMin": "יש להזין לפחות {{min}} דרישות"
   },
   "dragHandle": "גרירה לשינוי סדר",

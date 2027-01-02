@@ -1,12 +1,3 @@
-import {
-  JOB_DESC_MAX,
-  JOB_LOCATION_MAX,
-  JOB_REQ_MIN_COUNT,
-  JOB_SHORT_DESC_MAX,
-  JOB_TITLE_MAX,
-} from "@/types/jobs";
-import type { JobRequirementItem } from "@/types/jobs";
-
 import type { TFunction } from "i18next";
 
 // ── URL sanitization ─────────────────────────────────────────────────────────
@@ -53,20 +44,6 @@ export const COMPANY_PROFILE_FIELD_ORDER = [
   "contact_mobile_phone",
 ] as const;
 
-/** Job create-dialog field order; edit drops the leading `company_id`. */
-export const JOB_CREATE_FIELD_ORDER = [
-  "company_id",
-  "title",
-  "location",
-  "salary_min",
-  "salary_max",
-  "short_description",
-  "description",
-  "requirements",
-  "tags",
-] as const;
-export const JOB_EDIT_FIELD_ORDER = JOB_CREATE_FIELD_ORDER.slice(1);
-
 // ── Company profile ─────────────────────────────────────────────────────────
 
 const CONTACT_NAME_MIN = 2;
@@ -112,52 +89,6 @@ export function validateCompanyProfile(
     e.contact_mobile_phone = t("common:validation.required");
   else if (!MOBILE_RE.test(form.contact_mobile_phone))
     e.contact_mobile_phone = t("admin:companies.validation.mobile");
-  return e;
-}
-
-// ── Job ─────────────────────────────────────────────────────────────────────
-
-export interface JobValidatable {
-  title?: string;
-  short_description?: string;
-  description?: string;
-  location?: string;
-  requirements?: JobRequirementItem[];
-  salary_min?: number;
-  salary_max?: number;
-}
-
-/**
- * Validates the admin job form (used by create + edit). Returns a
- * field→message map; empty if valid.
- */
-export function validateJob(
-  form: JobValidatable,
-  t: TFunction,
-): Record<string, string> {
-  const e: Record<string, string> = {};
-  if (!form.title?.trim()) e.title = t("common:validation.required");
-  else if (form.title.length > JOB_TITLE_MAX)
-    e.title = t("common:validation.tooLong", { max: JOB_TITLE_MAX });
-  if (!form.short_description?.trim())
-    e.short_description = t("common:validation.required");
-  else if (form.short_description.length > JOB_SHORT_DESC_MAX)
-    e.short_description = t("common:validation.tooLong", { max: JOB_SHORT_DESC_MAX });
-  if (!form.location?.trim()) e.location = t("common:validation.required");
-  else if (form.location.length > JOB_LOCATION_MAX)
-    e.location = t("common:validation.tooLong", { max: JOB_LOCATION_MAX });
-  if (!form.description?.trim()) e.description = t("common:validation.required");
-  else if (form.description.length > JOB_DESC_MAX)
-    e.description = t("common:validation.tooLong", { max: JOB_DESC_MAX });
-  const filledReqs = (form.requirements ?? []).filter((r) => r.text.trim().length > 0);
-  if (filledReqs.length < JOB_REQ_MIN_COUNT)
-    e.requirements = t("common:validation.requirementsMin", { min: JOB_REQ_MIN_COUNT });
-  if (form.salary_min == null || form.salary_min < 0)
-    e.salary_min = t("common:validation.required");
-  if (form.salary_max == null || form.salary_max < 0)
-    e.salary_max = t("common:validation.required");
-  else if (form.salary_min != null && form.salary_max < form.salary_min)
-    e.salary_max = t("common:validation.salaryMaxBelowMin");
   return e;
 }
 

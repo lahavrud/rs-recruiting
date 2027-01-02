@@ -1,17 +1,13 @@
-import { useState } from "react";
-
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
-import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/hooks/useToast";
-import JobDialog from "@/pages/admin/components/JobDialog";
-import { deleteJob } from "@/services/adminJobs";
+import JobFormDialog from "@/pages/admin/jobForm/JobFormDialog";
 import type { JobAdminDetail, JobRead } from "@/types/jobs";
 
 import ContactCompanyDialog from "./ContactCompanyDialog";
 
-/** Edit the job, delete it (behind a confirmation), or email its company. Owns the dialogs' state and their toasts. */
+/** Edit the job (and delete it, behind the form's own confirmation), or email its company. Owns the dialogs' toasts. */
 export default function JobDialogs({
   job,
   companyName,
@@ -32,47 +28,40 @@ export default function JobDialogs({
   const { t } = useTranslation("admin");
   const toast = useToast();
   const navigate = useNavigate();
-  const [deleteOpen, setDeleteOpen] = useState(false);
-
-  async function handleDelete() {
-    if (!job) return;
-    try {
-      await deleteJob(job.id);
-      toast.success(t("admin:jobPage.deleteDone"));
-      navigate("/admin");
-    } catch {
-      toast.error(t("admin:jobPage.deleteFailed"));
-    } finally {
-      setDeleteOpen(false);
-    }
-  }
 
   return (
     <>
-      <JobDialog
-        job={editOpen ? job : null}
+      <JobFormDialog
+        mode="edit"
+        open={editOpen}
+        job={job}
         companyName={companyName}
         onClose={onEditClose}
         onSaved={(next) => {
           onSaved(next);
+          onEditClose();
           toast.success(t("admin:jobPage.saved"));
         }}
-        onError={() => toast.error(t("admin:jobPage.saveFailed"))}
-        onDelete={() => {
-          onEditClose();
-          setDeleteOpen(true);
+        onDeleted={() => {
+          toast.success(t("admin:jobPage.deleteDone"));
+          navigate("/admin");
         }}
+        onError={(what) =>
+          toast.error(
+            t(
+              what === "delete"
+                ? "admin:jobPage.deleteFailed"
+                : "admin:jobPage.saveFailed",
+            ),
+          )
+        }
       />
-      <ConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title={t("admin:jobs.deleteConfirmTitle")}
-        message={t("admin:jobs.deleteConfirmMessage")}
-        confirmLabel={t("admin:jobs.deleteConfirmYes")}
-        variant="destructive"
-        onConfirm={handleDelete}
+      <ContactCompanyDialog
+        job={job}
+        companyName={companyName}
+        open={contactOpen}
+        onClose={onContactClose}
       />
-      <ContactCompanyDialog job={job} companyName={companyName} open={contactOpen} onClose={onContactClose} />
     </>
   );
 }

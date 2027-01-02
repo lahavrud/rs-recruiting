@@ -65,11 +65,7 @@ export const LEGACY_SERVICES = [
   "src/pages/admin/components/CompanyJobsPanel.tsx",
   "src/pages/admin/components/CreateCompanyDialog.tsx",
   "src/pages/admin/components/InviteFormDialog.tsx",
-  "src/pages/admin/components/JobCreateDialog.tsx",
-  "src/pages/admin/components/JobDialog.tsx",
-  "src/pages/admin/components/JobEditForm.tsx",
   "src/pages/admin/job/components/ContactCompanyDialog.tsx",
-  "src/pages/admin/job/components/JobDialogs.tsx",
   "src/pages/admin/job/components/OtherApplications.tsx",
   "src/pages/admin/job/components/PendingApproval.tsx",
 ];
@@ -80,7 +76,6 @@ export const LEGACY_SERVICES = [
  */
 export const LEGACY = [
   "src/components/admin/ActivityTimeline.tsx",
-  "src/components/admin/StatusSegmentedControl.tsx",
   "src/components/admin/workspace/StagePipeline.tsx",
   // The public site's header and footer: redesigned with the public site, not before.
   "src/components/layout/PublicShell.tsx",
@@ -112,10 +107,6 @@ export const LEGACY = [
   "src/pages/admin/components/CompanyDetailDialog.tsx",
   "src/pages/admin/components/CompanyJobsPanel.tsx",
   "src/pages/admin/components/InviteFormDialog.tsx",
-  "src/pages/admin/components/JobCreateDialog.tsx",
-  "src/pages/admin/components/JobDialog.tsx",
-  "src/pages/admin/components/JobEditForm.tsx",
-  "src/pages/admin/components/JobFormHelpers.tsx",
   "src/pages/admin/components/StatusChangeBadges.tsx",
   "src/pages/admin/home/components/HomeHeading.tsx",
   "src/pages/admin/home/components/JobLedger.tsx",
