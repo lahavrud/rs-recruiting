@@ -102,7 +102,7 @@ describe("the candidate's page stays inside the desk", () => {
     }
   });
 
-  it("sets the summary's and description's direction on the paragraph, by the script most of their letters are in", () => {
+  it("sets the summary's and description's direction on the paragraph, left to right only when clearly Latin", () => {
     const base = { id: 4, title: "x", location: "תל אביב", company_id: 1, status: "PENDING_APPROVAL", requirements: [], tags: [], salary_min: null, salary_max: null };
     const english = {
       ...base,

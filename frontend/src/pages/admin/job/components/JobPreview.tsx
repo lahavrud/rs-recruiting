@@ -20,7 +20,7 @@ export default function JobPreview({ job, label, className = "" }: { job: JobRea
     <article aria-label={title} className={`max-w-[768px] text-fg ${className}`}>
       {/* No title: the job header shows it, right beside or above. */}
       <Eyebrow>{title}</Eyebrow>
-      {/* The summary and description take their direction from the script most of their letters are in
+      {/* The summary and description read left to right only when clearly Latin
           (proseDir, on the paragraph): an English text reads as a left-aligned block with its periods at their
           ends, and a Hebrew one that opens with a Latin name stays right to left, as dir="auto" would not. */}
       {job.short_description && (
