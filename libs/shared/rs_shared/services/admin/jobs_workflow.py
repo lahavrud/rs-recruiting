@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.infrastructure.pagination import (
     CursorPage,
     apply_cursor,
@@ -21,8 +22,13 @@ from rs_shared.services.exceptions import (
     JobNotFoundError,
     JobNotPendingError,
 )
+from rs_shared.services.utils.admin_links import company_jobs_login_url
 from rs_shared.services.utils.audit import record_audit_event
-from rs_shared.templates.email import build_job_contact_email
+from rs_shared.templates.email import (
+    build_job_approved_email,
+    build_job_contact_email,
+    build_job_rejected_email,
+)
 
 
 async def _load_job_with_company_and_user(session: AsyncSession, job_id: int) -> Job:
@@ -119,15 +125,11 @@ async def approve_job(
     await queue_email(
         session,
         to=job.company.user.email,
-        subject="Job Posting Approved",
-        body=(
-            f"Your job posting '{job.title}' has been approved "
-            f"and is now published on the job board.\n\n"
-            f"Job Title: {job.title}\n"
-            f"Location: {job.location}\n"
-            f"Job ID: {job.id}\n\n"
-            "Candidates can now view and apply for this position."
-        ),
+        **build_job_approved_email(
+            job_title=job.title,
+            location=job.location,
+            jobs_url=company_jobs_login_url(settings.frontend_base_url),
+        ).as_message(),
     )
 
     return JobRead.model_validate(job)
@@ -181,16 +183,11 @@ async def reject_job(
     await queue_email(
         session,
         to=job.company.user.email,
-        subject="Job Posting Rejected",
-        body=(
-            f"Your job posting '{job_title}' has been rejected "
-            f"and will not be published.\n\n"
-            f"Job Title: {job_title}\n"
-            f"Location: {job_location}\n"
-            f"Job ID: {job_id}\n\n"
-            "If you believe this is an error, please contact support "
-            "or update the job posting and resubmit for approval."
-        ),
+        **build_job_rejected_email(
+            job_title=job_title,
+            location=job_location,
+            jobs_url=company_jobs_login_url(settings.frontend_base_url),
+        ).as_message(),
     )
 
 

@@ -102,9 +102,9 @@ describe("the old application record's address", () => {
   it("offers a retry, not 'not found', when the fetch fails without an answer", async () => {
     mockGetApplication.mockRejectedValueOnce(axiosError());
     renderAt("/admin/applications/5");
-    expect(await screen.findByText(/לא ניתן לפתוח את המועמדות כרגע/)).toBeInTheDocument();
+    expect(await screen.findByText("לא הצלחנו לטעון את המועמדות.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "הדף לא נמצא" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "ניסיון נוסף" }));
+    fireEvent.click(screen.getByRole("button", { name: "נסו שוב" }));
     expect((await screen.findByTestId("landed")).textContent).toBe("/admin/jobs/7?candidate=5");
     expect(mockGetApplication).toHaveBeenCalledTimes(2);
   });

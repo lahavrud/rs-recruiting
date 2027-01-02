@@ -4,24 +4,26 @@ import QRCode from "qrcode";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import LoadError from "@/components/admin/patterns/LoadError";
 import PageTitle from "@/components/admin/patterns/PageTitle";
 import Button from "@/components/ui/Button";
+import Field from "@/components/ui/Field";
+import Icon from "@/components/ui/Icon";
 import Logo from "@/components/ui/Logo";
+import Skeleton from "@/components/ui/Skeleton";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import AuthShell from "@/pages/components/AuthShell";
-import { ADMIN_HOME_PATH, MFA_SETUP_PATH } from "@/services/api";
-import { confirmMfaEnrolment, startMfaEnrolment } from "@/services/auth";
-import { errorAlertCls, INPUT_CLS, warningAlertCls } from "@/styles/forms";
-import type { MfaEnrolmentStart } from "@/types/auth";
+import { ADMIN_INPUT_CLS } from "@/styles/forms";
 import { apiErrorInfo, normalizeTotp, TOTP_LENGTH } from "@/utils/mfa";
 
 import RecoveryCodesList from "./components/RecoveryCodesList";
+import { ADMIN_HOME_PATH, MFA_SETUP_PATH, useMfaEnrolment } from "./useMfaEnrolment";
 
 const QR_SIZE_PX = 200;
 // Base32 keys are typed by hand from this screen: groups of 4 read easier.
 const KEY_GROUP_RE = /.{1,4}/g;
 const COPIED_RESET_MS = 2000;
+const CODE_ID = "mfa-setup-code";
 
 type SetupState =
   | { step: "loading" }
@@ -40,15 +42,16 @@ export default function MfaSetupPage() {
   const navigate = useNavigate();
   const [state, setState] = useState<SetupState>({ step: "loading" });
   const [code, setCode] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
+  // A wrong code is the field's error; anything else (rate limit, a failure) belongs to the form.
+  const [formError, setFormError] = useState<{ message: string; field: boolean } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAcknowledged, setIsAcknowledged] = useState(false);
   const [isKeyCopied, setIsKeyCopied] = useState(false);
   const [isLeaveBlocked, setIsLeaveBlocked] = useState(false);
   const doneHeadingRef = useRef<HTMLHeadingElement>(null);
-  // One enrolment request per page, even when StrictMode runs the effect
-  // twice: a second start would replace the secret behind the first QR.
-  const startRef = useRef<Promise<MfaEnrolmentStart> | null>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+  const alertRef = useRef<HTMLParagraphElement>(null);
+  const { start: startEnrolment, confirm: confirmEnrolment } = useMfaEnrolment();
 
   /** Let the app see the stored token's new mfa claim; a bad one logs out. */
   const adoptStoredToken = useCallback(() => {
@@ -67,8 +70,7 @@ export default function MfaSetupPage() {
 
   useEffect(() => {
     let isActive = true;
-    startRef.current ??= startMfaEnrolment();
-    startRef.current
+    startEnrolment()
       .then(async ({ secret, otpauth_uri }) => {
         const qrDataUrl = await QRCode.toDataURL(otpauth_uri, {
           margin: 1,
@@ -92,7 +94,7 @@ export default function MfaSetupPage() {
     return () => {
       isActive = false;
     };
-  }, [navigate, adoptStoredToken]);
+  }, [navigate, adoptStoredToken, startEnrolment]);
 
   // The codes are shown once: until they're saved, nothing may leave them.
   // The page has no app nav (bare shell); closing the tab gets the browser's
@@ -133,11 +135,12 @@ export default function MfaSetupPage() {
 
   async function handleConfirm(e: FormEvent) {
     e.preventDefault();
-    if (isSubmitting) return; // Enter still submits while the button is disabled
+    // Enter still submits while the button is pending or there is no whole code yet.
+    if (isSubmitting || code.length < TOTP_LENGTH) return;
     setFormError(null);
     setIsSubmitting(true);
     try {
-      const { recovery_codes } = await confirmMfaEnrolment(code);
+      const { recovery_codes } = await confirmEnrolment(code);
       setState({ step: "done", recoveryCodes: recovery_codes });
       // MFA is on now: adopt the token at once, so leaving this page (any
       // nav link) can't bounce back here and lose the one-time codes.
@@ -145,17 +148,24 @@ export default function MfaSetupPage() {
     } catch (err) {
       const { status, detail } = apiErrorInfo(err);
       if (status === 401 && detail === "invalid_mfa_code") {
-        setFormError(t("admin:mfa.setup.invalidCode"));
+        setFormError({ message: t("admin:mfa.setup.invalidCode"), field: true });
       } else if (status === 429) {
-        setFormError(t("admin:mfa.setup.tooManyAttempts"));
+        setFormError({ message: t("admin:mfa.setup.tooManyAttempts"), field: false });
       } else {
-        setFormError(t("admin:mfa.setup.confirmError"));
+        setFormError({ message: t("admin:mfa.setup.confirmError"), field: false });
       }
       setCode("");
     } finally {
       setIsSubmitting(false);
     }
   }
+
+  // A refused code: focus its field (under which the error reads); any other failure: the alert.
+  useEffect(() => {
+    if (!formError) return;
+    if (formError.field) codeRef.current?.focus();
+    else alertRef.current?.focus();
+  }, [formError]);
 
   async function handleCopyKey(secret: string) {
     try {
@@ -166,13 +176,17 @@ export default function MfaSetupPage() {
     }
   }
 
+  const fieldError = formError?.field ? formError.message : undefined;
+  const formAlert = formError && !formError.field ? formError.message : null;
+
   return (
-    <AuthShell>
+    // Bare (no app nav), in the admin theme like every signed-in /admin/* route: AppShell sets it.
+    <div className="flex min-h-screen justify-center bg-surface px-4 py-8 sm:items-center">
       <div className="w-full max-w-xl">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-8 flex items-center justify-between">
           <Logo size={32} />
           {state.step !== "done" && (
-            <Button type="button" variant="ghost" size="sm" onClick={logout}>
+            <Button type="button" variant="quiet" size="control-sm" onClick={logout}>
               {t("ui:header.logout")}
             </Button>
           )}
@@ -186,41 +200,47 @@ export default function MfaSetupPage() {
           subtitle={state.step === "done" ? undefined : t("admin:mfa.setup.subtitle")}
         />
 
-        {state.step === "loading" && <div className="h-64" aria-busy="true" />}
-
-        {state.step === "error" && (
-          <div role="alert" className={errorAlertCls}>
-            {t("admin:mfa.setup.loadError")}
+        {state.step === "loading" && (
+          <div role="status" aria-busy="true" className="space-y-4">
+            <span className="sr-only">{t("admin:mfa.setup.loading")}</span>
+            <Skeleton shape="line" className="h-5 w-3/4" />
+            <Skeleton className="mx-auto size-[200px]" />
+            <Skeleton className="h-control w-full" />
           </div>
         )}
 
+        {state.step === "error" && (
+          <LoadError message={t("admin:mfa.setup.loadError")} onRetry={() => window.location.reload()} />
+        )}
+
         {state.step === "scan" && (
-          <form
-            className="space-y-6 rounded-xl border border-white/6 bg-card p-6"
-            onSubmit={handleConfirm}
-          >
-            <div className="space-y-3">
-              <p className="text-sm text-white/70">{t("admin:mfa.setup.step1")}</p>
+          <form noValidate className="divide-y divide-line border-b border-line" onSubmit={handleConfirm}>
+            {/* The title's hairline opens the steps, so only dividers and a closing rule follow. */}
+            <section aria-labelledby="mfa-setup-scan" className="space-y-4 pb-6">
+              <h2 id="mfa-setup-scan" className="max-w-[62ch] text-body font-medium text-fg">
+                {t("admin:mfa.setup.step1")}
+              </h2>
+              {/* The QR keeps its own white quiet zone (margin 1), which every scanner needs. */}
               <img
                 src={state.qrDataUrl}
                 alt={t("admin:mfa.setup.qrAlt")}
                 width={QR_SIZE_PX}
                 height={QR_SIZE_PX}
-                className="mx-auto rounded-md"
+                className="mx-auto rounded-control"
               />
-              <p className="text-xs text-white/50">{t("admin:mfa.setup.manualKey")}</p>
+              <p className="text-small text-fg-muted">{t("admin:mfa.setup.manualKey")}</p>
               <div className="flex items-center gap-2">
                 <code
                   dir="ltr"
-                  className="block flex-1 rounded-md bg-well px-3 py-2 text-center font-mono text-sm tracking-wide text-white/85 [overflow-wrap:anywhere]"
+                  className="block min-w-0 flex-1 rounded-control border border-line bg-surface-sunken px-3 py-2 text-center font-mono text-body tracking-wide text-fg wrap-anywhere"
                   data-testid="mfa-secret"
                 >
                   {state.secret.match(KEY_GROUP_RE)?.join(" ")}
                 </code>
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
+                  variant="secondary"
+                  size="control-sm"
                   onClick={() => handleCopyKey(state.secret)}
                 >
                   {isKeyCopied
@@ -228,84 +248,93 @@ export default function MfaSetupPage() {
                     : t("admin:mfa.setup.copyKey")}
                 </Button>
               </div>
-            </div>
+            </section>
 
-            <div className="space-y-2">
-              <p className="text-sm text-white/70">{t("admin:mfa.setup.step2")}</p>
-              <label htmlFor="mfa-setup-code" className="block text-sm text-white/50">
-                {t("admin:mfa.setup.codeLabel")}
-              </label>
-              <input
-                id="mfa-setup-code"
-                dir="ltr"
-                autoFocus
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="123456"
-                value={code}
-                aria-invalid={formError ? true : undefined}
-                onChange={(e) => setCode(normalizeTotp(e.target.value))}
-                className={`text-center tracking-widest ${INPUT_CLS}`}
-              />
-              {formError && (
-                <div role="alert" className={errorAlertCls}>
-                  {formError}
-                </div>
+            <section aria-labelledby="mfa-setup-code-step" className="space-y-4 py-6">
+              <h2 id="mfa-setup-code-step" className="max-w-[62ch] text-body font-medium text-fg">
+                {t("admin:mfa.setup.step2")}
+              </h2>
+              <Field id={CODE_ID} label={t("admin:mfa.setup.codeLabel")} error={fieldError} className="max-w-64">
+                <input
+                  ref={codeRef}
+                  id={CODE_ID}
+                  dir="ltr"
+                  autoFocus
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="123456"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(normalizeTotp(e.target.value));
+                    // A new code answers the refusal of the old one.
+                    if (formError?.field) setFormError(null);
+                  }}
+                  className={`text-center tracking-widest ${ADMIN_INPUT_CLS}`}
+                />
+              </Field>
+              {formAlert && (
+                <p ref={alertRef} role="alert" tabIndex={-1} className="text-small text-destructive outline-none">
+                  {formAlert}
+                </p>
               )}
-            </div>
-
-            <Button
-              type="submit"
-              disabled={isSubmitting || code.length < TOTP_LENGTH}
-              className="w-full"
-            >
-              {isSubmitting
-                ? t("admin:mfa.setup.confirming")
-                : t("admin:mfa.setup.confirm")}
-            </Button>
+              <Button
+                type="submit"
+                size="control"
+                pending={isSubmitting}
+                inactive={code.length < TOTP_LENGTH}
+              >
+                {isSubmitting
+                  ? t("admin:mfa.setup.confirming")
+                  : t("admin:mfa.setup.confirm")}
+              </Button>
+            </section>
           </form>
         )}
 
         {state.step === "done" && (
-          <div className="space-y-5 rounded-xl border border-white/6 bg-card p-6">
-            <p className="text-sm text-success">{t("admin:mfa.setup.done.enabled")}</p>
+          <section aria-labelledby="mfa-setup-codes" className="space-y-5 border-b border-line pb-6">
+            <p className="flex items-center gap-2 text-small text-success">
+              <Icon name="check" size="sm" />
+              {t("admin:mfa.setup.done.enabled")}
+            </p>
             <h2
+              id="mfa-setup-codes"
               ref={doneHeadingRef}
               tabIndex={-1}
-              className="text-base font-medium text-white/85 focus:outline-none"
+              className="text-body font-medium text-fg outline-none"
             >
               {t("admin:mfa.setup.done.title")}
             </h2>
-            <p className="text-sm text-white/60">{t("admin:mfa.setup.done.body")}</p>
+            <p className="max-w-[62ch] text-body text-fg">{t("admin:mfa.setup.done.body")}</p>
             <RecoveryCodesList codes={state.recoveryCodes} />
             {isLeaveBlocked && isCodesUnsaved && (
-              <div role="alert" className={warningAlertCls}>
+              <p role="alert" className="text-small text-warning">
                 {t("admin:mfa.setup.done.saveFirst")}
-              </div>
+              </p>
             )}
-            <p className="text-sm text-white/70">
+            <p className="max-w-[62ch] text-small text-fg-muted">
               {t("admin:mfa.setup.done.lostBoth")}
             </p>
-            <label className="flex cursor-pointer items-center gap-2 py-2 text-sm text-white/60">
+            <label className="flex min-h-control-sm cursor-pointer items-center gap-3 text-body text-fg">
               <input
                 type="checkbox"
                 checked={isAcknowledged}
                 onChange={(e) => setIsAcknowledged(e.target.checked)}
-                className="h-4 w-4 cursor-pointer rounded border-white/20 bg-well accent-copper"
+                className="size-4 shrink-0 cursor-pointer accent-action"
               />
               {t("admin:mfa.setup.done.ack")}
             </label>
             <Button
               type="button"
-              disabled={!isAcknowledged}
+              size="control"
+              inactive={!isAcknowledged}
               onClick={() => navigate(ADMIN_HOME_PATH, { replace: true })}
-              className="w-full"
             >
               {t("admin:mfa.setup.done.continue")}
             </Button>
-          </div>
+          </section>
         )}
       </div>
-    </AuthShell>
+    </div>
   );
 }

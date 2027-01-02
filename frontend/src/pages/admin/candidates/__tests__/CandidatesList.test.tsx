@@ -255,8 +255,8 @@ describe("CandidatesList", () => {
   it("shows an error with a retry", async () => {
     vi.mocked(getCandidateRows).mockRejectedValueOnce(new Error("boom"));
     renderList();
-    expect(await screen.findByText("טעינת המועמדים נכשלה.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "ניסיון נוסף" }));
+    expect(await screen.findByText("לא הצלחנו לטעון את המועמדים.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "נסו שוב" }));
     expect(await screen.findByRole("link", { name: "נועה כהן" })).toBeInTheDocument();
   });
 

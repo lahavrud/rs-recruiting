@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
+import LoadError from "@/components/admin/patterns/LoadError";
 import PageTitle from "@/components/admin/patterns/PageTitle";
 import DeskSkeleton from "@/components/admin/workspace/DeskSkeleton";
 import { JOB_ASIDE_SURFACE_CLS, JOB_DESK_CLS, JOB_DESK_INNER_CLS, JOB_GRID_CLS } from "@/components/admin/workspace/jobLayout";
@@ -11,7 +12,6 @@ import { JOB_STAGES, stageOf, type JobStageKey } from "@/components/admin/worksp
 import { UP_STATE } from "@/components/layout/routeDirection";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import ErrorState from "@/components/ui/ErrorState";
 import InfiniteScrollFooter from "@/components/ui/InfiniteScrollFooter";
 import { buttonClass } from "@/components/ui/interaction";
 import { FADE, PAGE_IN_S, PAGE_OUT_S, PAGE_START_OPACITY, SETTLE, SLIDE_PX, SWAP } from "@/design/motion";
@@ -174,7 +174,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
     );
   }
   if (jobError) {
-    return <ErrorState variant="plain" message={t("admin:jobPage.load.jobError")} onRetry={reloadJob} />;
+    return <LoadError message={t("admin:jobPage.load.jobError")} onRetry={reloadJob} />;
   }
 
   // Skeleton until the candidate can mount: loading, or the first one is about to be chosen for the admin.
@@ -307,11 +307,9 @@ function JobWorkspace({ jobId }: { jobId: number }) {
         <DeskPane ref={deskRef}>
           {linkedFailed ? (
             <>
-              <ErrorState
-                variant="plain"
+              <LoadError
                 className="pb-2"
                 message={t(list.linkedOffline ? "admin:jobPage.load.candidateOffline" : "admin:jobPage.load.candidateError")}
-                retryLabel={t("admin:jobPage.retry")}
                 onRetry={list.retryLinked}
               />
               {/* Below wide the stages are hidden while a candidate is in the URL, so this is the way back. */}

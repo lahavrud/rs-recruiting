@@ -4,11 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import ChoiceMenu from "@/components/admin/patterns/ChoiceMenu";
+import LoadError from "@/components/admin/patterns/LoadError";
 import PageTitle from "@/components/admin/patterns/PageTitle";
 import SearchField from "@/components/admin/patterns/SearchField";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import ErrorState from "@/components/ui/ErrorState";
 import Icon from "@/components/ui/Icon";
 import Skeleton from "@/components/ui/Skeleton";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -117,7 +117,7 @@ export default function CompaniesList() {
       </div>
     );
   } else if (companies.error) {
-    list = <ErrorState variant="plain" message={t("admin:companies.active.loadError")} onRetry={companies.reload} />;
+    list = <LoadError message={t("admin:companies.active.loadError")} onRetry={companies.reload} />;
   } else if (companies.companies.length === 0) {
     list = <EmptyState variant="plain" headline={t("admin:companies.active.empty")} />;
   } else if (shown.length === 0) {

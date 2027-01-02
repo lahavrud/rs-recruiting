@@ -28,8 +28,8 @@ EDITABLE = {
 _PLACEHOLDER = re.compile(r"\{(\w+)(?::\w+)?\}")
 
 
-def test_registry_is_keyed_by_type_id_and_has_the_seventeen_emails():
-    assert len(EMAIL_TYPES) == 17
+def test_registry_is_keyed_by_type_id_and_has_the_nineteen_emails():
+    assert len(EMAIL_TYPES) == 19
     assert all(k == t.id for k, t in EMAIL_TYPES.items())
 
 
@@ -58,3 +58,12 @@ def test_locked_blocks_carry_the_links_and_layout():
         for b in t.default.blocks:
             if isinstance(b, locked):
                 assert b.locked, (t.id, b)
+
+
+def test_only_the_candidate_status_emails_can_be_stopped():
+    """Everything else is essential, the job approved/rejected emails to a
+    company included (#1343): no unsubscribe line or headers."""
+    assert {k for k, t in EMAIL_TYPES.items() if t.opt_out} == {
+        "application_rejection",
+        "job_closed_candidate",
+    }

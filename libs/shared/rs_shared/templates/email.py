@@ -419,6 +419,24 @@ def build_job_contact_email(
     )
 
 
+def build_job_approved_email(
+    job_title: str, location: str, jobs_url: str
+) -> RenderedEmail:
+    return render_email(
+        "job_approved",
+        {"job": job_title, "location": location, "jobs_url": jobs_url},
+    )
+
+
+def build_job_rejected_email(
+    job_title: str, location: str, jobs_url: str
+) -> RenderedEmail:
+    return render_email(
+        "job_rejected",
+        {"job": job_title, "location": location, "jobs_url": jobs_url},
+    )
+
+
 def build_application_received_email(
     candidate_name: str,
     job_title: str,

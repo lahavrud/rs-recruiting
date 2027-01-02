@@ -3,9 +3,9 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
+import LoadError from "@/components/admin/patterns/LoadError";
 import PageTitle from "@/components/admin/patterns/PageTitle";
 import { UP_STATE } from "@/components/layout/routeDirection";
-import ErrorState from "@/components/ui/ErrorState";
 import { buttonClass } from "@/components/ui/interaction";
 import Skeleton from "@/components/ui/Skeleton";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -52,7 +52,7 @@ function PersonPage({ id }: { id: number }) {
     return (
       <div className={PAGE_CLS}>
         <PageTitle headingRef={failedHeading} tabIndex={-1} title={t("admin:person.titleLoading")} />
-        <ErrorState variant="plain" message={t("admin:person.loadError")} onRetry={reload} />
+        <LoadError message={t("admin:person.loadError")} onRetry={reload} />
       </div>
     );
   }
