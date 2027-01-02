@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import ChoiceMenu from "@/components/admin/patterns/ChoiceMenu";
 import SearchField from "@/components/admin/patterns/SearchField";
@@ -13,6 +13,7 @@ import Skeleton from "@/components/ui/Skeleton";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import type { PersonEntryState } from "@/pages/admin/person/personUtils";
 import type { CandidateListRow } from "@/types/candidates";
 import { isPhoneQueryTooShort, PHONE_SEARCH_MIN_DIGITS } from "@/utils/phoneSearch";
 
@@ -45,6 +46,7 @@ export default function CandidatesList() {
   const { t } = useTranslation(["admin", "common"]);
   usePageTitle(t("admin:candidates.title"));
   const navigate = useNavigate();
+  const { search } = useLocation();
   const [params, setParams] = useSearchParams();
   const query = useMemo(() => readCandidatesQuery(params), [params]);
 
@@ -130,7 +132,7 @@ export default function CandidatesList() {
               key={row.id}
               row={row}
               query={query.q}
-              onOpen={(id) => navigate(`/admin/candidates/${id}`)}
+              onOpen={(id) => navigate(`/admin/candidates/${id}`, { state: { listSearch: search } satisfies PersonEntryState })}
               onErase={setToErase}
             />
           ))}

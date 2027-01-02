@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { UP_STATE } from "@/components/layout/routeDirection";
 import { buttonClass } from "@/components/ui/interaction";
@@ -8,6 +8,8 @@ import { telHref, whatsappNumber } from "@/pages/admin/job/jobPageUtils";
 import type { CandidateAdminDetail } from "@/types/candidates";
 import { formatDateLong } from "@/utils/formatDate";
 
+import { candidatesListPath } from "../personUtils";
+
 /**
  * Back link, the person's name, how to reach them (the job page's icons, with the number and
  * address printed beside them), and when they joined and were last active. A deleted person
@@ -15,12 +17,13 @@ import { formatDateLong } from "@/utils/formatDate";
  */
 export default function PersonHeader({ person }: { person: CandidateAdminDetail }) {
   const { t } = useTranslation("admin");
+  const { state } = useLocation();
   const name = person.full_name;
   const wa = whatsappNumber(person.phone);
   const tel = telHref(person.phone);
   return (
     <header className="pb-8">
-      <Link to="/admin/candidates" state={UP_STATE} className={`${buttonClass({ variant: "quiet", size: "nav" })} -mx-3`}>
+      <Link to={candidatesListPath(state)} state={UP_STATE} className={`${buttonClass({ variant: "quiet", size: "nav" })} -mx-3`}>
         {t("admin:person.back")}
       </Link>
       <h1 data-page-heading dir="auto" className="mt-1 text-headline font-semibold leading-tight text-fg outline-none">

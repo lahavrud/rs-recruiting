@@ -62,9 +62,9 @@ function Where() {
   return <output data-testid="at">{useLocation().pathname}</output>;
 }
 
-function renderPage() {
+function renderPage(entry: string | { pathname: string; state: unknown } = "/admin/candidates/5") {
   return render(
-    <MemoryRouter initialEntries={["/admin/candidates/5"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/admin/candidates/:id" element={<AdminPersonPage />} />
         <Route path="/admin/candidates" element={<p>list</p>} />
@@ -129,7 +129,7 @@ describe("AdminPersonPage", () => {
     expect(await screen.findByText("אושרו תנאי השימוש")).toBeInTheDocument();
     expect(screen.getByText("ניתנה הסכמה לעיבוד הפרטים")).toBeInTheDocument();
     expect(screen.queryByText("עוד פעולות לא נטענו.")).toBeNull();
-    expect(getCandidateActivity).toHaveBeenLastCalledWith(5, { limit: 50, cursor: "c1" });
+    expect(getCandidateActivity).toHaveBeenLastCalledWith(person().id, { limit: 50, cursor: "c1" });
   });
 
   it("names note authors as the job page does, with the email isolated from the date", async () => {
@@ -149,6 +149,17 @@ describe("AdminPersonPage", () => {
     expect(within(items[2]).getByText("מהרשומה הקודמת")).toBeInTheDocument();
     expect(within(notes).queryByText("משתמש שנמחק")).toBeNull();
     expect(within(notes).queryByText("חשבון שנמחק")).toBeNull();
+  });
+
+  it("links back to the list with the search and filters it was opened from", async () => {
+    renderPage({ pathname: "/admin/candidates/5", state: { listSearch: "?q=%D7%9B%D7%94%D7%9F&cv=1" } });
+    const back = await screen.findByRole("link", { name: "חזרה למועמדים" });
+    expect(back).toHaveAttribute("href", "/admin/candidates?q=%D7%9B%D7%94%D7%9F&cv=1");
+  });
+
+  it("links back to the plain list when opened from elsewhere, and never to another path", async () => {
+    renderPage({ pathname: "/admin/candidates/5", state: { listSearch: "/evil" } });
+    expect(await screen.findByRole("link", { name: "חזרה למועמדים" })).toHaveAttribute("href", "/admin/candidates");
   });
 
   it("says plainly when no one has that id", async () => {
@@ -187,7 +198,7 @@ describe("AdminPersonPage", () => {
     fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "דנה לוי" } });
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
-    await waitFor(() => expect(deleteCandidate).toHaveBeenCalledWith(5));
+    await waitFor(() => expect(deleteCandidate).toHaveBeenCalledWith(person().id));
     await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent("/admin/candidates"));
     expect(toast.success).toHaveBeenCalled();
   });

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { UP_STATE } from "@/components/layout/routeDirection";
 import ErrorState from "@/components/ui/ErrorState";
@@ -14,6 +14,7 @@ import PersonApplications from "./components/PersonApplications";
 import PersonCv from "./components/PersonCv";
 import PersonHeader from "./components/PersonHeader";
 import PersonHistory from "./components/PersonHistory";
+import { candidatesListPath } from "./personUtils";
 import { usePersonHistory, usePersonPage } from "./usePersonPage";
 
 const PAGE_CLS = "mx-auto w-full max-w-[1080px] pt-2 sm:pt-6";
@@ -33,6 +34,7 @@ export default function AdminPersonPage() {
 function PersonPage({ id }: { id: number }) {
   const { t } = useTranslation("admin");
   const navigate = useNavigate();
+  const location = useLocation();
   const { state, reload, replaced, erase } = usePersonPage(id);
   const history = usePersonHistory(id);
   usePageTitle(state.kind === "ready" ? state.person.full_name : t("admin:person.titleLoading"));
@@ -41,7 +43,7 @@ function PersonPage({ id }: { id: number }) {
   useEffect(() => {
     if (state.kind === "failed") failedHeading.current?.focus({ preventScroll: true });
   }, [state.kind]);
-  const toList = () => navigate("/admin/candidates", { replace: true, state: UP_STATE });
+  const toList = () => navigate(candidatesListPath(location.state), { replace: true, state: UP_STATE });
 
   if (state.kind === "missing") return <Missing />;
   if (state.kind === "failed") {
@@ -81,13 +83,14 @@ function PersonPage({ id }: { id: number }) {
 function Missing() {
   const { t } = useTranslation("admin");
   usePageTitle(t("admin:person.notFound"));
+  const { state } = useLocation();
   return (
     <div className="mx-auto w-full max-w-[1080px] py-14">
       <h1 data-page-heading className="text-title font-semibold text-fg outline-none">
         {t("admin:person.notFound")}
       </h1>
       <div className="mt-5">
-        <Link to="/admin/candidates" state={UP_STATE} className={`${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`}>
+        <Link to={candidatesListPath(state)} state={UP_STATE} className={`${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`}>
           {t("admin:person.back")}
         </Link>
       </div>

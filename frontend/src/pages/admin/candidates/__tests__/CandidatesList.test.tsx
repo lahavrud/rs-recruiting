@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
@@ -147,6 +147,23 @@ describe("CandidatesList", () => {
     expect(screen.getByText("ללא קורות חיים")).toBeInTheDocument();
     expect(screen.getByText("בלי מועמדות", { selector: "p" })).toBeInTheDocument();
     expect(screen.getAllByText(/פעילות אחרונה ב־/)).toHaveLength(2);
+  });
+
+  it("opens a person with the list's search in the navigation state, so their page links back to it", async () => {
+    function Landed() {
+      const { pathname, state } = useLocation();
+      return <output data-testid="landed">{`${pathname} ${JSON.stringify(state)}`}</output>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/admin/candidates?q=%D7%9B%D7%94%D7%9F&cv=1"]}>
+        <Routes>
+          <Route path="/admin/candidates" element={<CandidatesList />} />
+          <Route path="/admin/candidates/:id" element={<Landed />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("link", { name: "נועה כהן" }));
+    expect(await screen.findByTestId("landed")).toHaveTextContent('/admin/candidates/1 {"listSearch":"?q=%D7%9B%D7%94%D7%9F&cv=1"}');
   });
 
   it("shows why a row matched when the hit is in the CV, with the hit emphasised and nothing in the URL but the query", async () => {
