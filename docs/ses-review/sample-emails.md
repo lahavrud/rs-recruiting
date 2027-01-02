@@ -1,7 +1,7 @@
 # Sample emails: Hebrew originals with English translations
 
 These are the real emails (`libs/shared/rs_shared/templates/email_types.py`, inside the layout
-`libs/shared/rs_shared/templates/emails/_base.html`), rendered on 2026-12-28 with fake sample data (made-up names,
+`libs/shared/rs_shared/templates/emails/_base.html`), rendered on 2027-01-02 with fake sample data (made-up names,
 "Sample Company" names, placeholder links, an RFC 5737 documentation IP) by [render_samples.py](render_samples.py).
 Each email is sent as multipart, HTML and plain text, both rendered from the same content. For each sample,
 [sample-emails/](sample-emails/) has the HTML part (`.html`) and the plain-text part (`.txt`, after a `Subject:` line).
@@ -9,15 +9,15 @@ The quotes below follow the HTML. The English text is a translation for reviewer
 
 The subject lines are the ones the app actually sends. Every HTML email has the same frame: a header with the RS
 Recruiting logo; a footer with three links (open jobs "משרות פתוחות", about "אודות", support "תמיכה"); and the line
-"RS Recruiting · נתניה, ישראל" ("RS Recruiting, Netanya, Israel") with a copyright line. The plain-text part ends with
+"RS Recruiting · נתניה, ישראל" ("RS Recruiting, Netanya, Israel") with a copyright line (the year the email is sent, so 2027 in these samples). The plain-text part ends with
 the support address instead. The text is right-to-left. All are sent from noreply@rs-recruiting.com, with
-`Reply-To: support@rs-recruiting.com`, so a reply reaches a monitored inbox.
+`Reply-To: support@rs-recruiting.com`, so a reply goes to our support address, not to the no-reply sender.
 
-The two status emails a candidate can stop (4 and 5, re-rendered on 2027-01-01 when the opt-out was added) also carry
-a locked footer line with an unsubscribe link, and the RFC 8058 one-click headers (`List-Unsubscribe` with an HTTPS
-link, `List-Unsubscribe-Post: List-Unsubscribe=One-Click`; shown at the top of their `.txt`). The link opens a confirm
-page; a one-click POST from the mail client unsubscribes directly. Every other email here is sent only in answer to the
-person's own action, or is a security, account or legal notice, and has no unsubscribe.
+The two status emails a candidate can stop (4 and 5) also carry a locked footer line with an unsubscribe link, and
+the RFC 8058 one-click headers (`List-Unsubscribe` with an HTTPS link, `List-Unsubscribe-Post:
+List-Unsubscribe=One-Click`; shown at the top of their `.txt`). The link opens a confirm page; a one-click POST from the
+mail client unsubscribes directly. Every other email here is sent only in answer to the person's own action, is a
+security, account or legal notice, or is an internal email to RS staff, and has no unsubscribe.
 
 ---
 
@@ -300,7 +300,7 @@ person's own action, or is a security, account or legal notice, and has no unsub
 
 ---
 
-## 9. Daily application digest, internal ([html](sample-emails/09-admin-digest.html), [text](sample-emails/09-admin-digest.txt))
+## 9. Daily summary of new applications, internal ([html](sample-emails/09-admin-daily-summary.html), [text](sample-emails/09-admin-daily-summary.txt))
 
 Sent only to the two RS staff members, never to candidates or employers.
 
@@ -489,4 +489,5 @@ Sent only to the two RS staff members, never to candidates or employers.
 ## Not sampled
 
 - **Internal, to RS staff only:** new company registration, new job awaiting approval, job posting updated. See the table in [site-summary-en.md](site-summary-en.md).
-- **Job posting approved / rejected** (to the employer): short plain-text messages with no HTML template.
+- **Job posting approved / rejected** (to the employer): short plain-text messages in English, with no HTML template.
+  Moving them to the Hebrew templates is tracked in issue #1343.
