@@ -76,7 +76,6 @@
       }
     },
     "empty": "אין חברות ממתינות לאישור.",
-    "contactLabel": "איש קשר",
     "registeredLabel": "נרשמה",
     "approveError": "אישור החברה נכשל.",
     "rejectError": "דחיית החברה נכשלה.",
@@ -166,9 +165,6 @@
     "newCompany": "חברה חדשה",
     "newCompanyModalTitle": "יצירת חברה חדשה",
     "editModalTitle": "עריכת פרופיל חברה",
-    "detailDescription": "פרופיל חברה",
-    "viewAction": "פרטים מלאים",
-    "editAction": "עריכת פרופיל",
     "emailAction": "שליחת דוא״ל",
     "deleteAction": "מחיקה",
     "approveAction": "אישור",
@@ -195,13 +191,9 @@
     "resentToast": "ההזמנה נשלחה מחדש",
     "reactivatedToast": "ההזמנה הופעלה מחדש ונשלחה",
     "inviteDeletedToast": "ההזמנה נמחקה",
-    "noCompanyId": "ללא ח.פ",
     "noUserAccount": "אין חשבון משתמש",
-    "jobsSection": "משרות של חברה זו",
-    "noJobs": "אין משרות עבור חברה זו.",
     "fields": {
       "name": "שם החברה",
-      "email": "דוא״ל",
       "contactEmail": "דוא״ל לאיש קשר",
       "companyId": "ח.פ",
       "address": "כתובת",
@@ -222,8 +214,7 @@
     "errors": {
       "createFailed": "יצירת החברה נכשלה. יש לנסות שוב.",
       "saveFailed": "שמירת הפרופיל נכשלה. יש לנסות שוב.",
-      "emailExists": "כתובת הדוא״ל הזו כבר רשומה לחשבון אחר.",
-      "jobsLoadFailed": "טעינת המשרות של החברה נכשלה."
+      "emailExists": "כתובת הדוא״ל הזו כבר רשומה לחשבון אחר."
     }
   },
   "companyPage": {

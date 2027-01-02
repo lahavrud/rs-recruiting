@@ -1,20 +1,20 @@
 import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import RowMenu from "@/components/admin/patterns/RowMenu";
 import { stageByKey } from "@/components/admin/workspace/workspaceStages";
 import Button from "@/components/ui/Button";
 import CompanyName from "@/components/ui/CompanyName";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/DropdownMenu";
+import { DropdownMenuItem } from "@/components/ui/DropdownMenu";
 import ErrorState from "@/components/ui/ErrorState";
 import Skeleton from "@/components/ui/Skeleton";
-import type { CompanyProfileRead } from "@/types/auth";
+import { interactive } from "@/design/interactive";
 import type { PendingCompanyRead } from "@/types/companies";
 import { formatDateLong } from "@/utils/formatDate";
 
-import CompanyDetailDialog from "../../components/CompanyDetailDialog";
 import { matchesPendingCompany } from "../companiesUtils";
 import CompanyContact from "./CompanyContact";
 
@@ -28,7 +28,8 @@ const PENDING_COLS = "wide:grid-cols-[minmax(0,1fr)_8.5rem_auto] wide:gap-x-8";
  * "ממתינות לאישור", above the list while any company is not yet active: those awaiting the
  * admin's approval (counted in the heading, as in the nav badge), then the approved ones whose
  * link is out ("אישור נשלח") or expired unused ("הקישור פג תוקף", approve sends a new one).
- * Approve sends the activation link; reject deletes the registration.
+ * Approve sends the activation link; reject deletes the registration. The name opens the
+ * company's page (the whole row does), which shows everything about it and approves or rejects too.
  */
 export default function PendingSection({
   pending,
@@ -43,7 +44,6 @@ export default function PendingSection({
   const { t } = useTranslation("admin");
   const [rejecting, setRejecting] = useState<PendingCompanyRead | null>(null);
   const [isRejecting, setIsRejecting] = useState(false);
-  const [detail, setDetail] = useState<CompanyProfileRead | null>(null);
   const { rows, isLoading, error } = pending;
 
   if (isLoading) {
@@ -99,9 +99,15 @@ export default function PendingSection({
             const busy = pending.approvingId === row.user.id;
             const approveLabel = t(sent || expired ? "admin:companies.resendApprovalAction" : "admin:companies.approveAction");
             return (
-              <li key={row.user.id} className={`grid gap-y-3 border-b border-line py-4 wide:items-center ${PENDING_COLS}`}>
+              <li
+                key={row.user.id}
+                className={`relative grid gap-y-3 border-b border-line py-4 ${interactive.overlay} wide:items-center ${PENDING_COLS}`}
+              >
                 <div className="min-w-0">
-                  <CompanyName name={p.name} className="text-lead" />
+                  {/* This link covers the row (the row opens the company); contacts and actions sit above it. */}
+                  <Link to={`/admin/companies/${p.id}`} className={`block ${interactive.cover}`}>
+                    <CompanyName name={p.name} className="text-lead" />
+                  </Link>
                   <p className="mt-0.5 text-small text-fg-muted">
                     {person}
                     <span className="mx-2" aria-hidden="true">·</span>
@@ -123,14 +129,12 @@ export default function PendingSection({
                     pending={busy}
                     disabled={pending.approvingId !== null && !busy}
                     onClick={() => void pending.approve(row)}
-                    className="max-wide:flex-1"
+                    className="relative z-10 max-wide:flex-1"
                     aria-label={t("common:labelFor", { label: approveLabel, name: p.name })}
                   >
                     {approveLabel}
                   </Button>
                   <RowMenu label={t("common:moreFor", { name: p.name })}>
-                    <DropdownMenuItem onSelect={() => setDetail(p)}>{t("admin:companies.viewAction")}</DropdownMenuItem>
-                    <DropdownMenuSeparator />
                     <DropdownMenuItem variant="danger" onSelect={() => setRejecting(row)}>
                       {t("admin:companies.rejectAction")}
                     </DropdownMenuItem>
@@ -160,7 +164,6 @@ export default function PendingSection({
           if (done) setRejecting(null);
         }}
       />
-      <CompanyDetailDialog profile={detail} onClose={() => setDetail(null)} onEdit={() => undefined} isEditButtonHidden />
     </section>
   );
 }
