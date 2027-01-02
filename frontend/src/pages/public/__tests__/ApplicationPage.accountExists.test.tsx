@@ -14,12 +14,14 @@ import i18n from "@/i18n";
 import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
 import LoginPage from "@/pages/LoginPage";
 import ApplicationPage from "@/pages/public/ApplicationPage";
+import { UserRole } from "@/types/enums";
 import type { JobPublicRead } from "@/types/jobs";
+import { clearAuthPrefillEmail } from "@/utils/authPrefill";
 
 const { mockSubmit, auth } = vi.hoisted(() => ({
   mockSubmit: vi.fn(),
   auth: {
-    user: null,
+    user: null as { role: string; email: string } | null,
     isAuthenticated: false,
     isInitializing: false,
     login: vi.fn(),
@@ -52,8 +54,20 @@ function conflict(detail: object) {
 }
 
 function Where() {
-  const { pathname, search } = useLocation();
-  return <p data-testid="where">{`${pathname}${search}`}</p>;
+  const { pathname, search, state } = useLocation();
+  return (
+    <p data-testid="where" data-state={JSON.stringify(state ?? null)}>
+      {`${pathname}${search}`}
+    </p>
+  );
+}
+
+/**
+ * Router state is history.state, which GA4's history listener pushes into
+ * window.dataLayer (review of #1340): the address must never ride there.
+ */
+function expectNoAddressInRouterState() {
+  expect(screen.getByTestId("where").dataset.state ?? "").not.toMatch(/example\.com/i);
 }
 
 async function applyAndSubmit(email = "Dana@example.com") {
@@ -107,6 +121,9 @@ describe("a guest whose address already has an account (409 email_already_regist
       conflict({ error_code: "email_already_registered" }),
     );
     auth.login.mockReset();
+    auth.user = null;
+    auth.isAuthenticated = false;
+    clearAuthPrefillEmail();
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   });
 
@@ -139,6 +156,7 @@ describe("a guest whose address already has an account (409 email_already_regist
 
     const email = await screen.findByLabelText(t("auth:login.emailLabel"));
     expect(email).toHaveValue("Dana@example.com");
+    expectNoAddressInRouterState();
     auth.login.mockResolvedValueOnce(undefined);
     fireEvent.change(screen.getByLabelText(t("auth:login.passwordLabel")), {
       target: { value: "CorrectHorse1!" },
@@ -163,6 +181,19 @@ describe("a guest whose address already has an account (409 email_already_regist
     fireEvent.click(forgot);
 
     expect(await screen.findByRole("textbox")).toHaveValue("Dana@example.com");
+    expectNoAddressInRouterState();
+  });
+
+  it("hands the address over once: the next visit to the sign-in form starts empty", async () => {
+    await applyAndSubmit();
+
+    fireEvent.click(
+      await screen.findByRole("link", { name: t("publicJobs:accountExists.forgotPassword") }),
+    );
+    expect(await screen.findByRole("textbox")).toHaveValue("Dana@example.com");
+    // The reset page links back to sign-in; the address was already taken.
+    fireEvent.click(screen.getByRole("link", { name: t("auth:forgotPassword.backToLogin") }));
+    expect(await screen.findByLabelText(t("auth:login.emailLabel"))).toHaveValue("");
   });
 
   it("can go back to the form, everything kept, to use another address", async () => {
@@ -182,5 +213,18 @@ describe("a guest whose address already has an account (409 email_already_regist
     expect(email).toHaveValue("Dana@example.com");
     await waitFor(() => expect(email).toHaveFocus());
     expect(document.getElementById("full_name")).toHaveValue("דנה כהן");
+  });
+
+  it("a signed-in candidate isn't sent to sign in: the refusal stays on the email field", async () => {
+    auth.user = { role: UserRole.CANDIDATE, email: "dana@example.com" };
+    auth.isAuthenticated = true;
+    await applyAndSubmit();
+
+    expect(
+      await screen.findByText(t("publicJobs:application.errors.emailAlreadyRegistered")),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: t("publicJobs:accountExists.title") }),
+    ).toBeNull();
   });
 });
