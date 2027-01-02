@@ -4,8 +4,8 @@
  * shell treats as a workspace is cut off at the screen's height with no
  * scrollbar: the company page with a long jobs list was (2026-12-28).
  */
-import { render } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { act, fireEvent, render } from "@testing-library/react";
+import { Link, MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import AppShell from "@/components/layout/AppShell";
@@ -53,5 +53,36 @@ describe("which admin pages scroll in <main>", () => {
     const classes = mainClasses(path);
     expect(classes).toContain("overflow-hidden");
     expect(classes).not.toContain("overflow-y-auto");
+  });
+});
+
+describe("where <main> starts when the page changes", () => {
+  function shellAt(path: string) {
+    const view = render(
+      <MemoryRouter initialEntries={[path]}>
+        <AppShell>
+          <Link to="/admin/candidates/5">person</Link>
+          <Link to="/admin/jobs/44">next job</Link>
+        </AppShell>
+      </MemoryRouter>,
+    );
+    const main = () => view.container.querySelector("main") as HTMLElement;
+    return { view, main };
+  }
+
+  it("opens a person at the top even from a list scrolled far down (its own <main>)", async () => {
+    const { view, main } = shellAt("/admin/candidates");
+    const listMain = main();
+    listMain.scrollTop = 3000;
+    await act(async () => fireEvent.click(view.getByText("person")));
+    expect(main()).not.toBe(listMain);
+    expect(main().scrollTop).toBe(0);
+  });
+
+  it("keeps the job page's <main> between jobs, as its split pane expects", async () => {
+    const { view, main } = shellAt("/admin/jobs/43");
+    const jobMain = main();
+    await act(async () => fireEvent.click(view.getByText("next job")));
+    expect(main()).toBe(jobMain);
   });
 });

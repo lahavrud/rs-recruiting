@@ -401,6 +401,11 @@ function isSplitPaneWorkspacePath(pathname: string): boolean {
   return /^\/admin\/(applications|jobs)\/\d+$/.test(pathname);
 }
 
+/** A person's page, /admin/candidates/:id. */
+function isPersonPath(pathname: string): boolean {
+  return /^\/admin\/candidates\/\d+$/.test(pathname);
+}
+
 /* ── Shell ───────────────────────────────────────────────────────────────── */
 function ShellContent({ children }: Props) {
   const { isAuthenticated } = useAuth();
@@ -442,11 +447,13 @@ function ShellContent({ children }: Props) {
   const isPublicShell = isPublicShellPath(pathname);
 
   if (isAuthenticated && !isPublicShell) {
-    // Strip a trailing numeric :id segment so a record route (e.g.
-    // /admin/candidates/123) shares its key with the list route
-    // (/admin/candidates) — switching between them shouldn't remount the
-    // page and lose list state/scroll position.
-    const pageKey = pathname.replace(/\/\d+$/, "");
+    // <main> is re-keyed when the page family changes, which remounts it at
+    // the top. A trailing numeric id is stripped so a record shares its list's
+    // key: the job page's split pane (/admin/jobs/43 -> /44) keeps its <main>
+    // between jobs. A person's page is a plain page with its own key, so it
+    // always opens at the top, even from a list scrolled far down (a kept
+    // <main> would carry that scrollTop over).
+    const pageKey = isPersonPath(pathname) ? pathname : pathname.replace(/\/\d+$/, "");
     const splitPane = isSplitPaneWorkspacePath(pathname);
     return (
       <>
