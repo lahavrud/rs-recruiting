@@ -10,6 +10,7 @@ export default function CandidateContact({ name, phone, email }: { name: string;
   return (
     <ContactLinks
       name={name}
+      greet={name}
       phone={phone}
       email={email}
       edge="end"

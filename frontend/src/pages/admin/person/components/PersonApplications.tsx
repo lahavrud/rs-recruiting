@@ -90,8 +90,8 @@ function ApplicationItem({
       </p>
       <Notes appId={app.id} />
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-        {/* The row's name is its job, as on the CV buttons beside it. */}
-        {wa && <ContactItem kind="whatsapp" href={wa} label={t("admin:person.applications.whatsapp")} name={app.job.title} tipAlign="start" />}
+        {/* The row's name is its job, as on the CV buttons beside it. Pulled out by the button's inset, so the glyph sits on the content edge like the header's icons. */}
+        {wa && <ContactItem kind="whatsapp" href={wa} label={t("admin:person.applications.whatsapp")} name={app.job.title} tipAlign="start" className="-ms-2" />}
         {cv ? (
           <ResumeButton
             resumePath={cv}

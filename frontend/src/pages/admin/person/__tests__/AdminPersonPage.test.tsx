@@ -110,6 +110,8 @@ describe("AdminPersonPage", () => {
     expect(text(screen.getByRole("link", { name: "וואטסאפ על המשרה: מנהל אחזקה" }))).toBe(
       "היי דנה, כאן RS Recruiting בנוגע למשרת מנהל אחזקה. יש לך כמה דקות לשיחה קצרה?",
     );
+    // Pulled out by the button's inset, so its glyph sits on the content edge.
+    expect(screen.getByRole("link", { name: "וואטסאפ על המשרה: מנהל אחזקה" })).toHaveClass("-ms-2");
     expect(text(screen.getByRole("link", { name: "וואטסאפ על המשרה: טכנאי מיזוג" }))).toBe(
       "היי דנה, כאן RS Recruiting בנוגע למשרת טכנאי מיזוג. יש לך כמה דקות לשיחה קצרה?",
     );

@@ -32,6 +32,7 @@ export default function PersonHeader({ person }: { person: CandidateAdminDetail 
           {/* No one job is in context here, so the chat opens with a plain greeting; each application below has its own. */}
           <ContactLinks
             name={name}
+            greet={name}
             phone={person.phone}
             email={person.email}
             linkedinUrl={person.linkedin_url}

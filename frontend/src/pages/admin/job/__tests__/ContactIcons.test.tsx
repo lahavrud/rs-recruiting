@@ -88,12 +88,12 @@ describe("ContactIcons: one order, and WhatsApp opens with a message (admin audi
 
 describe("ContactLinks", () => {
   it("skips what's missing without changing the order", () => {
-    render(<ContactLinks name="דנה לוי" email="d@x.co" linkedinUrl="https://linkedin.com/in/d" />);
+    render(<ContactLinks name="דנה לוי" greet="דנה לוי" email="d@x.co" linkedinUrl="https://linkedin.com/in/d" />);
     expect(hrefs(screen.getByRole("group"))).toEqual(["mailto:d@x.co", "https://linkedin.com/in/d"]);
   });
 
   it("greets with a plain message where no job is in context, and greets someone else when asked", () => {
-    const { unmount } = render(<ContactLinks name="דנה לוי" phone="0501234567" />);
+    const { unmount } = render(<ContactLinks name="דנה לוי" greet="דנה לוי" phone="0501234567" />);
     expect(textOf(screen.getByRole("link", { name: named("whatsapp") }).getAttribute("href"))).toBe("היי דנה, כאן RS Recruiting.");
     unmount();
     render(<ContactLinks name="מגן אבטחה" greet="" phone="0501234567" />);
@@ -101,16 +101,49 @@ describe("ContactLinks", () => {
     expect(textOf(wa.getAttribute("href"))).toBe("היי, כאן RS Recruiting.");
   });
 
+  it("never greets by the group's name: with no one to greet, the chat greets no one", () => {
+    render(<ContactLinks name="מגן אבטחה" greet={undefined} phone="0501234567" />);
+    const href = screen.getByRole("link", { name: `${i18n.t("admin:jobPage.contact.whatsapp")}: מגן אבטחה` }).getAttribute("href");
+    expect(textOf(href)).toBe("היי, כאן RS Recruiting.");
+  });
+
   const tip = (link: HTMLElement) => link.querySelector("span[aria-hidden='true']");
 
   it("opens the tip of the icon at the group's edge inward, whichever icon is there", () => {
-    const { unmount } = render(<ContactLinks name="דנה" phone="0501234567" email="d@x.co" edge="start" />);
+    const { unmount } = render(<ContactLinks name="דנה" greet="דנה" phone="0501234567" email="d@x.co" edge="start" />);
     let links = within(screen.getByRole("group")).getAllByRole("link");
     expect(tip(links[0])).toHaveClass("start-0");
     expect(links.slice(1).some((a) => tip(a)?.classList.contains("start-0") || tip(a)?.classList.contains("end-0"))).toBe(false);
     unmount();
-    render(<ContactLinks name="דנה" email="d@x.co" edge="start" />);
+    render(<ContactLinks name="דנה" greet="דנה" email="d@x.co" edge="start" />);
     links = within(screen.getByRole("group")).getAllByRole("link");
     expect(tip(links[0])).toHaveClass("start-0");
+  });
+});
+
+describe("ContactIcons: the tip at the content edge opens inward at every width", () => {
+  const tip = (link: HTMLElement) => link.querySelector("span[aria-hidden='true']");
+
+  it("pins the first icon's tip to the start edge on a phone and the last one's to the end edge when wide", () => {
+    render(<ContactIcons app={app(true)} />);
+    const links = within(screen.getByRole("group")).getAllByRole("link");
+    expect(links[0]).toHaveClass("max-wide:[&>span]:start-0");
+    expect(links[0]).not.toHaveClass("wide:[&>span]:end-0");
+    const last = links[links.length - 1];
+    // The suppressed address is last here: its long tip ran off a 400px screen on keyboard focus.
+    expect(last).toHaveAccessibleName(/^לא נשלחים מיילים לכתובת הזו:/);
+    expect(last).toHaveClass("wide:[&>span]:end-0");
+    expect(last).not.toHaveClass("max-wide:[&>span]:start-0");
+    // The per-layout edge is on the link, so the tip itself carries no fixed one.
+    for (const link of links) {
+      expect(tip(link)).not.toHaveClass("start-0");
+      expect(tip(link)).not.toHaveClass("end-0");
+    }
+  });
+
+  it("gives a lone icon both edges, one per layout", () => {
+    render(<ContactLinks name="דנה" greet="דנה" email="d@x.co" edge={{ narrow: "start", wide: "end" }} />);
+    const link = screen.getByRole("link");
+    expect(link).toHaveClass("max-wide:[&>span]:start-0", "wide:[&>span]:end-0");
   });
 });
