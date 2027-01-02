@@ -6,7 +6,7 @@ Dark luxury boutique aesthetic. Every color from the token system — **no hardc
 
 ### Layers (design system)
 
-`design/` (tokens: `tokens.css`, `theme-admin.css`, `theme-paper.css`, imported by `index.css`; `motion.ts`, `interactive.ts`, `cx.ts`, `useThemeScope.ts`) -> primitives (`components/ui/`; lucide only in `Icon/`, Radix only here) -> admin patterns (`components/admin/{patterns,status,shell}`; no pages, no services) -> features (`pages/admin/<feature>/`; services only from `use*.ts`). `eslint.layers.js` enforces the imports, and in the admin and the primitives bans white/NN, `text-[Npx]`, raw surfaces (`bg-card`, `admin-*`, `paper*`), hex, physical sides (`ml`, `text-right`; `left-1/2` centring is fine), stage hues outside the stage map, `<svg>` outside `Icon/` and `title=` (on DOM tags and on components like `Button` or `Link` that pass it on; `TITLE_PROP_OK` names the components whose `title` is a heading). Files that still break a guard are in its `LEGACY` list (a warning there): fix a file, delete it from the list. A clickable DOM element without an `interactive.*`/`buttonClass` class is a warning. Flat config replaces rule options per block, so build any new `no-restricted-imports` block with `restricted()`.
+`design/` (tokens: `tokens.css`, `theme-admin.css`, `theme-paper.css`, imported by `index.css`; `motion.ts`, `interactive.ts`, `cx.ts`, `useThemeScope.ts`) -> primitives (`components/ui/`; lucide only in `Icon/`, Radix only here) -> admin patterns (`components/admin/{patterns,status,shell}`; no pages, no services) -> features (`pages/admin/<feature>/`; services only from `use*.ts`). `eslint.layers.js` enforces the imports, and in the admin, the app shell (`components/layout`) and the primitives bans white/NN, `text-[Npx]`, raw surfaces (`bg-card`, `admin-*`, `paper*`), hex, physical sides (`ml`, `text-right`; `left-1/2` centring is fine), stage hues outside the stage map, `<svg>` outside `Icon/` and `title=` (on DOM tags and on components like `Button` or `Link` that pass it on; `TITLE_PROP_OK` names the components whose `title` is a heading). Files that still break a guard are in its `LEGACY` list (a warning there): fix a file, delete it from the list. A clickable DOM element without an `interactive.*`/`buttonClass` class is a warning. Flat config replaces rule options per block, so build any new `no-restricted-imports` block with `restricted()`.
 
 ### Color tokens (`design/tokens.css` `@theme`)
 
@@ -101,8 +101,8 @@ route), never the public 404.
 | Condition | Shell |
 |---|---|
 | `/`, auth pages (`/login`, `/register`, …), `/admin/mfa-setup` | Bare |
-| Authenticated (any role) | Header + Sidebar + `bg-page` |
-| Unauthenticated (public) | `PublicHeader` + `bg-page` |
+| Authenticated (any role) | Header + Sidebar + `bg-page` (painted with the `chrome*` tokens: the site's near-black bar, the admin's text and hairlines; in the admin, log out sits in the nav's foot and the bar has no email or role) |
+| Unauthenticated (public) | `PublicShell` (`PublicHeader`, `PublicFooter`; LEGACY until the public redesign) + `bg-page` |
 
 Removed admin routes (`/admin/jobs`, `/admin/review`, `/admin/applications`) redirect to their new home through `pages/admin/legacyRoutes.ts`, one list read by `App.tsx` and its tests; when you remove an admin route, add it there so old bookmarks and emails don't 404. The old application record, `/admin/applications/:id`, needs a fetch to learn its job, so `ApplicationRecordRoute` redirects it instead (job skeleton while loading, `AdminNotFoundPage` for an unknown id, history replaced).
 

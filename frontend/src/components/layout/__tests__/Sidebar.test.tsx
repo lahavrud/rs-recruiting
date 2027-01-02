@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -86,16 +86,23 @@ describe("Sidebar", () => {
   it("collapses to an icon rail on the job page only", () => {
     const { container, unmount } = renderWith(UserRole.ADMIN, "/admin/jobs/12");
     expect(container.querySelector("aside")).toHaveClass("md:w-14");
-    // Items keep accessible names and tooltips while the label is hidden.
-    const companies = screen.getByRole("link", { name: /חברות/ });
-    expect(companies).toHaveAttribute("title", "חברות");
+    // Items keep their accessible names while the label is hidden, and a tooltip (not a native
+    // title, which keyboard and touch never show) shows the label beside the icon.
+    const companies = screen.getByRole("link", { name: "חברות" });
+    expect(companies).not.toHaveAttribute("title");
+    const tip = companies.querySelector("[data-tooltip]");
+    expect(tip).toHaveTextContent("חברות");
+    expect(tip).toHaveClass("group-focus-visible:opacity-100", "max-md:hidden");
     // The label is only visually hidden, so the name stays the label (WCAG 2.5.3).
-    expect(screen.getByText("חברות")).toHaveClass("md:sr-only");
+    expect(within(companies).getByText("חברות", { ignore: '[aria-hidden="true"]' })).toHaveClass("md:sr-only");
+    // The jobs tooltip reads as its name does: the rail shows the count only as a dot.
+    expect(screen.getByRole("link", { name: "משרות 5" }).querySelector("[data-tooltip]")).toHaveTextContent("משרות 5");
+    expect(screen.getByRole("button", { name: "התנתקות" }).querySelector("[data-tooltip]")).toHaveTextContent("התנתקות");
     unmount();
     const home = renderWith(UserRole.ADMIN, "/admin");
     expect(home.container.querySelector("aside")).not.toHaveClass("md:w-14");
     // Expanded, the visible label is the name, so no tooltip repeats it.
-    expect(screen.getByRole("link", { name: /חברות/ })).not.toHaveAttribute("title");
+    expect(screen.getByRole("link", { name: "חברות" }).querySelector("[data-tooltip]")).toBeNull();
   });
 
   it("collapses on the old record's address, which lands on the job page", () => {
@@ -207,5 +214,44 @@ describe("person search", () => {
     const foot = settings.closest("ul");
     expect(foot).toHaveClass("mt-auto");
     expect(foot?.querySelectorAll("a")).toHaveLength(1);
+  });
+});
+
+// Audit R5 (2027-01): the admin bar's role pill and email went, and log out moved out of the
+// phone's most-tapped corner into the nav's foot, the one place for it at every width.
+describe("the admin account: log out in the nav's foot", () => {
+  it("logs out from the foot, under settings, and the admin bar has no log out, email or role", () => {
+    const { container } = renderWith(UserRole.ADMIN, "/admin", <PhoneShell />);
+    const header = container.querySelector("header") as HTMLElement;
+    expect(within(header).queryByText("התנתקות")).not.toBeInTheDocument();
+    expect(within(header).queryByText("a@b.c")).not.toBeInTheDocument();
+    expect(within(header).queryByText("מנהל מערכת")).not.toBeInTheDocument();
+
+    const logout = screen.getByRole("button", { name: "התנתקות" });
+    expect(logout.closest("ul")).toBe(screen.getByRole("link", { name: "הגדרות" }).closest("ul"));
+  });
+
+  it("calls logout", () => {
+    const logout = vi.fn();
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <AuthContext.Provider
+          value={{ user: { id: 1, email: "a@b.c", role: UserRole.ADMIN, mfaEnabled: true }, isAuthenticated: true, isInitializing: false, isLoggingOut: false, logout } as unknown as AuthContextType}
+        >
+          <Sidebar isOpen={false} onClose={vi.fn()} />
+        </AuthContext.Provider>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "התנתקות" }));
+    expect(logout).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the company and candidate bars their email, role and log out", () => {
+    renderWith(UserRole.COMPANY, "/company/jobs", <PhoneShell />);
+    const header = document.querySelector("header") as HTMLElement;
+    expect(within(header).getByText("a@b.c")).toBeInTheDocument();
+    expect(within(header).getByText("חברה")).toBeInTheDocument();
+    expect(within(header).getByRole("button", { name: "התנתקות" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "התנתקות" })).toHaveLength(1);
   });
 });

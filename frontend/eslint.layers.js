@@ -82,6 +82,8 @@ export const LEGACY = [
   "src/components/admin/ActivityTimeline.tsx",
   "src/components/admin/StatusSegmentedControl.tsx",
   "src/components/admin/workspace/StagePipeline.tsx",
+  // The public site's header and footer: redesigned with the public site, not before.
+  "src/components/layout/PublicShell.tsx",
   "src/components/ui/CheckboxField.tsx",
   "src/components/ui/CookieConsent.tsx",
   "src/components/ui/Dialog.tsx",
@@ -184,7 +186,7 @@ const ALL = Object.keys(G);
 const syntax = (keys, severity = "error") => [severity, ...keys.flatMap((k) => G[k])];
 const without = (...drop) => ALL.filter((k) => !drop.includes(k));
 
-const SCOPED = ["src/pages/admin/**/*.{ts,tsx}", "src/components/admin/**/*.{ts,tsx}", UI];
+const SCOPED = ["src/pages/admin/**/*.{ts,tsx}", "src/components/admin/**/*.{ts,tsx}", "src/components/layout/**/*.{ts,tsx}", UI];
 /** Where stage hues may be named: the one stage map and the status patterns. */
 const STAGE_OK = ["src/components/admin/workspace/workspaceStages.ts", "src/components/admin/status/**/*.{ts,tsx}"];
 
@@ -333,7 +335,7 @@ export const layerConfigs = [
       ]
     : []),
 
-  // Class and markup guards in the admin and the primitives.
+  // Class and markup guards in the admin, the app shell and the primitives.
   { files: SCOPED, ignores: [...LEGACY, ...STAGE_OK, ICON, ...TESTS], rules: { "no-restricted-syntax": syntax(ALL) } },
   { files: STAGE_OK, ignores: [...LEGACY, ...TESTS], rules: { "no-restricted-syntax": syntax(without("stage")) } },
   { files: [ICON], ignores: [...LEGACY, ...TESTS], rules: { "no-restricted-syntax": syntax(without("svg")) } },
