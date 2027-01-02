@@ -40,7 +40,6 @@ export interface CandidateAdminRead {
   email: string;
   phone: string | null;
   resume_path: string | null;
-  resume_summary: string | null;
   linkedin_url: string | null;
   created_at: string;
   deleted_at: string | null;

@@ -113,7 +113,10 @@ async def test_leaves_a_profile_holding_a_different_cv(
 
     assert result.resume_path == NEW
     assert result.candidate.resume_path == "resumes/newer.pdf"
-    assert result.candidate.resume_summary == "old summary"
+    profile = await session.get(CandidateProfile, result.candidate_id)
+    assert profile is not None
+    await session.refresh(profile)
+    assert profile.resume_summary == "old summary"
     enqueue.assert_not_awaited()
     storage.delete_file.assert_awaited_once_with(OLD)
 

@@ -168,14 +168,21 @@ class Settings(BaseSettings):
 
     # Named for the retired resume-matching embeddings. ``embedding_provider``
     # and ``embedding_api_key`` still select and authenticate the CV summary
-    # (core/services/generation.py). The API key is a third-party key stored in
-    # SSM (/rs-recruiting/prod/EMBEDDING_API_KEY), never an AWS key.
+    # (core/services/generation.py), when ``cv_summary_enabled``. The API key
+    # is a third-party key stored in SSM (/rs-recruiting/prod/EMBEDDING_API_KEY),
+    # never an AWS key.
     # ``embedding_dim`` sizes the unused Vector columns until they are dropped;
     # ``embedding_model`` is no longer read.
     embedding_provider: Literal["cohere", "fake"] = "fake"
     embedding_model: str = "embed-v4.0"
     embedding_api_key: Optional[str] = None
     embedding_dim: int = 1536
+    # Whether match_candidate_task asks the provider above for the one-line CV
+    # summary. Off since 2027-01-02 (Lahav: no one-line summary in the admin,
+    # stop the Cohere call for now): the task stores the CV text only and
+    # leaves the summaries already stored alone. Turning it back on is
+    # CV_SUMMARY_ENABLED=true (an SSM parameter in prod), not a code change.
+    cv_summary_enabled: bool = False
 
     # Frontend
     frontend_base_url: str = "http://localhost:3000"

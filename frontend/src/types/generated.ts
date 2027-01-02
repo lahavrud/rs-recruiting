@@ -2461,8 +2461,6 @@ export interface components {
             phone: string | null;
             /** Resume Path */
             resume_path: string | null;
-            /** Resume Summary */
-            resume_summary?: string | null;
             /** Tos Accepted At */
             tos_accepted_at: string | null;
             /** Tos Version */
@@ -2510,8 +2508,6 @@ export interface components {
             phone: string | null;
             /** Resume Path */
             resume_path: string | null;
-            /** Resume Summary */
-            resume_summary?: string | null;
             /** Tos Accepted At */
             tos_accepted_at: string | null;
             /** Tos Version */
@@ -2767,8 +2763,6 @@ export interface components {
             phone: string | null;
             /** Resume Path */
             resume_path: string | null;
-            /** Resume Summary */
-            resume_summary?: string | null;
             /**
              * Status Emails Off At
              * @description When the candidate stopped the status-update emails (decline, job closed); null while they are sent.
@@ -2871,8 +2865,6 @@ export interface components {
          * @description Company-facing view of an application for a job they own.
          */
         CompanyApplicationRead: {
-            /** Ai Review */
-            ai_review?: string | null;
             candidate: components["schemas"]["CompanyApplicationCandidateRead"];
             /** Candidate Id */
             candidate_id: number;

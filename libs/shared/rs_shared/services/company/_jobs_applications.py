@@ -73,7 +73,6 @@ async def list_job_applications(
             status=app.status.value,
             created_at=app.created_at,
             updated_at=app.updated_at,
-            ai_review=app.candidate.resume_summary,
             candidate=CompanyApplicationCandidateRead(
                 id=app.candidate.id or 0,
                 full_name=app.candidate.full_name,
@@ -174,7 +173,6 @@ async def update_application_status(
         status=app.status.value,
         created_at=app.created_at,
         updated_at=app.updated_at,
-        ai_review=app.candidate.resume_summary,
         candidate=CompanyApplicationCandidateRead(
             id=app.candidate.id or 0,
             full_name=app.candidate.full_name,

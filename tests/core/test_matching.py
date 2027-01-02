@@ -1,4 +1,4 @@
-"""Tests for the CV summary task and the retired embed task (core/matching.py)."""
+"""Tests for the CV text/summary task and the retired embed task (core/matching.py)."""
 
 import io
 import logging
@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from docx import Document
 
+from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.matching import (
     _extension_of,
     embed_job_task,
@@ -20,8 +21,14 @@ from rs_shared.models import (
 from tests.conftest import TestSessionLocal
 
 # ---------------------------------------------------------------------------
-# embed_job_task (retired) / match_candidate_task (CV summary)
+# embed_job_task (retired) / match_candidate_task (CV text, optional summary)
 # ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def summary_on(monkeypatch):
+    """CV summaries enabled (``CV_SUMMARY_ENABLED``; off by default)."""
+    monkeypatch.setattr(settings, "cv_summary_enabled", True)
 
 
 def _make_resume_docx(text: str) -> bytes:
@@ -97,7 +104,7 @@ def _storage_returning(content: bytes) -> MagicMock:
 
 @pytest.mark.asyncio
 async def test_match_candidate_task_summarizes_resume_without_embedding(
-    company_profile,
+    company_profile, summary_on
 ):
     """Extracts the CV text and stores its summary; nothing is embedded."""
     candidate_id = await _make_candidate_with_resume()
@@ -120,6 +127,101 @@ async def test_match_candidate_task_summarizes_resume_without_embedding(
         assert candidate.parsed_text and "Python" in candidate.parsed_text
         assert candidate.resume_summary == "סיכום לדוגמה"  # FakeGenerationProvider
         assert candidate.embedding is None
+
+
+def _generation_spy() -> MagicMock:
+    generation = MagicMock()
+    generation.summarize_resume = AsyncMock(return_value="סיכום חדש")
+    return generation
+
+
+@pytest.mark.asyncio
+async def test_match_candidate_task_off_by_default_stores_text_without_a_summary(
+    company_profile,
+):
+    """By default (summaries off) the CV text is stored and no generation
+    provider is asked: no Cohere request, no summary written."""
+    assert settings.cv_summary_enabled is False
+    candidate_id = await _make_candidate_with_resume()
+    storage = _storage_returning(_make_resume_docx("Python backend developer."))
+    generation = _generation_spy()
+
+    with (
+        patch("rs_shared.core.matching.async_session", TestSessionLocal),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider", return_value=storage
+        ),
+        patch(
+            "rs_shared.core.services.generation.get_generation_provider",
+            return_value=generation,
+        ) as factory,
+    ):
+        await match_candidate_task(candidate_id)
+
+    factory.assert_not_called()
+    generation.summarize_resume.assert_not_called()
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.parsed_text and "Python" in candidate.parsed_text
+        assert candidate.resume_summary is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("fields", "content"),
+    [
+        # A CV with text: the text is refreshed, the summary kept.
+        (
+            dict(resume_path="uploads/resumes/keep.docx", resume_filename="keep.docx"),
+            "docx",
+        ),
+        # A CV that yields no text (legacy .doc), and no CV at all: the text
+        # is cleared as before, but a stored summary is never overwritten.
+        (
+            dict(
+                resume_path="uploads/resumes/legacy.doc", resume_filename="legacy.doc"
+            ),
+            "doc",
+        ),
+        (dict(), None),
+    ],
+    ids=["text", "no-text", "no-cv"],
+)
+async def test_match_candidate_task_off_keeps_a_stored_summary(
+    test_db, fields, content
+):
+    """With summaries off an existing summary stays as it is (it may be used
+    later); only the upload path clears a replaced CV's summary."""
+    candidate_id = await _make_candidate(
+        parsed_text="old text", resume_summary="סיכום קיים", **fields
+    )
+    storage = _storage_returning(
+        _make_resume_docx("Python developer.")
+        if content == "docx"
+        else b"\xd0\xcf\x11\xe0 legacy binary doc"
+    )
+    generation = _generation_spy()
+
+    with (
+        patch("rs_shared.core.matching.async_session", TestSessionLocal),
+        patch(
+            "rs_shared.core.services.storage.get_storage_provider", return_value=storage
+        ),
+        patch(
+            "rs_shared.core.services.generation.get_generation_provider",
+            return_value=generation,
+        ),
+    ):
+        await match_candidate_task(candidate_id)
+
+    generation.summarize_resume.assert_not_called()
+    async with TestSessionLocal() as s:
+        candidate = await s.get(CandidateProfile, candidate_id)
+        assert candidate.resume_summary == "סיכום קיים"
+        if content == "docx":
+            assert candidate.parsed_text and "Python" in candidate.parsed_text
+        else:
+            assert candidate.parsed_text is None
 
 
 @pytest.mark.asyncio
@@ -178,7 +280,9 @@ async def _make_candidate(**fields) -> int:
 
 
 @pytest.mark.asyncio
-async def test_match_candidate_task_without_resume_clears_a_stale_summary(test_db):
+async def test_match_candidate_task_without_resume_clears_a_stale_summary(
+    test_db, summary_on
+):
     """A summary left from a removed CV (e.g. before removal cleared it) goes."""
     candidate_id = await _make_candidate(
         parsed_text="old text", resume_summary="סיכום ישן"
@@ -194,7 +298,9 @@ async def test_match_candidate_task_without_resume_clears_a_stale_summary(test_d
 
 
 @pytest.mark.asyncio
-async def test_match_candidate_task_without_text_clears_a_stale_summary(test_db):
+async def test_match_candidate_task_without_text_clears_a_stale_summary(
+    test_db, summary_on
+):
     """A CV that yields no text (legacy .doc) leaves no earlier CV's summary."""
     candidate_id = await _make_candidate(
         resume_path="uploads/resumes/legacy.doc",
@@ -220,7 +326,7 @@ async def test_match_candidate_task_without_text_clears_a_stale_summary(test_db)
 
 @pytest.mark.asyncio
 async def test_match_candidate_task_failed_summary_propagates_and_writes_nothing(
-    company_profile,
+    company_profile, summary_on
 ):
     """A failed summary call raises (so SQS retries) and rolls the text back;
     the upload already cleared the old summary, so none is shown meanwhile."""
@@ -278,7 +384,7 @@ async def _run_racing(candidate_id: int, concurrent) -> None:
 
 @pytest.mark.asyncio
 async def test_match_candidate_task_does_not_restore_a_removed_cvs_summary(
-    company_profile,
+    company_profile, summary_on
 ):
     """The CV is removed while the summary is generated: the task must not
     write the old CV's text and summary back."""
@@ -303,7 +409,7 @@ async def test_match_candidate_task_does_not_restore_a_removed_cvs_summary(
 
 @pytest.mark.asyncio
 async def test_match_candidate_task_does_not_restore_a_scrubbed_profiles_summary(
-    company_profile,
+    company_profile, summary_on
 ):
     """The profile is deleted (PII scrub) while the summary is generated: the
     tombstone must stay without the CV's text and summary."""
@@ -342,7 +448,7 @@ def test_extension_of(name, expected):
 
 @pytest.mark.asyncio
 async def test_match_candidate_task_skips_an_erased_profile_before_any_cv_read(
-    company_profile,
+    company_profile, summary_on
 ):
     """A profile erased while the task waited in the queue: its CV is neither
     downloaded nor sent to the summary provider."""

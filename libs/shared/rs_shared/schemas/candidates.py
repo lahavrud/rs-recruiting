@@ -161,7 +161,6 @@ class CandidateProfileRead(BaseModel):
     email: str
     phone: str | None
     resume_path: str | None
-    resume_summary: str | None = None
     linkedin_url: str | None
     consent_given_at: datetime | None
     consent_policy_version: str | None
@@ -211,7 +210,6 @@ class CandidateAdminRead(BaseModel):
     email: str
     phone: str | None
     resume_path: str | None
-    resume_summary: str | None = None
     linkedin_url: str | None
     consent_given_at: datetime | None
     consent_policy_version: str | None

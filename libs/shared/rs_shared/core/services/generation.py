@@ -3,7 +3,8 @@
 An ABC, a concrete Cohere provider, a fake for dev/test, and a
 ``get_generation_provider()`` factory selected by ``settings``. Reads the
 ``embedding_provider``/``embedding_api_key`` settings, named for the job and CV
-embeddings this key used to serve too.
+embeddings this key used to serve too. ``match_candidate_task`` calls it only
+when ``settings.cv_summary_enabled`` (off by default since 2027-01-02).
 """
 
 import logging
