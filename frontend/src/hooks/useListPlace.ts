@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { useLocation, useNavigationType } from "react-router-dom";
 
@@ -29,9 +29,17 @@ export const MAX_PLACES = 10;
 
 const placeId = (scope: string, key: string) => `${scope}|${key}`;
 
+/**
+ * Bumped by every reset. A list still on screen when places are reset (an erase from the search
+ * dialog opened over it) holds rows from before the change; it keeps no place when it leaves
+ * unless it has since loaded page 1 again or said its rows are current (`markCurrent`).
+ */
+let generation = 0;
+
 /** Forgets every kept place: on logout, and after a change that leaves kept rows wrong. */
 export function resetListPlaces(): void {
   places.clear();
+  generation += 1;
 }
 
 /** The admin shell's scroll container: plain pages scroll in `<main>`, not the window. */
@@ -50,11 +58,19 @@ function scrollPane(): HTMLElement | null {
  * set in a layout effect, once the restored rows are in the DOM and before the first paint, so
  * nothing jumps; it is an instant set, never a smooth scroll (reduced motion has nothing to skip).
  */
+export interface KeptInfiniteListResult<T> extends UseInfiniteListResult<T> {
+  /**
+   * The rows on screen are current after a reset of the kept places: call it once the list has
+   * applied a change itself (its own row menu's erase), so it keeps its place when it leaves.
+   */
+  markCurrent: () => void;
+}
+
 export function useKeptInfiniteList<T>(
   scope: string,
   fetcher: CursorFetcher<T>,
   options: Omit<UseInfiniteListOptions<T>, "initial"> = {},
-): UseInfiniteListResult<T> {
+): KeptInfiniteListResult<T> {
   const location = useLocation();
   const navigationType = useNavigationType();
   // Decided once, on mount: a later render (a filter change) must not restore again.
@@ -63,10 +79,26 @@ export function useKeptInfiniteList<T>(
     const place = places.get(placeId(scope, location.key));
     return place && place.search === location.search ? place : null;
   });
-  const list = useInfiniteList(fetcher, {
+  // The generation the rows on screen are from: the mount's (fresh or restored rows), then that
+  // of each page 1 as it lands, taken when its request started (one in flight across a reset may
+  // hold the rows from before it).
+  const seen = useRef(generation);
+  const tracked = useCallback<CursorFetcher<T>>(
+    async (cursor) => {
+      const at = generation;
+      const page = await fetcher(cursor);
+      if (cursor == null) seen.current = at;
+      return page;
+    },
+    [fetcher],
+  );
+  const list = useInfiniteList(tracked, {
     ...options,
     initial: restored?.list as ListSnapshot<T> | undefined,
   });
+  const markCurrent = useCallback(() => {
+    seen.current = generation;
+  }, []);
 
   // The entry the list is on when it leaves: a filter change replaces the entry (a new key).
   const where = useRef({ key: location.key, search: location.search });
@@ -91,6 +123,8 @@ export function useKeptInfiniteList<T>(
       const scrollTop = pane?.isConnected ? pane.scrollTop : lastTop;
       const id = placeId(scope, where.current.key);
       places.delete(id);
+      // Rows from before a reset (an erase elsewhere): keep no place, so Back loads afresh.
+      if (seen.current !== generation) return;
       // Not settled (page 1 loading, failed, or refetching for a new filter): keep no place, so
       // Back loads this entry afresh instead of seeding a list that would never fetch.
       const list = snapshot.current();
@@ -101,5 +135,5 @@ export function useKeptInfiniteList<T>(
     };
   }, [scope, restoreTop]);
 
-  return list;
+  return { ...list, markCurrent };
 }

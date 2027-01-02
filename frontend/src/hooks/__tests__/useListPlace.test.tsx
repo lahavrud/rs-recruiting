@@ -49,6 +49,9 @@ function SearchedList() {
       <button type="button" onClick={list.reload}>
         reload
       </button>
+      <button type="button" onClick={list.markCurrent}>
+        current
+      </button>
     </>
   );
 }
@@ -227,6 +230,53 @@ describe("useKeptInfiniteList: no place from a list that hadn't settled", () => 
     await awayAndBack(router);
     expect(searched).toHaveBeenCalledTimes(3);
     expect(pane().scrollTop).toBe(0);
+  });
+});
+
+describe("useKeptInfiniteList: places reset while the list is on screen (an erase over it)", () => {
+  /** Page 1 of `?q=a` landed, scrolled to MID. */
+  async function settled() {
+    const router = renderAt("/searched?q=a");
+    await act(async () => pending[0].resolve({ items: ["a1"], next_cursor: null }));
+    pane().scrollTop = MID;
+    return router;
+  }
+
+  it("keeps no place: the rows on screen are from before the change, so Back loads page 1", async () => {
+    const router = await settled();
+    act(() => resetListPlaces());
+    await awayAndBack(router);
+    expect(searched).toHaveBeenCalledTimes(2);
+    expect(pane().scrollTop).toBe(0);
+  });
+
+  it("keeps its place once the list says its rows are current (its own erase applied)", async () => {
+    const router = await settled();
+    act(() => resetListPlaces());
+    act(() => screen.getByRole("button", { name: "current" }).click());
+    await awayAndBack(router);
+    expect(searched).toHaveBeenCalledTimes(1);
+    expect(pane().scrollTop).toBe(MID);
+  });
+
+  it("keeps its place once page 1 has loaded again after the reset", async () => {
+    const router = await settled();
+    act(() => resetListPlaces());
+    act(() => screen.getByRole("button", { name: "reload" }).click());
+    await act(async () => pending[1].resolve({ items: ["a1"], next_cursor: null }));
+    pane().scrollTop = MID;
+    await awayAndBack(router);
+    expect(searched).toHaveBeenCalledTimes(2);
+    expect(pane().scrollTop).toBe(MID);
+  });
+
+  it("keeps no place from a page 1 requested before the reset and landed after it", async () => {
+    const router = await settled();
+    act(() => screen.getByRole("button", { name: "reload" }).click());
+    act(() => resetListPlaces());
+    await act(async () => pending[1].resolve({ items: ["a1"], next_cursor: null }));
+    await awayAndBack(router);
+    expect(searched).toHaveBeenCalledTimes(3);
   });
 });
 

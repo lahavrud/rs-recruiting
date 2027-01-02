@@ -144,7 +144,10 @@ renders the public shell regardless of auth state.
   since seeding that would show a finished list that never fetches. Memory, not sessionStorage,
   so people's details stay out of storage (a reload starts over); `resetListPlaces()` runs on
   logout and after every erase (`erasePerson`, the search dialog's and the list's, and the person
-  page's own). Restored rows are as they were when the list was left, like the browser's
+  page's own). A reset also bumps a generation: a list on screen during it (the search dialog's
+  erase over the list) keeps no place when it leaves, unless it has loaded page 1 since (taken as
+  of the request's start) or applied the change itself (`markCurrent`, after the row menu's erase
+  updates the row). Restored rows are as they were when the list was left, like the browser's
   back-forward cache: a change made elsewhere (a stage move, another admin) shows on the next
   fresh visit; only an erase or a logout resets them. The person page's "חזרה
   למועמדים" goes Back in history when the page was opened from the list (`listSearch` in its

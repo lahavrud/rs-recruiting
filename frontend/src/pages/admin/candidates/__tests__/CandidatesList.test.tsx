@@ -478,5 +478,50 @@ describe("CandidatesList: Back returns to the same place (#1344)", () => {
     expect(screen.queryByRole("link", { name: "יעל שמש" })).toBeNull();
     expect(getCandidateRows).toHaveBeenCalledTimes(1);
   });
+
+  it("after its own row menu's erase, keeps its place without the erased person", async () => {
+    vi.mocked(deleteCandidate).mockResolvedValue(undefined);
+    vi.mocked(getCandidateRows)
+      .mockResolvedValueOnce(page([row(1, "נועה כהן"), row(2, "דן לוי")], "c2"))
+      .mockResolvedValueOnce(page([row(3, "יעל שמש")]));
+    renderWithPerson();
+    await screen.findByRole("link", { name: "נועה כהן" });
+    await scrollToEnd();
+    await screen.findByRole("link", { name: "יעל שמש" });
+    await eraseNoa();
+    await waitFor(() => expect(screen.queryByRole("link", { name: "נועה כהן" })).toBeNull());
+    pane().scrollTop = LEFT_AT;
+    fireEvent.click(screen.getByRole("link", { name: "יעל שמש" }));
+    await screen.findByRole("heading", { name: "person" });
+    pane().scrollTop = 0;
+    vi.mocked(getCandidateRows).mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    await screen.findByRole("link", { name: "יעל שמש" });
+    expect(rowLinks().map((a) => a.textContent)).toEqual(["דן לוי", "יעל שמש"]);
+    expect(pane().scrollTop).toBe(LEFT_AT);
+    expect(getCandidateRows).not.toHaveBeenCalled();
+  });
+
+  it("keeps no place when the kept places were reset while it was on screen (an erase from the search dialog over it)", async () => {
+    vi.mocked(getCandidateRows)
+      .mockResolvedValueOnce(page([row(1, "נועה כהן"), row(2, "דן לוי")], "c2"))
+      .mockResolvedValueOnce(page([row(3, "יעל שמש")]));
+    renderWithPerson();
+    await screen.findByRole("link", { name: "נועה כהן" });
+    await scrollToEnd();
+    await screen.findByRole("link", { name: "יעל שמש" });
+    // The dialog's erase resets the places; the list under it still shows the row as it was.
+    act(() => resetListPlaces());
+    pane().scrollTop = LEFT_AT;
+    fireEvent.click(screen.getByRole("link", { name: "יעל שמש" }));
+    await screen.findByRole("heading", { name: "person" });
+    pane().scrollTop = 0;
+    vi.mocked(getCandidateRows).mockClear().mockResolvedValueOnce(page([row(2, "דן לוי")], "c2"));
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    await screen.findByRole("link", { name: "דן לוי" });
+    expect(screen.queryByRole("link", { name: "נועה כהן" })).toBeNull();
+    expect(getCandidateRows).toHaveBeenCalledTimes(1);
+    expect(lastCall()?.cursor).toBeNull();
+  });
 });
 

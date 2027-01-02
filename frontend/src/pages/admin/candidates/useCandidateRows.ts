@@ -51,7 +51,12 @@ export function useCandidateRows(query: CandidatesQuery) {
     // Not named *Ref: the hooks lint would then read every field of this object as a ref.
     loadMoreAt: list.sentinelRef,
     reload: list.reload,
-    forget: (id: number) => list.removeItem((row) => row.id === id),
+    // Both erase callbacks run after `erasePerson` has reset the kept places; the row on screen is
+    // then current, so the list keeps its place when it leaves (`markCurrent`).
+    forget: (id: number) => {
+      list.removeItem((row) => row.id === id);
+      list.markCurrent();
+    },
     /**
      * With deleted people shown, an erased person still belongs on the list: their row stays where
      * it is, scrubbed as the server now has them. Not a reload: the first page is all a reload
@@ -72,6 +77,7 @@ export function useCandidateRows(query: CandidatesQuery) {
       } catch (err) {
         if (statusOf(err) === HTTP_NOT_FOUND) {
           list.removeItem((row) => row.id === id);
+          list.markCurrent();
           return;
         }
         scrub = { full_name: ERASED_NAME, email: "", phone: null, has_cv: false };
@@ -80,6 +86,7 @@ export function useCandidateRows(query: CandidatesQuery) {
         (row) => row.id === id,
         (row) => ({ ...row, ...scrub, is_deleted: true, match: row.match?.field === "job" ? row.match : null }),
       );
+      list.markCurrent();
     },
   };
 }
