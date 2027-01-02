@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { NO_EDGES, paneEdges, sameEdges, takeScrollCue } from "../cvScrollUtils";
+import { NO_EDGES, pageScrollTop, paneEdges, sameEdges, stepPage, takeScrollCue } from "../cvScrollUtils";
 
 const pane = { scrollHeight: 2000, clientHeight: 600, scrollWidth: 800, clientWidth: 800, clientLeft: 0, start: 0 };
 
@@ -51,5 +51,30 @@ describe("takeScrollCue", () => {
       setItem: vi.fn(),
     };
     expect(takeScrollCue(throwing)).toBe(false);
+  });
+});
+
+describe("stepPage", () => {
+  it("moves one page either way", () => {
+    expect(stepPage(2, 5, 1)).toBe(3);
+    expect(stepPage(2, 5, -1)).toBe(1);
+  });
+
+  it("never goes past the first or the last page", () => {
+    expect(stepPage(1, 5, -1)).toBe(1);
+    expect(stepPage(5, 5, 1)).toBe(5);
+    expect(stepPage(1, 1, 1)).toBe(1);
+  });
+});
+
+describe("pageScrollTop", () => {
+  it("scrolls by how far the page's top is from the pane's top", () => {
+    expect(pageScrollTop({ pageTop: 900, paneTop: 100, scrollTop: 0 })).toBe(800);
+    // a page above the visible area: scroll back up to it
+    expect(pageScrollTop({ pageTop: -700, paneTop: 100, scrollTop: 1600 })).toBe(800);
+  });
+
+  it("never asks for a negative scroll", () => {
+    expect(pageScrollTop({ pageTop: -50, paneTop: 100, scrollTop: 0 })).toBe(0);
   });
 });

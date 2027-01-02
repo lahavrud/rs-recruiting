@@ -28,6 +28,29 @@ export const MAX_CANVAS_AREA = 268_435_456;
  * sharp); dpr 2 at 300% stays exact.
  */
 export const MAX_CANVAS_PIXELS = 33_554_432; // 2^25
+/**
+ * The phone reader's budget: 5,242,880 px (~21 MB) a page canvas, pdf.js's own cap on iOS and Android
+ * (iOS Safari refuses a canvas past 16.7M px and kills a tab whose canvases pass ~384 MB in all). At fit
+ * width a phone page is 1.2-2M px, so it binds only when zoomed in: at 300% on a 3x screen the text is
+ * drawn at ~1.6 device px per CSS px, still sharper than a 1x screen.
+ */
+export const PHONE_MAX_CANVAS_PIXELS = 5_242_880;
+/** The reader's ceiling: iOS Safari refuses a canvas past 2^24 px (16.7M; an empty page, no error). */
+export const READER_MAX_CANVAS_PIXELS = 16_777_216;
+/** A page's canvas may hold this many screens' worth of device pixels. */
+const READER_SCREENS_PER_PAGE = 2;
+
+/**
+ * The full-screen reader's budget for one page's canvas: two screens' worth of device pixels, never
+ * less than the phone budget and never past iOS's canvas limit. A phone gets the phone budget (pdf.js's
+ * own mobile cap); a large touch screen gets more, so zooming in on an iPad stays sharp: 1024x1366 at
+ * dpr 2 is ~11.2M px (~45 MB a page): at 300% that draws ~0.9 device px per CSS px, where the phone
+ * budget gave 0.65, and 200% stays sharper than a 1x screen. Only the pages near the view hold a canvas (PdfSheet), so this bounds a few pages, not ten.
+ */
+export function readerPixelBudget({ width, height, dpr }: { width: number; height: number; dpr: number }): number {
+  const screens = Math.round(width * height * dpr * dpr * READER_SCREENS_PER_PAGE);
+  return Math.min(READER_MAX_CANVAS_PIXELS, Math.max(PHONE_MAX_CANVAS_PIXELS, screens));
+}
 
 export function clampZoom(zoom: number): number {
   if (!Number.isFinite(zoom)) return ZOOM_FIT;
@@ -36,13 +59,16 @@ export function clampZoom(zoom: number): number {
 
 /** The next level up (`1`) or down (`-1`). A level between steps (after a pinch) moves to the nearest step that way. */
 export function stepZoom(zoom: number, direction: 1 | -1): number {
-  if (direction === 1) return ZOOM_LEVELS.find((level) => level > zoom + EPSILON) ?? ZOOM_MAX;
+  if (direction === 1)
+    return ZOOM_LEVELS.find((level) => level > zoom + EPSILON) ?? ZOOM_MAX;
   return [...ZOOM_LEVELS].reverse().find((level) => level < zoom - EPSILON) ?? ZOOM_FIT;
 }
 
 /** The level a pinch ends on: the level it started from times the spread of the fingers, clamped and rounded. */
 export function pinchZoom(startZoom: number, ratio: number): number {
-  return clampZoom(Math.round(clampZoom(startZoom * ratio) / PINCH_ROUND) * PINCH_ROUND);
+  return clampZoom(
+    Math.round(clampZoom(startZoom * ratio) / PINCH_ROUND) * PINCH_ROUND,
+  );
 }
 
 /** "125%". */
@@ -118,7 +144,12 @@ export function readingStart({
  * The browser clamps the result to the scrollable range.
  */
 export function anchorScroll(
-  { start, top, width, height }: { start: number; top: number; width: number; height: number },
+  {
+    start,
+    top,
+    width,
+    height,
+  }: { start: number; top: number; width: number; height: number },
   factor: number,
 ): { start: number; top: number } {
   return {
@@ -130,7 +161,9 @@ export function anchorScroll(
 const STORAGE_KEY = "rs:admin:cv-zoom";
 
 /** The level the last CV was read at (fit when none, or when storage is blocked). */
-export function readStoredZoom(storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage): number {
+export function readStoredZoom(
+  storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage,
+): number {
   try {
     const raw = storage?.getItem(STORAGE_KEY);
     return raw ? clampZoom(Number(raw)) : ZOOM_FIT;
@@ -140,7 +173,10 @@ export function readStoredZoom(storage: Pick<Storage, "getItem"> | undefined = g
 }
 
 /** Remembers the level for the next candidate. Storage may be full or blocked: then the level is just not kept. */
-export function storeZoom(zoom: number, storage: Pick<Storage, "setItem"> | undefined = globalThis.localStorage): void {
+export function storeZoom(
+  zoom: number,
+  storage: Pick<Storage, "setItem"> | undefined = globalThis.localStorage,
+): void {
   try {
     storage?.setItem(STORAGE_KEY, String(zoom));
   } catch {

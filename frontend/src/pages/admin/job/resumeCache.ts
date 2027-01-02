@@ -11,7 +11,8 @@ import { isInlinePreviewable } from "@/utils/resume";
  */
 const MAX_ENTRIES = 6;
 
-export type ResumeSource = { kind: "pdf"; url: string; blob: Blob } | { kind: "other" };
+/** `other`: a file the sheet cannot draw (a DOCX); its Blob is kept for the reader's download. */
+export type ResumeSource = { kind: "pdf"; url: string; blob: Blob } | { kind: "other"; blob: Blob };
 
 const cache = new Map<string, Promise<ResumeSource>>();
 const urls = new Map<string, string>();
@@ -40,7 +41,7 @@ export function loadResume(resumePath: string): Promise<ResumeSource> {
     return hit;
   }
   const request = fetchResumeBlob(key).then((blob): ResumeSource => {
-    if (!isInlinePreviewable(blob.type, key)) return { kind: "other" };
+    if (!isInlinePreviewable(blob.type, key)) return { kind: "other", blob };
     const url = URL.createObjectURL(blob);
     urls.set(key, url);
     // The Blob is kept for pdf.js: the object URL cannot be fetched under the production CSP (connect-src has no blob:).
