@@ -25,6 +25,13 @@ ALLOWED_HEADERS = frozenset({"list-unsubscribe", "list-unsubscribe-post"})
 
 # RFC 5322 field-name: printable US-ASCII except ":", no spaces.
 _FIELD_NAME = re.compile(r"[\x21-\x39\x3b-\x7e]+")
+# A value: printable US-ASCII, space and tab. The allowed headers are RFC 8058
+# ASCII URIs. Anything else got past a CR/LF-only check and then misbehaved
+# (review of #1341, N5): \x0b, \x0c, \x1c are line breaks to str.splitlines,
+# so the send raised HeaderParseError after the row was queued; \x00 reached
+# the header raw (or failed the JSONB insert); \x85 and NBSP were silently
+# RFC 2047-encoded.
+_FIELD_VALUE = re.compile(r"[\x20-\x7e\t]*")
 
 
 def validate_headers(headers: Optional[Mapping[str, str]]) -> None:
@@ -41,6 +48,8 @@ def validate_headers(headers: Optional[Mapping[str, str]]) -> None:
             raise ValueError(f"{name!r} is not an allowed per-email header")
         if "\r" in value or "\n" in value:
             raise ValueError(f"header {name!r} has a line break")
+        if not _FIELD_VALUE.fullmatch(value):
+            raise ValueError(f"header {name!r} has a character outside printable ASCII")
 
 
 def build_mime_message(
@@ -58,8 +67,8 @@ def build_mime_message(
 
     ``headers`` are added after the standard ones. A name outside
     ``ALLOWED_HEADERS``, an invalid name, or a value with a line break (header
-    injection) raises ``ValueError``: the send fails loudly instead of going
-    out wrong.
+    injection) or any other character outside printable ASCII raises
+    ``ValueError``: the send fails loudly instead of going out wrong.
     """
     validate_headers(headers)
     outer = MIMEMultipart("mixed")

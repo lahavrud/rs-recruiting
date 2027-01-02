@@ -402,3 +402,21 @@ async def test_a_header_value_with_a_line_break_fails_when_queued(session):
             body="b",
             headers={"List-Unsubscribe": "<https://x>\r\nBcc: a@test.com"},
         )
+
+
+@pytest.mark.parametrize(
+    "char", ["\x00", "\x0b", "\x0c", "\x1c", "\x7f", "\x85", "\xa0", "א"]
+)
+async def test_a_header_value_outside_printable_ascii_fails_when_queued(session, char):
+    """Review of #1341, N5: these passed the queue, then failed every send."""
+    with pytest.raises(ValueError, match="outside printable ASCII"):
+        await email_outbox.insert_email(
+            session,
+            to="candidate@test.com",
+            subject="s",
+            body="b",
+            headers={"List-Unsubscribe": f"<https://x/u?t={char}>"},
+        )
+    await session.rollback()
+
+    assert (await session.execute(select(EmailOutbox))).first() is None
