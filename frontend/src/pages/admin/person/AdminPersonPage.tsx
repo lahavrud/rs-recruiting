@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
+import PageTitle from "@/components/admin/patterns/PageTitle";
 import { UP_STATE } from "@/components/layout/routeDirection";
 import ErrorState from "@/components/ui/ErrorState";
 import { buttonClass } from "@/components/ui/interaction";
@@ -49,9 +50,7 @@ function PersonPage({ id }: { id: number }) {
   if (state.kind === "failed") {
     return (
       <div className={PAGE_CLS}>
-        <h1 ref={failedHeading} data-page-heading tabIndex={-1} className="mb-4 text-title font-semibold text-fg outline-none">
-          {t("admin:person.titleLoading")}
-        </h1>
+        <PageTitle headingRef={failedHeading} tabIndex={-1} title={t("admin:person.titleLoading")} />
         <ErrorState variant="plain" message={t("admin:person.loadError")} onRetry={reload} />
       </div>
     );
@@ -86,14 +85,13 @@ function Missing() {
   const { state } = useLocation();
   return (
     <div className="mx-auto w-full max-w-[1080px] py-14">
-      <h1 data-page-heading className="text-title font-semibold text-fg outline-none">
-        {t("admin:person.notFound")}
-      </h1>
-      <div className="mt-5">
-        <Link to={candidatesListPath(state)} state={UP_STATE} className={`${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`}>
-          {t("admin:person.back")}
-        </Link>
-      </div>
+      <PageTitle title={t("admin:person.notFound")}>
+        <div className="mt-5">
+          <Link to={candidatesListPath(state)} state={UP_STATE} className={`${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`}>
+            {t("admin:person.back")}
+          </Link>
+        </div>
+      </PageTitle>
     </div>
   );
 }

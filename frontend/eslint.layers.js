@@ -75,7 +75,7 @@ export const LEGACY_SERVICES = [
 ];
 
 /**
- * Files that still break a class or markup guard below (raw colours, px type sizes, old
+ * Files that still break a class or markup guard below (raw colours, arbitrary type sizes, old
  * surface names, hex, physical sides, svg, title=). Each later PR deletes the files it fixes.
  */
 export const LEGACY = [
@@ -147,6 +147,7 @@ const TITLE_PROP_OK = [
   "EmailFrame",
   "GroupFrame",
   "JobHeader",
+  "PageTitle",
   "SectionHead",
   "SettingsCard",
   "SettingsGroup",
@@ -157,7 +158,13 @@ const G = {
     String.raw`/\b(text|bg|border|ring|divide|outline|fill|stroke|placeholder)-(white|black)\/\d+/`,
     "Paint with a semantic token (text-fg, text-fg-muted, bg-wash-*, border-line, …), not white/NN or black/NN.",
   ),
-  pxType: onText(String.raw`/\btext-\[\d+(\.\d+)?px\]/`, "Use the type scale (text-meta, text-small, text-body, text-lead, text-title, text-headline, text-display)."),
+  // Any arbitrary size, not only px: a hand-copied `text-[clamp(...)]` or `text-[1.15em]` is off the
+  // scale too. An arbitrary colour (`text-[color:…]`, `[#…]`, `[var(…)]`, `[rgb(…)]`) is not a size:
+  // the hex and token guards speak for those.
+  arbitraryType: onText(
+    String.raw`/\btext-\[(?!color:|#|var\(|rgba?\(|hsla?\()/`,
+    "Use the type scale (text-meta, text-small, text-body, text-lead, text-title, text-headline, text-display); a page title is PageTitle.",
+  ),
   surface: onText(
     String.raw`/\b(bg|border|text)-(card|card-raised|well|page|void|section|admin-[a-z]+|paper[a-z0-9-]*)\b/`,
     "Use a surface token (bg-surface, bg-surface-panel, bg-surface-row, bg-surface-raised, …); raw surfaces belong to design/.",

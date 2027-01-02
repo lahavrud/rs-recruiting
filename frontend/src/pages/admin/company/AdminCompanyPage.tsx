@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import PageTitle from "@/components/admin/patterns/PageTitle";
 import { UP_STATE } from "@/components/layout/routeDirection";
 import ErrorState from "@/components/ui/ErrorState";
 import { buttonClass } from "@/components/ui/interaction";
@@ -56,14 +57,11 @@ function CompanyPage({ profileId }: { profileId: number }) {
   if (state.kind === "failed") {
     return (
       <div className={PAGE_CLS}>
-        <h1
-          ref={failedHeading}
-          data-page-heading
+        <PageTitle
+          headingRef={failedHeading}
           tabIndex={-1}
-          className="mb-4 text-title font-semibold text-fg outline-none"
-        >
-          {t("admin:companyPage.titleLoading")}
-        </h1>
+          title={t("admin:companyPage.titleLoading")}
+        />
         <ErrorState
           variant="plain"
           message={t("admin:companyPage.loadError")}
@@ -114,19 +112,18 @@ function Missing() {
   usePageTitle(t("admin:companyPage.notFound"));
   return (
     <div className="mx-auto w-full max-w-[1080px] py-14">
-      {/* The page's one h1 (EmptyState's plain variant renders an h2); usePageTitle focuses it. */}
-      <h1 data-page-heading className="text-title font-semibold text-fg outline-none">
-        {t("admin:companyPage.notFound")}
-      </h1>
-      <div className="mt-5">
-        <Link
-          to="/admin/companies"
-          state={UP_STATE}
-          className={`${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`}
-        >
-          {t("admin:companyPage.back")}
-        </Link>
-      </div>
+      {/* The page's one h1; usePageTitle focuses it. */}
+      <PageTitle title={t("admin:companyPage.notFound")} subtitle={t("admin:companyPage.notFoundHint")}>
+        <div className="mt-5">
+          <Link
+            to="/admin/companies"
+            state={UP_STATE}
+            className={`${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`}
+          >
+            {t("admin:companyPage.back")}
+          </Link>
+        </div>
+      </PageTitle>
     </div>
   );
 }

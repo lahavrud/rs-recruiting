@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useSearchParams } from "react-router-dom";
 
+import PageTitle from "@/components/admin/patterns/PageTitle";
 import Tabs, { TabPanel } from "@/components/ui/Tabs";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
@@ -43,15 +44,7 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="mx-auto max-w-[44rem] pb-16 pt-2 sm:pt-6">
-      <header className="mb-6 sm:mb-8">
-        <h1
-          data-page-heading
-          className="font-display text-(length:--text-headline) leading-tight font-black text-fg focus:outline-none"
-        >
-          {t("admin:settings.title")}
-        </h1>
-        <p className="mt-3 max-w-[56ch] text-(length:--text-body) text-fg-muted">{t("admin:settings.subtitle")}</p>
-      </header>
+      <PageTitle title={t("admin:settings.title")} subtitle={t("admin:settings.subtitle")} />
       <Tabs
         idBase={TABS_ID}
         label={t("admin:settings.tabs.label")}
