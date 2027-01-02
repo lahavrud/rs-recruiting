@@ -5,7 +5,13 @@ import { getCandidate, getCandidateRows } from "@/services/adminCandidates";
 import type { CandidateListRow } from "@/types/candidates";
 import { normalizeQuery } from "@/utils/phoneSearch";
 
-import { API_SORT, type CandidatesQuery } from "./candidatesUtils";
+import { API_SORT, type CandidatesQuery, ERASED_NAME } from "./candidatesUtils";
+
+const HTTP_NOT_FOUND = 404;
+
+const rowKey = (row: CandidateListRow) => row.id;
+
+const statusOf = (err: unknown) => (err as { response?: { status?: number } } | null)?.response?.status;
 
 /**
  * The candidates page's data: people for the URL's search, filters and sort, keyset pages from
@@ -27,7 +33,9 @@ export function useCandidateRows(query: CandidatesQuery) {
       }),
     [q, stage, job, hasCv, noApplications, deleted, sort],
   );
-  const list = useInfiniteList<CandidateListRow>(fetcher);
+  // Keyed, so a row kept in place after an erase isn't listed again when its new sort position
+  // comes up on a later page.
+  const list = useInfiniteList<CandidateListRow>(fetcher, { keyOf: rowKey });
   return {
     rows: list.items,
     isLoading: list.isLoading,
@@ -42,27 +50,30 @@ export function useCandidateRows(query: CandidatesQuery) {
      * With deleted people shown, an erased person still belongs on the list: their row stays where
      * it is, scrubbed as the server now has them. Not a reload: the first page is all a reload
      * brings back, and "[מחוק]" sorts elsewhere, so the row would vanish (and the admin lose their
-     * place). A CV match goes, since the CV is gone; a job-title match still holds. If the person
-     * can't be read (purged since), the row goes.
+     * place). When paging reaches their new position, the list's key drops the repeat. A CV match
+     * goes, since the CV is gone; a job-title match still holds. Until the next reload the kept row
+     * may not fit the filters (a CV filter, a name search) and its activity date may be stale: the
+     * price of keeping it in place.
+     *
+     * Only a 404 on the read-back means the person is gone (purged since), and then the row goes.
+     * Any other failure leaves the erase done, so the row stays, scrubbed here.
      */
     markErased: async (id: number) => {
+      let scrub: Pick<CandidateListRow, "full_name" | "email" | "phone" | "has_cv">;
       try {
         const person = await getCandidate(id);
-        list.updateItem(
-          (row) => row.id === id,
-          (row) => ({
-            ...row,
-            full_name: person.full_name,
-            email: person.email,
-            phone: person.phone,
-            has_cv: person.resume_path != null,
-            is_deleted: person.is_deleted,
-            match: row.match?.field === "job" ? row.match : null,
-          }),
-        );
-      } catch {
-        list.removeItem((row) => row.id === id);
+        scrub = { full_name: person.full_name, email: person.email, phone: person.phone, has_cv: person.resume_path != null };
+      } catch (err) {
+        if (statusOf(err) === HTTP_NOT_FOUND) {
+          list.removeItem((row) => row.id === id);
+          return;
+        }
+        scrub = { full_name: ERASED_NAME, email: "", phone: null, has_cv: false };
       }
+      list.updateItem(
+        (row) => row.id === id,
+        (row) => ({ ...row, ...scrub, is_deleted: true, match: row.match?.field === "job" ? row.match : null }),
+      );
     },
   };
 }

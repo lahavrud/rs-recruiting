@@ -29,6 +29,9 @@ const STATUSES = new Set<string>(Object.values(ApplicationStatus));
  */
 export const CANDIDATE_QUERY_MAX = 100;
 
+/** The name the server gives an erased person (`scrub_candidate_pii`). */
+export const ERASED_NAME = "[מחוק]";
+
 /**
  * The first `CANDIDATE_QUERY_MAX` characters, counted in code points as the API's `max_length`
  * counts them. A UTF-16 `slice` can split an emoji, and the lone half makes `encodeURIComponent`
