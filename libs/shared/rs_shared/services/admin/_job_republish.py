@@ -35,11 +35,14 @@ async def was_live_when_closed(job_id: int, session: AsyncSession) -> bool:
     - an edit to CLOSED changes nothing; an older ``job.update`` that changed
       the status without recording the values leaves it unknown.
 
-    Unknown at the end (jobs older than the audit trail, or such an edit): a
-    candidate's own application (not an admin push) proves the job was on the
-    site, since candidates can only apply to a published job. Otherwise False:
-    a missing "republish" is harmless (the edit form can still publish), a
-    wrong one would publish a company's job without its approval email.
+    Unknown at the end: with no trail at all (jobs older than it) or exactly
+    one such edit (it was the close), a candidate's own application (not an
+    admin push) proves the job was on the site when it closed, since candidates
+    can only apply to a published job. After two or more such edits it proves
+    nothing about the last one (published, back to waiting, then closed), so
+    the answer is False. False is also the answer with no application: a
+    missing "republish" is harmless (the edit form can still publish), a wrong
+    one would publish a company's job without its approval email.
     """
     rows = (
         await session.execute(
@@ -55,6 +58,8 @@ async def was_live_when_closed(job_id: int, session: AsyncSession) -> bool:
         )
     ).all()
     live: bool | None = None
+    # Status edits that recorded no values since the last known state.
+    unrecorded = 0
     for action, detail in rows:
         text = detail or ""
         if action == "job_approved":
@@ -73,8 +78,14 @@ async def was_live_when_closed(job_id: int, session: AsyncSession) -> bool:
                     live = False
             elif "status" in fields.removeprefix("fields=").split(","):
                 live = None
+                unrecorded += 1
+                continue
+        if live is not None:
+            unrecorded = 0
     if live is not None:
         return live
+    if unrecorded > 1:
+        return False
     applied = await session.execute(
         select(Application.id)
         .where(

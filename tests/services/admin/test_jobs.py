@@ -1064,6 +1064,61 @@ async def test_a_closed_job_with_no_trail_is_live_only_if_a_candidate_applied(
     assert (await get_admin_job(job.id, session)).can_republish is True
 
 
+async def _closed_job_with_an_own_application(
+    session: AsyncSession, company_id: int, make_job, old_status_edits: int
+) -> int:
+    """A closed job a candidate applied to, whose status older code edited N times
+    without recording the values ("fields=status")."""
+    job = make_job(company_id, JobStatus.CLOSED)
+    session.add(job)
+    await session.flush()
+    person = CandidateProfile(user_id=None, full_name="דנה לוי", email="d@example.test")
+    session.add(person)
+    await session.flush()
+    session.add(
+        Application(
+            job_id=job.id, candidate_id=person.id, status=ApplicationStatus.JOB_CLOSED
+        )
+    )
+    for _ in range(old_status_edits):
+        session.add(
+            AuditLog(
+                actor_user_id=1,
+                action="job.update",
+                target_type="job",
+                target_id=job.id,
+                detail="fields=status",
+            )
+        )
+    await session.commit()
+    assert job.id is not None
+    return job.id
+
+
+@pytest.mark.asyncio
+async def test_one_old_status_edit_was_the_close_so_an_application_still_proves_it(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    assert company_with_user.id is not None
+    job_id = await _closed_job_with_an_own_application(
+        session, company_with_user.id, make_job, old_status_edits=1
+    )
+    assert (await get_admin_job(job_id, session)).can_republish is True
+
+
+@pytest.mark.asyncio
+async def test_two_old_status_edits_leave_it_unknown_so_no_republish(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """Published, back to waiting, then closed, all by older code: the application
+    proves it was live once, not when it closed (review of #1356, S1)."""
+    assert company_with_user.id is not None
+    job_id = await _closed_job_with_an_own_application(
+        session, company_with_user.id, make_job, old_status_edits=2
+    )
+    assert (await get_admin_job(job_id, session)).can_republish is False
+
+
 @pytest.mark.asyncio
 async def test_get_admin_job_not_found(session: AsyncSession):
     with pytest.raises(JobNotFoundError):
