@@ -12,6 +12,7 @@ import {
   parseRequirements,
   parseSalary,
   parseTags,
+  SALARY_MAX_DIGITS,
   serverFieldErrors,
   statusNoteKeys,
   updatePayload,
@@ -48,6 +49,30 @@ describe("parsing", () => {
     ).toEqual(["ניסיון", "רישיון", "אנגלית", "5+ שנות ניסיון"]);
   });
 
+  it("drops only real bullets: a numbered one needs a space after it, a dash or star too", () => {
+    expect(parseRequirements("1. ניסיון\n2) רישיון\n- אנגלית\n• עברית\n* אקסל\n–\tתואר")).toEqual([
+      "ניסיון",
+      "רישיון",
+      "אנגלית",
+      "עברית",
+      "אקסל",
+      "תואר",
+    ]);
+  });
+
+  it("keeps a number, a sign or emphasis that starts the requirement itself", () => {
+    const lines = ["2.5 שנות ניסיון באחזקה", "3.5 שנות ניסיון", '12.000 ש"ח בונוס', "-5 דקות מהרכבת", "*חובה* תואר", "10) שנים"];
+    // "10) שנים" is a numbered bullet (two digits, a parenthesis, a space): it goes.
+    expect(parseRequirements(lines.join("\n"))).toEqual([
+      "2.5 שנות ניסיון באחזקה",
+      "3.5 שנות ניסיון",
+      '12.000 ש"ח בונוס',
+      "-5 דקות מהרכבת",
+      "*חובה* תואר",
+      "שנים",
+    ]);
+  });
+
   it("reads comma-separated tags, trimmed, each kept once whatever its case", () => {
     expect(parseTags(" רכב , BMS,, bms ,קרן השתלמות")).toEqual([
       "רכב",
@@ -59,8 +84,29 @@ describe("parsing", () => {
   it("reads a salary typed with separators or a shekel sign, and refuses letters", () => {
     expect(parseSalary("25,000")).toBe(JOB.salary_max);
     expect(parseSalary("₪ 18 000")).toBe(JOB.salary_min);
+    expect(parseSalary("25.000")).toBe(JOB.salary_max);
+    expect(parseSalary("1,250,000")).toBe(parseSalary("1250000"));
+    expect(parseSalary("1250000")).not.toBeNull();
     expect(parseSalary("20k")).toBeNull();
     expect(parseSalary("")).toBeNull();
+  });
+});
+
+describe("salary", () => {
+  it("refuses a decimal instead of misreading it (22.5 is not 225)", () => {
+    for (const typed of ["22.5", "22,5", "22,000.50", "18000.00", "1,23", "12,34,567"]) {
+      expect(parseSalary(typed), typed).toBeNull();
+      expect(validateJobForm(filled({ salary_min: typed }), t, { isCreate: false }).salary_min, typed).toBe(
+        t("admin:jobs.form.errors.salaryNumber"),
+      );
+    }
+  });
+
+  it("refuses more than seven digits, the cap the field promises", () => {
+    expect(validateJobForm(filled({ salary_max: "9,999,999" }), t, { isCreate: false })).toEqual({});
+    expect(validateJobForm(filled({ salary_max: "10,000,000" }), t, { isCreate: false }).salary_max).toBe(
+      t("admin:jobs.form.errors.salaryTooLarge", { max: SALARY_MAX_DIGITS }),
+    );
   });
 });
 

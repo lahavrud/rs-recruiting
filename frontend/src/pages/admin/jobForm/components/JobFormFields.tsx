@@ -22,7 +22,6 @@ import {
   JOB_STATUSES,
   parseRequirements,
   parseTags,
-  SALARY_MAX_DIGITS,
   statusNoteKeys,
   type JobFormErrors,
   type JobFormValues,
@@ -36,18 +35,18 @@ const REQUIREMENTS_ROWS = 5;
 
 /** A titled group of the form: a fieldset whose legend is the group's name, a hairline above it. */
 function Group({
-  title,
+  heading,
   children,
   className = "",
 }: {
-  title: string;
+  heading: string;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <fieldset className="border-t border-line pt-5 first:border-t-0 first:pt-0">
       <legend className="float-start mb-4 w-full text-(length:--text-body) font-medium text-fg">
-        {title}
+        {heading}
       </legend>
       <div className={`clear-both grid gap-4 ${className}`}>{children}</div>
     </fieldset>
@@ -115,8 +114,6 @@ export default function JobFormFields({
         inputMode="numeric"
         dir="ltr"
         autoComplete="off"
-        // Seven digits and a separator or two, typed as the admin would write it (25,000).
-        maxLength={SALARY_MAX_DIGITS + 2}
         value={values[key]}
         onChange={(e) => set(key, e.target.value)}
         className={`text-end ${ADMIN_INPUT_CLS}`}
@@ -126,7 +123,7 @@ export default function JobFormFields({
 
   return (
     <div className="space-y-6">
-      <Group title={t("admin:jobs.form.groups.job")} className="sm:grid-cols-2">
+      <Group heading={t("admin:jobs.form.groups.job")} className="sm:grid-cols-2">
         {isCreate && (
           <CompanyPicker
             state={companies}
@@ -152,12 +149,12 @@ export default function JobFormFields({
         })}
       </Group>
 
-      <Group title={t("admin:jobs.form.groups.salary")} className="grid-cols-2">
+      <Group heading={t("admin:jobs.form.groups.salary")} className="grid-cols-2">
         {salary("salary_min", t("admin:jobs.form.salaryMin"))}
         {salary("salary_max", t("admin:jobs.form.salaryMax"))}
       </Group>
 
-      <Group title={t("admin:jobs.form.groups.content")}>
+      <Group heading={t("admin:jobs.form.groups.content")}>
         <Field
           id="job-short_description"
           name="short_description"
@@ -236,7 +233,7 @@ export default function JobFormFields({
         </Field>
       </Group>
 
-      <Group title={t("admin:jobs.form.groups.publishing")}>
+      <Group heading={t("admin:jobs.form.groups.publishing")}>
         <fieldset
           aria-labelledby={statusLegendId}
           aria-describedby={notes.length > 0 ? statusNotesId : undefined}

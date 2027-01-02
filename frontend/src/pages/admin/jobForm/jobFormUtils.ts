@@ -53,8 +53,9 @@ export const JOB_FORM_FIELDS = [
 ] as const;
 
 /**
- * Salaries are monthly shekels. The column is a 32-bit integer, so the field stops at seven
- * digits instead of letting a typo reach the server as a 500.
+ * Salaries are whole monthly shekels. The column is a 32-bit integer and the server sets no upper
+ * bound, so the form refuses more than seven digits: a typo is said under the field instead of
+ * reaching the server (or the public job page).
  */
 export const SALARY_MAX_DIGITS = 7;
 
@@ -98,8 +99,10 @@ export function jobFormOf(job: JobRead): JobFormValues {
 }
 
 // A list pasted from an email or a document keeps its bullets or numbers: they aren't part of
-// the requirement. ("5+ שנות ניסיון" keeps its number: only "1." or "1)" and a space go.)
-const BULLET = /^(?:[-–—•·*▪◦]+|\d{1,2}[.)])\s*/;
+// the requirement. Only a real marker goes: a bullet glyph, or a dash, a star or "1." / "1)"
+// followed by a space. What starts the requirement itself stays: "2.5 שנות ניסיון" (a numbered
+// bullet with no space would turn it into "5 שנות"), "-5 דקות", "*חובה*", "5+ שנות".
+const BULLET = /^(?:[•·▪◦]\s*|[-–—*]\s+|\d{1,2}[.)]\s+)/;
 
 /** One requirement per non-empty line, trimmed, without a leading bullet or number. */
 export function parseRequirements(text: string): string[] {
@@ -123,11 +126,21 @@ export function parseTags(text: string): string[] {
   return out;
 }
 
-/** Digits only; a thousands separator or a shekel sign typed with the number is ignored. */
+// Whole shekels: bare digits, or thousands grouped by "," or "." (25,000 / 25.000 / 1,250,000).
+// A separator followed by anything but three digits is a decimal ("22.5", "22,000.50") and is
+// refused, never read as 225 or 2,200,050.
+const SALARY_RE = /^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+)$/;
+
+/** A whole number of shekels, or null; spaces and a shekel sign typed with it are ignored. */
 export function parseSalary(text: string): number | null {
-  const digits = text.replace(/[\s,.₪]/g, "");
-  if (!/^\d+$/.test(digits)) return null;
-  return Number(digits);
+  const typed = text.replace(/[\s₪]/g, "");
+  if (!SALARY_RE.test(typed)) return null;
+  return Number(typed.replace(/[,.]/g, ""));
+}
+
+/** The number of digits in a salary `parseSalary` read (leading zeros aside). */
+function salaryDigits(value: number): number {
+  return String(value).length;
 }
 
 /**
@@ -160,10 +173,13 @@ export function validateJobForm(
 
   const min = parseSalary(values.salary_min);
   const max = parseSalary(values.salary_max);
+  const tooLarge = t("admin:jobs.form.errors.salaryTooLarge", { max: SALARY_MAX_DIGITS });
   if (!values.salary_min.trim()) e.salary_min = required;
   else if (min == null) e.salary_min = t("admin:jobs.form.errors.salaryNumber");
+  else if (salaryDigits(min) > SALARY_MAX_DIGITS) e.salary_min = tooLarge;
   if (!values.salary_max.trim()) e.salary_max = required;
   else if (max == null) e.salary_max = t("admin:jobs.form.errors.salaryNumber");
+  else if (salaryDigits(max) > SALARY_MAX_DIGITS) e.salary_max = tooLarge;
   else if (min != null && max < min)
     e.salary_max = t("admin:jobs.form.errors.salaryOrder");
 

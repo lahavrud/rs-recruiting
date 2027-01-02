@@ -350,7 +350,8 @@
       },
       "errors": {
         "company": "יש לבחור חברה",
-        "salaryNumber": "מספר בשקלים, בלי אותיות",
+        "salaryNumber": "מספר שלם בשקלים",
+        "salaryTooLarge": "סכום גבוה מדי (עד {{max}} ספרות)",
         "salaryOrder": "המקסימום לא יכול להיות נמוך מהמינימום",
         "requirementsMax": "עד {{max}} דרישות",
         "requirementTooLong": "דרישה {{n}} ארוכה מדי (עד {{max}} תווים)",
