@@ -53,8 +53,21 @@ export default function CompanyPicker({
   // Called with null as the button is taken out, while it is still in the document: that is
   // the moment to know whether it had focus (removing it moves focus to <body>, with no blur).
   const triggerRef = (el: HTMLButtonElement | null) => {
-    if (el) trigger.current = el;
-    else triggerHadFocus.current = trigger.current != null && document.activeElement === trigger.current;
+    if (el) {
+      trigger.current = el;
+      // Back from a failed load: the retry that had focus is gone, so the button takes it.
+      if (retryHadFocus.current) {
+        retryHadFocus.current = false;
+        el.focus();
+      }
+    } else triggerHadFocus.current = trigger.current != null && document.activeElement === trigger.current;
+  };
+  // The same for the retry button, which a retry replaces with the (loading) picker button.
+  const retry = useRef<HTMLButtonElement | null>(null);
+  const retryHadFocus = useRef(false);
+  const retryRef = (el: HTMLButtonElement | null) => {
+    if (el) retry.current = el;
+    else retryHadFocus.current = retry.current != null && document.activeElement === retry.current;
   };
   const hasTrigger = state.kind === "loading" || (state.kind === "ready" && state.companies.length > 0);
   useEffect(() => {
@@ -72,7 +85,7 @@ export default function CompanyPicker({
     control = (
       <p className="flex min-h-control flex-wrap items-center gap-x-3 text-small text-fg">
         <span>{t("admin:jobs.errors.companiesLoadFailed")}</span>
-        <Button type="button" variant="link" size="control-sm" onClick={onRetry} data-error-focus>
+        <Button ref={retryRef} type="button" variant="link" size="control-sm" onClick={onRetry} data-error-focus>
           {t("admin:jobPage.errors.retry")}
         </Button>
       </p>

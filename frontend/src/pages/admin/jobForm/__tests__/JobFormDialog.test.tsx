@@ -275,8 +275,11 @@ describe("creating a job", () => {
     const retry = await screen.findByRole("button", { name: t("admin:jobPage.errors.retry") });
     // The focused picker gave way to the retry: focus went with it, not to <body>.
     await waitFor(() => expect(retry).toHaveFocus());
+    retry.focus();
     fireEvent.click(retry);
-    expect(await screen.findByRole("button", { name: /^חברה/ })).toBeInTheDocument();
+    // The retry gives way to the picker again: focus follows it, not to the dialog.
+    const company = await screen.findByRole("button", { name: /^חברה/ });
+    await waitFor(() => expect(company).toHaveFocus());
     expect(api.getActiveCompanies).toHaveBeenCalledTimes(2);
   });
 
