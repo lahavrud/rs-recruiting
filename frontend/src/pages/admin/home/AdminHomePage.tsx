@@ -14,7 +14,7 @@ import { usePendingCompanies } from "@/hooks/usePendingCompanies";
 import { useToast } from "@/hooks/useToast";
 import { preloadJobPage } from "@/pages/admin/job/preloadJobPage";
 
-import JobCreateDialog from "../components/JobCreateDialog";
+import JobFormDialog from "../jobForm/JobFormDialog";
 import HomeHeading from "./components/HomeHeading";
 import JobLedger, { LedgerTabs } from "./components/JobLedger";
 import LedgerSkeleton from "./components/LedgerSkeleton";
@@ -109,7 +109,8 @@ export default function AdminHomePage() {
         failed={error != null}
       />
       {body}
-      <JobCreateDialog
+      <JobFormDialog
+        mode="create"
         open={isCreating}
         onClose={() => setIsCreating(false)}
         onCreated={() => {

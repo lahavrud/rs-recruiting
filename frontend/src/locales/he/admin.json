@@ -293,40 +293,12 @@
     }
   },
   "jobs": {
-    "approve": "אישור",
-    "reject": "דחייה",
-    "companyLabel": "חברה #{{id}}",
-    "emailSubjectPrefix": "RS Recruiting — בנוגע למשרה: {{title}}",
-    "emailNoAddress": "אין כתובת דוא״ל זמינה עבור החברה.",
-    "candidatesLabel": "מועמדים",
-    "featuredOnHint": "המשרה מסומנת כמומלצת",
-    "featuredOffHint": "סמן כמשרה מומלצת",
-    "featuredSetTitle": "סימון משרה כמומלצת",
-    "featuredSetMessage": "השינוי יחול בעת שמירת השינויים. המשרה תופיע בקרוסלת המשרות הנבחרות בעמוד הבית, בראש לוח המשרות, ועם סרט זהוב על הכרטיס.",
-    "featuredUnsetTitle": "הסרת סימון מומלצת",
-    "featuredUnsetMessage": "השינוי יחול בעת שמירת השינויים. המשרה תוסר מקרוסלת המשרות הנבחרות בעמוד הבית, ותחזור להופיע במיקום הרגיל ללא הסרט הזהוב.",
-    "statusChangeConfirmTitle": "שינוי סטטוס משרה",
-    "statusChangeConfirm": {
-      "PENDING_APPROVAL": "המשרה תוסר מהלוח הציבורי ותחזור לתור האישור. הגשת מועמדויות תיחסם עד לאישור מחדש.",
-      "PUBLISHED": "המשרה תפורסם בלוח הציבורי ותפתח להגשת מועמדויות.",
-      "CLOSED": "המשרה תוסר מהלוח הציבורי ותיסגר לחלוטין. בעת השמירה — החברה והמועמדים הפעילים יקבלו הודעה."
-    },
-    "saveConfirmTitle": "שמירת שינויים",
-    "saveConfirmMessage": "השינויים יוחלו מיידית. אם שונו פרטי המשרה (כותרת, תיאור, דרישות, תגיות, מיקום או שכר) — החברה תקבל הודעת אימייל. סגירת משרה פורסמה — החברה והמועמדים הפעילים יקבלו הודעה. סימון כמומלצת לא יישלח.",
-    "notifyClosingWarning": "בעת שמירה:",
-    "notifyClosingEffects": {
-      "board": "המשרה תוסר מלוח המשרות הציבורי",
-      "company": "החברה תקבל הודעת סגירה",
-      "applications": "כל הבקשות הפעילות ייסגרו ומועמדים יקבלו הודעה"
-    },
-    "notifyPublishedHint": "שמירה תשלח הודעה לחברה אם שונו פרטי המשרה",
-    "newJobModalTitle": "יצירת משרה חדשה",
+    "newJobModalTitle": "משרה חדשה",
     "editModalTitle": "עריכת משרה",
-    "deleteAction": "מחיקה",
+    "createdToast": "המשרה נוצרה",
     "deleteConfirmTitle": "מחיקת משרה",
     "deleteConfirmMessage": "פעולה זו תמחק את המשרה ואת כל המועמדויות שהוגשו אליה. לא ניתן לבטל.",
-    "deleteConfirmYes": "כן, מחק",
-    "createdToast": "המשרה נוצרה",
+    "deleteConfirmYes": "מחיקת המשרה",
     "statusLabels": {
       "PENDING_APPROVAL": "ממתינה לאישור",
       "PUBLISHED": "פורסמה",
@@ -334,30 +306,61 @@
     },
     "fields": {
       "company": "חברה",
-      "shortDescription": "תיאור קצר",
-      "shortDescriptionHint": "תווים — מופיע על כרטיס המשרה",
-      "description": "תיאור",
-      "requirements": "דרישות",
-      "tags": "תגיות",
-      "location": "מיקום",
-      "status": "סטטוס",
-      "salaryRange": "טווח שכר",
       "title": "שם המשרה",
-      "featuredToggleAria": "סמן או הסר משרה מומלצת"
+      "location": "מיקום",
+      "description": "תיאור",
+      "status": "סטטוס"
     },
     "placeholders": {
-      "title": "לדוגמה: מנהל/ת מתקנים בכיר/ה",
       "location": "לדוגמה: תל אביב",
-      "shortDescription": "תיאור קצר שיופיע על כרטיס המשרה בלוח…",
       "description": "פירוט המשרה — תחומי אחריות, תנאים, ציפיות…"
     },
-    "formSections": {
-      "basics": "פרטים בסיסיים",
-      "content": "תוכן המשרה",
-      "lists": "דרישות ותגיות"
+    "form": {
+      "groups": {
+        "job": "המשרה",
+        "salary": "שכר חודשי (₪)",
+        "content": "תוכן המשרה",
+        "publishing": "פרסום"
+      },
+      "companyPlaceholder": "בחירת חברה",
+      "companiesLoading": "החברות נטענות",
+      "noCompanies": "אין חברות פעילות. יש להוסיף חברה לפני יצירת משרה.",
+      "salaryMin": "מינימום",
+      "salaryMax": "מקסימום",
+      "shortDescription": "תיאור קצר לכרטיס המשרה",
+      "shortDescriptionCount": "{{count}} מתוך {{max}} תווים",
+      "requirements": "דרישות, אחת בכל שורה",
+      "requirementsCount": "דרישות: {{count}} (בין {{min}} ל־{{max}})",
+      "requirementsPlaceholder": "5+ שנות ניסיון בניהול מתקנים\nרישיון נהיגה בתוקף\nשליטה ב-Excel",
+      "tags": "תגיות, מופרדות בפסיק",
+      "tagsCount": "תגיות: {{count}} (עד {{max}})",
+      "tagsPlaceholder": "רכב צמוד, קרן השתלמות",
+      "featured": "משרה חמה",
+      "featuredHint": "מוצגת בעמוד הבית ובראש לוח המשרות, עם הסימון „משרה חמה” על הכרטיס.",
+      "create": "יצירת המשרה",
+      "delete": "מחיקת המשרה",
+      "statusNotes": {
+        "close": "בשמירה המשרה תרד מלוח המשרות, והמועמדויות הפעילות בה ייסגרו עם הודעה למועמדים.",
+        "reopen": "בשמירה המשרה תחזור ללוח המשרות. מועמדויות שנסגרו יישארו סגורות.",
+        "publish": "בשמירה המשרה תעלה ללוח המשרות ותקבל מועמדויות.",
+        "unpublish": "בשמירה המשרה תרד מלוח המשרות ולא תקבל מועמדויות עד שתאושר.",
+        "noCompanyEmail": "שינוי מכאן לא שולח הודעה לחברה. אישור או דחייה עם הודעה נעשים בכפתורים שבראש עמוד המשרה.",
+        "createPending": "המשרה לא תופיע בלוח המשרות עד שתאושר בעמוד המשרה.",
+        "createClosed": "המשרה לא תופיע בלוח המשרות."
+      },
+      "errors": {
+        "company": "יש לבחור חברה",
+        "salaryNumber": "מספר בשקלים, בלי אותיות",
+        "salaryOrder": "המקסימום לא יכול להיות נמוך מהמינימום",
+        "requirementsMax": "עד {{max}} דרישות",
+        "requirementTooLong": "דרישה {{n}} ארוכה מדי (עד {{max}} תווים)",
+        "tagsMax": "עד {{max}} תגיות",
+        "tagTooLong": "התגית „{{tag}}” ארוכה מדי (עד {{max}} תווים)",
+        "rejected": "הערך הזה לא התקבל. כדאי לבדוק אותו."
+      }
     },
     "errors": {
-      "createFailed": "יצירת המשרה נכשלה. נסה שוב.",
+      "createFailed": "יצירת המשרה נכשלה. אפשר לנסות שוב.",
       "companiesLoadFailed": "טעינת רשימת החברות נכשלה."
     }
   },
