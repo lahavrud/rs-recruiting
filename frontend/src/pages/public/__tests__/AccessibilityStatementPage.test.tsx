@@ -3,7 +3,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { PublicFooter } from "@/components/layout/AppShell";
+import { PublicFooter } from "@/components/layout/PublicShell";
 import { SUPPORT_EMAIL } from "@/constants/contact";
 import i18n from "@/i18n";
 import {
