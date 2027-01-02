@@ -393,7 +393,7 @@ function isPublicShellPath(pathname: string): boolean {
 // doesn't push the record content (or the rail itself) out of view. `<main>`
 // must give them a bounded height instead of being the page's scroll
 // container. The old record's address (/admin/applications/:id) shows the
-// job page's skeleton until it lands there, so it shares the layout. The bare
+// job page's skeleton until it lands there, so it shares the layout. The
 // other admin pages (the candidates list and a person's page included) are plain pages and
 // scroll with the page. Only a page that has its own scrolling panes belongs here: <main>
 // doesn't scroll for these, so a plain page listed here is cut off at the screen's height.

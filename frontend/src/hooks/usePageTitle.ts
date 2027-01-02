@@ -14,8 +14,8 @@ import { useEffect, useRef } from "react";
  * after navigation. The element is briefly given `tabIndex={-1}` so it can
  * receive focus without becoming a keyboard tab stop.
  *
- * `null` leaves the title to another component: a list page whose open record
- * names the page (`RecordPane`'s `pageTitle`).
+ * `null` leaves the title to another component. No page does this since the candidates
+ * split pane (whose `RecordPane` named the page) was replaced by the person page.
  */
 export function usePageTitle(title: string | null): void {
   const focused = useRef<HTMLElement | null>(null);
