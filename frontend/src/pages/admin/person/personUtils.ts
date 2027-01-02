@@ -15,6 +15,15 @@ export interface PersonEntryState {
 
 const LIST_PATH = "/admin/candidates";
 
+/**
+ * Whether this page was opened from the candidates list: only the list pushes `listSearch`, so the
+ * history entry before this one is that list (a replace there, a filter, keeps it the list). Back
+ * there, not a new visit, is what brings the list back where it was (#1344).
+ */
+export function openedFromList(state: unknown): boolean {
+  return typeof (state as Partial<PersonEntryState> | null)?.listSearch === "string";
+}
+
 /** The list to go back to: the one the person was opened from, else the plain list. Only a query string is taken, never another path. */
 export function candidatesListPath(state: unknown): string {
   const search = (state as Partial<PersonEntryState> | null)?.listSearch;

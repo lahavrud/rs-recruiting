@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import { resetJobCountsCache } from "@/hooks/useJobCounts";
+import { resetListPlaces } from "@/hooks/useListPlace";
 import { deleteCandidate, getCandidate, getCandidateRows } from "@/services/adminCandidates";
 import { getJobApplicationCounts } from "@/services/adminJobs";
 import type { CandidateAdminRead, CandidateListRow } from "@/types/candidates";
@@ -116,6 +117,8 @@ beforeEach(() => {
     },
   );
   resetJobCountsCache();
+  // Kept places are module state, like the real app's: each test starts with none.
+  resetListPlaces();
   vi.mocked(getCandidateRows).mockResolvedValue(page([row(1, "נועה כהן"), row(2, "דן לוי", { has_cv: false, applications: [] })]));
   vi.mocked(getJobApplicationCounts).mockResolvedValue([
     { job_id: 7, title: "מנהל אחזקה", job_status: "PUBLISHED", company_id: 1, company_name: "א", counts: {}, new_candidates: [], last_application_at: null, stale: false },
@@ -368,5 +371,182 @@ describe("CandidatesList", () => {
     await screen.findByRole("link", { name: "נועה כהן" });
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "050" } });
     expect(screen.getByText(/לפחות 4 ספרות/)).toBeInTheDocument();
+  });
+});
+
+/** A person page stand-in: the browser's Back, and a new visit to the list (a nav link). */
+function PersonStub() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <h1>person</h1>
+      <button type="button" onClick={() => navigate(-1)}>
+        back
+      </button>
+      <Link to="/admin/candidates">nav</Link>
+    </>
+  );
+}
+
+/** The list and a person page inside the shell's scroll pane, as in the app. */
+function renderWithPerson(path = "/admin/candidates") {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <main id="main-content">
+        <Routes>
+          <Route path="/admin/candidates" element={<CandidatesList />} />
+          <Route path="/admin/candidates/:id" element={<PersonStub />} />
+        </Routes>
+      </main>
+    </MemoryRouter>,
+  );
+}
+
+const pane = () => document.getElementById("main-content")!;
+/** Where the pane was when Yael's page was opened. */
+const LEFT_AT = 640;
+
+/** Two pages loaded (Noa, Dan; then Yael), scrolled down, then Yael's page opened. */
+async function leaveFromPageTwo(path?: string) {
+  vi.mocked(getCandidateRows)
+    .mockResolvedValueOnce(page([row(1, "נועה כהן"), row(2, "דן לוי")], "c2"))
+    .mockResolvedValueOnce(page([row(3, "יעל שמש")]));
+  renderWithPerson(path);
+  await screen.findByRole("link", { name: "נועה כהן" });
+  await scrollToEnd();
+  await screen.findByRole("link", { name: "יעל שמש" });
+  pane().scrollTop = LEFT_AT;
+  fireEvent.click(screen.getByRole("link", { name: "יעל שמש" }));
+  await screen.findByRole("heading", { name: "person" });
+  pane().scrollTop = 0;
+  vi.mocked(getCandidateRows).mockClear();
+}
+
+describe("CandidatesList: Back returns to the same place (#1344)", () => {
+  it("shows the rows it had at the offset it had, with no request", async () => {
+    await leaveFromPageTwo();
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    await screen.findByRole("link", { name: "יעל שמש" });
+    expect(rowLinks().map((a) => a.textContent)).toEqual(["נועה כהן", "דן לוי", "יעל שמש"]);
+    expect(pane().scrollTop).toBe(LEFT_AT);
+    expect(getCandidateRows).not.toHaveBeenCalled();
+  });
+
+  it("pages on from where the restored rows end", async () => {
+    vi.mocked(getCandidateRows)
+      .mockResolvedValueOnce(page([row(1, "נועה כהן")], "c2"))
+      .mockResolvedValueOnce(page([row(2, "דן לוי")], "c3"));
+    renderWithPerson();
+    await screen.findByRole("link", { name: "נועה כהן" });
+    await scrollToEnd();
+    fireEvent.click(await screen.findByRole("link", { name: "דן לוי" }));
+    await screen.findByRole("heading", { name: "person" });
+    vi.mocked(getCandidateRows).mockClear().mockResolvedValueOnce(page([row(3, "יעל שמש")]));
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    await screen.findByRole("link", { name: "דן לוי" });
+    expect(getCandidateRows).not.toHaveBeenCalled();
+    await scrollToEnd();
+    await screen.findByRole("link", { name: "יעל שמש" });
+    expect(lastCall()?.cursor).toBe("c3");
+  });
+
+  it("keeps the search and filters of the entry it returns to", async () => {
+    await leaveFromPageTwo("/admin/candidates?q=%D7%9B%D7%94%D7%9F&cv=1");
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    await screen.findByRole("link", { name: "יעל שמש" });
+    expect(screen.getByRole("searchbox")).toHaveValue("כהן");
+    expect(getCandidateRows).not.toHaveBeenCalled();
+  });
+
+  it("starts at the top with page 1 on a new visit (a nav link), not a Back", async () => {
+    await leaveFromPageTwo();
+    vi.mocked(getCandidateRows).mockResolvedValueOnce(page([row(1, "נועה כהן"), row(2, "דן לוי")], "c2"));
+    fireEvent.click(screen.getByRole("link", { name: "nav" }));
+    await screen.findByRole("link", { name: "דן לוי" });
+    expect(screen.queryByRole("link", { name: "יעל שמש" })).toBeNull();
+    expect(pane().scrollTop).toBe(0);
+    expect(getCandidateRows).toHaveBeenCalledTimes(1);
+    expect(lastCall()?.cursor).toBeNull();
+  });
+
+  it("starts over once the kept places are forgotten (an erase on the person page, a logout)", async () => {
+    await leaveFromPageTwo();
+    resetListPlaces();
+    vi.mocked(getCandidateRows).mockResolvedValueOnce(page([row(1, "נועה כהן")], "c2"));
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    await screen.findByRole("link", { name: "נועה כהן" });
+    expect(screen.queryByRole("link", { name: "יעל שמש" })).toBeNull();
+    expect(getCandidateRows).toHaveBeenCalledTimes(1);
+  });
+
+  it("after its own row menu's erase, keeps its place without the erased person", async () => {
+    vi.mocked(deleteCandidate).mockResolvedValue(undefined);
+    vi.mocked(getCandidateRows)
+      .mockResolvedValueOnce(page([row(1, "נועה כהן"), row(2, "דן לוי")], "c2"))
+      .mockResolvedValueOnce(page([row(3, "יעל שמש")]));
+    renderWithPerson();
+    await screen.findByRole("link", { name: "נועה כהן" });
+    await scrollToEnd();
+    await screen.findByRole("link", { name: "יעל שמש" });
+    await eraseNoa();
+    await waitFor(() => expect(screen.queryByRole("link", { name: "נועה כהן" })).toBeNull());
+    pane().scrollTop = LEFT_AT;
+    fireEvent.click(screen.getByRole("link", { name: "יעל שמש" }));
+    await screen.findByRole("heading", { name: "person" });
+    pane().scrollTop = 0;
+    vi.mocked(getCandidateRows).mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    await screen.findByRole("link", { name: "יעל שמש" });
+    expect(rowLinks().map((a) => a.textContent)).toEqual(["דן לוי", "יעל שמש"]);
+    expect(pane().scrollTop).toBe(LEFT_AT);
+    expect(getCandidateRows).not.toHaveBeenCalled();
+  });
+
+  it("keeps no place when the kept places were reset while it was on screen (an erase from the search dialog over it)", async () => {
+    vi.mocked(getCandidateRows)
+      .mockResolvedValueOnce(page([row(1, "נועה כהן"), row(2, "דן לוי")], "c2"))
+      .mockResolvedValueOnce(page([row(3, "יעל שמש")]));
+    renderWithPerson();
+    await screen.findByRole("link", { name: "נועה כהן" });
+    await scrollToEnd();
+    await screen.findByRole("link", { name: "יעל שמש" });
+    // The dialog's erase resets the places; the list under it still shows the row as it was.
+    act(() => resetListPlaces());
+    pane().scrollTop = LEFT_AT;
+    fireEvent.click(screen.getByRole("link", { name: "יעל שמש" }));
+    await screen.findByRole("heading", { name: "person" });
+    pane().scrollTop = 0;
+    vi.mocked(getCandidateRows).mockClear().mockResolvedValueOnce(page([row(2, "דן לוי")], "c2"));
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    await screen.findByRole("link", { name: "דן לוי" });
+    expect(screen.queryByRole("link", { name: "נועה כהן" })).toBeNull();
+    expect(getCandidateRows).toHaveBeenCalledTimes(1);
+    expect(lastCall()?.cursor).toBeNull();
+  });
+
+  it("keeps no place after a dialog erase over it and then its own row menu's erase", async () => {
+    vi.mocked(deleteCandidate).mockResolvedValue(undefined);
+    vi.mocked(getCandidateRows)
+      .mockResolvedValueOnce(page([row(1, "נועה כהן"), row(2, "דן לוי")], "c2"))
+      .mockResolvedValueOnce(page([row(3, "יעל שמש")]));
+    renderWithPerson();
+    await screen.findByRole("link", { name: "נועה כהן" });
+    await scrollToEnd();
+    await screen.findByRole("link", { name: "יעל שמש" });
+    // The dialog erased דן לוי: his row stays on screen. Erasing נועה from the list's own row
+    // menu doesn't make that row current.
+    act(() => resetListPlaces());
+    await eraseNoa();
+    await waitFor(() => expect(screen.queryByRole("link", { name: "נועה כהן" })).toBeNull());
+    pane().scrollTop = LEFT_AT;
+    fireEvent.click(screen.getByRole("link", { name: "יעל שמש" }));
+    await screen.findByRole("heading", { name: "person" });
+    pane().scrollTop = 0;
+    vi.mocked(getCandidateRows).mockClear().mockResolvedValueOnce(page([row(3, "יעל שמש")]));
+    fireEvent.click(screen.getByRole("button", { name: "back" }));
+    await screen.findByRole("link", { name: "יעל שמש" });
+    expect(screen.queryByRole("link", { name: "דן לוי" })).toBeNull();
+    expect(getCandidateRows).toHaveBeenCalledTimes(1);
+    expect(lastCall()?.cursor).toBeNull();
   });
 });

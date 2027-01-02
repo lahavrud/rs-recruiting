@@ -12,6 +12,7 @@ import { type CursorPage, useInfiniteList } from "@/hooks/useInfiniteList";
 interface Pending {
   cursor: string | null;
   resolve: (page: CursorPage<string>) => void;
+  reject: (err: Error) => void;
 }
 
 /** A fetcher whose calls stay pending until the test resolves them. */
@@ -19,8 +20,8 @@ function deferredFetcher() {
   const calls: Pending[] = [];
   const fetcher = vi.fn(
     (cursor: string | null) =>
-      new Promise<CursorPage<string>>((resolve) => {
-        calls.push({ cursor, resolve });
+      new Promise<CursorPage<string>>((resolve, reject) => {
+        calls.push({ cursor, resolve, reject });
       }),
   );
   return { fetcher, calls };
@@ -190,4 +191,60 @@ describe("useInfiniteList", () => {
     });
     expect(result.current.items).toEqual(["a", "a"]);
   });
+
+  it("with initial, shows those items and their cursor without fetching, then pages on from it", async () => {
+    const f = deferredFetcher();
+    const { result } = renderHook(() => useInfiniteList(f.fetcher, { initial: { items: ["a", "b"], cursor: "c2", hasMore: true } }));
+    expect(result.current.items).toEqual(["a", "b"]);
+    expect(result.current.isLoading).toBe(false);
+    expect(f.fetcher).not.toHaveBeenCalled();
+
+    act(() => result.current.sentinelRef(document.createElement("div")));
+    reachSentinel();
+    expect(f.fetcher).toHaveBeenCalledWith("c2");
+    await act(async () => {
+      f.calls[0].resolve({ items: ["c"], next_cursor: null });
+    });
+    expect(result.current.items).toEqual(["a", "b", "c"]);
+    expect(result.current.snapshot()).toEqual({ items: ["a", "b", "c"], cursor: null, hasMore: false });
+  });
+
+  it("with initial, a later fetcher change loads from the first page as usual", async () => {
+    const first = deferredFetcher();
+    const second = deferredFetcher();
+    const { result, rerender } = renderHook(({ f }) => useInfiniteList(f, { initial: { items: ["a"], cursor: "c2", hasMore: true } }), {
+      initialProps: { f: first.fetcher },
+    });
+    rerender({ f: second.fetcher });
+    expect(second.fetcher).toHaveBeenCalledWith(null);
+    await act(async () => {
+      second.calls[0].resolve({ items: ["z"], next_cursor: null });
+    });
+    expect(result.current.items).toEqual(["z"]);
+    expect(first.fetcher).not.toHaveBeenCalled();
+  });
+
+  it("has no snapshot until page 1 has landed, nor while a refetch is in flight", async () => {
+    const f = deferredFetcher();
+    const g = deferredFetcher();
+    const { result, rerender } = renderHook(({ fetch }) => useInfiniteList(fetch), { initialProps: { fetch: f.fetcher } });
+    expect(result.current.snapshot()).toBeNull();
+    await act(async () => {
+      f.calls[0].resolve({ items: ["a"], next_cursor: "c2" });
+    });
+    expect(result.current.snapshot()).toEqual({ items: ["a"], cursor: "c2", hasMore: true });
+    rerender({ fetch: g.fetcher });
+    expect(result.current.snapshot()).toBeNull();
+  });
+
+  it("has no snapshot after page 1 failed", async () => {
+    const f = deferredFetcher();
+    const { result } = renderHook(() => useInfiniteList(f.fetcher));
+    await act(async () => {
+      f.calls[0].reject(new Error("500"));
+    });
+    expect(result.current.error).not.toBeNull();
+    expect(result.current.snapshot()).toBeNull();
+  });
 });
+

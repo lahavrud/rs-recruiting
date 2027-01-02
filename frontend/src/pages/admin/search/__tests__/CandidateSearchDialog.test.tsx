@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
+import { resetListPlaces } from "@/hooks/useListPlace";
 import CandidateSearchDialog from "@/pages/admin/search/CandidateSearchDialog";
 import type { CandidateSearchHit } from "@/types/candidates";
 
@@ -18,6 +19,10 @@ vi.mock("@/services/adminCandidates", () => ({
   fetchResumeBlob: vi.fn(),
 }));
 vi.mock("@/hooks/useToast", () => ({ useToast: () => toast }));
+vi.mock("@/hooks/useListPlace", async (orig) => ({
+  ...(await orig<typeof import("@/hooks/useListPlace")>()),
+  resetListPlaces: vi.fn(),
+}));
 
 const NOA: CandidateSearchHit = {
   id: 7,
@@ -58,6 +63,7 @@ function axiosError(status: number) {
 
 beforeEach(() => {
   mockSearch.mockReset().mockResolvedValue([NOA]);
+  vi.mocked(resetListPlaces).mockClear();
   mockDelete.mockReset().mockResolvedValue(undefined);
   toast.success.mockReset();
   toast.error.mockReset();
@@ -154,6 +160,8 @@ describe("CandidateSearchDialog", () => {
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith(7));
     expect(toast.success).toHaveBeenCalledWith("הפרטים האישיים נמחקו.");
     expect(await screen.findByText(/לא נמצאו מועמדים/)).toBeInTheDocument();
+    // A kept candidates list (Back to it) would still show them with their details (#1344).
+    expect(resetListPlaces).toHaveBeenCalled();
   });
 
   it("treats a person deleted meanwhile as deleted, and keeps the card on a failure", async () => {
@@ -166,6 +174,9 @@ describe("CandidateSearchDialog", () => {
     fireEvent.change(within(confirm).getByRole("textbox"), { target: { value: "נועה כהן" } });
     fireEvent.click(within(confirm).getByRole("button", { name: "מחיקה לצמיתות" }));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("הפרטים כבר נמחקו."));
+    // Gone already: a kept list is just as stale.
+    expect(resetListPlaces).toHaveBeenCalled();
+    vi.mocked(resetListPlaces).mockClear();
 
     mockSearch.mockResolvedValueOnce([NOA]);
     await search("נועה כ");
@@ -177,6 +188,8 @@ describe("CandidateSearchDialog", () => {
     fireEvent.click(within(confirm).getByRole("button", { name: "מחיקה לצמיתות" }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("המחיקה נכשלה. אפשר לנסות שוב."));
+    // Nothing was erased: the kept places stay.
+    expect(resetListPlaces).not.toHaveBeenCalled();
     // The confirmation stays open to try again, over the same card.
     expect(within(confirm).getByRole("button", { name: "מחיקה לצמיתות" })).toBeEnabled();
     expect(screen.getByRole("article", { hidden: true })).toBeInTheDocument();

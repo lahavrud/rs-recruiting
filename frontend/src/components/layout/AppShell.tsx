@@ -107,7 +107,8 @@ function ShellContent({ children }: Props) {
     // key: the job page's split pane (/admin/jobs/43 -> /44) keeps its <main>
     // between jobs. A person's page is a plain page with its own key, so it
     // always opens at the top, even from a list scrolled far down (a kept
-    // <main> would carry that scrollTop over).
+    // <main> would carry that scrollTop over). Back to the list remounts <main>
+    // at the top too; the list puts its own offset back (useKeptInfiniteList).
     const pageKey = isPersonPath(pathname) ? pathname : pathname.replace(/\/\d+$/, "");
     const splitPane = isSplitPaneWorkspacePath(pathname);
     return (

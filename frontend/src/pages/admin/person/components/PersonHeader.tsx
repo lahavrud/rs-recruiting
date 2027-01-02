@@ -1,14 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { Link, useLocation } from "react-router-dom";
 
 import PageTitle from "@/components/admin/patterns/PageTitle";
-import { UP_STATE } from "@/components/layout/routeDirection";
 import { buttonClass } from "@/components/ui/interaction";
 import { ContactLinks } from "@/pages/admin/job/components/ContactIcons";
 import type { CandidateAdminDetail } from "@/types/candidates";
 import { formatDateLong } from "@/utils/formatDate";
 
-import { candidatesListPath } from "../personUtils";
+import BackToList from "./BackToList";
 
 /**
  * Back link, the person's name, how to reach them (the job page's icons, with the number and
@@ -17,7 +15,6 @@ import { candidatesListPath } from "../personUtils";
  */
 export default function PersonHeader({ person }: { person: CandidateAdminDetail }) {
   const { t } = useTranslation("admin");
-  const { state } = useLocation();
   const name = person.full_name;
   return (
     <PageTitle
@@ -28,11 +25,7 @@ export default function PersonHeader({ person }: { person: CandidateAdminDetail 
           {person.is_deleted && <span className="ms-3 text-body font-normal text-fg-muted">{t("admin:person.deleted")}</span>}
         </>
       }
-      back={
-        <Link to={candidatesListPath(state)} state={UP_STATE} className={`${buttonClass({ variant: "quiet", size: "nav" })} -mx-3`}>
-          {t("admin:person.back")}
-        </Link>
-      }
+      back={<BackToList className={`${buttonClass({ variant: "quiet", size: "nav" })} -mx-3`} />}
     >
       {!person.is_deleted && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
