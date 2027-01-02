@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
+import Tooltip from "@/components/ui/Tooltip";
 
 import { formatZoom } from "../cvZoomUtils";
 
@@ -42,9 +43,10 @@ export default function CvZoomBar({
         onClick={onZoomOut}
         inactive={!canZoomOut}
         aria-label={t("admin:jobPage.cv.zoom.out")}
-        title={t("admin:jobPage.cv.zoom.out")}
+        className="group relative"
       >
         <Icon name="zoom-out" />
+        <Tooltip label={t("admin:jobPage.cv.zoom.out")} />
       </Button>
       <output
         aria-live="polite"
@@ -60,9 +62,10 @@ export default function CvZoomBar({
         onClick={onZoomIn}
         inactive={!canZoomIn}
         aria-label={t("admin:jobPage.cv.zoom.in")}
-        title={t("admin:jobPage.cv.zoom.in")}
+        className="group relative"
       >
         <Icon name="zoom-in" />
+        <Tooltip label={t("admin:jobPage.cv.zoom.in")} />
       </Button>
       <div className="ms-auto flex items-center gap-2">
         {pages > 1 && (

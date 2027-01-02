@@ -131,6 +131,25 @@ function onText(re, message) {
   ];
 }
 
+const TITLE_MESSAGE = "A native title is not a tooltip (no keyboard, no touch, late): use the Tooltip primitive (components/ui/Tooltip).";
+/**
+ * Elements whose `title` is no tooltip: an iframe's is its accessible name, and these components
+ * take `title` as a heading or a frame's name. Add a component here when its `title` prop never
+ * reaches a DOM `title`.
+ */
+const TITLE_PROP_OK = [
+  "iframe",
+  "ConfirmDialog",
+  "CvPane",
+  "Dialog",
+  "EmailFrame",
+  "GroupFrame",
+  "JobHeader",
+  "SectionHead",
+  "SettingsCard",
+  "SettingsGroup",
+];
+
 const G = {
   rawWhite: onText(
     String.raw`/\b(text|bg|border|ring|divide|outline|fill|stroke|placeholder)-(white|black)\/\d+/`,
@@ -153,10 +172,12 @@ const G = {
   svg: [{ selector: 'JSXOpeningElement[name.name="svg"]', message: "Use <Icon name>; glyphs live in components/ui/Icon." }],
   title: [
     {
-      // (An iframe's title is its accessible name, not a tooltip.)
-      selector: 'JSXOpeningElement[name.name=/^(?!iframe$)[a-z]/] > JSXAttribute[name.name="title"]',
-      message: "A native title is not a tooltip (no keyboard, no touch, late): use the Tooltip primitive.",
+      // Any element but the ones in TITLE_PROP_OK: a component like Button or Link passes
+      // `title` on to its DOM element, so it is the same native tooltip.
+      selector: `JSXOpeningElement[name.name=/^(?!(${TITLE_PROP_OK.join("|")})$)[A-Za-z]/] > JSXAttribute[name.name="title"]`,
+      message: TITLE_MESSAGE,
     },
+    { selector: 'JSXOpeningElement[name.type="JSXMemberExpression"] > JSXAttribute[name.name="title"]', message: TITLE_MESSAGE },
   ],
 };
 const ALL = Object.keys(G);
