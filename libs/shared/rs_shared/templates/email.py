@@ -25,6 +25,10 @@ from markupsafe import Markup
 from premailer import transform as _premailer_transform
 
 from rs_shared.core.infrastructure.config import settings as _settings
+from rs_shared.core.services.email_optout import (
+    unsubscribe_headers,
+    unsubscribe_page_url,
+)
 from rs_shared.templates.email_blocks import (
     EmailBlocks,
     fill,
@@ -146,9 +150,27 @@ def _base_ctx() -> dict:
     }
 
 
-def _render(*, subject: str, preheader: str, content_html: Markup) -> str:
+# The locked unsubscribe line of an opt-out email (footer and plain text).
+# Outside the blocks, so a stored template can't remove it (settings-plan §5).
+UNSUBSCRIBE_PROMPT = "לא מעוניינים לקבל עדכונים על מועמדויות באימייל?"
+UNSUBSCRIBE_LINK_TEXT = "להפסקת העדכונים"
+
+
+def _render(
+    *,
+    subject: str,
+    preheader: str,
+    content_html: Markup,
+    unsubscribe_url: str | None = None,
+) -> str:
     ctx = _base_ctx()
     ctx.update(subject=subject, preheader=preheader, content_html=content_html)
+    if unsubscribe_url:
+        ctx.update(
+            footer_unsubscribe_url=unsubscribe_url,
+            footer_unsubscribe_prompt=UNSUBSCRIBE_PROMPT,
+            footer_unsubscribe_link=UNSUBSCRIBE_LINK_TEXT,
+        )
     html = _env.get_template("_base.html").render(**ctx)
     return _premailer_transform(
         html,
@@ -197,13 +219,27 @@ def render_email(
     fields: Mapping[str, Any],
     *,
     blocks: EmailBlocks | None = None,
+    unsubscribe_profile_id: int | None = None,
 ) -> RenderedEmail:
     """Render email type ``type_id`` with ``fields``.
 
     ``blocks`` replaces the type's built-in content (a stored template, later);
     the fields and locked layout stay the same.
+
+    An opt-out type (``EmailType.opt_out``) needs ``unsubscribe_profile_id``,
+    the recipient's ``CandidateProfile.id``: its link goes in the locked footer
+    line and the plain text, and the RFC 8058 headers in ``headers``. Without
+    it the render raises, so the email never goes out without its way out.
     """
-    blocks = blocks or EMAIL_TYPES[type_id].default
+    email_type = EMAIL_TYPES[type_id]
+    blocks = blocks or email_type.default
+    unsubscribe_url = None
+    headers: dict[str, str] = {}
+    if email_type.opt_out:
+        if unsubscribe_profile_id is None:
+            raise ValueError(f"{type_id} needs unsubscribe_profile_id")
+        unsubscribe_url = unsubscribe_page_url(unsubscribe_profile_id)
+        headers = unsubscribe_headers(unsubscribe_profile_id)
     ctx = _base_ctx()
     fields = {**fields, "support_email": ctx["footer_support_email"]}
     subject = fill(blocks.subject, fields)
@@ -211,10 +247,12 @@ def render_email(
         subject=subject,
         preheader=fill(blocks.preheader, fields),
         content_html=render_html(blocks.blocks, fields, ctx),
+        unsubscribe_url=unsubscribe_url,
     )
-    return RenderedEmail(
-        subject, render_text(blocks.blocks, fields), html, type_id=type_id
-    )
+    text = render_text(blocks.blocks, fields)
+    if unsubscribe_url:
+        text += f"\n\n{UNSUBSCRIBE_PROMPT} {UNSUBSCRIBE_LINK_TEXT}: {unsubscribe_url}"
+    return RenderedEmail(subject, text, html, type_id=type_id, headers=headers)
 
 
 def build_invite_email(
@@ -266,22 +304,32 @@ def build_rejection_email(
 
 
 def build_application_rejection_email(
-    candidate_name: str, job_title: str, *, blocks: EmailBlocks | None = None
+    candidate_name: str,
+    job_title: str,
+    candidate_profile_id: int,
+    *,
+    blocks: EmailBlocks | None = None,
 ) -> RenderedEmail:
     return render_email(
         "application_rejection",
         {"name": candidate_name, "job": job_title},
         blocks=blocks,
+        unsubscribe_profile_id=candidate_profile_id,
     )
 
 
 def build_job_closed_candidate_email(
-    candidate_name: str, job_title: str, *, blocks: EmailBlocks | None = None
+    candidate_name: str,
+    job_title: str,
+    candidate_profile_id: int,
+    *,
+    blocks: EmailBlocks | None = None,
 ) -> RenderedEmail:
     return render_email(
         "job_closed_candidate",
         {"name": candidate_name, "job": job_title},
         blocks=blocks,
+        unsubscribe_profile_id=candidate_profile_id,
     )
 
 

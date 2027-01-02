@@ -168,6 +168,13 @@ class CandidateProfileRead(BaseModel):
     tos_accepted_at: datetime | None
     tos_version: str | None
     created_at: datetime
+    status_emails_off_at: datetime | None = Field(
+        default=None,
+        description=(
+            "When the candidate stopped the status-update emails (decline, "
+            "job closed); null while they are sent."
+        ),
+    )
     user_id: int | None = Field(default=None, exclude=True)
     deleted_at: datetime | None = Field(default=None, exclude=True)
 
@@ -266,6 +273,27 @@ class CandidateMeRead(BaseModel):
     consent_given_at: datetime | None
     consent_policy_version: str | None
     created_at: datetime
+    status_emails_off_at: datetime | None = Field(
+        default=None,
+        description=(
+            "When the candidate stopped the status-update emails (decline, "
+            "job closed); null while they are sent."
+        ),
+    )
+
+
+class CandidateEmailPreferencesUpdate(BaseModel):
+    """The candidate's email preferences: only the status-update emails today.
+
+    Every other email (confirmations, security, account) is essential and
+    can't be turned off (#1287).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    status_emails: bool = Field(
+        description="Send the status-update emails (decline, job closed)."
+    )
 
 
 class CandidateMeUpdate(BaseModel):

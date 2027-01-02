@@ -25,6 +25,7 @@ from rs_shared.templates.email import (
     build_password_reset_email,
     build_rejection_email,
 )
+from rs_shared.templates.email_blocks import EmailBlocks, Para
 
 SNAPSHOT_DIR = Path(__file__).parent / "snapshots" / "html"
 
@@ -61,10 +62,10 @@ SNAPSHOT_CASES = {
     ),
     "rejection": lambda: build_rejection_email("אקמה & בניו"),
     "application_rejection": lambda: build_application_rejection_email(
-        "דנה לוי", 'מפתח "Backend" <senior>'
+        "דנה לוי", 'מפתח "Backend" <senior>', 42
     ),
     "job_closed_candidate": lambda: build_job_closed_candidate_email(
-        "דנה לוי", "מפתח Backend"
+        "דנה לוי", "מפתח Backend", 42
     ),
     "new_registration": lambda: build_new_registration_email(
         "אקמה & בניו",
@@ -224,3 +225,51 @@ def test_build_mfa_security_notice_email_escapes_and_shows_ip():
     assert 'dir="rtl"' in html and "כותרת" in html
     assert "&lt;b&gt;x&lt;/b&gt;" in html
     assert "21/11/2026 10:00" in html and "1.2.3.4" in html
+
+
+# ---------------------------------------------------------------------------
+# Status-email opt-out (#1287)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("type_id", ["application_rejection", "job_closed_candidate"])
+def test_an_opt_out_email_never_renders_without_its_way_out(type_id):
+    with pytest.raises(ValueError, match="unsubscribe_profile_id"):
+        email_module.render_email(type_id, {"name": "דנה", "job": "מפתח"})
+
+
+@pytest.mark.parametrize("type_id", ["application_rejection", "job_closed_candidate"])
+def test_an_opt_out_email_carries_the_link_and_one_click_headers(
+    type_id, frozen_layout
+):
+    email = email_module.render_email(
+        type_id, {"name": "דנה", "job": "מפתח"}, unsubscribe_profile_id=42
+    )
+
+    page = "https://rs.test/unsubscribe?token=42."
+    assert page in email.html
+    assert page in email.text
+    assert email.headers["List-Unsubscribe"].startswith(
+        "<https://rs.test/api/email/unsubscribe?token=42."
+    )
+    assert email.headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+    assert email.as_message()["headers"] == email.headers
+
+
+def test_a_stored_template_cannot_drop_the_unsubscribe_line(frozen_layout):
+    """The line is in the locked footer, outside the blocks a template replaces."""
+    custom = EmailBlocks(subject="s", preheader="p", blocks=(Para("רק זה"),))
+    email = email_module.render_email(
+        "application_rejection", {}, blocks=custom, unsubscribe_profile_id=42
+    )
+
+    assert email_module.UNSUBSCRIBE_LINK_TEXT in email.html
+    assert "/unsubscribe?token=42." in email.text
+
+
+def test_an_essential_email_has_no_unsubscribe(frozen_layout):
+    email = build_application_received_email("דנה", "מפתח")
+
+    assert "unsubscribe" not in email.html
+    assert "unsubscribe" not in email.text
+    assert email.headers == {}

@@ -5,7 +5,8 @@ From the repo root:
         uv run python docs/ses-review/render_samples.py docs/ses-review/sample-emails
 
 Writes <name>.html (the text/html part, as sent) and <name>.txt (a "Subject:" line,
-a blank line, then the text/plain part, as sent) for each sample.
+a blank line, then the text/plain part, as sent) for each sample. An email with
+extra headers (the status emails' List-Unsubscribe) has them above "Subject:".
 
 Links, TTLs and labels come from the same helpers and constants the app's call
 sites use, where the app has one; the comments name the call site for the rest.
@@ -16,6 +17,7 @@ from pathlib import Path
 
 import rs_shared.templates.email as E
 from rs_shared.core.infrastructure.config import settings
+from rs_shared.core.services import email_optout
 from rs_shared.enums import ApplicationStatus
 from rs_shared.services.admin.application_digest import STATUS_LABELS, _job_login_url
 from rs_shared.services.auth.candidate_registration import (
@@ -27,6 +29,11 @@ out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
 
 B = settings.frontend_base_url
+# The real token is signed with JWT_SECRET_KEY; a sample shows a placeholder, like
+# the other links here, and the script needs no secret.
+email_optout.unsubscribe_token = lambda profile_id: "SAMPLE-TOKEN"
+# services/admin/decline_email.py and _job_close.py pass the candidate's profile id.
+PROFILE_ID = 101
 NEW = STATUS_LABELS[ApplicationStatus.PENDING_ADMIN_REVIEW]
 JOB = "Property Operations Coordinator"
 DIGEST_JOBS = [
@@ -63,8 +70,16 @@ SAMPLES = {
         {},
     ),
     "03-application-received": ("application_received", ("Dana Sample", JOB), {}),
-    "04-application-decline": ("application_rejection", ("Dana Sample", JOB), {}),
-    "05-job-closed-candidate": ("job_closed_candidate", ("Dana Sample", JOB), {}),
+    "04-application-decline": (
+        "application_rejection",
+        ("Dana Sample", JOB, PROFILE_ID),
+        {},
+    ),
+    "05-job-closed-candidate": (
+        "job_closed_candidate",
+        ("Dana Sample", JOB, PROFILE_ID),
+        {},
+    ),
     "06-company-approval": (
         "approval",
         ("Sample Company A Ltd", f"{B}/activate?token=SAMPLE-TOKEN"),
@@ -128,6 +143,7 @@ SAMPLES = {
 for name, (kind, args, kwargs) in SAMPLES.items():
     email = getattr(E, f"build_{kind}_email")(*args, **kwargs)
     (out / f"{name}.html").write_text(email.html, encoding="utf-8")
+    headers = "".join(f"{k}: {v}\n" for k, v in email.headers.items())
     (out / f"{name}.txt").write_text(
-        f"Subject: {email.subject}\n\n{email.text}\n", encoding="utf-8"
+        f"{headers}Subject: {email.subject}\n\n{email.text}\n", encoding="utf-8"
     )

@@ -112,6 +112,23 @@
                   </td>
                 </tr>
 
+                {% if footer_unsubscribe_url %}
+                {# Locked: an opt-out email's way out (#1287), outside the editable blocks.
+                   The blank line sits inside the block so other emails stay byte-identical. #}
+                <tr>
+                  <td align="center" style="padding:12px 32px 0;">
+                    <p class="tlo"
+                       style="margin:0;font-size:11px;line-height:1.6;
+                              color:{{ c_footer_link }};font-family:Arial,sans-serif;">
+                      {{ footer_unsubscribe_prompt }}
+                      <a href="{{ footer_unsubscribe_url }}"
+                         style="color:{{ c_footer_link }};text-decoration:underline;
+                                font-family:Arial,sans-serif;">{{ footer_unsubscribe_link }}</a>
+                    </p>
+                  </td>
+                </tr>
+
+                {% endif %}
                 <tr>
                   <td align="center" style="padding:12px 32px 20px;">
                     <p class="tlo"
