@@ -42,8 +42,11 @@ export default function ReplaceResume({
     }
   }
 
+  // `relative` anchors the sr-only input (absolute) here. Without a positioned ancestor it is
+  // placed against the page, past <main>'s scroll box, and stretched the document: on a long
+  // person page the whole shell, header included, scrolled away under <main>.
   return (
-    <div className="mt-2 -mx-3">
+    <div className="relative mt-2 -mx-3">
       <input
         ref={input}
         type="file"
