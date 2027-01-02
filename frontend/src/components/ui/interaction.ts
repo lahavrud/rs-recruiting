@@ -83,8 +83,10 @@ const inactiveCls: Record<ButtonVariant, string> = {
   "ghost-danger": `${DIM} data-inactive:hover:border-white/10 data-inactive:hover:text-white/50`,
   danger: `${DIM} data-inactive:hover:bg-transparent`,
   success: `${DIM} data-inactive:hover:bg-success/15`,
-  // At a limit (a zoom at its last level): dimmer than the rest, as it always was.
-  quiet: `${INACTIVE} data-inactive:opacity-40 data-inactive:hover:bg-transparent data-inactive:hover:text-fg-muted data-inactive:active:bg-transparent`,
+  // At a limit (a zoom at its last level): dimmer than the rest, as it always was. Dimmed by its
+  // colour, not `opacity`: opacity would dim a Tooltip inside it too, and make the button a stacking
+  // context that later content paints over (the CV canvas over the zoom tips, review of #1350).
+  quiet: `${INACTIVE} data-inactive:text-fg-muted/40 data-inactive:hover:bg-transparent data-inactive:hover:text-fg-muted/40 data-inactive:active:bg-transparent`,
   outline: `${DIM} data-inactive:hover:bg-transparent data-inactive:active:bg-transparent`,
   link: `${DIM} data-inactive:hover:bg-transparent data-inactive:active:bg-transparent`,
   confirmed: DIM,

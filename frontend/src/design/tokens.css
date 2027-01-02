@@ -162,6 +162,19 @@
   /* Dark, as in the admin: white on the lighter danger read 2.9:1. */
   --color-on-destructive: var(--color-void);
 
+  /* The signed-in shell's chrome: the top bar, the sidebar and the skip link (the site look,
+     written as Tailwind writes white/NN so the candidate and company shells paint as before;
+     the admin maps them to its own roles). `bg-chrome`, `text-chrome-fg`, `border-chrome-line`, … */
+  --color-chrome: var(--color-void);
+  --color-chrome-line: color-mix(in oklab, #fff 8%, transparent);
+  --color-chrome-fg: color-mix(in oklab, #fff 50%, transparent);
+  --color-chrome-fg-hover: color-mix(in oklab, #fff 70%, transparent);
+  --color-chrome-wash: color-mix(in oklab, #fff 5%, transparent);
+  --color-chrome-border: color-mix(in oklab, #fff 15%, transparent);
+  --color-chrome-border-hover: color-mix(in oklab, #fff 30%, transparent);
+  /* Behind an off-canvas panel (the phone's nav drawer). */
+  --color-scrim: color-mix(in oklab, #000 50%, transparent);
+
   /* Corner radii by role: containers (dialogs, panels) and controls (buttons,
      inputs). The site values are legacy, kept until the site redesign. */
   --radius-container: 0.75rem;
