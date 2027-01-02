@@ -13,7 +13,9 @@ interface Props {
 export default function CompanyName({ name, surface = "base", inheritWeight = false, className }: Props) {
   const color = surface === "raised" ? "text-copper-light" : "text-copper";
   return (
-    <span className={`${inheritWeight ? "" : "font-medium "}${color} ${className ?? ""}`.trim()}>
+    // dir="auto": the name is its own direction, isolated from the Hebrew around it, so a Latin name
+    // ("Acme Facilities Co.") keeps its period at its end instead of beside the ", תל אביב" after it.
+    <span dir="auto" className={`${inheritWeight ? "" : "font-medium "}${color} ${className ?? ""}`.trim()}>
       {name}
     </span>
   );
