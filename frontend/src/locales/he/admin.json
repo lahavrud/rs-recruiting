@@ -362,26 +362,6 @@
       "companiesLoadFailed": "טעינת רשימת החברות נכשלה."
     }
   },
-  "applications": {
-    "activitySection": "היסטוריית סטטוס",
-    "activityEmpty": "לא נמצאה פעילות עבור מועמדות זו.",
-    "activity": {
-      "noEmail": "לא נשלח מייל",
-      "actions": {
-        "submitted": "הוגשה מועמדות",
-        "pushedByAdmin": "הוגשה על ידי מנהל",
-        "createdByApply": "הוגשה מועמדות",
-        "createdByMatch": "הוגשה על ידי מנהל מתוך התאמות",
-        "edited": "המועמד/ת עדכן/ה את פרטי המועמדות",
-        "resumeReplaced": "קורות החיים במועמדות הוחלפו",
-        "notesUpdated": "הערות מנהל עודכנו",
-        "unknown": "פעולה במערכת"
-      }
-    },
-    "errors": {
-      "activityLoadFailed": "טעינת היסטוריית הפעילות נכשלה."
-    }
-  },
   "candidates": {
     "title": "מועמדים",
     "loadError": "טעינת המועמדים נכשלה.",
@@ -1009,40 +989,49 @@
       "notesError": "ההערות לא נטענו."
     },
     "history": {
-      "title": "היסטוריה",
-      "loading": "ההיסטוריה נטענת…",
-      "error": "ההיסטוריה לא נטענה.",
-      "empty": "אין עדיין פעולות.",
-      "more": "הצגת עוד",
-      "moreError": "עוד פעולות לא נטענו.",
-      "actions": {
-        "consent": "ניתנה הסכמה לעיבוד הפרטים",
-        "termsAccept": "אושרו תנאי השימוש",
-        "registerViaApply": "נפתח חשבון דרך הגשת מועמדות",
-        "delete": "הפרטים האישיים נמחקו",
-        "purge": "הפרטים נמחקו בניקוי האוטומטי",
-        "resumeReplace": "קורות החיים הוחלפו",
-        "resumeRemove": "קורות החיים הוסרו",
-        "dataExportRequest": "התבקש ייצוא של הנתונים",
-        "dataExportReady": "ייצוא הנתונים הוכן",
-        "dataExportDownload": "ייצוא הנתונים הורד",
-        "resumeView": "קורות החיים נצפו",
-        "profileUpdate": "הפרופיל עודכן",
-        "matchDismissed": "התאמה נדחתה",
-        "deletionRequested": "התבקשה מחיקת החשבון",
-        "accountDeleted": "החשבון נמחק",
-        "applicationCreated": "הוגשה מועמדות",
-        "applicationPushed": "הצוות הגיש מועמדות מתוך ההתאמות",
-        "applicationEdited": "המועמדות עודכנה",
-        "applicationResumeReplaced": "קורות החיים של המועמדות הוחלפו",
-        "applicationDeleted": "המועמדות נמחקה",
-        "applicationNotesUpdated": "ההערות עודכנו",
-        "unknown": "פעולה במערכת"
-      }
+      "title": "היסטוריה"
     },
     "delete": {
       "title": "מחיקת הפרטים האישיים"
     },
     "openFull": "לעמוד המלא"
+  },
+  "history": {
+    "loading": "ההיסטוריה נטענת…",
+    "error": "ההיסטוריה לא נטענה.",
+    "empty": "אין עדיין פעולות.",
+    "more": "הצגת עוד",
+    "moreError": "עוד פעולות לא נטענו.",
+    "move": "הסטטוס השתנה מ״{{from}}״ ל״{{to}}״",
+    "moveTo": "הסטטוס השתנה ל״{{to}}״",
+    "noEmail": "לא נשלח מייל",
+    "actions": {
+      "consent": "ניתנה הסכמה לעיבוד הפרטים",
+      "termsAccept": "אושרו תנאי השימוש",
+      "registerViaApply": "נפתח חשבון דרך הגשת מועמדות",
+      "delete": "הפרטים האישיים נמחקו",
+      "purge": "הפרטים נמחקו בניקוי האוטומטי",
+      "resumeReplace": "קורות החיים הוחלפו",
+      "resumeRemove": "קורות החיים הוסרו",
+      "dataExportRequest": "התבקש ייצוא של הנתונים",
+      "dataExportReady": "ייצוא הנתונים הוכן",
+      "dataExportDownload": "ייצוא הנתונים הורד",
+      "resumeView": "קורות החיים נצפו",
+      "profileUpdate": "הפרופיל עודכן",
+      "matchDismissed": "התאמה נדחתה",
+      "deletionRequested": "התבקשה מחיקת החשבון",
+      "accountDeleted": "החשבון נמחק",
+      "applicationCreated": "הוגשה מועמדות",
+      "applicationPushed": "הצוות הגיש מועמדות מתוך ההתאמות",
+      "applicationPushedByAdmin": "הצוות הגיש מועמדות",
+      "applicationEdited": "המועמדות עודכנה",
+      "applicationResumeReplaced": "קורות החיים של המועמדות הוחלפו",
+      "applicationDeleted": "המועמדות נמחקה",
+      "applicationNotesUpdated": "ההערות עודכנו",
+      "noteAdded": "נוספה הערה",
+      "noteEdited": "הערה נערכה",
+      "noteDeleted": "הערה נמחקה",
+      "unknown": "פעולה במערכת"
+    }
   }
 }
