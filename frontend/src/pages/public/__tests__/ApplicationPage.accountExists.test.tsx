@@ -177,7 +177,8 @@ describe("a guest whose address already has an account (409 email_already_regist
     const forgot = await screen.findByRole("link", {
       name: t("publicJobs:accountExists.forgotPassword"),
     });
-    expect(forgot).toHaveAttribute("href", "/forgot-password");
+    // The job rides along (not the address), so the reset can sign in back to it.
+    expect(forgot).toHaveAttribute("href", "/forgot-password?redirect=%2Fjobs%2F11%2Fapply");
     fireEvent.click(forgot);
 
     expect(await screen.findByRole("textbox")).toHaveValue("Dana@example.com");

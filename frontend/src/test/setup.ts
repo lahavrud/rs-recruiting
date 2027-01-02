@@ -33,4 +33,15 @@ if (typeof Element !== "undefined" && !Element.prototype.scrollIntoView) {
 // exiting elements mounted and make tests timing-dependent. Skip them: state
 // changes land instantly, exactly like prefers-reduced-motion.
 import { MotionGlobalConfig } from "motion/react";
+import { beforeEach } from "vitest";
+
+import { clearApplyDrafts } from "@/utils/applyDraft";
 MotionGlobalConfig.skipAnimations = true;
+
+// The apply form keeps a draft in module memory when it unmounts
+// (utils/applyDraft), restored on Back to the same history entry. Every test's
+// first entry has the same key ("default"), so a draft one test left behind
+// would come back in the next: start each test with none.
+beforeEach(() => {
+  clearApplyDrafts();
+});

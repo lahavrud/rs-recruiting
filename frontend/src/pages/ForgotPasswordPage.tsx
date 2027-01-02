@@ -1,7 +1,7 @@
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 
 import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
 import FieldError from "@/components/ui/FieldError";
@@ -13,9 +13,12 @@ import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { apiErrorKey } from "@/utils/apiError";
 import { clearAuthPrefillEmail, peekAuthPrefillEmail } from "@/utils/authPrefill";
 import { focusFirstError } from "@/utils/focusFirstError";
-import { EMAIL_RE } from "@/utils/validators";
+import { EMAIL_RE, isSafeRedirect } from "@/utils/validators";
 
 import AuthShell from "./components/AuthShell";
+
+/** A job's apply form, the one redirect the success screen names as such. */
+const APPLY_PATH_RE = /^\/jobs\/\d+\/apply$/;
 
 export default function ForgotPasswordPage() {
   const { t } = useTranslation('auth');
@@ -25,6 +28,16 @@ export default function ForgotPasswordPage() {
   // be typed again. Read once: a later visit starts empty.
   const [email, setEmail] = useState(peekAuthPrefillEmail);
   useEffect(clearAuthPrefillEmail, []);
+  // Reached from an application (?redirect=/jobs/:id/apply): signing in from
+  // here goes back to it. The emailed link opens another tab, which can't know
+  // the job, so this page is the candidate's way back. LoginPage checks the
+  // value again.
+  const [searchParams] = useSearchParams();
+  const redirect = searchParams.get("redirect");
+  const returnTo = isSafeRedirect(redirect) ? redirect : null;
+  const loginTo = returnTo ? `/login?redirect=${encodeURIComponent(returnTo)}` : "/login";
+  // The line about the application only when the way back really is one.
+  const isFromApplication = returnTo !== null && APPLY_PATH_RE.test(returnTo);
   const [emailError, setEmailError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -82,8 +95,13 @@ export default function ForgotPasswordPage() {
           <p className="mt-2 text-sm leading-relaxed text-white/50">
             {t("auth:forgotPassword.success.message")}
           </p>
+          {isFromApplication && (
+            <p className="mt-2 text-sm leading-relaxed text-white/50">
+              {t("auth:forgotPassword.success.returnToApplication")}
+            </p>
+          )}
           <Link
-            to="/login"
+            to={loginTo}
             className="mt-7 inline-block rounded-sm border border-white/20 px-6 py-2.5 text-sm text-white/60 transition hover:border-white/40 hover:text-white/90"
           >
             {t("auth:forgotPassword.success.backToLogin")}
@@ -148,7 +166,7 @@ export default function ForgotPasswordPage() {
         </form>
 
         <p className="px-6 pb-8 text-center text-sm text-white/50 sm:px-8">
-          <Link to="/login" className="text-copper transition hover:text-gold">
+          <Link to={loginTo} className="text-copper transition hover:text-gold">
             {t("auth:forgotPassword.backToLogin")}
           </Link>
         </p>

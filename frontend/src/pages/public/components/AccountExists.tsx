@@ -35,7 +35,10 @@ export default function AccountExists({
   onUseAnotherEmail,
 }: AccountExistsProps) {
   const { t } = useTranslation("publicJobs");
-  const loginTo = `/login?redirect=${encodeURIComponent(applyReturnPath(jobId))}`;
+  const returnTo = `redirect=${encodeURIComponent(applyReturnPath(jobId))}`;
+  const loginTo = `/login?${returnTo}`;
+  // The reset's "check your email" page signs in with the same return path.
+  const forgotTo = `/forgot-password?${returnTo}`;
   // The address goes to the sign-in forms in memory (utils/authPrefill), never
   // in the URL or router state: those reach logs, analytics and the dataLayer.
   const handOverEmail = handOverOnPlainClick(email);
@@ -80,7 +83,7 @@ export default function AccountExists({
               {t("publicJobs:accountExists.login")}
             </Link>
             <Link
-              to="/forgot-password"
+              to={forgotTo}
               onClick={handOverEmail}
               className={secondaryCls}
             >
