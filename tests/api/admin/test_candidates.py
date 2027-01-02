@@ -499,3 +499,69 @@ async def test_search_candidates_forbids_a_candidate(
         "/api/admin/candidates/search", params={"q": "נועה"}
     )
     assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_candidate_list_returns_rows_and_a_match(
+    admin_client: AsyncClient, session: AsyncSession
+):
+    person = CandidateProfile(
+        full_name="דנה", email="dana@test.com", parsed_text="ניסיון באחזקת מבנים"
+    )
+    session.add(person)
+    await session.commit()
+
+    response = await admin_client.get(
+        "/api/admin/candidates/list", params={"q": "אחזקת"}
+    )
+
+    assert response.status_code == 200
+    (row,) = response.json()["items"]
+    assert row["id"] == person.id
+    assert row["match"]["field"] == "cv"
+    assert "אחזקת" in row["match"]["snippet"]
+    assert row["applications"] == [] and row["has_cv"] is False
+
+
+@pytest.mark.asyncio
+async def test_candidate_list_is_not_shadowed_by_the_id_route(
+    admin_client: AsyncClient,
+):
+    response = await admin_client.get("/api/admin/candidates/list")
+    assert response.status_code == 200
+    assert response.json() == {"items": [], "next_cursor": None}
+
+
+@pytest.mark.asyncio
+async def test_candidate_list_rejects_bad_input(admin_client: AsyncClient):
+    assert (
+        await admin_client.get("/api/admin/candidates/list", params={"cursor": "x"})
+    ).status_code == 400
+    assert (
+        await admin_client.get("/api/admin/candidates/list", params={"sort": "email"})
+    ).status_code == 422
+    assert (
+        await admin_client.get("/api/admin/candidates/list", params={"stage": "NOPE"})
+    ).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_candidate_list_forbids_a_company_and_a_candidate(
+    company_role_client: AsyncClient,
+):
+    response = await company_role_client.get("/api/admin/candidates/list")
+    assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_candidate_list_forbids_a_candidate_role(
+    candidate_role_client: AsyncClient,
+):
+    response = await candidate_role_client.get("/api/admin/candidates/list")
+    assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_candidate_list_requires_a_login(public_client: AsyncClient):
+    response = await public_client.get("/api/admin/candidates/list")
+    assert response.status_code == 401

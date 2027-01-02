@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import RowMenu from "@/components/admin/patterns/RowMenu";
 import { stageByKey } from "@/components/admin/workspace/workspaceStages";
 import Button from "@/components/ui/Button";
 import CompanyName from "@/components/ui/CompanyName";
@@ -16,7 +17,6 @@ import { formatDateLong } from "@/utils/formatDate";
 import CompanyDetailDialog from "../../components/CompanyDetailDialog";
 import { matchesPendingCompany } from "../companiesUtils";
 import CompanyContact from "./CompanyContact";
-import RowMenu from "./RowMenu";
 
 import type { usePendingCompanyList } from "../usePendingCompanyList";
 

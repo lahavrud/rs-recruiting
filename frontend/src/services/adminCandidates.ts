@@ -1,7 +1,8 @@
 import type { CursorPage } from "@/hooks/useInfiniteList";
 import api from "@/services/api";
 import type { CandidateActivityEvent } from "@/types/audit";
-import type { CandidateAdminRead, CandidateSearchHit } from "@/types/candidates";
+import type { CandidateAdminRead, CandidateListRow, CandidateSearchHit } from "@/types/candidates";
+import type { ApplicationStatus } from "@/types/enums";
 import { apiErrorInfo } from "@/utils/mfa";
 
 export interface CandidateListParams {
@@ -33,6 +34,35 @@ export async function getCandidates(
     params: query,
     signal,
   });
+  return res.data;
+}
+
+export interface CandidateRowsParams extends CandidateListParams {
+  q?: string;
+  stage?: ApplicationStatus;
+  job_id?: number;
+  has_cv?: boolean;
+  no_applications?: boolean;
+  include_deleted?: boolean;
+  sort?: "activity" | "created_at" | "name";
+}
+
+/** The candidates page: people with their applications, narrowed, sorted, keyset-paged. */
+export async function getCandidateRows(
+  params: CandidateRowsParams = {},
+  signal?: AbortSignal,
+): Promise<CursorPage<CandidateListRow>> {
+  const query: Record<string, string | number | boolean> = {};
+  if (params.cursor) query.cursor = params.cursor;
+  if (params.limit != null) query.limit = params.limit;
+  if (params.q) query.q = params.q;
+  if (params.stage) query.stage = params.stage;
+  if (params.job_id != null) query.job_id = params.job_id;
+  if (params.has_cv) query.has_cv = true;
+  if (params.no_applications) query.no_applications = true;
+  if (params.include_deleted) query.include_deleted = true;
+  if (params.sort) query.sort = params.sort;
+  const res = await api.get<CursorPage<CandidateListRow>>("/api/admin/candidates/list", { params: query, signal });
   return res.data;
 }
 

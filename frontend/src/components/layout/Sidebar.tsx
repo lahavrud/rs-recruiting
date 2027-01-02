@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { useModalFocus } from "@/hooks/useModalFocus";
 import { usePendingCompanies } from "@/hooks/usePendingCompanies";
-import { AdminCandidatesPage, AdminCompaniesPage, AdminHomePage, AdminSettingsPage } from "@/pages/admin/adminNavRoutes";
+import { AdminCandidatesListPage, AdminCompaniesPage, AdminHomePage, AdminSettingsPage } from "@/pages/admin/adminNavRoutes";
 import { isUnresolvedRecordState } from "@/pages/admin/legacyRoutes";
 import CandidateSearchTrigger from "@/pages/admin/search/CandidateSearchTrigger";
 import { UserRole } from "@/types/enums";
@@ -238,7 +238,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   // The pages this nav links to load before the first click on them, not on it.
   useEffect(() => {
     if (!isAdminUser) return;
-    return preloadOnIdle([AdminHomePage, AdminCompaniesPage, AdminCandidatesPage, AdminSettingsPage]);
+    return preloadOnIdle([AdminHomePage, AdminCompaniesPage, AdminCandidatesListPage, AdminSettingsPage]);
   }, [isAdminUser]);
 
   const flatNav = user?.role === UserRole.CANDIDATE ? candidateNav : companyNav;

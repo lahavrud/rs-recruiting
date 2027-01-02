@@ -15,11 +15,17 @@ from rs_shared.core.infrastructure.pagination import (
 )
 from rs_shared.core.infrastructure.transactions import transactional
 from rs_shared.core.services.storage import get_storage_provider
+from rs_shared.enums import ApplicationStatus
 from rs_shared.models import User
 from rs_shared.schemas import (
     CandidateActivityEvent,
     CandidateAdminRead,
+    CandidateListRow,
     CandidateSearchHit,
+)
+from rs_shared.services.admin.candidate_list import (
+    CandidateListSort,
+    list_candidate_rows,
 )
 from rs_shared.services.admin.candidate_search import search_candidates
 from rs_shared.services.admin.candidates import (
@@ -66,6 +72,52 @@ async def get_candidates(
             order=order,
             has_account=has_account,
             include_deleted=include_deleted,
+        )
+    except InvalidCursorError as exc:
+        raise service_exception_to_http(exc) from exc
+
+
+# Declared before /candidates/{candidate_id}, which would otherwise take "list".
+@router.get("/candidates/list", response_model=CursorPage[CandidateListRow])
+async def list_candidate_rows_endpoint(
+    cursor: str | None = None,
+    limit: int = Query(default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
+    q: str | None = Query(default=None, max_length=100),
+    stage: ApplicationStatus | None = None,
+    job_id: int | None = None,
+    has_cv: bool | None = None,
+    no_applications: bool = False,
+    include_deleted: bool = False,
+    sort: CandidateListSort = "activity",
+    order: Literal["asc", "desc"] | None = None,
+    current_admin: User = Depends(get_current_admin),
+    session: AsyncSession = Depends(get_session),
+) -> CursorPage[CandidateListRow]:
+    """The candidates page: people with their applications, narrowed and sorted.
+
+    `q` matches name/email (case-insensitive substring), phone (digits only,
+    +972 equal to a leading 0, at least 4 digits), the titles of the jobs the
+    person applied to and the CV's text; a row that matched only in the CV or a
+    job title carries `match` with one trimmed line around the first hit.
+    `stage` and `job_id` keep people with an application in that stage / for
+    that job (both: one application with both). `has_cv` filters by a CV on file,
+    `no_applications` keeps people with none. `sort` is `activity` (default,
+    newest first), `created_at` or `name` (A to Z); `order` overrides the
+    direction. Deleted people appear only with `include_deleted`.
+    """
+    try:
+        return await list_candidate_rows(
+            session,
+            cursor=cursor,
+            limit=limit,
+            q=q,
+            stage=stage,
+            job_id=job_id,
+            has_cv=has_cv,
+            no_applications=no_applications,
+            include_deleted=include_deleted,
+            sort=sort,
+            order=order,
         )
     except InvalidCursorError as exc:
         raise service_exception_to_http(exc) from exc

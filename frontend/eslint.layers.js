@@ -98,7 +98,6 @@ export const LEGACY = [
   "src/components/ui/CheckboxField.tsx",
   "src/components/ui/CookieConsent.tsx",
   "src/components/ui/Dialog.tsx",
-  "src/components/ui/DropdownMenu.tsx",
   "src/components/ui/EmptyState.tsx",
   "src/components/ui/ErrorState.tsx",
   "src/components/ui/Eyebrow.tsx",

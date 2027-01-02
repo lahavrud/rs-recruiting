@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
+import RowMenu from "@/components/admin/patterns/RowMenu";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import DisclosureChevron from "@/components/ui/DisclosureChevron";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/DropdownMenu";
@@ -20,7 +21,6 @@ import {
   matchesInvite,
   withoutReplacedInvites,
 } from "../companiesUtils";
-import RowMenu from "./RowMenu";
 
 type Invites = Omit<ReturnType<typeof useInvites>, "loadMoreAt">;
 
