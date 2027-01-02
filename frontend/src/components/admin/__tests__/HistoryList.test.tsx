@@ -77,7 +77,12 @@ describe("HistoryList", () => {
       />,
     );
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
-    expect(screen.getByText("Facilities Manager.")).toHaveAttribute("dir", "auto");
+    // dir="auto" on an inline span inside the row's line, never on the line itself (it would jump to the left edge).
+    const title = screen.getByText("Facilities Manager.");
+    expect(title.tagName).toBe("SPAN");
+    expect(title).toHaveAttribute("dir", "auto");
+    expect(title.parentElement?.tagName).toBe("P");
+    expect(title.parentElement).not.toHaveAttribute("dir");
     expect(screen.getByText(i18n.t("admin:history.actions.applicationEdited"))).toBeInTheDocument();
   });
 

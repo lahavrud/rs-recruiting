@@ -96,8 +96,10 @@ export default function HistoryList<T extends HistoryEvent>({
               className="absolute start-0 top-2 size-1.5 rounded-full bg-fg-muted"
             />
             {event.job_title && (
-              <p dir="auto" className="text-small text-fg-muted wrap-anywhere">
-                {event.job_title}
+              // The title is its own direction on an inline span, not the row: a Latin title keeps its
+              // period at its end and stays beside its dot.
+              <p className="text-small text-fg-muted wrap-anywhere">
+                <span dir="auto">{event.job_title}</span>
               </p>
             )}
             {event.action === STATUS_CHANGE ? (
