@@ -31,6 +31,15 @@ export interface UseInfiniteListResult<T> {
   updateItem: (predicate: (item: T) => boolean, next: T | ((prev: T) => T)) => void;
   /** Remove all items matching a predicate. */
   removeItem: (predicate: (item: T) => boolean) => void;
+  /** What is loaded now, to hand back later as `initial` (see `useListPlace`). */
+  snapshot: () => ListSnapshot<T>;
+}
+
+/** The loaded items and the cursor to continue from: enough to show a list again exactly as it was. */
+export interface ListSnapshot<T> {
+  items: T[];
+  cursor: string | null;
+  hasMore: boolean;
 }
 
 interface State<T> {
@@ -47,6 +56,10 @@ function appendPage<T>(items: T[], more: T[], keyOf?: (item: T) => string | numb
   if (!keyOf) return [...items, ...more];
   const listed = new Set(items.map(keyOf));
   return [...items, ...more.filter((item) => !listed.has(keyOf(item)))];
+}
+
+function seededState<T>(seed: ListSnapshot<T>): State<T> {
+  return { items: seed.items, cursor: seed.cursor, hasMore: seed.hasMore, isLoading: false, isFetchingMore: false, error: null };
 }
 
 function initialState<T>(): State<T> {
@@ -68,6 +81,12 @@ export interface UseInfiniteListOptions<T> {
    * page: without it that item is listed twice, with duplicate React keys.
    */
   keyOf?: (item: T) => string | number;
+  /**
+   * Opt-in: start from these items instead of fetching the first page, and page on from their
+   * cursor. For a list shown again as it was left (Back to it, `useListPlace`). Read on mount
+   * only; a later change of the fetcher loads from the first page as usual.
+   */
+  initial?: ListSnapshot<T> | null;
 }
 
 /**
@@ -78,9 +97,12 @@ export interface UseInfiniteListOptions<T> {
  */
 export function useInfiniteList<T>(
   fetcher: CursorFetcher<T>,
-  { keyOf }: UseInfiniteListOptions<T> = {},
+  { keyOf, initial }: UseInfiniteListOptions<T> = {},
 ): UseInfiniteListResult<T> {
-  const [state, setState] = useState<State<T>>(initialState);
+  const [state, setState] = useState<State<T>>(() => (initial ? seededState(initial) : initialState<T>()));
+  // The fetcher the seeded items belong to: the mount's. Its first-page fetch is skipped (also
+  // when the effect runs twice, as under StrictMode); any other fetcher loads as usual.
+  const seededFor = useRef<CursorFetcher<T> | null>(initial ? fetcher : null);
 
   const fetcherRef = useRef(fetcher);
   const keyOfRef = useRef(keyOf);
@@ -153,8 +175,9 @@ export function useInfiniteList<T>(
   // if we already have items (e.g. toggling sort), skip the loading state
   // entirely so the list swaps in place instead of flashing to a skeleton.
   useEffect(() => {
+    if (seededFor.current === fetcher) return;
+    seededFor.current = null;
     const hadItems = stateRef.current.items.length > 0;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setState((prev) => ({ ...initialState<T>(), items: prev.items }));
     void fetchPage(null, true, !hadItems);
   }, [fetcher, fetchPage]);
@@ -223,6 +246,11 @@ export function useInfiniteList<T>(
     }));
   }, []);
 
+  const snapshot = useCallback((): ListSnapshot<T> => {
+    const { items, cursor, hasMore } = stateRef.current;
+    return { items, cursor, hasMore };
+  }, []);
+
   // Defensive: if React ever hands back undefined initial state in a
   // pathological reload, fall back to safe defaults rather than crashing
   // the host component.
@@ -239,5 +267,6 @@ export function useInfiniteList<T>(
     prependItem,
     updateItem,
     removeItem,
+    snapshot,
   };
 }

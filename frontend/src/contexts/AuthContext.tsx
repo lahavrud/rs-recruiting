@@ -11,6 +11,7 @@ import {
 import * as Sentry from "@sentry/react";
 
 import { resetJobCountsCache } from "@/hooks/useJobCounts";
+import { resetListPlaces } from "@/hooks/useListPlace";
 import { resetPendingCompaniesCache } from "@/hooks/usePendingCompanies";
 import { resetApplicationNotesCache } from "@/pages/admin/job/useApplicationNotes";
 import {
@@ -200,6 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resetJobCountsCache();
     resetPendingCompaniesCache();
     resetApplicationNotesCache();
+    resetListPlaces();
     setUser(null);
     window.location.replace("/");
     // Safety valve: if navigation is blocked (e.g. browser extension), reset

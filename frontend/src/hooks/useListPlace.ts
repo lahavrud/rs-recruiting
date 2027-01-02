@@ -1,0 +1,105 @@
+import { useLayoutEffect, useRef, useState } from "react";
+
+import { useLocation, useNavigationType } from "react-router-dom";
+
+import {
+  type CursorFetcher,
+  type ListSnapshot,
+  useInfiniteList,
+  type UseInfiniteListOptions,
+  type UseInfiniteListResult,
+} from "./useInfiniteList";
+
+/** Where a list was left: the rows it had loaded (and the cursor after them) and how far `<main>` was scrolled. */
+interface ListPlace {
+  /** The entry's query string when it was left; a place is only for the same address. */
+  search: string;
+  list: ListSnapshot<unknown>;
+  scrollTop: number;
+}
+
+/**
+ * Places by list and history entry (`location.key`), oldest first. In memory only: the rows
+ * carry people's details, which stay out of the browser's storage, so a reload starts the list
+ * over at the top.
+ */
+const places = new Map<string, ListPlace>();
+/** A few lists' worth of Back; the oldest goes first. */
+export const MAX_PLACES = 10;
+
+const placeId = (scope: string, key: string) => `${scope}|${key}`;
+
+/** Forgets every kept place: on logout, and after a change that leaves kept rows wrong. */
+export function resetListPlaces(): void {
+  places.clear();
+}
+
+/** The admin shell's scroll container: plain pages scroll in `<main>`, not the window. */
+function scrollPane(): HTMLElement | null {
+  return document.getElementById("main-content");
+}
+
+/**
+ * `useInfiniteList`, plus the list's place kept per history entry: Back (or Forward) to it shows
+ * the same rows at the same offset instead of page 1 at the top. Opt-in per list, under its own
+ * `scope` name; the other lists use `useInfiniteList` as before.
+ *
+ * Restores only on a POP (the browser's Back/Forward, or `navigate(-1)`) to an entry left with a
+ * place, at the same address. A PUSH or REPLACE (a nav link, a filter) starts over. The rows come
+ * back as they were left, with no request, and paging continues from their cursor. The offset is
+ * set in a layout effect, once the restored rows are in the DOM and before the first paint, so
+ * nothing jumps; it is an instant set, never a smooth scroll (reduced motion has nothing to skip).
+ */
+export function useKeptInfiniteList<T>(
+  scope: string,
+  fetcher: CursorFetcher<T>,
+  options: Omit<UseInfiniteListOptions<T>, "initial"> = {},
+): UseInfiniteListResult<T> {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  // Decided once, on mount: a later render (a filter change) must not restore again.
+  const [restored] = useState<ListPlace | null>(() => {
+    if (navigationType !== "POP") return null;
+    const place = places.get(placeId(scope, location.key));
+    return place && place.search === location.search ? place : null;
+  });
+  const list = useInfiniteList(fetcher, {
+    ...options,
+    initial: restored?.list as ListSnapshot<T> | undefined,
+  });
+
+  // The entry the list is on when it leaves: a filter change replaces the entry (a new key).
+  const where = useRef({ key: location.key, search: location.search });
+  const snapshot = useRef(list.snapshot);
+  useLayoutEffect(() => {
+    where.current = { key: location.key, search: location.search };
+    snapshot.current = list.snapshot;
+  }, [location.key, location.search, list.snapshot]);
+
+  const restoreTop = restored?.scrollTop ?? null;
+  useLayoutEffect(() => {
+    const pane = scrollPane();
+    if (pane && restoreTop != null) pane.scrollTop = restoreTop;
+    let lastTop = pane?.scrollTop ?? 0;
+    const onScroll = () => {
+      lastTop = pane?.scrollTop ?? 0;
+    };
+    pane?.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      pane?.removeEventListener("scroll", onScroll);
+      // The pane is still in the DOM while its content unmounts; the last scroll seen is the fallback.
+      const scrollTop = pane?.isConnected ? pane.scrollTop : lastTop;
+      const id = placeId(scope, where.current.key);
+      places.delete(id);
+      places.set(id, {
+        search: where.current.search,
+        list: snapshot.current(),
+        scrollTop,
+      });
+      while (places.size > MAX_PLACES)
+        places.delete(places.keys().next().value as string);
+    };
+  }, [scope, restoreTop]);
+
+  return list;
+}

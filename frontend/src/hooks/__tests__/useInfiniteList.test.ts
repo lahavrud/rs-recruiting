@@ -190,4 +190,37 @@ describe("useInfiniteList", () => {
     });
     expect(result.current.items).toEqual(["a", "a"]);
   });
+
+  it("with initial, shows those items and their cursor without fetching, then pages on from it", async () => {
+    const f = deferredFetcher();
+    const { result } = renderHook(() => useInfiniteList(f.fetcher, { initial: { items: ["a", "b"], cursor: "c2", hasMore: true } }));
+    expect(result.current.items).toEqual(["a", "b"]);
+    expect(result.current.isLoading).toBe(false);
+    expect(f.fetcher).not.toHaveBeenCalled();
+
+    act(() => result.current.sentinelRef(document.createElement("div")));
+    reachSentinel();
+    expect(f.fetcher).toHaveBeenCalledWith("c2");
+    await act(async () => {
+      f.calls[0].resolve({ items: ["c"], next_cursor: null });
+    });
+    expect(result.current.items).toEqual(["a", "b", "c"]);
+    expect(result.current.snapshot()).toEqual({ items: ["a", "b", "c"], cursor: null, hasMore: false });
+  });
+
+  it("with initial, a later fetcher change loads from the first page as usual", async () => {
+    const first = deferredFetcher();
+    const second = deferredFetcher();
+    const { result, rerender } = renderHook(({ f }) => useInfiniteList(f, { initial: { items: ["a"], cursor: "c2", hasMore: true } }), {
+      initialProps: { f: first.fetcher },
+    });
+    rerender({ f: second.fetcher });
+    expect(second.fetcher).toHaveBeenCalledWith(null);
+    await act(async () => {
+      second.calls[0].resolve({ items: ["z"], next_cursor: null });
+    });
+    expect(result.current.items).toEqual(["z"]);
+    expect(first.fetcher).not.toHaveBeenCalled();
+  });
 });
+
