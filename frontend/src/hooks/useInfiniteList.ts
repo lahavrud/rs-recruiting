@@ -42,6 +42,13 @@ interface State<T> {
   error: Error | null;
 }
 
+/** `items` then `more`, less what `keyOf` says is already listed. */
+function appendPage<T>(items: T[], more: T[], keyOf?: (item: T) => string | number): T[] {
+  if (!keyOf) return [...items, ...more];
+  const listed = new Set(items.map(keyOf));
+  return [...items, ...more.filter((item) => !listed.has(keyOf(item)))];
+}
+
 function initialState<T>(): State<T> {
   return {
     items: [],
@@ -53,6 +60,16 @@ function initialState<T>(): State<T> {
   };
 }
 
+export interface UseInfiniteListOptions<T> {
+  /**
+   * An item's identity. When given, a page appended by load-more drops items
+   * already listed. Pass it when an item kept in place after a change (an
+   * `updateItem` that moves it in the server's sort) can come back on a later
+   * page: without it that item is listed twice, with duplicate React keys.
+   */
+  keyOf?: (item: T) => string | number;
+}
+
 /**
  * Cursor-paginated infinite list driven by an `IntersectionObserver` sentinel.
  *
@@ -61,10 +78,12 @@ function initialState<T>(): State<T> {
  */
 export function useInfiniteList<T>(
   fetcher: CursorFetcher<T>,
+  { keyOf }: UseInfiniteListOptions<T> = {},
 ): UseInfiniteListResult<T> {
   const [state, setState] = useState<State<T>>(initialState);
 
   const fetcherRef = useRef(fetcher);
+  const keyOfRef = useRef(keyOf);
   const inFlight = useRef(false);
   // Bumped by every first-page (replace) fetch. A response whose generation is
   // no longer current belongs to a superseded sort/filter: it is dropped, so
@@ -76,6 +95,9 @@ export function useInfiniteList<T>(
   useEffect(() => {
     fetcherRef.current = fetcher;
   }, [fetcher]);
+  useEffect(() => {
+    keyOfRef.current = keyOf;
+  }, [keyOf]);
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
@@ -102,7 +124,7 @@ export function useInfiniteList<T>(
         if (gen !== generation.current) return;
         setState((prev) => ({
           ...prev,
-          items: replace ? page.items : [...prev.items, ...page.items],
+          items: replace ? page.items : appendPage(prev.items, page.items, keyOfRef.current),
           cursor: page.next_cursor,
           hasMore: page.next_cursor != null,
           isLoading: false,

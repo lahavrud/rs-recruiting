@@ -102,7 +102,7 @@ function renderList(path = "/admin/companies") {
 /** The sort menu from the keyboard: Enter on the trigger opens it, Enter on an item picks it. */
 async function chooseSort(label: string) {
   fireEvent.keyDown(screen.getByRole("button", { name: /^מיון/ }), { key: "Enter" });
-  const item = await screen.findByRole("menuitem", { name: label });
+  const item = await screen.findByRole("menuitemradio", { name: label });
   item.focus();
   fireEvent.keyDown(item, { key: "Enter" });
 }

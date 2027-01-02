@@ -990,5 +990,59 @@
     "approvalSent_one": "אישור אחד נשלח",
     "approvalSent_two": "{{count}} אישורים נשלחו",
     "approvalSent_other": "{{count}} אישורים נשלחו"
+  },
+  "candidatesList": {
+    "searchLabel": "חיפוש ברשימת המועמדים",
+    "searchPlaceholder": "שם, טלפון, מייל, משרה או קורות חיים",
+    "searchHint": "החיפוש מתייחס לשם, לפרטי הקשר, למשרות שהוגשו ולטקסט של קורות החיים.",
+    "results": "מועמדים",
+    "loading": "הרשימה נטענת…",
+    "found_one": "נמצא מועמד אחד",
+    "found_two": "נמצאו {{count}} מועמדים",
+    "found_other": "נמצאו {{count}} מועמדים",
+    "found_more_one": "נמצא מועמד אחד, ויש עוד",
+    "found_more_two": "נמצאו {{count}} מועמדים, ויש עוד",
+    "found_more_other": "נמצאו {{count}} מועמדים, ויש עוד",
+    "sort": {
+      "label": "מיון",
+      "activity": "פעילות אחרונה",
+      "created": "הנרשמים האחרונים",
+      "name": "שם (א-ת)"
+    },
+    "filters": {
+      "label": "סינון",
+      "stage": "שלב",
+      "anyStage": "כל השלבים",
+      "job": "משרה",
+      "anyJob": "כל המשרות",
+      "jobNumber": "משרה {{id}}",
+      "hasCv": "יש קורות חיים",
+      "noApplications": "בלי מועמדות",
+      "deleted": "גם מחוקים"
+    },
+    "clear": "ניקוי הסינון",
+    "columns": {
+      "candidate": "מועמד",
+      "applications": "מועמדויות",
+      "contact": "יצירת קשר"
+    },
+    "applicationsOf": "מועמדויות של {{name}}",
+    "noApplications": "בלי מועמדות",
+    "moreApplications": "ועוד {{count}}",
+    "fewer": "פחות",
+    "hasCv": "קורות חיים",
+    "noCv": "ללא קורות חיים",
+    "lastActivity": "פעילות אחרונה ב־{{date}}",
+    "deleted": "נמחק",
+    "match": {
+      "cv": "בקורות החיים:",
+      "job": "במשרה:"
+    },
+    "open": "פתיחת העמוד המלא",
+    "erase": "מחיקת הפרטים האישיים",
+    "empty": "עדיין אין מועמדים",
+    "emptyHint": "מועמדים יופיעו כאן אחרי שיגישו מועמדות או יירשמו.",
+    "noResults": "לא נמצאו מועמדים",
+    "noResultsHint": "אפשר לקצר את החיפוש או לנקות את הסינון. מועמדים שנמחקו מופיעים רק עם \"גם מחוקים\"."
   }
 }

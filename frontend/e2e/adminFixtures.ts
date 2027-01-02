@@ -64,29 +64,28 @@ export const APPLICATION_COUNTS: Schemas["JobApplicationCounts"][] = [
   },
 ];
 
-function candidate(id: number, full_name: string): Schemas["CandidateAdminRead"] {
+function candidate(id: number, full_name: string, over: Partial<Schemas["CandidateListRow"]> = {}): Schemas["CandidateListRow"] {
   return {
     id,
     full_name,
     email: `candidate${id}@example.com`,
     phone: "0500000000",
-    resume_path: null,
-    resume_summary: "מנהל אחזקה עם ניסיון של שמונה שנים",
-    linkedin_url: null,
-    consent_given_at: null,
-    consent_policy_version: null,
-    tos_accepted_at: null,
-    tos_version: null,
-    created_at: NOW,
-    deleted_at: null,
-    has_account: true,
+    has_cv: true,
     is_deleted: false,
-    user_email: null,
-    user_is_active: null,
+    created_at: NOW,
+    last_activity: NOW,
+    applications: [{ id: id * 10, job_id: 1, job_title: "מנהל אחזקה", status: "PENDING_CONTACT" }],
+    match: null,
+    ...over,
   };
 }
 
+/** The candidates page's list: a CV match, a row with no application, a row with no CV. */
 export const CANDIDATES = {
-  items: [candidate(1, "דנה לוי"), candidate(2, "רועי טל"), candidate(3, "שירה וקנין")],
+  items: [
+    candidate(1, "דנה לוי", { match: { field: "cv", snippet: "…שמונה שנים כמנהל אחזקה במגדלי משרדים…" } }),
+    candidate(2, "רועי טל", { applications: [], has_cv: false }),
+    candidate(3, "שירה וקנין"),
+  ],
   next_cursor: null,
 };

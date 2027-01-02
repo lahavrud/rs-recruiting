@@ -160,4 +160,34 @@ describe("useInfiniteList", () => {
     });
     expect(result.current.items).toEqual(["a", "b"]);
   });
+
+  it("with keyOf, drops items already listed when a page is appended", async () => {
+    // A row kept in place after it changed (an erased person, renamed) can come back on a later
+    // page at its new sort position: it must not be listed twice.
+    const { fetcher, calls } = deferredFetcher();
+    const { result } = renderHook(() => useInfiniteList(fetcher, { keyOf: (item) => item }));
+    act(() => result.current.sentinelRef(document.createElement("div")));
+    await act(async () => {
+      calls[0].resolve({ items: ["a", "b"], next_cursor: "c1" });
+    });
+    reachSentinel();
+    await act(async () => {
+      calls[1].resolve({ items: ["b", "c"], next_cursor: null });
+    });
+    expect(result.current.items).toEqual(["a", "b", "c"]);
+  });
+
+  it("without keyOf, appends pages as they come", async () => {
+    const { fetcher, calls } = deferredFetcher();
+    const { result } = renderHook(() => useInfiniteList(fetcher));
+    act(() => result.current.sentinelRef(document.createElement("div")));
+    await act(async () => {
+      calls[0].resolve({ items: ["a"], next_cursor: "c1" });
+    });
+    reachSentinel();
+    await act(async () => {
+      calls[1].resolve({ items: ["a"], next_cursor: null });
+    });
+    expect(result.current.items).toEqual(["a", "a"]);
+  });
 });

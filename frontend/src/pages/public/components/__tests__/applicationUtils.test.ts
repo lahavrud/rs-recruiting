@@ -1,6 +1,9 @@
 import { AxiosError, AxiosHeaders } from "axios";
 
 import {
+  applyFieldErrors,
+  applyRefusal,
+  applyReturnPath,
   checkClaimPasswords,
   describeServerError,
   normalizeLinkedInUrl,
@@ -106,5 +109,51 @@ describe("checkClaimPasswords (site audit B1: point at the field at fault)", () 
 
   it("passes a valid, matching pair", () => {
     expect(checkClaimPasswords(t, "Strong-Pass-1", "Strong-Pass-1")).toBeNull();
+  });
+});
+
+describe("applyRefusal (the 409s a page answers instead of the form)", () => {
+  it("reads an application already sent, still new, with its id", () => {
+    const err = axiosError(409, { error_code: "already_applied_editable", application_id: 42 });
+    expect(applyRefusal(err, "a@b.co")).toEqual({ kind: "duplicate", applicationId: 42, editable: true });
+  });
+
+  it("reads an application already in progress", () => {
+    const err = axiosError(409, { error_code: "already_applied_locked" });
+    expect(applyRefusal(err, "a@b.co")).toEqual({ kind: "duplicate", applicationId: null, editable: false });
+  });
+
+  it("reads an address that has an account, keeping the address as typed but trimmed", () => {
+    const err = axiosError(409, { error_code: "email_already_registered" });
+    expect(applyRefusal(err, "  Dana@Example.com ")).toEqual({ kind: "accountExists", email: "Dana@Example.com" });
+  });
+
+  it.each([
+    ["an editable refusal with no id", axiosError(409, { error_code: "already_applied_editable" })],
+    ["an unknown 409 code", axiosError(409, { error_code: "something_else" })],
+    ["a string 409 detail", axiosError(409, "conflict")],
+    ["another status", axiosError(422, { error_code: "email_already_registered" })],
+    ["a non-axios error", new Error("boom")],
+  ])("returns null for %s", (_label, err) => {
+    expect(applyRefusal(err, "a@b.co")).toBeNull();
+  });
+});
+
+describe("applyFieldErrors: the account-exists fallback stays on the email field", () => {
+  it("pins email_already_registered to step 1's email", () => {
+    const err = axiosError(409, { error_code: "email_already_registered" });
+    expect(applyFieldErrors(t, err)).toEqual([
+      { step: 1, field: "email", message: "publicJobs:application.errors.emailAlreadyRegistered" },
+    ]);
+  });
+});
+
+describe("applyReturnPath (where the login sends the candidate back to)", () => {
+  it("is this job's apply form", () => {
+    expect(applyReturnPath(11)).toBe("/jobs/11/apply");
+  });
+
+  it.each([Number.NaN, 0, -3, 1.5, Number.POSITIVE_INFINITY])("falls back to the job board for %s", (id) => {
+    expect(applyReturnPath(id)).toBe("/jobs");
   });
 });

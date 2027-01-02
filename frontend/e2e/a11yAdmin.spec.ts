@@ -6,7 +6,7 @@ import { ADMIN_TOKEN, APPLICATION_COUNTS, CANDIDATES } from "./adminFixtures";
 /**
  * axe over the admin pages a signed-in admin opens first, with the API mocked in the
  * page (see adminFixtures.ts): the home, whose sidebar and stage links name their
- * counts, and the candidates list, with its sort control and selectable rows.
+ * counts, and the candidates list (search, sort menu, filters, rows with a match line).
  */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const BLOCKING = new Set(["serious", "critical"]);
@@ -21,7 +21,7 @@ async function signIn(page: Page): Promise<void> {
         return route.fulfill({ json: APPLICATION_COUNTS });
       }
       if (pathname === "/api/admin/companies/pending/count") return route.fulfill({ json: { count: 1 } });
-      if (pathname === "/api/admin/candidates") return route.fulfill({ json: CANDIDATES });
+      if (pathname === "/api/admin/candidates/list") return route.fulfill({ json: CANDIDATES });
       // Anything else isn't on these pages: answer empty rather than 401, which would sign out.
       return route.fulfill({ status: 404, json: { detail: "not_found" } });
     },
@@ -32,13 +32,13 @@ async function signIn(page: Page): Promise<void> {
   }, ADMIN_TOKEN);
 }
 
-for (const path of ["/admin", "/admin/candidates"]) {
+for (const path of ["/admin", "/admin/candidates", "/admin/candidates?q=אחזקה&cv=1&sort=name"]) {
   test(`${path} (signed-in admin) has no serious or critical axe violations`, async ({ page }) => {
     await signIn(page);
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     // The admin page itself, not a redirect to /login or the MFA setup.
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page).toHaveURL(new RegExp(`${path.split("?")[0]}(\\?.*)?$`));
     await expect(page.locator("html")).toHaveAttribute("data-theme", "admin");
     const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     expect(

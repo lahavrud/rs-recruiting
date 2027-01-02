@@ -218,6 +218,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/candidates/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Candidate Rows Endpoint
+         * @description The candidates page: people with their applications, narrowed and sorted.
+         *
+         *     `q` matches name/email (case-insensitive substring), phone (digits only,
+         *     +972 equal to a leading 0, at least 4 digits), the titles of the jobs the
+         *     person applied to and the CV's text; a row that matched only in the CV or a
+         *     job title carries `match` with one trimmed line around the first hit.
+         *     `stage` and `job_id` keep people with an application in that stage / for
+         *     that job (both: one application with both). `has_cv` filters by a CV on file,
+         *     `no_applications` keeps people with none. `sort` is `activity` (default,
+         *     newest first), `created_at` or `name` (A to Z); `order` overrides the
+         *     direction. Deleted people appear only with `include_deleted`.
+         */
+        get: operations["list_candidate_rows_endpoint_api_admin_candidates_list_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/candidates/search": {
         parameters: {
             query?: never;
@@ -2559,6 +2589,53 @@ export interface components {
             status_emails: boolean;
         };
         /**
+         * CandidateListMatch
+         * @description Why a row matched the page search, when the name, email and phone didn't.
+         *
+         *     ``field`` says where the hit is (the CV text or a job title the person applied
+         *     to); ``snippet`` is one trimmed line of text around the first hit, never HTML.
+         */
+        CandidateListMatch: {
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "cv" | "job";
+            /** Snippet */
+            snippet: string;
+        };
+        /**
+         * CandidateListRow
+         * @description One person on the admin candidates page: who, how to reach, where they stand.
+         */
+        CandidateListRow: {
+            /** Applications */
+            applications: components["schemas"]["CandidateSearchApplication"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Has Cv */
+            has_cv: boolean;
+            /** Id */
+            id: number;
+            /** Is Deleted */
+            is_deleted: boolean;
+            /**
+             * Last Activity
+             * Format: date-time
+             */
+            last_activity: string;
+            match?: components["schemas"]["CandidateListMatch"] | null;
+            /** Phone */
+            phone: string | null;
+        };
+        /**
          * CandidateMeRead
          * @description Self-service candidate profile read.
          *
@@ -3001,6 +3078,13 @@ export interface components {
         CursorPage_CandidateApplicationListItem_: {
             /** Items */
             items: components["schemas"]["CandidateApplicationListItem"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** CursorPage[CandidateListRow] */
+        CursorPage_CandidateListRow_: {
+            /** Items */
+            items: components["schemas"]["CandidateListRow"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -4140,6 +4224,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CursorPage_CandidateAdminRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_candidate_rows_endpoint_api_admin_candidates_list_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                q?: string | null;
+                stage?: components["schemas"]["ApplicationStatus"] | null;
+                job_id?: number | null;
+                has_cv?: boolean | null;
+                no_applications?: boolean;
+                include_deleted?: boolean;
+                sort?: "activity" | "created_at" | "name";
+                order?: ("asc" | "desc") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CursorPage_CandidateListRow_"];
                 };
             };
             /** @description Validation Error */

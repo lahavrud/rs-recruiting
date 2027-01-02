@@ -3,12 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import SortControl from "@/components/admin/SortControl";
+import ChoiceMenu from "@/components/admin/patterns/ChoiceMenu";
+import SearchField from "@/components/admin/patterns/SearchField";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import ErrorState from "@/components/ui/ErrorState";
 import Icon from "@/components/ui/Icon";
-import SearchInput from "@/components/ui/SearchInput";
 import Skeleton from "@/components/ui/Skeleton";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -161,13 +161,11 @@ export default function CompaniesList() {
 
       <div className="mb-8 flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-[1_1_18rem]">
-          <SearchInput
+          <SearchField
             value={query}
             onChange={setQuery}
             placeholder={t("admin:companies.searchPlaceholder")}
-            ariaLabel={t("admin:companiesList.searchLabel")}
-            isShortcutDisabled
-            isClearable
+            label={t("admin:companiesList.searchLabel")}
           />
         </div>
         <div className="flex gap-2">
@@ -197,12 +195,15 @@ export default function CompaniesList() {
           {t("admin:companies.tabs.active")}
         </h2>
         {!companies.error && (companies.isLoading || companies.companies.length > 0) && (
-          <div className="mb-3 w-full sm:ms-auto sm:w-72">
-            <SortControl
-              ariaLabel={t("admin:companiesList.sort.label")}
+          <div className="mb-3 flex sm:justify-end">
+            <ChoiceMenu
+              label={t("admin:companiesList.sort.label")}
               value={`${sort}:${order}`}
-              onChange={(col, ord) => setSort(col as CompanySort, ord)}
-              options={[
+              onChange={(value) => {
+                const [col, ord] = value.split(":");
+                setSort(col as CompanySort, ord as CompanyOrder);
+              }}
+              choices={[
                 { value: "name:asc", label: t("admin:companiesList.sort.nameAsc") },
                 { value: "name:desc", label: t("admin:companiesList.sort.nameDesc") },
                 { value: "joined:desc", label: t("admin:companiesList.sort.joinedDesc") },

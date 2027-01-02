@@ -133,6 +133,42 @@ const INVALID_FIELD_MESSAGES: Record<string, string> = {
   linkedin_url: "publicJobs:application.validation.urlLinkedin",
 };
 
+/**
+ * Where the login sends a candidate back to: this job's apply form. Built from
+ * the numeric id only, so it is always a path on this site; the login page
+ * checks any `?redirect=` again (`isSafeRedirect`) before following it.
+ */
+export function applyReturnPath(jobId: number): string {
+  if (!Number.isSafeInteger(jobId) || jobId <= 0) return "/jobs";
+  return `/jobs/${jobId}/apply`;
+}
+
+/**
+ * A 409 that no field can fix, so a page replaces the wizard: the job already
+ * has an application from this address (`duplicate`; `editable` while it is
+ * still new), or a guest typed the address of a candidate account.
+ */
+export type ApplyRefusal =
+  | { kind: "duplicate"; applicationId: number | null; editable: boolean }
+  | { kind: "accountExists"; email: string };
+
+/** Reads an apply 409 into an `ApplyRefusal`; null for anything else. */
+export function applyRefusal(err: unknown, email: string): ApplyRefusal | null {
+  if (!axios.isAxiosError(err) || err.response?.status !== 409) return null;
+  const detail = err.response?.data?.detail;
+  const code = detail && typeof detail === "object" ? detail.error_code : null;
+  if (code === "already_applied_editable" && typeof detail.application_id === "number") {
+    return { kind: "duplicate", applicationId: detail.application_id, editable: true };
+  }
+  if (code === "already_applied_locked") {
+    return { kind: "duplicate", applicationId: null, editable: false };
+  }
+  if (code === "email_already_registered") {
+    return { kind: "accountExists", email: email.trim() };
+  }
+  return null;
+}
+
 /** The apply wizard's step heading, focused on a step change. */
 export const STEP_HEADING_ID = "apply-step-heading";
 
@@ -162,8 +198,8 @@ export function applyFieldErrors(t: TFunction, err: unknown): ApplyFieldError[] 
       .filter((f) => INVALID_FIELD_MESSAGES[f])
       .map((f) => ({ step: 1, field: f, message: t(INVALID_FIELD_MESSAGES[f]) }));
   }
-  // The address belongs to an account: the fix is in step 1's email field (another
-  // address, or signing in), so the message goes there rather than above the form.
+  // The address belongs to an account. A guest gets the full page (`AccountExists`)
+  // before this runs; this is the fallback for anyone else, on step 1's email field.
   if (
     httpStatus === 409 &&
     typeof detail === "object" &&

@@ -251,6 +251,33 @@ class CandidateSearchHit(BaseModel):
     applications: list[CandidateSearchApplication]
 
 
+class CandidateListMatch(BaseModel):
+    """Why a row matched the page search, when the name, email and phone didn't.
+
+    ``field`` says where the hit is (the CV text or a job title the person applied
+    to); ``snippet`` is one trimmed line of text around the first hit, never HTML.
+    """
+
+    field: Literal["cv", "job"]
+    snippet: str
+
+
+class CandidateListRow(BaseModel):
+    """One person on the admin candidates page: who, how to reach, where they stand."""
+
+    id: int
+    full_name: str
+    email: str
+    phone: str | None
+    has_cv: bool
+    is_deleted: bool
+    created_at: datetime
+    # The latest of the application changes, admin actions and the sign-up.
+    last_activity: datetime
+    applications: list[CandidateSearchApplication]
+    match: CandidateListMatch | None = None
+
+
 class CandidateMeRead(BaseModel):
     """Self-service candidate profile read.
 
