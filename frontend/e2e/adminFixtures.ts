@@ -97,7 +97,6 @@ export const PERSON = {
   email: "candidate1@example.com",
   phone: "0500000000",
   resume_path: "resumes/dana.pdf",
-  resume_summary: "מנהלת אחזקה עם שמונה שנות ניסיון במגדלי משרדים.",
   linkedin_url: null,
   created_at: NOW,
   last_activity: NOW,

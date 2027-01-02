@@ -48,7 +48,6 @@ function scrubbed(id: number): CandidateAdminRead {
     email: `deleted-${id}@deleted`,
     phone: null,
     resume_path: null,
-    resume_summary: null,
     linkedin_url: null,
     consent_given_at: null,
     consent_policy_version: null,

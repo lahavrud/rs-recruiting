@@ -103,13 +103,6 @@ export default function CandidateDetailDrawer({ app, onClose }: CandidateDetailD
             <Eyebrow className="mb-1">{t("company:kanban.drawer.appliedOn")}</Eyebrow>
             <p className="text-sm text-white/55">{formatDate(displayApp.created_at)}</p>
           </div>
-
-          {displayApp.ai_review && (
-            <div>
-              <Eyebrow className="mb-2">{t("company:kanban.drawer.aiReview")}</Eyebrow>
-              <p className="text-sm leading-relaxed text-white/70">{displayApp.ai_review}</p>
-            </div>
-          )}
         </div>
       </div>
     </>,
