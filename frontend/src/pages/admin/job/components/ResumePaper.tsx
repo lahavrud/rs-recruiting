@@ -6,10 +6,12 @@ import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import { ResumeViewer } from "@/components/ui/ResumeViewer";
 import Tooltip from "@/components/ui/Tooltip";
-import { isIOS } from "@/utils/resume";
 
+import { cvKindOf, usesPhoneReader } from "../cvReaderUtils";
 import { isMissingFile, loadResume } from "../resumeCache";
+import CvLoadingCue from "./CvLoadingCue";
 import CvPane from "./CvPane";
+import CvReader from "./CvReader";
 
 /** The sheet: a nested paper theme (design/theme-paper.css), so it paints with the semantic tokens. */
 const SHEET = "bg-surface text-fg shadow-paper";
@@ -20,32 +22,18 @@ const VIEWER_SETTLE_MS = 250;
 /** No ink on the sheet this long after it appeared: show the placeholder lines. (An advance draws in ~150ms: never shown.) */
 const CUE_AFTER_MS = 400;
 
-/** Four faint lines in the shape of a page header, on the paper; no spinner. Fades as the page fades in. */
-function LoadingCue({ visible }: { visible: boolean }) {
-  return (
-    <div
-      aria-hidden="true"
-      data-testid="cv-cue"
-      data-visible={visible}
-      className={`pointer-events-none absolute inset-0 space-y-3 px-10 pt-12 transition-opacity duration-150 ${visible ? "opacity-100" : "opacity-0"}`}
-    >
-      <div className="h-5 w-2/5 rounded-sm bg-fg/10" />
-      <div className="h-3 w-3/5 rounded-sm bg-fg/8" />
-      <div className="h-3 w-4/5 rounded-sm bg-fg/8" />
-      <div className="h-3 w-2/3 rounded-sm bg-fg/8" />
-    </div>
-  );
-}
-
-/** Full-screen reader, opened by the margin button (wide) or the sheet's action (phone). */
-function useReader(resumePath: string, name: string, onNotFound?: () => void) {
+/**
+ * Full-screen reader, opened by the margin button (wide) or the sheet's action. A wide screen gets the
+ * ResumeViewer (the browser's own PDF viewer: text selection, find); a phone and iOS get CvReader,
+ * this sheet's renderer full screen (usesPhoneReader).
+ */
+function useReader(resumePath: string, name: string, phone: boolean, onNotFound?: () => void) {
   const [open, setOpen] = useState(false);
-  return {
-    open: () => setOpen(true),
-    viewer: open ? (
-      <ResumeViewer resumePath={resumePath} candidateName={name} onClose={() => setOpen(false)} onNotFound={onNotFound} />
-    ) : null,
-  };
+  const close = () => setOpen(false);
+  let viewer = null;
+  if (open && phone) viewer = <CvReader resumePath={resumePath} name={name} onClose={close} onNotFound={onNotFound} />;
+  else if (open) viewer = <ResumeViewer resumePath={resumePath} candidateName={name} onClose={close} onNotFound={onNotFound} />;
+  return { open: () => setOpen(true), viewer };
 }
 
 /**
@@ -61,12 +49,16 @@ function MissingSheet() {
   );
 }
 
-/** Phones and files that cannot render inline: the sheet offers only the full-screen reader. */
-function PaperPanel({ resumePath, name, message }: { resumePath: string; name: string; message?: string }) {
+/**
+ * Phones, iOS and files that cannot render inline: the sheet says what the file is (from its name, so
+ * a phone downloads nothing until asked) and offers the full-screen reader.
+ */
+function PaperPanel({ resumePath, name, phone, message }: { resumePath: string; name: string; phone: boolean; message?: string }) {
   const { t } = useTranslation("admin");
   // A phone does not download the CV until asked, so it learns the file is gone from the reader.
   const [missing, setMissing] = useState(false);
-  const reader = useReader(resumePath, name, () => setMissing(true));
+  const reader = useReader(resumePath, name, phone, () => setMissing(true));
+  const kind = cvKindOf(resumePath);
   if (missing) {
     return (
       <>
@@ -76,15 +68,22 @@ function PaperPanel({ resumePath, name, message }: { resumePath: string; name: s
     );
   }
   return (
-    <div data-theme="paper" className={`${SHEET} flex min-h-40 flex-col items-start justify-center gap-3 p-6`}>
-      {message && <p className="text-body text-fg-muted">{message}</p>}
-      <button
-        type="button"
-        onClick={reader.open}
-        className="inline-flex h-11 items-center rounded-sm bg-fg/8 px-4 text-body font-medium text-fg outline-offset-2 transition-colors hover:bg-fg/14"
-      >
+    <div data-theme="paper" className={`${SHEET} flex flex-wrap items-center gap-x-4 gap-y-3 p-5`}>
+      <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
+        <Icon name="cv" size="lg" className="shrink-0 text-fg-muted" />
+        <div className="min-w-0">
+          <p className="text-body font-medium text-fg">
+            {t("admin:jobPage.cv.sheetTitle")}
+            {kind !== "other" && (
+              <span className="font-normal text-fg-muted">{` · ${t(`admin:jobPage.cv.kind.${kind}`)}`}</span>
+            )}
+          </p>
+          {message && <p className="text-small text-fg-muted">{message}</p>}
+        </div>
+      </div>
+      <Button type="button" variant="secondary" size="control" onClick={reader.open}>
         {t("admin:jobPage.cv.read")}
-      </button>
+      </Button>
       {reader.viewer}
     </div>
   );
@@ -105,7 +104,7 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
   const [shown, setShown] = useState(false);
   const [inked, setInked] = useState(false);
   const [late, setLate] = useState(false);
-  const reader = useReader(resumePath, name);
+  const reader = useReader(resumePath, name, false);
 
   useEffect(() => {
     let cancelled = false;
@@ -144,7 +143,7 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
 
   if (state.kind === "missing") return <MissingSheet />;
   if (state.kind === "fallback") {
-    return <PaperPanel resumePath={resumePath} name={name} message={t("admin:jobPage.cv.unavailable")} />;
+    return <PaperPanel resumePath={resumePath} name={name} phone={false} message={t("admin:jobPage.cv.unavailable")} />;
   }
   const expand = (cls: string) => (
     <Button
@@ -185,7 +184,7 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
         ) : (
           <span role="status" aria-label={t("common:loading")} className="sr-only" />
         )}
-        <LoadingCue visible={late && !(engine === "iframe" ? shown : inked)} />
+        <CvLoadingCue visible={late && !(engine === "iframe" ? shown : inked)} />
       </div>
       {reader.viewer}
     </div>
@@ -195,7 +194,8 @@ function InlinePdf({ resumePath, name }: { resumePath: string; name: string }) {
 /**
  * The CV as paper. Wide screens render the PDF inline on a light sheet, above
  * the fold, with a square expand button in the margin; phones (and iOS, which
- * cannot render PDFs in an iframe) get the sheet with the full-screen reader.
+ * cannot render PDFs in an iframe) get a short sheet that opens the phone reader
+ * (CvReader), so a phone downloads the CV only when asked.
  */
 export default function ResumePaper({
   resumePath,
@@ -214,6 +214,9 @@ export default function ResumePaper({
       </div>
     );
   }
-  if (!isWide || isIOS()) return <PaperPanel key={resumePath} resumePath={resumePath} name={name} />;
+  if (usesPhoneReader(isWide)) {
+    const message = cvKindOf(resumePath) === "pdf" ? undefined : t("admin:jobPage.cv.unavailable");
+    return <PaperPanel key={resumePath} resumePath={resumePath} name={name} phone message={message} />;
+  }
   return <InlinePdf key={resumePath} resumePath={resumePath} name={name} />;
 }

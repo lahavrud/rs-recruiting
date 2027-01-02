@@ -82,7 +82,7 @@ describe("ResumePaper (wide)", () => {
   });
 
   it("offers only the full-screen reader for a file that is not a PDF (pdf.js is never started)", async () => {
-    mockLoadResume.mockResolvedValue({ kind: "other" });
+    mockLoadResume.mockResolvedValue({ kind: "other", blob: new Blob(["PK"]) });
     render(<ResumePaper resumePath="resumes/a.docx" name="דנה" isWide />);
     expect(await screen.findByRole("button", { name: "קריאה במסך מלא" })).toBeInTheDocument();
     expect(mockGetDocument).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe("ResumePaper missing file", () => {
   });
 
   it("on a phone, learns it from the reader and says it on the sheet once the reader closes", async () => {
-    mockFetchBlob.mockRejectedValue(notFound());
+    mockLoadResume.mockRejectedValue(notFound());
     render(<ResumePaper resumePath="resumes/gone.pdf" name="דנה" isWide={false} />);
     fireEvent.click(screen.getByRole("button", { name: "קריאה במסך מלא" }));
     expect(await screen.findByText(MISSING)).toBeInTheDocument();
@@ -144,12 +144,47 @@ describe("ResumePaper missing file", () => {
   });
 
   it("forgets the missing state when the application gets a new file (phone)", async () => {
-    mockFetchBlob.mockRejectedValue(notFound());
+    mockLoadResume.mockRejectedValue(notFound());
     const { rerender } = render(<ResumePaper resumePath="resumes/gone.pdf" name="דנה" isWide={false} />);
     fireEvent.click(screen.getByRole("button", { name: "קריאה במסך מלא" }));
     expect(await screen.findByText(MISSING)).toBeInTheDocument();
     rerender(<ResumePaper resumePath="resumes/new.pdf" name="דנה" isWide={false} />);
     expect(screen.queryByText(MISSING)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "קריאה במסך מלא" })).toBeInTheDocument();
+  });
+});
+
+describe("ResumePaper (phone)", () => {
+  it("says what the file is and downloads nothing until the reader opens", async () => {
+    mockGetDocument.mockReturnValue(fakeDoc(() => Promise.resolve()));
+    render(<ResumePaper resumePath="resumes/a.pdf" name="דנה" isWide={false} />);
+    expect(screen.getByText("קורות חיים")).toBeInTheDocument();
+    expect(screen.getByText(/PDF/)).toBeInTheDocument();
+    expect(mockLoadResume).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "קריאה במסך מלא" }));
+    const reader = await screen.findByRole("dialog", { name: "קורות החיים של דנה" });
+    expect(mockLoadResume).toHaveBeenCalledWith("resumes/a.pdf");
+    // the desk's renderer, full screen: pdf.js pages, never the browser's viewer in an iframe
+    await waitFor(() => expect(reader.querySelectorAll("canvas").length).toBe(2));
+    expect(reader.querySelector("iframe")).toBeNull();
+  });
+
+  it("says up front that a DOCX cannot be shown here, as the desk does", () => {
+    render(<ResumePaper resumePath="resumes/a.docx" name="דנה" isWide={false} />);
+    expect(screen.getByText("אי אפשר להציג את הקובץ כאן")).toBeInTheDocument();
+    expect(screen.getByText(/Word/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "קריאה במסך מלא" })).toBeInTheDocument();
+  });
+
+  it("closes the reader and gives focus back to the button that opened it", async () => {
+    mockGetDocument.mockReturnValue(fakeDoc(() => Promise.resolve()));
+    render(<ResumePaper resumePath="resumes/a.pdf" name="דנה" isWide={false} />);
+    const open = screen.getByRole("button", { name: "קריאה במסך מלא" });
+    open.focus();
+    fireEvent.click(open);
+    await waitFor(() => expect(screen.getByRole("dialog")).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(open).toHaveFocus();
   });
 });

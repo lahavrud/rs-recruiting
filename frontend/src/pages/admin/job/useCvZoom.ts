@@ -4,12 +4,15 @@ import { ZOOM_FIT, ZOOM_MAX, clampZoom, readStoredZoom, stepZoom, storeZoom } fr
 
 /**
  * The CV's zoom level. It starts at the level the last CV was read at (localStorage), so the next
- * candidate opens at the same size, and every change is remembered.
+ * candidate opens at the same size, and every change is remembered. With `remember` off (the phone
+ * reader, where a pinch is a moment's look) it opens at fit width and keeps nothing.
  */
-export function useCvZoom() {
-  const [zoom, setZoomState] = useState(() => readStoredZoom());
+export function useCvZoom({ remember = true }: { remember?: boolean } = {}) {
+  const [zoom, setZoomState] = useState(() => (remember ? readStoredZoom() : ZOOM_FIT));
 
-  useEffect(() => storeZoom(zoom), [zoom]);
+  useEffect(() => {
+    if (remember) storeZoom(zoom);
+  }, [zoom, remember]);
 
   const setZoom = useCallback((next: number) => setZoomState(clampZoom(next)), []);
   const zoomIn = useCallback(() => setZoomState((z) => stepZoom(z, 1)), []);

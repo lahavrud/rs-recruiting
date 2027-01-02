@@ -9,6 +9,7 @@ import { formatZoom } from "../cvZoomUtils";
 /**
  * Zoom for the CV: out, the level, in, and back to fit width; and, for a CV of more than one page, the
  * page at the pane's middle ("עמוד 1 מתוך 2"). A quiet strip on top of the sheet, never over the text.
+ * `showPage={false}`: the page is said elsewhere (the phone reader's page bar).
  */
 export default function CvZoomBar({
   zoom,
@@ -19,6 +20,7 @@ export default function CvZoomBar({
   onZoomIn,
   onZoomOut,
   onFit,
+  showPage = true,
 }: {
   zoom: number;
   page: number;
@@ -28,6 +30,7 @@ export default function CvZoomBar({
   onZoomIn: () => void;
   onZoomOut: () => void;
   onFit: () => void;
+  showPage?: boolean;
 }) {
   const { t } = useTranslation("admin");
   return (
@@ -71,7 +74,7 @@ export default function CvZoomBar({
         <Tooltip label={t("admin:jobPage.cv.zoom.in")} />
       </Button>
       <div className="ms-auto flex items-center gap-2">
-        {pages > 1 && (
+        {pages > 1 && showPage && (
           <span data-testid="cv-page" className="text-small tabular-nums text-fg-muted">
             {t("admin:jobPage.cv.page", { page, pages })}
           </span>
