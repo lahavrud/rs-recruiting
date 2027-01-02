@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import i18n from "@/i18n";
@@ -15,6 +15,7 @@ const state = (events: Parameters<typeof HistoryList>[0]["history"]["events"]) =
   hasMore: false,
   isLoadingMore: false,
   loadMore: vi.fn(),
+  reload: vi.fn(),
 });
 
 describe("StatusChange", () => {
@@ -89,7 +90,10 @@ describe("HistoryList", () => {
   it("says when nothing happened yet, and when the history failed", () => {
     const { rerender } = render(<HistoryList history={state([])} />);
     expect(screen.getByText(i18n.t("admin:history.empty"))).toBeInTheDocument();
-    rerender(<HistoryList history={{ ...state(null), error: true }} />);
-    expect(screen.getByText(i18n.t("admin:history.error"))).toBeInTheDocument();
+    const failed = { ...state(null), error: true };
+    rerender(<HistoryList history={failed} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(i18n.t("admin:history.error"));
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("admin:retry") }));
+    expect(failed.reload).toHaveBeenCalledOnce();
   });
 });

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
 import ApplicationLink from "@/components/admin/patterns/ApplicationLink";
-import Button from "@/components/ui/Button";
+import LoadError from "@/components/admin/patterns/LoadError";
 import Icon from "@/components/ui/Icon";
 import Skeleton from "@/components/ui/Skeleton";
 import { interactive } from "@/design/interactive";
@@ -52,12 +52,7 @@ export default function SearchResults({
   }
   if (status === "error") {
     return (
-      <div role="alert" className="flex flex-wrap items-center gap-3 py-6 text-small text-fg">
-        {t("admin:search.error")}
-        <Button variant="outline" size="control-sm" onClick={onRetry}>
-          {t("admin:retry")}
-        </Button>
-      </div>
+      <LoadError variant="inline" className="py-6" message={t("admin:search.error")} onRetry={onRetry} />
     );
   }
   if (hits.length === 0) {

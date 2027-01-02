@@ -146,13 +146,13 @@ describe("AdminPersonPage", () => {
     renderPage();
     const more = await screen.findByRole("button", { name: "הצגת עוד" });
     fireEvent.click(more);
-    expect(await screen.findByText("עוד פעולות לא נטענו.")).toBeInTheDocument();
+    expect(await screen.findByText("לא הצלחנו לטעון עוד פעולות.")).toBeInTheDocument();
     expect(screen.getByText("ניתנה הסכמה לעיבוד הפרטים")).toBeInTheDocument();
-    expect(screen.queryByText("ההיסטוריה לא נטענה.")).toBeNull();
+    expect(screen.queryByText("לא הצלחנו לטעון את ההיסטוריה.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "הצגת עוד" }));
     expect(await screen.findByText("אושרו תנאי השימוש")).toBeInTheDocument();
     expect(screen.getByText("ניתנה הסכמה לעיבוד הפרטים")).toBeInTheDocument();
-    expect(screen.queryByText("עוד פעולות לא נטענו.")).toBeNull();
+    expect(screen.queryByText("לא הצלחנו לטעון עוד פעולות.")).toBeNull();
     expect(getCandidateActivity).toHaveBeenLastCalledWith(person().id, { limit: 50, cursor: "c1" }, undefined);
   });
 

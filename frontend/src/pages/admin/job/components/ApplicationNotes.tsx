@@ -3,7 +3,7 @@ import { useId, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
-import Button from "@/components/ui/Button";
+import LoadError from "@/components/admin/patterns/LoadError";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Icon from "@/components/ui/Icon";
 import { buttonClass } from "@/components/ui/interaction";
@@ -95,12 +95,7 @@ export default function ApplicationNotes({ appId }: { appId: number }) {
           <p className="text-body text-fg-muted">{t("admin:jobPage.notes.empty")}</p>
         )}
         {error != null && !loading && (
-          <p role="alert" className="flex flex-wrap items-center gap-x-3 text-body text-fg-muted">
-            <span>{t("admin:jobPage.notes.loadError")}</span>
-            <Button type="button" variant="link" size="control-sm" onClick={reload}>
-              {t("admin:retry")}
-            </Button>
-          </p>
+          <LoadError variant="inline" message={t("admin:jobPage.notes.loadError")} onRetry={reload} />
         )}
       </div>
 
