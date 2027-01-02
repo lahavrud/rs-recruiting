@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import PageTitle from "@/components/admin/patterns/PageTitle";
 import { WORKSPACE_STAGES } from "@/components/admin/workspace/workspaceStages";
 import { UP_STATE } from "@/components/layout/routeDirection";
 import Button from "@/components/ui/Button";
@@ -39,17 +40,20 @@ export default function CompanyHeader({
   const person = contactName(profile);
   const reach = person || profile.name;
   return (
-    <header className="pb-8">
-      <Link
-        to="/admin/companies"
-        state={UP_STATE}
-        className={`${buttonClass({ variant: "quiet", size: "nav" })} -mx-3`}
-      >
-        {t("admin:companyPage.back")}
-      </Link>
-      <h1 data-page-heading className="mt-1 text-headline leading-tight outline-none">
-        <CompanyName name={profile.name} className="font-semibold" />
-      </h1>
+    // The title type like every admin page's, in CompanyName's copper (5.0:1 on the page surface).
+    <PageTitle
+      dir="auto"
+      title={<CompanyName name={profile.name} inheritWeight />}
+      back={
+        <Link
+          to="/admin/companies"
+          state={UP_STATE}
+          className={`${buttonClass({ variant: "quiet", size: "nav" })} -mx-3`}
+        >
+          {t("admin:companyPage.back")}
+        </Link>
+      }
+    >
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
         <p className="text-body text-fg">
           <span className="text-fg-muted">{t("admin:companyPage.contact.label")} </span>
@@ -74,7 +78,7 @@ export default function CompanyHeader({
         onReject={onReject}
         onRejected={onRejected}
       />
-    </header>
+    </PageTitle>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useTranslation } from "react-i18next";
 
@@ -8,7 +8,6 @@ import Dialog from "@/components/ui/Dialog";
 import { useConfirmableClose } from "@/hooks/useConfirmableClose";
 import { useResetOnTrigger } from "@/hooks/useResetOnTrigger";
 import { useToast } from "@/hooks/useToast";
-import { adminCreateCompany } from "@/services/adminCompanies";
 import type { CompanyProfileAdminCreate, CompanyProfileRead } from "@/types/auth";
 import { focusFirstError } from "@/utils/focusFirstError";
 import {
@@ -19,19 +18,35 @@ import {
 import CompanyProfileFields from "./CompanyProfileFields";
 import { companyServerFieldErrors } from "./companyServerErrors";
 
+const FORM_ID = "new-company-form";
+
 interface CreateProps {
   open: boolean;
   onClose: () => void;
+  /** Creates the company (the caller's hook); rejects with the server's refusal. */
+  onSubmit: (body: CompanyProfileAdminCreate) => Promise<CompanyProfileRead>;
   onCreated: (profile: CompanyProfileRead) => void;
 }
 
-export default function CreateCompanyDialog({ open, onClose, onCreated }: CreateProps) {
-  const { t } = useTranslation(["active", "admin", "common"]);
+/**
+ * A company added by the team (it has no account until it is invited). The form checks itself,
+ * then asks once before creating; a refusal the server pins on a field (the contact email already
+ * used, a 422) goes under that field, any other is a line under the form that takes focus.
+ */
+export default function CreateCompanyDialog({
+  open,
+  onClose,
+  onSubmit,
+  onCreated,
+}: CreateProps) {
+  const { t } = useTranslation(["admin", "common"]);
   const toast = useToast();
   const [form, setForm] = useState<Partial<CompanyProfileAdminCreate>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [failed, setFailed] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isConfirmCreateOpen, setIsConfirmCreateOpen] = useState(false);
+  const alertRef = useRef<HTMLParagraphElement>(null);
 
   const isDirty = !isSaving && Object.values(form).some((v) => v != null && v !== "");
   const { handleClose: requestClose, discardConfirm } = useConfirmableClose({
@@ -39,39 +54,40 @@ export default function CreateCompanyDialog({ open, onClose, onCreated }: Create
     onClose,
   });
 
+  // The line takes focus once it is on the page (a submit clears it first, so a second failure
+  // focuses it again).
+  useEffect(() => {
+    if (failed) alertRef.current?.focus();
+  }, [failed]);
+
   useResetOnTrigger(open, () => {
     setForm({});
     setErrors({});
+    setFailed(false);
     setIsConfirmCreateOpen(false);
   });
 
-  function set<K extends keyof CompanyProfileAdminCreate>(
-    key: K,
-    value: CompanyProfileAdminCreate[K],
-  ) {
+  function set(key: keyof CompanyProfileAdminCreate, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
-    // Clear that field's error on edit.
-    if (errors[key as string]) {
+    if (errors[key]) {
       setErrors((prev) => {
         const next = { ...prev };
-        delete next[key as string];
+        delete next[key];
         return next;
       });
     }
   }
 
-  function validate(): boolean {
-    const e = validateCompanyProfile(form, t);
-    setErrors(e);
-    if (Object.keys(e).length > 0) {
-      focusFirstError(e, COMPANY_PROFILE_FIELD_ORDER);
-      return false;
+  function requestSave(e: FormEvent) {
+    e.preventDefault();
+    if (isSaving) return;
+    setFailed(false);
+    const invalid = validateCompanyProfile(form, t);
+    setErrors(invalid);
+    if (Object.keys(invalid).length > 0) {
+      focusFirstError(invalid, COMPANY_PROFILE_FIELD_ORDER);
+      return;
     }
-    return true;
-  }
-
-  function requestSave() {
-    if (!validate()) return;
     setIsConfirmCreateOpen(true);
   }
 
@@ -79,15 +95,15 @@ export default function CreateCompanyDialog({ open, onClose, onCreated }: Create
     setIsConfirmCreateOpen(false);
     setIsSaving(true);
     try {
-      const created = await adminCreateCompany({
-        name: form.name!,
-        company_id: form.company_id!,
-        address: form.address!,
-        contact_email: form.contact_email!,
-        contact_first_name: form.contact_first_name!,
-        contact_last_name: form.contact_last_name!,
-        contact_mobile_phone: form.contact_mobile_phone!,
-        contact_landline_phone: form.contact_landline_phone || null,
+      const created = await onSubmit({
+        name: form.name!.trim(),
+        company_id: form.company_id!.trim(),
+        address: form.address!.trim(),
+        contact_email: form.contact_email!.trim(),
+        contact_first_name: form.contact_first_name!.trim(),
+        contact_last_name: form.contact_last_name!.trim(),
+        contact_mobile_phone: form.contact_mobile_phone!.trim(),
+        contact_landline_phone: form.contact_landline_phone?.trim() || null,
       });
       toast.success(t("admin:companies.createdToast"));
       onCreated(created);
@@ -96,59 +112,63 @@ export default function CreateCompanyDialog({ open, onClose, onCreated }: Create
       if (Object.keys(fieldErrors).length > 0) {
         setErrors(fieldErrors);
         focusFirstError(fieldErrors, COMPANY_PROFILE_FIELD_ORDER);
-        return;
+      } else {
+        setFailed(true);
       }
-      toast.error(t("admin:companies.errors.createFailed"));
     } finally {
       setIsSaving(false);
     }
   }
-
-  const hasErrors = Object.keys(errors).length > 0;
 
   return (
     <>
       <Dialog
         open={open}
         onOpenChange={(o) => {
-          if (!o) requestClose();
+          if (!o && !isSaving) requestClose();
         }}
         title={t("admin:companies.newCompanyModalTitle")}
         description={t("admin:companies.newCompanyModalDescription")}
         size="lg"
+        // The form is taller than a phone's screen: the actions stay in view while it scrolls.
+        stickyFooter
         footer={
           <>
-            <Button variant="quiet" onClick={requestClose} disabled={isSaving}>
+            <Button
+              type="button"
+              variant="quiet"
+              size="control"
+              onClick={requestClose}
+              disabled={isSaving}
+            >
               {t("common:cancel")}
             </Button>
-            <Button onClick={requestSave} disabled={isSaving} className="active:scale-95">
-              {isSaving ? t("common:saving") : t("admin:companies.createSubmit")}
+            <Button type="submit" form={FORM_ID} size="control" pending={isSaving}>
+              {t("admin:companies.createSubmit")}
             </Button>
           </>
         }
       >
-        <CompanyProfileFields
-          form={form}
-          setField={(k, v) =>
-            set(
-              k as keyof CompanyProfileAdminCreate,
-              v as CompanyProfileAdminCreate[keyof CompanyProfileAdminCreate],
-            )
-          }
-          errors={errors}
-          isRequiredVisible
-        />
-        {hasErrors && (
-          <p className="mt-3 text-xs text-danger">
-            {t("admin:companies.validation.fixErrors")}
-          </p>
-        )}
+        <form id={FORM_ID} noValidate onSubmit={requestSave}>
+          <CompanyProfileFields form={form} setField={set} errors={errors} />
+          {failed && (
+            // Focused when it appears: the scroll margin stops it above the sticky footer, not behind it.
+            <p
+              ref={alertRef}
+              role="alert"
+              tabIndex={-1}
+              className="mt-6 scroll-mb-24 text-small text-destructive outline-none"
+            >
+              {t("admin:companies.errors.createFailed")}
+            </p>
+          )}
+        </form>
       </Dialog>
       <ConfirmDialog
         open={isConfirmCreateOpen}
         onOpenChange={(o) => !o && setIsConfirmCreateOpen(false)}
         title={t("admin:companies.createConfirmTitle")}
-        message={t("admin:companies.createConfirmMessage", { name: form.name })}
+        message={t("admin:companies.createConfirmMessage", { name: form.name?.trim() })}
         confirmLabel={t("admin:companies.createSubmit")}
         onConfirm={executeSave}
       />

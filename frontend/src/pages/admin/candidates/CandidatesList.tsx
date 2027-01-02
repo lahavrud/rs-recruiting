@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import ChoiceMenu from "@/components/admin/patterns/ChoiceMenu";
+import PageTitle from "@/components/admin/patterns/PageTitle";
 import SearchField from "@/components/admin/patterns/SearchField";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
@@ -154,12 +155,7 @@ export default function CandidatesList() {
 
   return (
     <div className="mx-auto max-w-[1180px] pb-16 pt-2 sm:pt-6">
-      <header className="mb-8">
-        <h1 data-page-heading className="font-display text-[clamp(1.75rem,3.6vw,2.6rem)] leading-[1.1] font-black text-fg">
-          {t("admin:candidates.title")}
-        </h1>
-        <span aria-hidden="true" className="brass-hairline mt-5 block h-px w-[min(420px,70%)]" />
-      </header>
+      <PageTitle hairline title={t("admin:candidates.title")} />
 
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-[1_1_18rem]">

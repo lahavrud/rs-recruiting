@@ -2,162 +2,182 @@ import { useTranslation } from "react-i18next";
 
 import Eyebrow from "@/components/ui/Eyebrow";
 import Field from "@/components/ui/Field";
-import { INPUT_CLS } from "@/styles/forms";
-import type { CompanyProfileAdminCreate, CompanyProfileAdminUpdate } from "@/types/auth";
-interface ProfileFieldsProps {
-  form: CompanyProfileAdminUpdate | Partial<CompanyProfileAdminCreate>;
-  setField: (key: string, value: string) => void;
-  errors?: Record<string, string>;
-  /** If true, mark required fields with an asterisk and show inline hints. */
-  isRequiredVisible?: boolean;
+import { ADMIN_INPUT_CLS } from "@/styles/forms";
+import type { CompanyProfileAdminCreate } from "@/types/auth";
+
+type Key = keyof CompanyProfileAdminCreate;
+
+interface Spec {
+  key: Key;
+  label: string;
+  /** Typed left to right (ח.פ, the email, the phones), so it reads that way in the field. */
+  ltr?: boolean;
+  type?: "email" | "tel";
+  inputMode?: "numeric";
+  autoComplete?: string;
+  placeholder?: string;
+  full?: boolean;
+  optional?: boolean;
+  maxLength?: number;
 }
 
+const COMPANY_ID_LENGTH = 9;
+const MOBILE_LENGTH = 10;
+// The backend schema's limits (CompanyProfileAdminCreate), so the input stops where the server would refuse.
+const NAME_MAX = 100;
+const ADDRESS_MAX = 200;
+const EMAIL_MAX = 255;
+const LANDLINE_MAX = 20;
+
+/**
+ * The dialog's actions stay in view under the form (a sticky footer): a field brought into view by
+ * focus (Tab, a refused submit) stops above them instead of behind them.
+ */
+const FOCUS_CLEARS_FOOTER = "scroll-mb-24";
+
+/** The id of a field's control, which `focusFirstError` also finds it by (`data-field` is the key). */
+const fieldId = (key: Key) => `new-company-${key}`;
+
+/**
+ * A new company's details, in two groups: the company and its contact person. The same fields,
+ * labels and control as the company page's details form; every field is required except the
+ * landline, which says so.
+ */
 export default function CompanyProfileFields({
   form,
   setField,
   errors,
-  isRequiredVisible = false,
-}: ProfileFieldsProps) {
+}: {
+  form: Partial<CompanyProfileAdminCreate>;
+  setField: (key: Key, value: string) => void;
+  errors: Record<string, string>;
+}) {
   const { t } = useTranslation("admin");
-  return (
-    <div className="space-y-5">
-      {/* Section: Company */}
-      <section>
-        <Eyebrow color="copper-light" className="mb-3">{t("admin:companies.formSections.company")}</Eyebrow>
-        <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-          <Field
-            label={t("admin:companies.fields.name")}
-            required={isRequiredVisible}
-            full
-            name="name"
-            error={errors?.name}
-          >
-            <input
-              type="text"
-              value={form.name ?? ""}
-              onChange={(e) => setField("name", e.target.value)}
-              className={INPUT_CLS}
-              placeholder={t("admin:companies.placeholders.name")}
-              aria-invalid={!!errors?.name}
-            />
-          </Field>
-          <Field
-            label={t("admin:companies.fields.companyId")}
-            required={isRequiredVisible}
-            hint={isRequiredVisible ? t("admin:companies.hints.companyId") : undefined}
-            name="company_id"
-            error={errors?.company_id}
-          >
-            <input
-              type="text"
-              inputMode="numeric"
-              value={form.company_id ?? ""}
-              onChange={(e) => setField("company_id", e.target.value)}
-              className={INPUT_CLS}
-              placeholder="123456789"
-              aria-invalid={!!errors?.company_id}
-              maxLength={9}
-            />
-          </Field>
-          <Field
-            label={t("admin:companies.fields.address")}
-            required={isRequiredVisible}
-            name="address"
-            error={errors?.address}
-          >
-            <input
-              type="text"
-              value={form.address ?? ""}
-              onChange={(e) => setField("address", e.target.value)}
-              className={INPUT_CLS}
-              placeholder={t("admin:companies.placeholders.address")}
-              aria-invalid={!!errors?.address}
-            />
-          </Field>
-        </div>
-      </section>
 
-      {/* Section: Contact person */}
-      <section>
-        <Eyebrow color="copper-light" className="mb-3">{t("admin:companies.formSections.contact")}</Eyebrow>
-        <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-          <Field
-            label={t("admin:companies.fields.contactEmail")}
-            required={isRequiredVisible}
-            full
-            name="contact_email"
-            error={errors?.contact_email}
-          >
-            <input
-              type="email"
-              value={form.contact_email ?? ""}
-              onChange={(e) => setField("contact_email", e.target.value)}
-              className={INPUT_CLS}
-              placeholder="contact@example.com"
-              autoComplete="email"
-              aria-invalid={!!errors?.contact_email}
-            />
-          </Field>
-          <Field
-            label={t("admin:companies.fields.contactFirstName")}
-            required={isRequiredVisible}
-            name="contact_first_name"
-            error={errors?.contact_first_name}
-          >
-            <input
-              type="text"
-              value={form.contact_first_name ?? ""}
-              onChange={(e) => setField("contact_first_name", e.target.value)}
-              className={INPUT_CLS}
-              autoComplete="given-name"
-              aria-invalid={!!errors?.contact_first_name}
-            />
-          </Field>
-          <Field
-            label={t("admin:companies.fields.contactLastName")}
-            required={isRequiredVisible}
-            name="contact_last_name"
-            error={errors?.contact_last_name}
-          >
-            <input
-              type="text"
-              value={form.contact_last_name ?? ""}
-              onChange={(e) => setField("contact_last_name", e.target.value)}
-              className={INPUT_CLS}
-              autoComplete="family-name"
-              aria-invalid={!!errors?.contact_last_name}
-            />
-          </Field>
-          <Field
-            label={t("admin:companies.fields.contactMobile")}
-            required={isRequiredVisible}
-            hint={isRequiredVisible ? t("admin:companies.hints.mobile") : undefined}
-            name="contact_mobile_phone"
-            error={errors?.contact_mobile_phone}
-          >
-            <input
-              type="tel"
-              value={form.contact_mobile_phone ?? ""}
-              onChange={(e) => setField("contact_mobile_phone", e.target.value)}
-              className={INPUT_CLS}
-              placeholder="0501234567"
-              autoComplete="tel"
-              aria-invalid={!!errors?.contact_mobile_phone}
-              maxLength={10}
-            />
-          </Field>
-          <Field label={t("admin:companies.fields.contactLandline")} optional>
-            <input
-              type="tel"
-              value={form.contact_landline_phone ?? ""}
-              onChange={(e) => setField("contact_landline_phone", e.target.value)}
-              className={INPUT_CLS}
-              placeholder="03-1234567"
-              autoComplete="tel"
-            />
-          </Field>
-        </div>
-      </section>
+  const company: Spec[] = [
+    {
+      key: "name",
+      label: t("admin:companies.fields.name"),
+      full: true,
+      autoComplete: "organization",
+      placeholder: t("admin:companies.placeholders.name"),
+      maxLength: NAME_MAX,
+    },
+    {
+      key: "company_id",
+      label: t("admin:companies.fields.companyId"),
+      ltr: true,
+      inputMode: "numeric",
+      placeholder: "123456789",
+      maxLength: COMPANY_ID_LENGTH,
+    },
+    {
+      key: "address",
+      label: t("admin:companies.fields.address"),
+      autoComplete: "street-address",
+      placeholder: t("admin:companies.placeholders.address"),
+      maxLength: ADDRESS_MAX,
+    },
+  ];
+  const contact: Spec[] = [
+    {
+      key: "contact_email",
+      label: t("admin:companies.fields.contactEmail"),
+      ltr: true,
+      type: "email",
+      full: true,
+      autoComplete: "email",
+      placeholder: "contact@example.com",
+      maxLength: EMAIL_MAX,
+    },
+    {
+      key: "contact_first_name",
+      label: t("admin:companies.fields.contactFirstName"),
+      autoComplete: "given-name",
+      maxLength: NAME_MAX,
+    },
+    {
+      key: "contact_last_name",
+      label: t("admin:companies.fields.contactLastName"),
+      autoComplete: "family-name",
+      maxLength: NAME_MAX,
+    },
+    {
+      key: "contact_mobile_phone",
+      label: t("admin:companies.fields.contactMobile"),
+      ltr: true,
+      type: "tel",
+      autoComplete: "tel",
+      placeholder: "0501234567",
+      maxLength: MOBILE_LENGTH,
+    },
+    {
+      key: "contact_landline_phone",
+      label: t("admin:companies.fields.contactLandline"),
+      ltr: true,
+      type: "tel",
+      placeholder: "03-1234567",
+      optional: true,
+      maxLength: LANDLINE_MAX,
+    },
+  ];
+
+  const field = (s: Spec) => {
+    const id = fieldId(s.key);
+    return (
+      <Field
+        key={s.key}
+        id={id}
+        name={s.key}
+        label={s.label}
+        full={s.full}
+        optional={s.optional}
+        error={errors[s.key]}
+      >
+        <input
+          id={id}
+          type={s.type ?? "text"}
+          dir={s.ltr ? "ltr" : undefined}
+          inputMode={s.inputMode}
+          autoComplete={s.autoComplete ?? "off"}
+          maxLength={s.maxLength}
+          placeholder={s.placeholder}
+          value={form[s.key] ?? ""}
+          onChange={(e) => setField(s.key, e.target.value)}
+          className={`${s.ltr ? "text-end " : ""}${FOCUS_CLEARS_FOOTER} ${ADMIN_INPUT_CLS}`}
+        />
+      </Field>
+    );
+  };
+
+  return (
+    <div className="space-y-8">
+      <fieldset
+        aria-labelledby="new-company-group-company"
+        className="grid gap-4 sm:grid-cols-2"
+      >
+        <Eyebrow
+          id="new-company-group-company"
+          color="copper-light"
+          className="sm:col-span-2"
+        >
+          {t("admin:companies.formSections.company")}
+        </Eyebrow>
+        {company.map(field)}
+      </fieldset>
+      <fieldset
+        aria-labelledby="new-company-group-contact"
+        className="grid gap-4 sm:grid-cols-2"
+      >
+        <Eyebrow
+          id="new-company-group-contact"
+          color="copper-light"
+          className="sm:col-span-2"
+        >
+          {t("admin:companies.formSections.contact")}
+        </Eyebrow>
+        {contact.map(field)}
+      </fieldset>
     </div>
   );
 }
