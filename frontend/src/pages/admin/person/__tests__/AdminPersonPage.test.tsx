@@ -4,7 +4,8 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
-import { getApplications } from "@/services/adminApplications";
+import { resetApplicationNotesCache } from "@/pages/admin/job/useApplicationNotes";
+import { getApplicationNotes, getApplications } from "@/services/adminApplications";
 import { deleteCandidate, getCandidate, getCandidateActivity } from "@/services/adminCandidates";
 import type { ApplicationWithDetails, CandidateAdminDetail } from "@/types/candidates";
 
@@ -129,6 +130,25 @@ describe("AdminPersonPage", () => {
     expect(screen.getByText("ניתנה הסכמה לעיבוד הפרטים")).toBeInTheDocument();
     expect(screen.queryByText("עוד פעולות לא נטענו.")).toBeNull();
     expect(getCandidateActivity).toHaveBeenLastCalledWith(5, { limit: 50, cursor: "c1" });
+  });
+
+  it("names note authors as the job page does, with the email isolated from the date", async () => {
+    resetApplicationNotesCache();
+    const note = (id: number, over: object) => ({ id, application_id: 11, author_user_id: null, author_email: null, body: `הערה ${id}`, is_legacy: false, created_at: "2026-12-02T08:00:00Z", edited_at: null, ...over });
+    vi.mocked(getApplicationNotes).mockResolvedValueOnce([
+      note(1, { author_user_id: 2, author_email: "dana@rs.test" }),
+      note(2, { author_user_id: 1, author_email: "a@rs.test" }),
+      note(3, { is_legacy: true }),
+    ] as never);
+    renderPage();
+    const notes = await screen.findByRole("list", { name: "הערות" });
+    const items = within(notes).getAllByRole("listitem");
+    const other = within(items[0]).getByText("dana");
+    expect(other.closest("bdi")).not.toBeNull();
+    expect(within(items[1]).getByText("אני")).toBeInTheDocument();
+    expect(within(items[2]).getByText("מהרשומה הקודמת")).toBeInTheDocument();
+    expect(within(notes).queryByText("משתמש שנמחק")).toBeNull();
+    expect(within(notes).queryByText("חשבון שנמחק")).toBeNull();
   });
 
   it("says plainly when no one has that id", async () => {

@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
@@ -6,7 +8,9 @@ import { buttonClass } from "@/components/ui/interaction";
 import ResumeButton from "@/components/ui/ResumeViewer";
 import Skeleton from "@/components/ui/Skeleton";
 import { interactive } from "@/design/interactive";
+import { useAuth } from "@/hooks/useAuth";
 import ReplaceResume from "@/pages/admin/job/components/ReplaceResume";
+import { isMine, noteAuthorLabel } from "@/pages/admin/job/notesUtils";
 import { useApplicationNotes } from "@/pages/admin/job/useApplicationNotes";
 import type { ApplicationWithDetails, CandidateAdminRead } from "@/types/candidates";
 import { formatDate, formatDateLong } from "@/utils/formatDate";
@@ -102,9 +106,14 @@ function ApplicationItem({
   );
 }
 
-/** The application's notes, newest first, each with who wrote it and when. */
+/**
+ * The application's notes, newest first, each with who wrote it (named as on the job page) and
+ * when. The author sits in a `<bdi>`: an email is a left-to-right run, and without it the day of
+ * the date after it joined that run ("2 · dana@… בדצמ׳").
+ */
 function Notes({ appId }: { appId: number }) {
   const { t } = useTranslation("admin");
+  const { user } = useAuth();
   const { notes, loading, error } = useApplicationNotes(appId);
   if (loading) return <Skeleton className="mt-3 h-5 w-64" />;
   if (error) return <p className="mt-3 text-small text-fg-muted">{t("admin:person.applications.notesError")}</p>;
@@ -114,15 +123,32 @@ function Notes({ appId }: { appId: number }) {
       {notes.map((note) => (
         <li key={note.id}>
           <p className="whitespace-pre-wrap text-body text-fg">{note.body}</p>
-          <p className="mt-0.5 text-meta text-fg-muted">
-            {note.author_email ?? t("admin:person.applications.authorGone")}
-            <span className="mx-1" aria-hidden="true">
-              ·
-            </span>
-            {formatDate(note.created_at)}
-          </p>
+          <NoteMeta
+            author={noteAuthorLabel(note, isMine(note, user?.id), t)}
+            date={formatDate(note.created_at)}
+            legacy={note.is_legacy ? t("admin:jobPage.notes.legacy") : null}
+          />
         </li>
       ))}
     </ul>
+  );
+}
+
+/** "author · date · from the old record", dots only between the parts there are. */
+function NoteMeta({ author, date, legacy }: { author: string | null; date: string; legacy: string | null }) {
+  const parts = [author && <bdi key="author">{author}</bdi>, <span key="date">{date}</span>, legacy && <span key="legacy">{legacy}</span>].filter(Boolean);
+  return (
+    <p className="mt-0.5 text-meta text-fg-muted">
+      {parts.map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && (
+            <span className="mx-1" aria-hidden="true">
+              ·
+            </span>
+          )}
+          {part}
+        </Fragment>
+      ))}
+    </p>
   );
 }
