@@ -168,6 +168,21 @@ test("a mouse press outside an open menu closes it and does not press what it la
   await openRowMenuThenPressOutside(page, (toggle) => toggle.click());
 });
 
+test("a right-click outside an open menu closes it and leaves the next virtual click working", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/admin/candidates");
+  await page.waitForLoadState("networkidle");
+  const toggle = page.getByRole("button", { name: "יש קורות חיים", exact: true });
+  await page.getByRole("button", { name: /^פעולות נוספות: / }).first().click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await toggle.click({ button: "right" });
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  // A right press makes no click: nothing may stay armed to swallow a screen reader's click.
+  await toggle.dispatchEvent("click");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+});
+
 test.describe("touch", () => {
   test.use({ hasTouch: true });
   test("a tap outside an open menu closes it and does not press what it lands on", async ({ page }) => {

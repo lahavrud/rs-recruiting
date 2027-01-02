@@ -9,7 +9,9 @@ const stop = (e: Event) => {
  * Swallow the rest of a press whose pointerdown was stopped: its pointerup, the compatibility
  * mouse events and its click, so the control under it never acts. `onClick` runs on that click.
  * It ends at the click, or when no click is coming: a cancelled pointer (a touch that became a
- * scroll), a key, or the next press.
+ * scroll), a key, the next press, or an `auxclick`/`contextmenu` (a button other than the primary
+ * one, which makes no click). Left armed, it would swallow a later virtual click (a screen
+ * reader's, `el.click()`).
  */
 function swallowRestOfPress(onClick?: () => void): void {
   const onClickEvent = (e: MouseEvent) => {
@@ -24,6 +26,8 @@ function swallowRestOfPress(onClick?: () => void): void {
     ["click", onClickEvent as EventListener],
     ["pointercancel", () => done()],
     ["keydown", () => done()],
+    ["auxclick", () => done()],
+    ["contextmenu", () => done()],
     // Added while this press's pointerdown is being dispatched, so only a later press ends it.
     ["pointerdown", () => done()],
   ];
@@ -66,7 +70,11 @@ export function useOutsidePressCloses(
       )
         return;
       stop(e);
-      if (e.pointerType === "touch") {
+      // Only the primary button makes a click to swallow: a right or middle press (or a second
+      // finger) just closes the menu.
+      if (e.button !== 0 || !e.isPrimary) {
+        latest.current.close();
+      } else if (e.pointerType === "touch") {
         swallowRestOfPress(() => latest.current.close());
       } else {
         swallowRestOfPress();
