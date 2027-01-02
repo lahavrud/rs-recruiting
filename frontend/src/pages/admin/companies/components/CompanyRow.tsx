@@ -39,8 +39,9 @@ function OpenJobs({ jobs }: { jobs: JobApplicationCounts[] | null }) {
                 to={jobPath(job.job_id)}
                 className={`${interactive.link} pointer-events-auto inline-flex max-w-full items-baseline gap-2 text-small text-fg`}
               >
-                <span className="truncate">
-                  <span dir="auto">{job.title}</span>
+                {/* Its own direction on the truncating span itself, so a long Latin title is cut at its end. */}
+                <span dir="auto" className="truncate">
+                  {job.title}
                 </span>
                 {fresh > 0 && (
                   <span className={`shrink-0 text-meta font-medium ${NEW_HUE.text}`}>

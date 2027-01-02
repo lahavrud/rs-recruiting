@@ -76,9 +76,10 @@ function ApplicationItem({
           className={`${interactive.link} inline-flex min-w-0 items-center gap-2 text-lead font-medium text-fg`}
         >
           <span aria-hidden="true" className={`h-4 w-0.5 shrink-0 rounded-full ${hue.bar}`} />
-          <span className="truncate">
-            {/* Its own direction: "Senior Facilities Manager." keeps its period at its end. */}
-            <span dir="auto">{app.job.title}</span>
+          {/* Its own direction: "Senior Facilities Manager." keeps its period at its end, and a long one is cut at
+              its end. On the truncating span itself: an inner span's LTR text overflowed the RTL box at its start. */}
+          <span dir="auto" className="truncate">
+            {app.job.title}
           </span>
         </Link>
         <p className={`text-small font-medium ${hue.text}`}>{t(statusLabelKey(app.status))}</p>
