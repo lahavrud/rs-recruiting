@@ -50,13 +50,22 @@ export default function PersonHeader({ person }: { person: CandidateAdminDetail 
           </div>
         </div>
       )}
+      {/* Each phrase keeps its date whole: at 400px the line broke inside one ("ב־31 / בדצמבר 2026"). */}
       <p className="mt-4 text-small text-fg-muted">
-        {t(person.has_account ? "admin:person.joined" : "admin:person.added", { date: formatDateLong(person.created_at) })}
-        <span className="mx-1" aria-hidden="true">
-          ·
-        </span>
-        {t("admin:person.lastActivity", { date: formatDateLong(person.last_activity) })}
-        {!person.is_deleted && !person.has_account && <span className="ms-3 text-meta">{t("admin:person.noAccount")}</span>}
+        <span className="whitespace-nowrap">
+          {t(person.has_account ? "admin:person.joined" : "admin:person.added", { date: formatDateLong(person.created_at) })}
+          <span className="ms-1" aria-hidden="true">
+            ·
+          </span>
+        </span>{" "}
+        {/* The space above is where the line may break, after the dot. */}
+        <span className="whitespace-nowrap">{t("admin:person.lastActivity", { date: formatDateLong(person.last_activity) })}</span>
+        {!person.is_deleted && !person.has_account && (
+          <>
+            {" "}
+            <span className="ms-2 whitespace-nowrap text-meta">{t("admin:person.noAccount")}</span>
+          </>
+        )}
       </p>
       {person.resume_summary && !person.is_deleted && (
         <p className="mt-3 max-w-[62ch] text-body text-fg">{person.resume_summary}</p>

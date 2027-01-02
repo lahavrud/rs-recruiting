@@ -45,7 +45,7 @@ export default function PersonHistory({ history }: { history: ReturnType<typeof 
         </ol>
         {hasMore && (
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Button variant="quiet" size="control-sm" className="-mx-3" pending={isLoadingMore} onClick={() => void loadMore()}>
+            <Button variant="quiet" size="control-sm" className="-ms-3" pending={isLoadingMore} onClick={() => void loadMore()}>
               {t("admin:person.history.more")}
             </Button>
             {moreError && (

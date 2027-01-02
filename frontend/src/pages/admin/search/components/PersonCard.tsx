@@ -100,7 +100,7 @@ export default function PersonCard({
       <Link
         to={`/admin/candidates/${person.id}`}
         onClick={onNavigate}
-        className={`${buttonClass({ variant: "outline", size: "control-sm" })} -ms-3`}
+        className={buttonClass({ variant: "outline", size: "control-sm" })}
       >
         {t("admin:person.openFull")}
         <span className="sr-only"> {name}</span>
