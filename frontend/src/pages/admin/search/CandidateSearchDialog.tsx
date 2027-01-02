@@ -61,10 +61,12 @@ export default function CandidateSearchDialog({ onClose }: { onClose: () => void
       }}
       title={t("admin:search.title")}
       size="lg"
+      placement="top"
       headerContent={header}
       preventOutsideClose={isBusy}
     >
-      {/* A phone's dialog grows with what it shows; a wide one keeps room so results don't jolt it. */}
+      {/* A phone's dialog hangs from the top and grows with what it shows, so the field stays put; a
+          wide one is centred and keeps room, so results don't jolt it. */}
       <div className="sm:min-h-72">
         {person == null ? (
           <SearchResults status={status} hits={hits} hint={hint} onOpen={setPerson} onNavigate={onClose} onRetry={retry} />

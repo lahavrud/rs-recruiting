@@ -78,6 +78,8 @@ describe("CandidateSearchDialog", () => {
     renderDialog();
     const box = screen.getByRole("searchbox", { name: "חיפוש מועמד" });
     expect(box).toHaveAttribute("maxlength", "100");
+    // On a phone the dialog hangs from the top, so the field stays put as results come and go.
+    expect(screen.getByRole("dialog")).toHaveClass("top-3", "sm:top-1/2");
     await search("נועה");
     fireEvent.click(screen.getByRole("button", { name: "ניקוי" }));
     expect(box).toHaveValue("");
