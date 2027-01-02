@@ -3,7 +3,8 @@ import { useCallback, useMemo } from "react";
 import { useAdminOverview } from "@/hooks/useAdminOverview";
 import { useInfiniteList, type CursorPage } from "@/hooks/useInfiniteList";
 import { useJobCounts } from "@/hooks/useJobCounts";
-import { getActiveCompanies } from "@/services/adminCompanies";
+import { adminCreateCompany, getActiveCompanies } from "@/services/adminCompanies";
+import type { CompanyProfileAdminCreate } from "@/types/auth";
 import type { ActiveCompanyRead } from "@/types/companies";
 
 import { type CompanyOrder, type CompanySort, openJobsByCompany } from "./companiesUtils";
@@ -12,7 +13,8 @@ import { type CompanyOrder, type CompanySort, openJobsByCompany } from "./compan
  * The companies list's data: the active companies in the chosen order (keyset pages, sorted by
  * the server: "joined" is the profile's `created_at`), their open jobs from the shared
  * job-counts store (the home's and the sidebar's, so the numbers agree), and the section counts
- * from the overview. A new sort refetches from the first page.
+ * from the overview. A new sort refetches from the first page. `create` adds a company (the page
+ * then opens it, so the list is read again on the way back).
  */
 export function useCompanies(sort: CompanySort, order: CompanyOrder) {
   const fetcher = useCallback(
@@ -44,5 +46,6 @@ export function useCompanies(sort: CompanySort, order: CompanyOrder) {
       invites: overview?.inbox.pending_invites ?? null,
     },
     reloadCounts: reloadOverview,
+    create: (body: CompanyProfileAdminCreate) => adminCreateCompany(body),
   };
 }

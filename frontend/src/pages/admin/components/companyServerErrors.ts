@@ -20,7 +20,8 @@ const SERVER_FIELD_MESSAGES: Record<string, string> = {
  * The field errors a failed company create/save pins on the form: 409 means
  * the contact email already belongs to another account (an edit renames the
  * attached user's login), a 422 names the fields its validation refused.
- * Empty when the failure belongs to no field; the dialog then toasts.
+ * Empty when the failure belongs to no field: the create dialog then says so in a line under
+ * the form.
  */
 export function companyServerFieldErrors(t: TFunction, err: unknown): Record<string, string> {
   const errors: Record<string, string> = {};
