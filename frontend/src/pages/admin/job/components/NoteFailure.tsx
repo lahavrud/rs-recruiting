@@ -41,7 +41,7 @@ export default function NoteFailure({ code, onRetry, scrollTarget }: Props) {
             <span>{t(`admin:jobPage.notes.errors.${code}`)}</span>
             {isNoteRetryable(code) && (
               <Button type="button" variant="link" size="control-sm" onClick={onRetry}>
-                {t("admin:jobPage.notes.errors.retry")}
+                {t("admin:retry")}
               </Button>
             )}
           </p>

@@ -10,6 +10,7 @@ import type { HistoryState } from "@/hooks/useCursorHistory";
 import { formatDate } from "@/utils/formatDate";
 
 import { historyLabelKey, parseStatusChange, STATUS_CHANGE } from "./historyUtils";
+import LoadError from "./LoadError";
 
 /** What a history row needs of an audit event (a person's events also name their job). */
 export interface HistoryEvent {
@@ -72,9 +73,8 @@ export default function HistoryList<T extends HistoryEvent>({
   id?: string;
 }) {
   const { t } = useTranslation("admin");
-  const { events, error, moreError, hasMore, isLoadingMore, loadMore } = history;
-  if (error)
-    return <p className="mt-2 text-small text-fg-muted">{t("admin:history.error")}</p>;
+  const { events, error, moreError, hasMore, isLoadingMore, loadMore, reload } = history;
+  if (error) return <LoadError variant="inline" className="mt-2" message={t("admin:history.error")} onRetry={reload} />;
   if (events == null) {
     return (
       <div role="status" className="mt-3 space-y-3">

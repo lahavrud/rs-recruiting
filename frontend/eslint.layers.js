@@ -58,9 +58,6 @@ const UI_UPWARD_LEGACY = ["src/components/ui/ResumeViewer.tsx", "src/components/
  * Each feature PR moves its files out of this list.
  */
 export const LEGACY_SERVICES = [
-  "src/pages/admin/AdminCompaniesPage.tsx",
-  "src/pages/admin/MfaSetupPage.tsx",
-  "src/pages/admin/components/CompanyJobsPanel.tsx",
   "src/pages/admin/components/JobCreateDialog.tsx",
   "src/pages/admin/components/JobDialog.tsx",
   "src/pages/admin/components/JobEditForm.tsx",
@@ -84,9 +81,7 @@ export const LEGACY = [
   "src/components/ui/Dialog.tsx",
   "src/components/ui/EmptyState.tsx",
   "src/components/ui/ErrorState.tsx",
-  "src/components/ui/Eyebrow.tsx",
   "src/components/ui/FeaturedRibbon.tsx",
-  "src/components/ui/Field.tsx",
   "src/components/ui/InfiniteScrollFooter.tsx",
   "src/components/ui/JobRequirementsInput.tsx",
   "src/components/ui/JobTagsInput.tsx",
@@ -100,10 +95,6 @@ export const LEGACY = [
   "src/components/ui/SignatureCanvas.tsx",
   "src/components/ui/Toaster.tsx",
   "src/components/ui/interaction.ts",
-  "src/pages/admin/AdminCompaniesPage.tsx",
-  "src/pages/admin/MfaSetupPage.tsx",
-  "src/pages/admin/components/AdminIcons.tsx",
-  "src/pages/admin/components/CompanyJobsPanel.tsx",
   "src/pages/admin/components/JobCreateDialog.tsx",
   "src/pages/admin/components/JobDialog.tsx",
   "src/pages/admin/components/JobEditForm.tsx",

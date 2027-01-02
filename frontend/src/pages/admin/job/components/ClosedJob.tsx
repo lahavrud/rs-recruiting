@@ -105,7 +105,7 @@ export default function ClosedJob({
                   size="control-sm"
                   onClick={() => button.current?.press()}
                 >
-                  {t("admin:jobPage.errors.retry")}
+                  {t("admin:retry")}
                 </Button>
               )}
             </p>
