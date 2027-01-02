@@ -3720,8 +3720,25 @@
         "type": "object"
       },
       "JobAdminDetail": {
-        "description": "A job as the admin job page reads it: ``JobRead`` plus how to reach the company.\n\n``company_has_account`` is False for a company profile with no user (one the\nadmin created). Such a company has no inbox the system emails, so the job\npage offers the contact person's details instead of sending.",
+        "description": "A job as the admin job page reads it: ``JobRead`` plus how to reach the company.\n\n``company_has_account`` is False for a company profile with no user (one the\nadmin created). Such a company has no inbox the system emails, so the job\npage offers the contact person's details instead of sending. ``closed_at``\nis when a closed job closed, and ``can_republish`` whether it was live then.",
         "properties": {
+          "can_republish": {
+            "default": false,
+            "title": "Can Republish",
+            "type": "boolean"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
           "company_contact": {
             "$ref": "#/components/schemas/JobCompanyContact"
           },

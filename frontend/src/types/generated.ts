@@ -3291,9 +3291,17 @@ export interface components {
          *
          *     ``company_has_account`` is False for a company profile with no user (one the
          *     admin created). Such a company has no inbox the system emails, so the job
-         *     page offers the contact person's details instead of sending.
+         *     page offers the contact person's details instead of sending. ``closed_at``
+         *     is when a closed job closed, and ``can_republish`` whether it was live then.
          */
         JobAdminDetail: {
+            /**
+             * Can Republish
+             * @default false
+             */
+            can_republish: boolean;
+            /** Closed At */
+            closed_at?: string | null;
             company_contact: components["schemas"]["JobCompanyContact"];
             /** Company Has Account */
             company_has_account: boolean;

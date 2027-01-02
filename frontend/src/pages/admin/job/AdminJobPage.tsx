@@ -23,6 +23,7 @@ import { JobStatus, type ApplicationStatus } from "@/types/enums";
 
 import { AnnounceContext } from "./announce";
 import CandidatePage from "./components/CandidatePage";
+import ClosedJob from "./components/ClosedJob";
 import JobDialogs from "./components/JobDialogs";
 import JobHeader from "./components/JobHeader";
 import JobPreview from "./components/JobPreview";
@@ -64,15 +65,20 @@ function JobWorkspace({ jobId }: { jobId: number }) {
 
   const { data: allJobs, reload: reloadCounts } = useJobCounts();
   const countsRow = allJobs?.find((j) => j.job_id === jobId);
-  const { job, error: jobError, setJob, reload: reloadJob } = useJob(jobId);
+  const { job, error: jobError, setJob, reload: reloadJob, republish } = useJob(jobId);
   // A job that is not found is titled by its not-found headline: the change re-runs the focus onto that h1.
   const pageTitle =
     jobError === "notFound"
       ? t("admin:jobPage.notFound.headline")
       : (job?.title ?? countsRow?.title ?? t("admin:jobPage.title"));
   usePageTitle(pageTitle);
+  // The job's status, from the counts row until the job itself arrives (the stage and the desk are decided early).
+  const jobStatus = job?.status ?? countsRow?.job_status ?? null;
   // A job waiting for approval: the desk shows the job itself, since approving publishes it.
-  const pending = job?.status === JobStatus.PENDING_APPROVAL;
+  const pending = jobStatus === JobStatus.PENDING_APPROVAL;
+  // A closed job: the desk shows what the job was until a candidate is picked (nobody is opened for the admin).
+  const closed = jobStatus === JobStatus.CLOSED;
+  const holdsDesk = pending || closed;
 
   const route = useJobRoute();
   const list = useJobApplications(jobId, route.candidate);
@@ -85,9 +91,12 @@ function JobWorkspace({ jobId }: { jobId: number }) {
     return stageCounts(items) as Record<JobStageKey, number | null>;
   }, [countsRow, list.isLoading, list.hasMore, items]);
 
-  // The stage on screen: the URL's, else where the linked candidate is, else the first stage with work.
+  // The stage on screen: the URL's, else where the linked candidate is, else the first stage with work
+  // (for a closed job whose candidates all closed with it, the closed stage, so its people are listed).
   const linked = route.candidate != null ? items.find((a) => a.id === route.candidate) : undefined;
-  const firstWithWork = JOB_STAGES.find((s) => s.key !== "closed" && (counts[s.key] ?? 0) > 0)?.key ?? "new";
+  const firstWithWork =
+    JOB_STAGES.find((s) => s.key !== "closed" && (counts[s.key] ?? 0) > 0)?.key ??
+    (closed && (counts.closed ?? 0) > 0 ? "closed" : "new");
   const stage = route.stage ?? (linked ? stageOf(linked.status) : firstWithWork);
   const stageItems = applicationsOfStage(items, stage);
   const openApp = linked;
@@ -96,9 +105,11 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   // they move on, so the confirmation is seen). Phone: the stages first.
   const firstId = stageItems[0]?.id;
   const { select: selectInUrl } = route;
+  // Not before the job's status is known: a closed or pending job keeps its desk for the job.
+  const statusKnown = jobStatus != null;
   useEffect(() => {
-    if (isWide && !pending && !list.isLoading && route.candidate == null && firstId != null) selectInUrl(firstId, stage);
-  }, [isWide, pending, list.isLoading, route.candidate, firstId, stage, selectInUrl]);
+    if (isWide && statusKnown && !holdsDesk && !list.isLoading && route.candidate == null && firstId != null) selectInUrl(firstId, stage);
+  }, [isWide, statusKnown, holdsDesk, list.isLoading, route.candidate, firstId, stage, selectInUrl]);
 
   const flow = useStageFlow({
     jobId,
@@ -125,8 +136,9 @@ function JobWorkspace({ jobId }: { jobId: number }) {
     flow.reset();
     setBarId(null);
     // Wide: open the stage's first candidate in the same navigation, so the list and the card change in one render
-    // (the effect above would otherwise pick it a render later, with a skeleton frame between).
-    const first = isWide && !list.isLoading ? (applicationsOfStage(items, next)[0]?.id ?? null) : null;
+    // (the effect above would otherwise pick it a render later, with a skeleton frame between). A closed or
+    // pending job keeps the job on the desk: a stage only lists its people until one is picked.
+    const first = isWide && !holdsDesk && !list.isLoading ? (applicationsOfStage(items, next)[0]?.id ?? null) : null;
     selectInUrl(first, next);
   }
   function backToStages() {
@@ -166,14 +178,19 @@ function JobWorkspace({ jobId }: { jobId: number }) {
   }
 
   // Skeleton until the candidate can mount: loading, or the first one is about to be chosen for the admin.
-  const awaitingFirst = isWide && !pending && route.candidate == null && firstId != null;
-  const showPreview = pending && route.candidate == null;
+  const awaitingFirst = isWide && (!statusKnown || !holdsDesk) && route.candidate == null && firstId != null;
+  // Wide, with nobody to open in the stage on screen (an empty job, or one just republished): the desk shows the
+  // job's details rather than nothing.
+  const nobodyToOpen = isWide && job != null && !list.isLoading && firstId == null;
+  const showPreview = (holdsDesk || nobodyToOpen) && route.candidate == null;
   // A linked candidate that is not on the loaded pages is being fetched, or turned out not to exist.
   const linkedGone = route.candidate != null && openApp == null && list.linkedGone;
   const linkedFailed = route.candidate != null && openApp == null && list.linkedFailed;
   const linkedPending = route.candidate != null && openApp == null && !list.linkedGone && !list.linkedFailed;
+  // The job's details wait for the job itself (the status can be known earlier, from the counts row).
+  const previewReady = showPreview && job != null;
   const showSkeleton =
-    openApp == null && !linkedGone && !showPreview && (list.isLoading || awaitingFirst || linkedPending);
+    openApp == null && !linkedGone && !previewReady && (list.isLoading || awaitingFirst || linkedPending || showPreview);
   const showCard = isWide || openApp != null || route.candidate != null;
   const showStages = isWide || route.candidate == null;
   const offer = flow.offer && openApp && flow.offer.forId === openApp.id ? flow.offer.target : null;
@@ -209,7 +226,35 @@ function JobWorkspace({ jobId }: { jobId: number }) {
               onDecided={(next) => {
                 setJob(next);
                 reloadCounts();
+                // A reject closes it: reload for when it closed (and whether it may be republished).
+                if (next.status === JobStatus.CLOSED) reloadJob();
               }}
+            />
+          </div>
+        </motion.div>
+      )}
+      {/* Phone: only over the stages; an open candidate's page has the room, and says the job closed. */}
+      {job?.status === JobStatus.CLOSED && (isWide || route.candidate == null) && (
+        <motion.div
+          key="closed"
+          exit={reduced ? { opacity: 0, transition: FADE } : { opacity: 0, height: 0, transition: SETTLE }}
+          className="shrink-0 overflow-hidden"
+        >
+          <div className="pb-4">
+            <ClosedJob
+              job={job}
+              onRepublish={republish}
+              onRepublished={(next) => {
+                setJob(next);
+                reloadCounts();
+                // The answer to a plain `JobRead`: reload what only the detail carries (`can_republish`).
+                reloadJob();
+                // The bar and its button leave: keep the keyboard on the page, at the open stage.
+                requestAnimationFrame(() =>
+                  document.querySelector<HTMLElement>('[data-stage-head][aria-expanded="true"]')?.focus({ preventScroll: true }),
+                );
+              }}
+              onShowJob={isWide && openApp ? () => selectInUrl(null, stage) : undefined}
             />
           </div>
         </motion.div>
@@ -238,8 +283,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
             onContact={() => setContactOpen(true)}
             canEmail={job?.company_has_account !== false}
           />
-          {/* Phone: the job to approve sits under the bar, before the stages. */}
-          {!isWide && showPreview && job && <JobPreview job={job} className="pb-8" />}
+          {/* Phone: the job to approve sits under the bar, before the stages. A closed one isn't repeated there: its bar says it. */}
+          {!isWide && showPreview && pending && job && <JobPreview job={job} className="pb-8" />}
           <StageColumn
             ref={columnRef}
             counts={counts}
@@ -297,7 +342,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
             <CandidateSwap reduced={reduced} onSwapped={resetScroll}>
               {showPreview && job ? (
                 <motion.div key="preview" {...pageMotion} exit={{ opacity: 0, transition: { duration: PAGE_OUT_S } }}>
-                  <JobPreview job={job} className="mx-auto" />
+                  <JobPreview job={job} label={pending ? undefined : t("admin:jobPage.preview.detailsLabel")} className="mx-auto" />
                 </motion.div>
               ) : openApp && (
                 <motion.div
@@ -345,6 +390,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
         contactOpen={contactOpen}
         onContactClose={() => setContactOpen(false)}
         onSaved={(next) => {
+          // A status change from the form (closing, reopening) reloads the job, for when it closed.
+          if (next.status !== job?.status) reloadJob();
           setJob(next);
           reloadCounts();
         }}

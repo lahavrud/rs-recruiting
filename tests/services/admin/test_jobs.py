@@ -10,7 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from rs_shared.core.services.email_optout import unsubscribe_token
 from rs_shared.core.tasks import queue_email
 from rs_shared.enums import ApplicationStatus, JobStatus
-from rs_shared.models import Application, CandidateProfile, CompanyProfile, Job
+from rs_shared.models import (
+    Application,
+    AuditLog,
+    CandidateProfile,
+    CompanyProfile,
+    Job,
+)
 from rs_shared.schemas import JobAdminCreate, JobAdminUpdate
 from rs_shared.services.admin.jobs import (
     admin_create_job,
@@ -19,6 +25,7 @@ from rs_shared.services.admin.jobs import (
     list_jobs,
     update_job,
 )
+from rs_shared.services.admin.jobs_workflow import approve_job, reject_job
 from rs_shared.services.exceptions import (
     CompanyNotFoundError,
     InvalidCursorError,
@@ -924,6 +931,248 @@ async def test_get_admin_job_company_without_account(session: AsyncSession, make
     assert detail.company_contact.name == "דנה כהן"
     assert detail.company_contact.phone == "0527654321"
     assert detail.company_contact.email == "contact@orphan.test"
+
+
+@pytest.mark.asyncio
+async def test_get_admin_job_says_when_a_closed_job_closed(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """The job page says when a closed job closed; an open one has no date."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    await session.commit()
+    assert (await get_admin_job(job_id, session)).closed_at is None
+
+    with patch(_PATCH_EMAIL, new_callable=AsyncMock):
+        await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)
+        await session.commit()
+    session.expire_all()
+
+    detail = await get_admin_job(job_id, session)
+    job = await session.get(Job, job_id)
+    assert job is not None
+    assert detail.closed_at is not None
+    assert detail.closed_at == job.closed_at
+
+
+_PATCH_WORKFLOW_EMAIL = "rs_shared.services.admin.jobs_workflow.queue_email"
+
+
+async def _close(session: AsyncSession, job_id: int) -> None:
+    with patch(_PATCH_EMAIL, new_callable=AsyncMock):
+        await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)
+        await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_a_job_closed_while_live_may_be_republished(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """Admin-created as published, then closed: it was live, so it may go back."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    await session.commit()
+    assert (await get_admin_job(job_id, session)).can_republish is False  # open
+
+    await _close(session, job_id)
+
+    assert (await get_admin_job(job_id, session)).can_republish is True
+    # The edit's audit row keeps the status move next to the field names.
+    row = (
+        await session.execute(
+            select(AuditLog).where(
+                AuditLog.action == "job.update", AuditLog.target_id == job_id
+            )
+        )
+    ).scalar_one()
+    assert row.detail == "fields=status;status=PUBLISHED->CLOSED"
+
+
+@pytest.mark.asyncio
+async def test_an_approved_company_job_closed_later_may_be_republished(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    assert company_with_user.id is not None
+    job = make_job(company_with_user.id)
+    session.add(job)
+    await session.commit()
+    with patch(_PATCH_WORKFLOW_EMAIL, new_callable=AsyncMock):
+        await approve_job(job.id, session)
+        await session.commit()
+    await _close(session, job.id)
+
+    assert (await get_admin_job(job.id, session)).can_republish is True
+
+
+@pytest.mark.asyncio
+async def test_a_rejected_company_job_may_not_be_republished(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """Rejected at approval it never went live: approval (which emails) decides."""
+    assert company_with_user.id is not None
+    job = make_job(company_with_user.id)
+    session.add(job)
+    await session.commit()
+    with patch(_PATCH_WORKFLOW_EMAIL, new_callable=AsyncMock):
+        await reject_job(job.id, session)
+        await session.commit()
+
+    detail = await get_admin_job(job.id, session)
+    assert detail.status == JobStatus.CLOSED
+    assert detail.can_republish is False
+
+
+@pytest.mark.asyncio
+async def test_a_job_closed_while_waiting_may_not_be_republished(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """Even one that was live before it went back to waiting for approval."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    await session.commit()
+    await update_job(job_id, JobAdminUpdate(status=JobStatus.PENDING_APPROVAL), session)
+    await session.commit()
+    await _close(session, job_id)
+
+    assert (await get_admin_job(job_id, session)).can_republish is False
+
+
+@pytest.mark.asyncio
+async def test_a_closed_job_with_no_trail_is_live_only_if_a_candidate_applied(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """No audit trail: a candidate's own application proves it was on the site."""
+    assert company_with_user.id is not None
+    job = make_job(company_with_user.id, JobStatus.CLOSED)
+    session.add(job)
+    await session.flush()
+    person = CandidateProfile(
+        user_id=None, full_name="דנה לוי", email="dana@example.test"
+    )
+    session.add(person)
+    await session.flush()
+    pushed = Application(
+        job_id=job.id,
+        candidate_id=person.id,
+        status=ApplicationStatus.JOB_CLOSED,
+        pushed_by_admin_id=1,
+    )
+    session.add(pushed)
+    await session.commit()
+    # Only an admin's push: that proves nothing.
+    assert (await get_admin_job(job.id, session)).can_republish is False
+
+    pushed.pushed_by_admin_id = None
+    await session.commit()
+    assert (await get_admin_job(job.id, session)).can_republish is True
+
+
+async def _closed_job_with_an_own_application(
+    session: AsyncSession, company_id: int, make_job, old_status_edits: int
+) -> int:
+    """A closed job a candidate applied to, whose status older code edited N times
+    without recording the values ("fields=status")."""
+    job = make_job(company_id, JobStatus.CLOSED)
+    session.add(job)
+    await session.flush()
+    person = CandidateProfile(user_id=None, full_name="דנה לוי", email="d@example.test")
+    session.add(person)
+    await session.flush()
+    session.add(
+        Application(
+            job_id=job.id, candidate_id=person.id, status=ApplicationStatus.JOB_CLOSED
+        )
+    )
+    for _ in range(old_status_edits):
+        session.add(
+            AuditLog(
+                actor_user_id=1,
+                action="job.update",
+                target_type="job",
+                target_id=job.id,
+                detail="fields=status",
+            )
+        )
+    await session.commit()
+    assert job.id is not None
+    return job.id
+
+
+@pytest.mark.asyncio
+async def test_one_old_status_edit_was_the_close_so_an_application_still_proves_it(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    assert company_with_user.id is not None
+    job_id = await _closed_job_with_an_own_application(
+        session, company_with_user.id, make_job, old_status_edits=1
+    )
+    assert (await get_admin_job(job_id, session)).can_republish is True
+
+
+@pytest.mark.asyncio
+async def test_two_old_status_edits_leave_it_unknown_so_no_republish(
+    session: AsyncSession, company_with_user: CompanyProfile, make_job
+):
+    """Published, back to waiting, then closed, all by older code: the application
+    proves it was live once, not when it closed (review of #1356, S1)."""
+    assert company_with_user.id is not None
+    job_id = await _closed_job_with_an_own_application(
+        session, company_with_user.id, make_job, old_status_edits=2
+    )
+    assert (await get_admin_job(job_id, session)).can_republish is False
+
+
+async def _unrecorded_status_edit(
+    session: AsyncSession, job_id: int, to: JobStatus | None = None
+) -> None:
+    """A status edit by older code: the audit row names the field, not the values."""
+    if to is not None:
+        job = await session.get(Job, job_id)
+        assert job is not None
+        job.status = to
+    session.add(
+        AuditLog(
+            actor_user_id=1,
+            action="job.update",
+            target_type="job",
+            target_id=job_id,
+            detail="fields=status",
+        )
+    )
+    await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_a_recorded_close_from_waiting_decides_over_an_older_unrecorded_edit(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """Live with an applicant, back to waiting by older code, then closed now: the
+    close records PENDING_APPROVAL->CLOSED, so no republish (review of #1356, D1)."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    person = CandidateProfile(user_id=None, full_name="דנה לוי", email="w@example.test")
+    session.add(person)
+    await session.flush()
+    session.add(
+        Application(
+            job_id=job_id, candidate_id=person.id, status=ApplicationStatus.JOB_CLOSED
+        )
+    )
+    await session.commit()
+    await _unrecorded_status_edit(session, job_id, JobStatus.PENDING_APPROVAL)
+    await _close(session, job_id)
+
+    assert (await get_admin_job(job_id, session)).can_republish is False
+
+
+@pytest.mark.asyncio
+async def test_a_recorded_close_from_live_decides_over_an_older_unrecorded_edit(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """The mirror: the close records PUBLISHED->CLOSED, so republish, with no
+    application to fall back on."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    await session.commit()
+    await _unrecorded_status_edit(session, job_id)
+    await _close(session, job_id)
+
+    assert (await get_admin_job(job_id, session)).can_republish is True
 
 
 @pytest.mark.asyncio

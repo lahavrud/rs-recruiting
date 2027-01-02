@@ -1,4 +1,16 @@
+import { stageCount, WORKSPACE_STAGES } from "@/components/admin/workspace/workspaceStages";
+import type { JobApplicationCounts } from "@/types/jobs";
+
 export type LedgerTab = "open" | "closed";
+
+/**
+ * A job with someone in a stage. A closed or waiting job usually has nobody (closing moves its
+ * candidates out of the pipeline), so the closed tab draws no stage strip for it: four empty dots
+ * said nothing.
+ */
+export function hasPipeline(job: Pick<JobApplicationCounts, "counts">): boolean {
+  return WORKSPACE_STAGES.some((stage) => stageCount(job.counts, stage) > 0);
+}
 
 export type DayPart = "morning" | "afternoon" | "evening";
 
