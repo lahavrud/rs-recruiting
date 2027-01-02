@@ -21,7 +21,7 @@ Four actors, one pipeline.
 - **Admins** approve invites and job postings, move applications through their lifecycle, browse the candidate directory, and see every action they take written to an append-only audit log.
 - **The public** browses an SEO-indexed job board — server-prerendered Open Graph pages and JSON-LD `JobPosting` data so a job link unfurls and ranks like a real page, not a blank SPA shell.
 
-Under the hood, the background worker extracts each uploaded résumé's text and has Cohere (multilingual, strong on Hebrew) write a one-line summary for the recruiter, off the request path.
+Under the hood, the background worker extracts each uploaded résumé's text, off the request path, for the admin's candidate search. A one-line Cohere summary of each CV can be switched on (`CV_SUMMARY_ENABLED`); it is off.
 
 ### Feature map
 
@@ -43,7 +43,7 @@ Under the hood, the background worker extracts each uploaded résumé's text and
 | Backend | FastAPI · SQLModel (SQLAlchemy + Pydantic) async · Alembic · Python 3.12 |
 | Database | PostgreSQL 16 · asyncpg (warm pool + pre-ping) |
 | Background jobs | AWS SQS + a bespoke Python worker service · EventBridge Scheduler (nightly retention purge) |
-| CV summaries | Cohere chat (multilingual) |
+| CV summaries | Cohere chat (multilingual), off by default (`CV_SUMMARY_ENABLED`) |
 | Storage / Email | S3 (prod) & local FS (dev) · Resend over SMTP (prod) & Mailpit (dev) — both behind provider factories · 18 transactional HTML templates |
 | Auth | PyJWT · bcrypt · HttpOnly refresh cookie · slowapi rate limiting |
 | Observability | Sentry (backend + frontend source maps) · Grafana Cloud (Loki / Tempo / Mimir, alerting + uptime checks) |
