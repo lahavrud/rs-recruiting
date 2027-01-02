@@ -114,9 +114,9 @@ def test_a_header_value_with_a_line_break_is_refused(value):
 
 
 # Review of #1341, N5: each passed the old CR/LF-only check. \x0b, \x0c and
-# \x1c (and U+2028) are line breaks to str.splitlines, so the send raised
-# HeaderParseError after the row was queued, retried, then ended FAILED;
-# \x00 was written raw; \x85, NBSP and Hebrew were RFC 2047-encoded.
+# \x1c are line breaks to str.splitlines, so the queued row failed at send
+# with an email.errors header error, retried, then ended FAILED; \x00 and
+# \x7f were written raw; \x85, NBSP, U+2028 and Hebrew were RFC 2047-encoded.
 NON_ASCII_OR_CONTROL = [
     "\x00",
     "\x0b",
@@ -157,6 +157,12 @@ def test_a_value_outside_printable_ascii_is_refused_at_send(char):
 )
 def test_a_printable_ascii_value_is_accepted(value):
     validate_headers({"List-Unsubscribe": value})
+    # And the send serialises it as is, not RFC 2047-encoded.
+    parsed = email.message_from_bytes(
+        _build(headers={"List-Unsubscribe": value}).as_bytes()
+    )
+    # (The parser drops the whitespace after the colon, a leading space too.)
+    assert parsed["List-Unsubscribe"] == value.lstrip(" ")
 
 
 @pytest.mark.parametrize("profile_id", [1, 42, 2_147_483_647])

@@ -28,9 +28,9 @@ _FIELD_NAME = re.compile(r"[\x21-\x39\x3b-\x7e]+")
 # A value: printable US-ASCII, space and tab. The allowed headers are RFC 8058
 # ASCII URIs. Anything else got past a CR/LF-only check and then misbehaved
 # (review of #1341, N5): \x0b, \x0c, \x1c are line breaks to str.splitlines,
-# so the send raised HeaderParseError after the row was queued; \x00 reached
-# the header raw (or failed the JSONB insert); \x85 and NBSP were silently
-# RFC 2047-encoded.
+# so the queued row failed at send with an email.errors header error; \x00
+# reached the header raw (or failed the JSONB insert); \x85, U+2028 and NBSP
+# were silently RFC 2047-encoded.
 _FIELD_VALUE = re.compile(r"[\x20-\x7e\t]*")
 
 

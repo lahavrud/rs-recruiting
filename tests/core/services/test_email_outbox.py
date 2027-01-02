@@ -408,7 +408,7 @@ async def test_a_header_value_with_a_line_break_fails_when_queued(session):
     "char", ["\x00", "\x0b", "\x0c", "\x1c", "\x7f", "\x85", "\xa0", "א"]
 )
 async def test_a_header_value_outside_printable_ascii_fails_when_queued(session, char):
-    """Review of #1341, N5: these passed the queue, then failed every send."""
+    """Review of #1341, N5: these passed the queue, then went out wrong or failed."""
     with pytest.raises(ValueError, match="outside printable ASCII"):
         await email_outbox.insert_email(
             session,
