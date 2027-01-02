@@ -29,13 +29,22 @@ const STATUSES = new Set<string>(Object.values(ApplicationStatus));
  */
 export const CANDIDATE_QUERY_MAX = 100;
 
+/**
+ * The first `CANDIDATE_QUERY_MAX` characters, counted in code points as the API's `max_length`
+ * counts them. A UTF-16 `slice` can split an emoji, and the lone half makes `encodeURIComponent`
+ * throw, so the list would fail to load for good.
+ */
+function capQuery(q: string): string {
+  return Array.from(q).slice(0, CANDIDATE_QUERY_MAX).join("");
+}
+
 /** Reads the state from the URL; anything not recognised is the default. */
 export function readCandidatesQuery(params: URLSearchParams): CandidatesQuery {
   const stage = params.get("stage");
   const job = Number(params.get("job"));
   const sort = params.get("sort");
   return {
-    q: (params.get("q") ?? "").slice(0, CANDIDATE_QUERY_MAX),
+    q: capQuery(params.get("q") ?? ""),
     stage: stage != null && STATUSES.has(stage) ? (stage as ApplicationStatus) : null,
     job: Number.isInteger(job) && job > 0 ? job : null,
     hasCv: params.get("cv") === "1",
@@ -59,7 +68,7 @@ export function withCandidatesQuery(params: URLSearchParams, patch: Partial<Cand
   }
   const out = new URLSearchParams(params);
   for (const key of ["q", "stage", "job", "cv", "noapp", "deleted", "sort"]) out.delete(key);
-  const q = next.q.slice(0, CANDIDATE_QUERY_MAX).trim();
+  const q = capQuery(next.q).trim();
   if (q) out.set("q", q);
   if (next.stage) out.set("stage", next.stage);
   if (next.job != null) out.set("job", String(next.job));

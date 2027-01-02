@@ -44,6 +44,23 @@ describe("candidate query in the URL", () => {
     expect(withCandidatesQuery(new URLSearchParams(), { q: "ג".repeat(CANDIDATE_QUERY_MAX * 2) }).get("q")).toHaveLength(100);
   });
 
+  it("counts the 100 in characters, as the API does, and never splits an emoji", () => {
+    const cases = [
+      // 61 characters but 121 UTF-16 units: a unit cut at 100 split the 50th emoji in half.
+      ["a" + "😀".repeat(60), "a" + "😀".repeat(60)],
+      // Over 100 characters: cut at the 100th, a whole emoji.
+      ["a" + "😀".repeat(120), "a" + "😀".repeat(CANDIDATE_QUERY_MAX - 1)],
+    ];
+    for (const [long, expected] of cases) {
+      const fromUrl = read(`q=${encodeURIComponent(long)}`).q;
+      const written = withCandidatesQuery(new URLSearchParams(), { q: long }).get("q") ?? "";
+      for (const q of [fromUrl, written]) {
+        expect(q).toBe(expected);
+        expect(() => encodeURIComponent(q)).not.toThrow();
+      }
+    }
+  });
+
   it("knows when the list is narrowed (the sort does not narrow)", () => {
     expect(isNarrowed(read("sort=name"))).toBe(false);
     expect(isNarrowed(read("q=%20"))).toBe(false);
