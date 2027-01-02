@@ -305,7 +305,7 @@ export default function StageColumn({ ref, ...p }: Props) {
                   <div role="alert" className="px-3 pb-2 pt-1 text-body text-fg-muted">
                     {t("admin:jobPage.listError")}{" "}
                     <button type="button" onClick={p.onRetry} className={`h-10 text-fg underline underline-offset-4 ${pressGive}`}>
-                      {t("admin:jobPage.retry")}
+                      {t("admin:retry")}
                     </button>
                   </div>
                 ) : p.isLoading ? (

@@ -54,8 +54,8 @@ export default function SearchResults({
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3 py-6 text-small text-fg">
         {t("admin:search.error")}
-        <Button variant="secondary" size="control-sm" onClick={onRetry}>
-          {t("admin:search.retry")}
+        <Button variant="outline" size="control-sm" onClick={onRetry}>
+          {t("admin:retry")}
         </Button>
       </div>
     );

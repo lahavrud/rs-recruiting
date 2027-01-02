@@ -101,7 +101,7 @@ describe("CandidateSearchDialog", () => {
 
     mockSearch.mockRejectedValueOnce(new Error("down"));
     await search("אין כזו");
-    fireEvent.click(await screen.findByRole("button", { name: "ניסיון נוסף" }));
+    fireEvent.click(await screen.findByRole("button", { name: "נסו שוב" }));
     expect(await screen.findByRole("button", { name: /נועה כהן/ })).toBeInTheDocument();
   });
 

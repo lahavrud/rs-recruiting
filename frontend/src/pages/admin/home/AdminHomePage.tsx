@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
+import LoadError from "@/components/admin/patterns/LoadError";
 import { isPendingApproval, splitJobs, totalNew } from "@/components/admin/workspace/jobCounts";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
-import ErrorState from "@/components/ui/ErrorState";
 import Icon from "@/components/ui/Icon";
 import { useJobCounts } from "@/hooks/useJobCounts";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -63,10 +63,8 @@ export default function AdminHomePage() {
   let body;
   if (error != null) {
     body = (
-      <ErrorState
-        variant="plain"
+      <LoadError
         message={t("admin:home.error")}
-        retryLabel={t("admin:home.retry")}
         onRetry={reload}
       />
     );

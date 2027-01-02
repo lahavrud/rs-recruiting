@@ -98,7 +98,7 @@ export default function ApplicationNotes({ appId }: { appId: number }) {
           <p role="alert" className="flex flex-wrap items-center gap-x-3 text-body text-fg-muted">
             <span>{t("admin:jobPage.notes.loadError")}</span>
             <Button type="button" variant="link" size="control-sm" onClick={reload}>
-              {t("admin:jobPage.notes.errors.retry")}
+              {t("admin:retry")}
             </Button>
           </p>
         )}
