@@ -597,7 +597,21 @@
       "emailSuppressed": "לא נשלחים מיילים לכתובת הזו",
       "whatsapp": "וואטסאפ",
       "phone": "שיחת טלפון",
-      "label": "יצירת קשר עם {{name}}"
+      "label": "יצירת קשר עם {{name}}",
+      "opening": {
+        "candidate": {
+          "job": "היי {{name}}, כאן RS Recruiting בנוגע למועמדות שלך למשרת {{job}}. יש לך כמה דקות לשיחה קצרה?",
+          "jobNoName": "היי, כאן RS Recruiting בנוגע למועמדות שלך למשרת {{job}}. יש לך כמה דקות לשיחה קצרה?",
+          "general": "היי {{name}}, כאן RS Recruiting.",
+          "generalNoName": "היי, כאן RS Recruiting."
+        },
+        "company": {
+          "job": "שלום {{name}}, כאן RS Recruiting בנוגע למשרת {{job}}. יש לך כמה דקות לשיחה קצרה?",
+          "jobNoName": "שלום, כאן RS Recruiting בנוגע למשרת {{job}}. יש לך כמה דקות לשיחה קצרה?",
+          "general": "שלום {{name}}, כאן RS Recruiting.",
+          "generalNoName": "שלום, כאן RS Recruiting."
+        }
+      }
     },
     "state": {
       "PENDING_ADMIN_REVIEW": "קורות חיים חדשים",
@@ -988,6 +1002,7 @@
       "sent": "הוגשה ב־{{date}}",
       "cv": "קורות החיים שנשלחו",
       "noCv": "ללא קורות חיים",
+      "whatsapp": "וואטסאפ בנוגע למשרה",
       "notes": "הערות",
       "noNotes": "אין הערות.",
       "notesError": "ההערות לא נטענו."

@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
 
-import { ContactItem } from "@/pages/admin/job/components/ContactIcons";
-import { telHref, whatsappNumber } from "@/pages/admin/job/jobPageUtils";
+import { ContactLinks } from "@/pages/admin/job/components/ContactIcons";
 
 /**
  * A company's contact person as icons (WhatsApp, call, email), as on the job page. The
- * icons sit at the row's end edge, so the last one's tip opens inward.
+ * icons sit at the row's end edge, so the last one's tip opens inward. The WhatsApp chat
+ * greets the contact person (not the company) by first name.
  */
 export default function CompanyContact({
   companyName,
@@ -19,18 +19,16 @@ export default function CompanyContact({
   email: string | null | undefined;
 }) {
   const { t } = useTranslation("admin");
-  const wa = whatsappNumber(mobile);
-  const tel = telHref(mobile);
-  const name = person || companyName;
   return (
-    <div
-      role="group"
-      aria-label={t("admin:companiesList.contactLabel", { name: companyName })}
+    <ContactLinks
+      name={person || companyName}
+      groupLabel={t("admin:companiesList.contactLabel", { name: companyName })}
+      audience="company"
+      greet={person}
+      phone={mobile}
+      email={email}
+      edge="end"
       className="pointer-events-none relative z-10 -me-2 flex items-center gap-0.5"
-    >
-      {wa && <ContactItem kind="whatsapp" href={`https://wa.me/${wa}`} label={t("admin:jobPage.contact.whatsapp")} name={name} />}
-      {tel && <ContactItem kind="phone" href={tel} label={t("admin:jobPage.contact.phone")} name={name} tipAlign={email ? undefined : "end"} />}
-      {email && <ContactItem kind="email" href={`mailto:${email}`} label={t("admin:jobPage.contact.email")} name={name} tipAlign="end" />}
-    </div>
+    />
   );
 }
