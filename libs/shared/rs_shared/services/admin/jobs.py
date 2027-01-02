@@ -6,20 +6,12 @@ on behalf of a company that hasn't been onboarded yet.
 """
 
 from datetime import datetime, timezone
-from typing import Any, Literal
 
-from sqlalchemy import case, delete, select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from rs_shared.core.infrastructure.database_helpers import get_by_id_or_raise
-from rs_shared.core.infrastructure.pagination import (
-    CursorPage,
-    SortValue,
-    apply_cursor,
-    build_cursor_page,
-    clamp_limit,
-)
 from rs_shared.enums import JobStatus
 from rs_shared.models import Application, CompanyProfile, Job
 from rs_shared.schemas import (
@@ -41,33 +33,6 @@ from rs_shared.services.utils.audit import (
     fields_detail,
     record_audit_event,
 )
-
-JobSortColumn = Literal["name", "created_at", "status"]
-
-_STATUS_PRIORITY: dict[JobStatus, int] = {
-    JobStatus.PENDING_APPROVAL: 0,
-    JobStatus.PUBLISHED: 1,
-    JobStatus.CLOSED: 2,
-}
-
-
-def _sort_column(column: JobSortColumn) -> Any:
-    if column == "name":
-        return Job.title
-    if column == "status":
-        return case(
-            *[(Job.status == k, v) for k, v in _STATUS_PRIORITY.items()],
-            else_=len(_STATUS_PRIORITY),
-        )
-    return Job.created_at
-
-
-def _sort_value(job: Job, column: JobSortColumn) -> SortValue:
-    if column == "name":
-        return job.title
-    if column == "status":
-        return _STATUS_PRIORITY.get(job.status, len(_STATUS_PRIORITY))
-    return job.created_at
 
 
 async def get_admin_job(job_id: int, session: AsyncSession) -> JobAdminDetail:
@@ -99,74 +64,6 @@ async def get_admin_job(job_id: int, session: AsyncSession) -> JobAdminDetail:
             email=company.contact_email or None,
             phone=phone or None,
         ),
-    )
-
-
-async def list_jobs(
-    session: AsyncSession,
-    *,
-    status: JobStatus | None = None,
-    company_id: int | None = None,
-    q: str | None = None,
-    cursor: str | None = None,
-    limit: int | None = None,
-    sort: JobSortColumn = "created_at",
-    order: Literal["asc", "desc"] = "desc",
-    sort2: JobSortColumn | None = None,
-    order2: Literal["asc", "desc"] = "desc",
-) -> CursorPage[JobRead]:
-    """One page of jobs across all statuses, sorted by `sort`/`order`.
-
-    `status` filters to a single status when provided (None returns all).
-    `company_id` filters to jobs belonging to a specific company.
-    `q` searches job title (case-insensitive substring match).
-    `sort="name"` sorts by the job title.
-    `sort="status"` groups by status priority — PENDING_APPROVAL first when
-    `order="asc"`, CLOSED first when `order="desc"`.
-    `sort2` adds a tiebreaker column within each primary group (e.g.
-    `sort="status"` with `sort2="created_at"` groups by status, then by date).
-    """
-    if sort2 == sort:
-        sort2 = None
-    page_size = clamp_limit(limit)
-    base = select(Job).options(selectinload(Job.company))
-    if status is not None:
-        base = base.where(Job.status == status)  # pyright: ignore[reportArgumentType]
-    if company_id is not None:
-        base = base.where(Job.company_id == company_id)  # pyright: ignore[reportArgumentType]
-    if q:
-        base = base.where(Job.title.icontains(q))  # pyright: ignore[reportArgumentType]
-
-    sort_col = _sort_column(sort)
-    secondary_col = _sort_column(sort2) if sort2 is not None else None
-    sort_key = sort if sort2 is None else f"{sort},{sort2}"
-
-    query = apply_cursor(
-        base,
-        sort_col=sort_col,  # pyright: ignore[reportArgumentType]
-        id_col=Job.id,  # pyright: ignore[reportArgumentType]
-        cursor=cursor,
-        limit=page_size,
-        sort_key=sort_key,
-        direction=order,
-        secondary_col=secondary_col,  # pyright: ignore[reportArgumentType]
-        secondary_direction=order2,
-    )
-    rows = list((await session.execute(query)).scalars().all())
-
-    def _cursor_key(
-        j: Job,
-    ) -> tuple[SortValue, int] | tuple[SortValue, SortValue | None, int]:
-        if sort2 is not None:
-            return _sort_value(j, sort), _sort_value(j, sort2), j.id
-        return _sort_value(j, sort), j.id
-
-    return build_cursor_page(
-        rows,
-        serializer=JobRead.model_validate,
-        cursor_key=_cursor_key,
-        limit=page_size,
-        sort_key=sort_key,
     )
 
 
