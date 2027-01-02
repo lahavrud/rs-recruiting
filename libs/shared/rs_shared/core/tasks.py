@@ -166,6 +166,8 @@ async def queue_email(
     attachments: Optional[List[Attachment]] = None,
     from_email: Optional[str] = None,
     dedup_key: Optional[str] = None,
+    email_type: Optional[str] = None,
+    headers: Optional[dict[str, str]] = None,
 ) -> Optional[int]:
     """Queue an email as part of the caller's transaction. The producer API.
 
@@ -184,6 +186,9 @@ async def queue_email(
     key for the domain event (``f"password_reset:{token.id}"``) and a second
     queue of the same event is dropped. Returns the outbox row id, or None when
     the email was deduped.
+
+    ``email_type`` and ``headers`` come from ``RenderedEmail.as_message()``:
+    the registry key, and extra headers the send puts on this email only.
     """
     outbox_id = await email_outbox.insert_email(
         session,
@@ -194,6 +199,8 @@ async def queue_email(
         attachments=attachments,
         from_email=from_email,
         dedup_key=dedup_key,
+        email_type=email_type,
+        headers=headers,
     )
     if outbox_id is None:
         return None

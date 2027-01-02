@@ -5,6 +5,7 @@ Exercised end-to-end via tests/services/admin/test_applications.py.
 """
 
 from datetime import datetime, timezone
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -33,7 +34,7 @@ async def update_application_status(
     notify_candidate: bool = True,
     actor_user_id: int | None = None,
     ip_address: str | None = None,
-) -> tuple[ApplicationRead, list[dict[str, str]]]:
+) -> tuple[ApplicationRead, list[dict[str, Any]]]:
     """Update an application's status and optionally add admin notes.
 
     Enforces valid status transitions. A fresh move to REJECTED_BY_ADMIN
@@ -116,7 +117,7 @@ async def update_application_status(
             ip_address=ip_address,
         )
 
-    email_payloads: list[dict[str, str]] = []
+    email_payloads: list[dict[str, Any]] = []
     if newly_rejected_by_admin:
         email_payloads.append(await queue_decline_email(session, application))
         await session.flush()

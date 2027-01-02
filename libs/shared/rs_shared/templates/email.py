@@ -16,7 +16,7 @@ how a stored template will be used.
 import base64
 import logging
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -167,15 +167,29 @@ def _render(*, subject: str, preheader: str, content_html: Markup) -> str:
 
 @dataclass(frozen=True)
 class RenderedEmail:
-    """One email as sent: subject, plain text and HTML, from the same blocks."""
+    """One email as sent: subject, plain text and HTML, from the same blocks.
+
+    ``type_id`` is the ``EMAIL_TYPES`` key, stored on the outbox row.
+    ``headers`` are extra message headers for this email only.
+    """
 
     subject: str
     text: str
     html: str
+    type_id: str | None = None
+    headers: Mapping[str, str] = field(default_factory=dict)
 
-    def as_message(self) -> dict[str, str]:
+    def as_message(self) -> dict[str, Any]:
         """The keyword arguments ``queue_email`` takes (without ``to``)."""
-        return {"subject": self.subject, "body": self.text, "html_body": self.html}
+        message: dict[str, Any] = {
+            "subject": self.subject,
+            "body": self.text,
+            "html_body": self.html,
+            "email_type": self.type_id,
+        }
+        if self.headers:
+            message["headers"] = dict(self.headers)
+        return message
 
 
 def render_email(
@@ -198,7 +212,9 @@ def render_email(
         preheader=fill(blocks.preheader, fields),
         content_html=render_html(blocks.blocks, fields, ctx),
     )
-    return RenderedEmail(subject, render_text(blocks.blocks, fields), html)
+    return RenderedEmail(
+        subject, render_text(blocks.blocks, fields), html, type_id=type_id
+    )
 
 
 def build_invite_email(

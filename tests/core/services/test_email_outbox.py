@@ -9,6 +9,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from sqlalchemy import delete, select
 
 from rs_shared.core.services import email_outbox
@@ -269,3 +270,56 @@ async def test_claim_sends_to_the_recipients_left(session):
     assert row is not None
     assert row.status == EmailStatus.SENDING
     assert row.to_addrs == ["ok@test.com"]
+
+
+# ---------------------------------------------------------------------------
+# Email type and per-email headers
+# ---------------------------------------------------------------------------
+
+
+async def test_insert_stores_the_email_type_and_headers(session):
+    headers = {"List-Unsubscribe": "<https://example.com/u?token=x>"}
+    outbox_id = await _queue_row(
+        session, email_type="application_rejection", headers=headers
+    )
+
+    row = await _get(session, outbox_id)
+    assert row.email_type == "application_rejection"
+    assert row.headers == headers
+
+
+async def test_insert_stores_no_headers_as_null(session):
+    """An email with no extra headers stores NULL, not an empty object, like
+    every row queued before the column existed."""
+    outbox_id = await _queue_row(session, headers={})
+
+    row = await _get(session, outbox_id)
+    assert row.headers is None
+    assert row.email_type is None
+
+
+async def test_a_bad_header_fails_in_the_callers_transaction(session):
+    """Review of #1341, S2: refused when queued, not after 5 worker retries,
+    so the domain change that queued it rolls back too."""
+    with pytest.raises(ValueError, match="not an allowed per-email header"):
+        await email_outbox.insert_email(
+            session,
+            to="candidate@test.com",
+            subject="s",
+            body="b",
+            headers={"Resent-To": "other@test.com"},
+        )
+    await session.rollback()
+
+    assert (await session.execute(select(EmailOutbox))).first() is None
+
+
+async def test_a_header_value_with_a_line_break_fails_when_queued(session):
+    with pytest.raises(ValueError, match="line break"):
+        await email_outbox.insert_email(
+            session,
+            to="candidate@test.com",
+            subject="s",
+            body="b",
+            headers={"List-Unsubscribe": "<https://x>\r\nBcc: a@test.com"},
+        )

@@ -147,6 +147,15 @@ The sweeper runs every 5 minutes on an EventBridge schedule that lives in
 nightly purge), so a PENDING row whose nudge was lost goes out within ~20
 minutes (15-minute staleness threshold + one tick).
 
+Every email gets `Reply-To: settings.support_email` from the provider (the
+sender, noreply@, is an archive nobody reads). Per-email headers (e.g.
+`List-Unsubscribe`) are rendered with the body, stored on the row (`headers`,
+next to its `email_type`) and put on the message by both providers through
+`email_mime.build_mime_message`; SES's simple `SendEmail` can't carry them,
+so an email with headers always goes out through `send_raw_email`. Only the
+names in `email_mime.ALLOWED_HEADERS` are accepted, checked at queue and at
+send: other headers can rewrite the SMTP envelope (`Sender`, `Resent-*`).
+
 Addresses SES hard-bounced or that complained are in `email_suppression`:
 `insert_email` and `claim_for_send` drop them, and a row with no recipient left
 ends `SUPPRESSED`, never sent. SES events reach the worker on their own queue
