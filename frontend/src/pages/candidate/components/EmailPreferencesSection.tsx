@@ -47,14 +47,14 @@ export default function EmailPreferencesSection({
         <CheckboxField
           checked={enabled}
           onChange={handleChange}
-          disabled={busy}
+          pending={busy}
           describedBy={hintId}
           label={t("candidate:profile.emailPreferences.statusEmails")}
         />
         <p id={hintId} className="text-xs text-white/55">
           {t("candidate:profile.emailPreferences.hint")}
         </p>
-        <div className="text-[11px]" role="status" aria-live="polite">
+        <div className="text-xs" role="status" aria-live="polite">
           {state === "saved" && (
             <p className="text-copper">
               {t(

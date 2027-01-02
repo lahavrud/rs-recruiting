@@ -4,28 +4,34 @@ export default function CheckboxField({
   onChange,
   label,
   className = "",
-  disabled = false,
+  pending = false,
   describedBy,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: string;
   className?: string;
-  /** A save in flight: the box can't be changed again until it answers. */
-  disabled?: boolean;
+  /**
+   * A save in flight: announced as busy and unavailable, and changes are ignored until it
+   * answers. Never `disabled`, which would drop keyboard focus to <body> (WCAG 2.4.3).
+   */
+  pending?: boolean;
   /** The id of a hint that explains the choice. */
   describedBy?: string;
 }) {
   return (
     <label
-      className={`inline-flex items-center gap-2 text-sm text-white/80 ${disabled ? "cursor-wait" : "cursor-pointer"} ${className}`}
+      className={`inline-flex items-center gap-2 text-sm text-white/80 ${pending ? "cursor-wait" : "cursor-pointer"} ${className}`}
     >
       <input
         type="checkbox"
         checked={checked}
-        disabled={disabled}
+        aria-disabled={pending || undefined}
+        aria-busy={pending || undefined}
         aria-describedby={describedBy}
-        onChange={(e) => onChange(e.target.checked)}
+        onChange={(e) => {
+          if (!pending) onChange(e.target.checked);
+        }}
         className="size-4 rounded border-white/20 bg-well text-copper focus:ring-copper"
       />
       {label}

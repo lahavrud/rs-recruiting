@@ -65,6 +65,25 @@ describe("EmailPreferencesSection", () => {
     await waitFor(() => expect(mockSet).toHaveBeenCalledWith(true));
   });
 
+  it("keeps keyboard focus on the box through a save, and ignores changes while it runs", async () => {
+    let answer: (me: CandidateMeRead) => void = () => undefined;
+    mockSet.mockReturnValueOnce(new Promise<CandidateMeRead>((resolve) => (answer = resolve)));
+    render(<EmailPreferencesSection me={ME} onChange={vi.fn()} />);
+    box().focus();
+
+    fireEvent.click(box());
+    // In flight: still focusable and announced as busy, never `disabled` (that drops focus to <body>).
+    expect(box()).toBeEnabled();
+    expect(box()).toHaveAttribute("aria-disabled", "true");
+    expect(box()).toHaveFocus();
+    fireEvent.click(box());
+    expect(mockSet).toHaveBeenCalledTimes(1);
+
+    answer({ ...ME, status_emails_off_at: "2027-01-01T08:00:00Z" });
+    await waitFor(() => expect(box()).not.toHaveAttribute("aria-disabled", "true"));
+    expect(box()).toHaveFocus();
+  });
+
   it("says so when the change was not saved", async () => {
     mockSet.mockRejectedValueOnce(new Error("offline"));
     render(<EmailPreferencesSection me={ME} onChange={vi.fn()} />);
