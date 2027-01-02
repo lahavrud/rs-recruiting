@@ -12,94 +12,6 @@ from tests.conftest import TestSessionLocal, audit_rows
 
 
 @pytest.mark.asyncio
-async def test_get_pending_jobs_empty(admin_client: AsyncClient):
-    """Test getting pending jobs when none exist."""
-    response = await admin_client.get("/api/admin/jobs/pending")
-    assert response.status_code == 200
-    assert response.json()["items"] == []
-
-
-@pytest.mark.asyncio
-async def test_get_pending_jobs(
-    admin_client: AsyncClient, company_profile: CompanyProfile, pending_job: Job
-):
-    """Test getting list of pending jobs."""
-    # Create another pending job
-    assert company_profile.id is not None
-    async with TestSessionLocal() as session:
-        job2 = Job(
-            company_id=company_profile.id,
-            title="Frontend Developer",
-            short_description="Short blurb for testing.",
-            description="We are looking for a frontend developer...",
-            requirements=[
-                {"text": "3+ years experience with React"},
-                {"text": "Req 2"},
-                {"text": "Req 3"},
-            ],
-            location="Remote",
-            status=JobStatus.PENDING_APPROVAL,
-            salary_min=15000,
-            salary_max=25000,
-        )
-        session.add(job2)
-        await session.commit()
-
-    response = await admin_client.get("/api/admin/jobs/pending")
-    assert response.status_code == 200
-
-    data = response.json()["items"]
-    assert len(data) == 2
-    assert all("id" in job for job in data)
-    assert all("title" in job for job in data)
-    assert all(job["status"] == "PENDING_APPROVAL" for job in data)
-
-
-@pytest.mark.asyncio
-async def test_get_pending_jobs_excludes_published_and_closed(
-    admin_client: AsyncClient, company_profile: CompanyProfile, pending_job: Job
-):
-    """Test that pending jobs endpoint only returns pending jobs."""
-    # Create published and closed jobs
-    assert company_profile.id is not None
-    async with TestSessionLocal() as session:
-        published_job = Job(
-            company_id=company_profile.id,
-            title="Published Job",
-            short_description="Short blurb for testing.",
-            description="This is published",
-            requirements=[{"text": "N/A"}, {"text": "Req 2"}, {"text": "Req 3"}],
-            location="N/A",
-            status=JobStatus.PUBLISHED,
-            salary_min=15000,
-            salary_max=25000,
-        )
-        closed_job = Job(
-            company_id=company_profile.id,
-            title="Closed Job",
-            short_description="Short blurb for testing.",
-            description="This is closed",
-            requirements=[{"text": "N/A"}, {"text": "Req 2"}, {"text": "Req 3"}],
-            location="N/A",
-            status=JobStatus.CLOSED,
-            salary_min=15000,
-            salary_max=25000,
-        )
-        session.add(published_job)
-        session.add(closed_job)
-        await session.commit()
-
-    response = await admin_client.get("/api/admin/jobs/pending")
-    assert response.status_code == 200
-
-    data = response.json()["items"]
-    # Should only return pending job
-    assert len(data) == 1
-    assert data[0]["id"] == pending_job.id
-    assert data[0]["status"] == "PENDING_APPROVAL"
-
-
-@pytest.mark.asyncio
 @patch("rs_shared.services.admin.jobs_workflow.queue_email")
 async def test_approve_job_success(
     mock_enqueue_email, admin_client: AsyncClient, pending_job: Job
@@ -318,7 +230,7 @@ async def test_contact_job_works_for_published_job(
 @pytest.mark.asyncio
 async def test_admin_job_endpoints_require_auth(unauthenticated_client: AsyncClient):
     """Admin job endpoints reject requests without an auth token."""
-    response = await unauthenticated_client.get("/api/admin/jobs/pending")
+    response = await unauthenticated_client.get("/api/admin/jobs/1")
     assert response.status_code == 401
 
     response = await unauthenticated_client.post("/api/admin/jobs/1/approve")
@@ -338,7 +250,7 @@ async def test_admin_job_endpoints_require_admin_role(
     company_role_client: AsyncClient,
 ):
     """Admin job endpoints reject a COMPANY-role token with 403."""
-    response = await company_role_client.get("/api/admin/jobs/pending")
+    response = await company_role_client.get("/api/admin/jobs/1")
     assert response.status_code == 403
     assert "admin" in response.json()["detail"].lower()
 
@@ -487,106 +399,6 @@ async def test_delete_job_succeeds(admin_client: AsyncClient, pending_job: Job):
 async def test_delete_job_not_found(admin_client: AsyncClient):
     response = await admin_client.delete("/api/admin/jobs/99999")
     assert response.status_code == 404
-
-
-# ── GET /api/admin/jobs (list-all-statuses, paginated) ───────────────────────
-
-
-@pytest.mark.asyncio
-async def test_list_jobs_envelope(admin_client: AsyncClient, pending_job: Job):
-    response = await admin_client.get("/api/admin/jobs")
-    assert response.status_code == 200
-    body = response.json()
-    assert set(body.keys()) == {"items", "next_cursor"}
-    assert any(item["id"] == pending_job.id for item in body["items"])
-
-
-@pytest.mark.asyncio
-async def test_list_jobs_filters_by_status(
-    admin_client: AsyncClient, pending_job: Job, published_job: Job
-):
-    response = await admin_client.get(
-        "/api/admin/jobs", params={"status": JobStatus.PUBLISHED.value}
-    )
-    assert response.status_code == 200
-    body = response.json()
-    ids = {item["id"] for item in body["items"]}
-    assert published_job.id in ids
-    assert pending_job.id not in ids
-
-
-@pytest.mark.asyncio
-async def test_list_jobs_invalid_cursor_returns_400(admin_client: AsyncClient):
-    response = await admin_client.get(
-        "/api/admin/jobs", params={"cursor": "not-a-cursor"}
-    )
-    assert response.status_code == 400
-
-
-@pytest.mark.asyncio
-async def test_list_jobs_paginates_through_all(
-    admin_client: AsyncClient,
-    company_profile: CompanyProfile,
-):
-    """Cursor walk over /api/admin/jobs visits every job exactly once."""
-    total = 7
-    for i in range(total):
-        response = await admin_client.post(
-            "/api/admin/jobs",
-            json=_payload(company_profile.id, title=f"Role {i:02d}"),
-        )
-        assert response.status_code == 201
-
-    seen: set[int] = set()
-    cursor: str | None = None
-    pages = 0
-    while True:
-        params: dict[str, object] = {"limit": 3}
-        if cursor is not None:
-            params["cursor"] = cursor
-        response = await admin_client.get("/api/admin/jobs", params=params)
-        assert response.status_code == 200
-        body = response.json()
-        seen.update(item["id"] for item in body["items"])
-        pages += 1
-        cursor = body["next_cursor"]
-        if cursor is None:
-            break
-
-    assert len(seen) == total
-    assert pages == 3
-
-
-@pytest.mark.asyncio
-async def test_list_jobs_requires_admin(public_client: AsyncClient):
-    response = await public_client.get("/api/admin/jobs")
-    assert response.status_code == 401
-
-
-@pytest.mark.asyncio
-async def test_list_jobs_sort_by_name(
-    admin_client: AsyncClient, company_profile: CompanyProfile
-):
-    for title in ["Charlie Role", "Alpha Role"]:
-        response = await admin_client.post(
-            "/api/admin/jobs", json=_payload(company_profile.id, title=title)
-        )
-        assert response.status_code == 201
-
-    response = await admin_client.get(
-        "/api/admin/jobs", params={"sort": "name", "order": "asc"}
-    )
-    assert response.status_code == 200
-    titles = [item["title"] for item in response.json()["items"]]
-    assert titles == ["Alpha Role", "Charlie Role"]
-
-
-@pytest.mark.asyncio
-async def test_list_jobs_invalid_sort_returns_422(admin_client: AsyncClient):
-    response = await admin_client.get(
-        "/api/admin/jobs", params={"sort": "not_a_column"}
-    )
-    assert response.status_code == 422
 
 
 @pytest.mark.asyncio
