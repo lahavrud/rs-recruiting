@@ -1,0 +1,152 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import "@/i18n";
+import { resetJobCountsCache } from "@/hooks/useJobCounts";
+import AdminJobPage from "@/pages/admin/job/AdminJobPage";
+import type { ApplicationWithDetails } from "@/types/candidates";
+
+const { mockGetJob, mockCounts, mockUpdate, mockApps } = vi.hoisted(() => ({
+  mockGetJob: vi.fn(),
+  mockCounts: vi.fn(),
+  mockUpdate: vi.fn(),
+  mockApps: vi.fn(),
+}));
+
+vi.mock("@/services/adminApplications", () => ({
+  getApplications: mockApps,
+  getApplication: vi.fn(),
+  updateApplicationStatus: vi.fn(),
+  getApplicationActivity: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
+  getApplicationNotes: vi.fn().mockResolvedValue([]),
+}));
+vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "1", email: "admin@example.com", role: "ADMIN" } }) }));
+vi.mock("@/services/adminJobs", () => ({
+  getJob: mockGetJob,
+  getJobApplicationCounts: mockCounts,
+  updateJob: mockUpdate,
+  deleteJob: vi.fn(),
+}));
+vi.mock("@/services/adminCandidates", () => ({ fetchResumeBlob: vi.fn().mockRejectedValue(new Error("no file")) }));
+vi.mock("@/hooks/useToast", () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }) }));
+
+const CLOSED = {
+  id: 9,
+  title: "מנהל/ת מתקנים",
+  location: "תל אביב",
+  company_id: 1,
+  company_name: "Acme Facilities Co.",
+  status: "CLOSED",
+  closed_at: "2026-12-14T09:00:00Z",
+  short_description: "אחזקה של קמפוס משרדים.",
+  description: "ניהול צוות האחזקה.",
+  requirements: [{ text: "ניסיון של 3 שנים" }],
+  tags: [],
+  salary_min: 0,
+  salary_max: 0,
+  company_has_account: false,
+  company_contact: { name: "דנה כהן", email: null, phone: null },
+};
+const HOLD_WAIT = { timeout: 3000 };
+
+function app(id: number, name: string): ApplicationWithDetails {
+  return {
+    id,
+    job_id: 9,
+    status: "JOB_CLOSED",
+    created_at: "2026-12-10T08:00:00Z",
+    candidate: { id: id * 10, full_name: name, email: `${id}@example.com`, phone: null, linkedin_url: null, resume_path: null },
+    job: { id: 9, title: "משרה" },
+  } as unknown as ApplicationWithDetails;
+}
+
+function Search() {
+  return <output data-testid="search">{useLocation().search}</output>;
+}
+
+function renderPage(url = "/admin/jobs/9") {
+  return render(
+    <MemoryRouter initialEntries={[url]}>
+      <Search />
+      <Routes>
+        <Route path="/admin/jobs/:jobId" element={<AdminJobPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+function press(el: HTMLElement) {
+  fireEvent.pointerDown(el);
+  fireEvent.click(el);
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  resetJobCountsCache();
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      disconnect() {}
+      unobserve() {}
+    },
+  );
+  window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof window.matchMedia;
+  mockGetJob.mockResolvedValue(CLOSED);
+  mockApps.mockResolvedValue({ items: [app(1, "Alexandra Worthington-Smythe Jr."), app(2, "רוני לוי")], next_cursor: null });
+  mockCounts.mockResolvedValue([
+    { job_id: 9, title: CLOSED.title, company_id: 1, company_name: CLOSED.company_name, job_status: "CLOSED", counts: {}, new_candidates: [], last_application_at: null, stale: false },
+  ]);
+});
+
+describe("a closed job on the job page", () => {
+  it("says it is closed and since when, shows what the job was, and lists the people it closed with", async () => {
+    renderPage();
+    const bar = await screen.findByRole("region", { name: "המשרה סגורה" });
+    expect(bar).toHaveTextContent("נסגרה ב־14 בדצמבר 2026.");
+    expect(within(bar).getByRole("button", { name: "פרסום מחדש" })).toBeInTheDocument();
+    const details = await screen.findByRole("article", { name: "פרטי המשרה" });
+    expect(details).toHaveTextContent(CLOSED.description);
+    // Its candidates all closed with it: the closed stage is open, and nobody is opened for the admin.
+    expect(await screen.findByRole("button", { name: /Worthington-Smythe/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /סגורים/, expanded: true })).toBeInTheDocument();
+    expect(screen.getByTestId("search")).not.toHaveTextContent("candidate=");
+    expect(screen.queryByText("אין קורות חיים חדשים במשרה הזו.")).toBeNull();
+  });
+
+  it("opens a candidate on a click, and brings the job's details back from the bar", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /רוני לוי/ }));
+    await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("candidate=2"));
+    expect(await screen.findByRole("heading", { level: 2, name: "רוני לוי" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "פרטי המשרה" }));
+    expect(await screen.findByRole("article", { name: "פרטי המשרה" })).toBeInTheDocument();
+    expect(screen.getByTestId("search")).not.toHaveTextContent("candidate=");
+  });
+
+  it("republishes: confirms on the button, then the bar leaves", async () => {
+    mockUpdate.mockResolvedValue({ ...CLOSED, status: "PUBLISHED" });
+    renderPage();
+    press(await screen.findByRole("button", { name: "פרסום מחדש" }));
+    expect(mockUpdate).toHaveBeenCalledWith(9, { status: "PUBLISHED" });
+    expect(await screen.findByText("המשרה פורסמה")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("region", { name: "המשרה סגורה" })).not.toBeInTheDocument(), HOLD_WAIT);
+  });
+
+  it("says a failed republish under the button and offers another try", async () => {
+    mockUpdate.mockRejectedValueOnce(Object.assign(new Error("x"), { isAxiosError: true, response: { status: 500, data: {} } }));
+    renderPage();
+    press(await screen.findByRole("button", { name: "פרסום מחדש" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("השינוי לא נשמר");
+    expect(screen.getByRole("region", { name: "המשרה סגורה" })).toBeInTheDocument();
+  });
+
+  it("shows no bar for a published job", async () => {
+    mockGetJob.mockResolvedValue({ ...CLOSED, status: "PUBLISHED", closed_at: null });
+    mockCounts.mockResolvedValue([{ job_id: 9, title: CLOSED.title, company_id: 1, company_name: CLOSED.company_name, job_status: "PUBLISHED", counts: {}, new_candidates: [], last_application_at: null, stale: false }]);
+    renderPage();
+    await screen.findByText(CLOSED.title, { selector: "span" });
+    expect(screen.queryByRole("region", { name: "המשרה סגורה" })).toBeNull();
+  });
+});
