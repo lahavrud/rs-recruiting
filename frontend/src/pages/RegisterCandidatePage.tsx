@@ -2,7 +2,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 
 import axios from "axios";
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
 import Button from "@/components/ui/Button";
 import Eyebrow from "@/components/ui/Eyebrow";
@@ -15,6 +15,7 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { registerCandidate } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { apiErrorKey, validationErrorFields } from "@/utils/apiError";
+import { clearAuthPrefillEmail, peekAuthPrefillEmail } from "@/utils/authPrefill";
 import { focusFirstError } from "@/utils/focusFirstError";
 import { isPasswordTooLong } from "@/utils/passwordComplexity";
 import { EMAIL_RE } from "@/utils/validators";
@@ -65,15 +66,16 @@ const PASSWORD_RE = {
 export default function RegisterCandidatePage() {
   const { t } = useTranslation(['auth', 'common', 'http', 'legal']);
   const { isAuthenticated } = useAuth();
-  // `?email=` comes from the already-applied screen: an account opened with
-  // the address on the application is linked to it at activation.
-  const [searchParams] = useSearchParams();
-  const [form, setForm] = useState({
+  // The already-applied screen hands over the address on the application, in
+  // memory (utils/authPrefill, never the URL): an account opened with it is
+  // linked to the application at activation. Read once: a later visit starts empty.
+  const [form, setForm] = useState(() => ({
     fullName: "",
-    email: searchParams.get("email")?.trim() ?? "",
+    email: peekAuthPrefillEmail(),
     password: "",
     passwordConfirm: "",
-  });
+  }));
+  useEffect(clearAuthPrefillEmail, []);
   const [isPrivacyAccepted, setIsPrivacyAccepted] = useState(false);
   const [isTermsAccepted, setIsTermsAccepted] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});

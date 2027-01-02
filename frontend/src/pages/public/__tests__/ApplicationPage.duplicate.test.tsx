@@ -12,6 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
 import ApplicationPage from "@/pages/public/ApplicationPage";
 import type { JobPublicRead } from "@/types/jobs";
+import { clearAuthPrefillEmail, peekAuthPrefillEmail } from "@/utils/authPrefill";
 
 const { mockSubmit, auth } = vi.hoisted(() => ({
   mockSubmit: vi.fn(),
@@ -72,6 +73,7 @@ describe("a second application refused by the server (409)", () => {
   beforeEach(() => {
     mockSubmit.mockReset();
     auth.user = null;
+    clearAuthPrefillEmail();
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   });
 
@@ -80,10 +82,10 @@ describe("a second application refused by the server (409)", () => {
     await applyAndSubmit();
 
     expect(await screen.findByText(/אפשר לפתוח חשבון עם אותה כתובת אימייל/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: t("publicJobs:alreadyApplied.openAccount") })).toHaveAttribute(
-      "href",
-      "/register-candidate?email=Dana%40example.com",
-    );
+    // The address goes to the registration form in memory, never in the URL
+    // (GA4's page_location carries the query string).
+    const openAccount = screen.getByRole("link", { name: t("publicJobs:alreadyApplied.openAccount") });
+    expect(openAccount).toHaveAttribute("href", "/register-candidate");
     const mail = screen.getByRole("link", { name: "support@rs-recruiting.com" });
     const params = new URLSearchParams((mail.getAttribute("href") ?? "").split("?")[1]);
     expect(params.get("subject")).toBe("עדכון קורות חיים: מנהל פעילות");
@@ -91,6 +93,8 @@ describe("a second application refused by the server (409)", () => {
     // No link into the personal area: a guest has nothing to sign in with.
     expect(screen.queryByRole("link", { name: t("publicJobs:detail.editYourApplication") })).toBeNull();
     expect(document.getElementById("full_name")).toBeNull();
+    fireEvent.click(openAccount);
+    expect(peekAuthPrefillEmail()).toBe("Dana@example.com");
   });
 
   it("sends anyone with a locked application to support", async () => {

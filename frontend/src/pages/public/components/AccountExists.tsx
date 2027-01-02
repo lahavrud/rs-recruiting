@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -6,7 +6,7 @@ import { Link } from "react-router-dom";
 import EmptyState from "@/components/ui/EmptyState";
 import { buttonClass } from "@/components/ui/interaction";
 import SeoHead from "@/components/ui/SeoHead";
-import { setAuthPrefillEmail } from "@/utils/authPrefill";
+import { handOverOnPlainClick } from "@/utils/authPrefill";
 
 import { applyReturnPath } from "./applicationUtils";
 
@@ -38,13 +38,7 @@ export default function AccountExists({
   const loginTo = `/login?redirect=${encodeURIComponent(applyReturnPath(jobId))}`;
   // The address goes to the sign-in forms in memory (utils/authPrefill), never
   // in the URL or router state: those reach logs, analytics and the dataLayer.
-  // Only for a plain click, which navigates this tab: a modified one opens
-  // another tab that can't see this memory, and would leave the address behind
-  // for a later, unrelated visit to the sign-in form here.
-  const handOverEmail = (event: MouseEvent<HTMLAnchorElement>) => {
-    const isModified = event.metaKey || event.altKey || event.ctrlKey || event.shiftKey;
-    if (event.button === 0 && !isModified) setAuthPrefillEmail(email);
-  };
+  const handOverEmail = handOverOnPlainClick(email);
 
   // The submit button the candidate pressed is gone: put focus on the new
   // page's heading, so a screen reader announces it instead of <body>.
