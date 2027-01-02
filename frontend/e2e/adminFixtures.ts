@@ -185,7 +185,6 @@ function jobApplication(id: number, full_name: string): Schemas["ApplicationWith
       email: `candidate${id}@example.com`,
       phone: "0500000000",
       resume_path: `resumes/candidate${id}.pdf`,
-      resume_summary: null,
       linkedin_url: null,
       consent_given_at: NOW,
       consent_policy_version: "2.1",
