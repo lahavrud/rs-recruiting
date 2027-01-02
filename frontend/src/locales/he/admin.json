@@ -971,8 +971,8 @@
     "loadError": "פרטי המועמד לא נטענו.",
     "notFound": "המועמד לא נמצא",
     "deleted": "פרטים נמחקו",
-    "joined": "נרשם ב־{{date}}",
-    "added": "נוסף ב־{{date}}",
+    "joined": "הרשמה ב־{{date}}",
+    "added": "במערכת מ־{{date}}",
     "lastActivity": "פעילות אחרונה ב־{{date}}",
     "noAccount": "ללא חשבון כניסה",
     "cv": {
@@ -1001,7 +1001,7 @@
       "actions": {
         "consent": "ניתנה הסכמה לעיבוד הפרטים",
         "termsAccept": "אושרו תנאי השימוש",
-        "registerViaApply": "נרשם דרך הגשת מועמדות",
+        "registerViaApply": "נפתח חשבון דרך הגשת מועמדות",
         "delete": "הפרטים האישיים נמחקו",
         "purge": "הפרטים נמחקו בניקוי האוטומטי",
         "resumeReplace": "קורות החיים הוחלפו",
