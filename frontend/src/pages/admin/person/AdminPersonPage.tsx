@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { useTranslation } from "react-i18next";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import PageTitle from "@/components/admin/patterns/PageTitle";
 import { UP_STATE } from "@/components/layout/routeDirection";
@@ -10,6 +10,7 @@ import { buttonClass } from "@/components/ui/interaction";
 import Skeleton from "@/components/ui/Skeleton";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
+import BackToList from "./components/BackToList";
 import DeletePerson from "./components/DeletePerson";
 import PersonApplications from "./components/PersonApplications";
 import PersonCv from "./components/PersonCv";
@@ -82,14 +83,11 @@ function PersonPage({ id }: { id: number }) {
 function Missing() {
   const { t } = useTranslation("admin");
   usePageTitle(t("admin:person.notFound"));
-  const { state } = useLocation();
   return (
     <div className="mx-auto w-full max-w-[1080px] py-14">
       <PageTitle title={t("admin:person.notFound")}>
         <div className="mt-5">
-          <Link to={candidatesListPath(state)} state={UP_STATE} className={`${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`}>
-            {t("admin:person.back")}
-          </Link>
+          <BackToList className={`${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`} />
         </div>
       </PageTitle>
     </div>

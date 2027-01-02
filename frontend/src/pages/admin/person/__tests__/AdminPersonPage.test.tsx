@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axios from "axios";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
+import { resetListPlaces } from "@/hooks/useListPlace";
 import { resetApplicationNotesCache } from "@/pages/admin/job/useApplicationNotes";
 import { getApplicationNotes, getApplications } from "@/services/adminApplications";
 import { deleteCandidate, getCandidate, getCandidateActivity } from "@/services/adminCandidates";
@@ -25,6 +26,10 @@ vi.mock("@/services/adminApplications", () => ({
     { id: 1, application_id: 11, author_user_id: 1, author_email: "ד@rs.test", body: "דיברנו, מתאים למשרה", is_legacy: false, created_at: "2026-12-10T08:00:00Z", edited_at: null },
   ]),
   replaceApplicationResume: vi.fn(),
+}));
+vi.mock("@/hooks/useListPlace", async (orig) => ({
+  ...(await orig<typeof import("@/hooks/useListPlace")>()),
+  resetListPlaces: vi.fn(),
 }));
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
 vi.mock("@/hooks/useToast", () => ({ useToast: () => toast }));
@@ -58,12 +63,22 @@ const application = {
 } as unknown as ApplicationWithDetails;
 
 function Where() {
-  return <output data-testid="at">{useLocation().pathname}</output>;
+  const { pathname, search } = useLocation();
+  return (
+    <>
+      <output data-testid="at">{pathname}</output>
+      <output data-testid="search">{search}</output>
+      <output data-testid="how">{useNavigationType()}</output>
+    </>
+  );
 }
 
-function renderPage(entry: string | { pathname: string; state: unknown } = "/admin/candidates/5") {
+type Entry = string | { pathname: string; search?: string; state: unknown };
+
+/** The page at `entry`; `before` are the history entries behind it (Back goes to the last). */
+function renderPage(entry: Entry = "/admin/candidates/5", before: Entry[] = []) {
   return render(
-    <MemoryRouter initialEntries={[entry]}>
+    <MemoryRouter initialEntries={[...before, entry]} initialIndex={before.length}>
       <Routes>
         <Route path="/admin/candidates/:id" element={<AdminPersonPage />} />
         <Route path="/admin/candidates" element={<p>list</p>} />
@@ -187,6 +202,27 @@ describe("AdminPersonPage", () => {
     expect(await screen.findByRole("link", { name: "חזרה למועמדים" })).toHaveAttribute("href", "/admin/candidates");
   });
 
+  it("opened from the list, goes Back to it (so the list is where it was), not to a new visit", async () => {
+    renderPage({ pathname: "/admin/candidates/5", state: { listSearch: "?q=x" } }, ["/admin/candidates?q=x"]);
+    fireEvent.click(await screen.findByRole("link", { name: "חזרה למועמדים" }));
+    await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent(/^\/admin\/candidates$/));
+    expect(screen.getByTestId("search")).toHaveTextContent("?q=x");
+    expect(screen.getByTestId("how")).toHaveTextContent("POP");
+  });
+
+  it("opened from the list, a modified click (a new tab) leaves this page where it is", async () => {
+    renderPage({ pathname: "/admin/candidates/5", state: { listSearch: "?q=x" } }, ["/admin/candidates?q=x"]);
+    fireEvent.click(await screen.findByRole("link", { name: "חזרה למועמדים" }), { ctrlKey: true });
+    expect(screen.getByTestId("at")).toHaveTextContent("/admin/candidates/5");
+  });
+
+  it("opened any other way, the link is a new visit to the plain list", async () => {
+    renderPage("/admin/candidates/5", ["/admin/jobs/7"]);
+    fireEvent.click(await screen.findByRole("link", { name: "חזרה למועמדים" }));
+    await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent(/^\/admin\/candidates$/));
+    expect(screen.getByTestId("how")).toHaveTextContent("PUSH");
+  });
+
   it("names each application's CV controls by its job, so fifteen of them can be told apart", async () => {
     const second = { ...application, id: 12, job_id: 8, job: { id: 8, title: "טכנאי מיזוג", company_name: "בטא" } } as unknown as ApplicationWithDetails;
     vi.mocked(getApplications).mockResolvedValue({ items: [application, second], next_cursor: null });
@@ -236,6 +272,8 @@ describe("AdminPersonPage", () => {
     await waitFor(() => expect(deleteCandidate).toHaveBeenCalledWith(person().id));
     await waitFor(() => expect(screen.getByTestId("at")).toHaveTextContent("/admin/candidates"));
     expect(toast.success).toHaveBeenCalled();
+    // A kept list (Back to it) would still show them as they were.
+    expect(resetListPlaces).toHaveBeenCalled();
   });
 
   it("shows a deleted person without contact details or a delete action", async () => {

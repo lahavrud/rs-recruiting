@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { ADMIN_TOKEN, APPLICATION_COUNTS, blankPdf, CANDIDATES, JOB, JOB_APPLICATIONS, PERSON, PERSON_APPLICATIONS, PERSON_HISTORY, PERSON_NOTES } from "./adminFixtures";
+import { ADMIN_TOKEN, APPLICATION_COUNTS, blankPdf, CANDIDATES, JOB, JOB_APPLICATIONS, longCandidatesPage, PERSON, PERSON_APPLICATIONS, PERSON_HISTORY, PERSON_NOTES } from "./adminFixtures";
 
 /**
  * axe over the admin pages a signed-in admin opens first, with the API mocked in the
@@ -208,6 +208,83 @@ for (const path of ["/admin", "/admin/candidates", "/admin/candidates/1", "/admi
     expect(escaped).toEqual([]);
   });
 }
+
+/**
+ * Back from a person's page returns the candidates list to the same place (#1344): the rows it
+ * had loaded (page 3 and on, not page 1) at the same offset in <main>, with no request and no
+ * frame at another offset on the way; the page's own back link does the same. A new visit from
+ * the nav starts at the top with page 1.
+ */
+const ROW_TO_OPEN = 60;
+
+test("Back from a person returns the candidates list to the same rows at the same place", async ({ page }) => {
+  await signIn(page);
+  let listRequests = 0;
+  await page.route(
+    (url) => url.pathname === "/api/admin/candidates/list",
+    (route) => {
+      listRequests += 1;
+      return route.fulfill({ json: longCandidatesPage(new URL(route.request().url()).searchParams.get("cursor")) });
+    },
+  );
+  await page.route(
+    (url) => /^\/api\/admin\/candidates\/\d+(\/activity)?$/.test(url.pathname),
+    (route) => route.fulfill({ json: route.request().url().endsWith("/activity") ? PERSON_HISTORY : PERSON }),
+  );
+  await page.goto("/admin/candidates");
+  const main = page.locator("main");
+  const rows = main.locator("ul > li").filter({ has: page.locator("a[href^='/admin/candidates/']") });
+  await expect(rows.first()).toBeVisible({ timeout: PAGE_READY_MS });
+  // Page down until row 60 is loaded (page 3), then put it at the top of the pane.
+  await expect(async () => {
+    await main.evaluate((m) => m.scrollTo(0, m.scrollHeight));
+    expect(await rows.count()).toBeGreaterThan(ROW_TO_OPEN);
+  }).toPass();
+  await rows.nth(ROW_TO_OPEN - 1).evaluate((li) => li.scrollIntoView({ block: "start" }));
+  const place = async () => ({ rows: await rows.count(), scrollTop: Math.round(await main.evaluate((m) => m.scrollTop)) });
+  const left = await place();
+  expect(left.scrollTop).toBeGreaterThan(0);
+
+  const open = async () => {
+    await rows.nth(ROW_TO_OPEN).locator("a[href^='/admin/candidates/']").first().click();
+    await expect(page.getByRole("link", { name: "חזרה למועמדים" })).toBeVisible();
+    // The person's page opens at the top (its own <main>).
+    expect(await main.evaluate((m) => m.scrollTop)).toBe(0);
+    listRequests = 0;
+    // Every frame from here on: where the list sits while it comes back. A string: this file is
+    // typed without the DOM lib. Only frames that show the list count (the old page can still be
+    // up for a frame after the URL changes).
+    await page.evaluate(`(() => {
+      window.offsets = [];
+      const tick = () => {
+        const m = document.querySelector("main");
+        if (m && m.querySelector("ul > li a[href^='/admin/candidates/']")) window.offsets.push(Math.round(m.scrollTop));
+        if (window.offsets.length < 30) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    })()`);
+  };
+  const offsets = () => page.evaluate<number[]>("[...new Set(window.offsets)]");
+
+  await open();
+  await page.goBack();
+  await expect.poll(place).toEqual(left);
+  await expect.poll(offsets).toEqual([left.scrollTop]);
+  expect(listRequests).toBe(0);
+
+  await open();
+  await page.getByRole("link", { name: "חזרה למועמדים" }).click();
+  await expect.poll(place).toEqual(left);
+  await expect.poll(offsets).toEqual([left.scrollTop]);
+  expect(listRequests).toBe(0);
+
+  // A new visit from the nav (from the person's page): page 1, at the top.
+  await open();
+  const menu = page.getByRole("button", { name: "תפריט ניווט" });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("navigation").getByRole("link", { name: /מועמדים/ }).first().click();
+  await expect.poll(place).toEqual({ rows: 20, scrollTop: 0 });
+});
 
 /**
  * The create company dialog keeps its actions in a sticky footer, so the line a failed create

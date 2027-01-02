@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 
-import { useInfiniteList, type CursorPage } from "@/hooks/useInfiniteList";
+import { type CursorPage } from "@/hooks/useInfiniteList";
+import { useKeptInfiniteList } from "@/hooks/useListPlace";
 import { getCandidate, getCandidateRows } from "@/services/adminCandidates";
 import type { CandidateListRow } from "@/types/candidates";
 import { normalizeQuery } from "@/utils/phoneSearch";
@@ -11,11 +12,15 @@ const HTTP_NOT_FOUND = 404;
 
 const rowKey = (row: CandidateListRow) => row.id;
 
+/** The candidates list's scope in the kept list places. */
+const LIST_PLACE = "admin-candidates";
+
 const statusOf = (err: unknown) => (err as { response?: { status?: number } } | null)?.response?.status;
 
 /**
  * The candidates page's data: people for the URL's search, filters and sort, keyset pages from
- * the server. Any change of the query refetches from the first page.
+ * the server. Any change of the query refetches from the first page; Back to the list shows the
+ * rows it had, where it was.
  */
 export function useCandidateRows(query: CandidatesQuery) {
   const { q, stage, job, hasCv, noApplications, deleted, sort } = query;
@@ -34,8 +39,9 @@ export function useCandidateRows(query: CandidatesQuery) {
     [q, stage, job, hasCv, noApplications, deleted, sort],
   );
   // Keyed, so a row kept in place after an erase isn't listed again when its new sort position
-  // comes up on a later page.
-  const list = useInfiniteList<CandidateListRow>(fetcher, { keyOf: rowKey });
+  // comes up on a later page. Kept per history entry, so Back from a person's page returns to the
+  // same rows at the same place (#1344).
+  const list = useKeptInfiniteList<CandidateListRow>(LIST_PLACE, fetcher, { keyOf: rowKey });
   return {
     rows: list.items,
     isLoading: list.isLoading,

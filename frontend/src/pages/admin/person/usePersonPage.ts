@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 
 import { reloadJobCounts } from "@/hooks/useJobCounts";
+import { resetListPlaces } from "@/hooks/useListPlace";
 import { getApplications } from "@/services/adminApplications";
 import {
   DELETE_FAILURE_KEYS,
@@ -74,6 +75,8 @@ export function usePersonPage(id: number) {
     try {
       await deleteCandidate(id);
       reloadJobCounts();
+      // A kept candidates list (Back to it) would still show them as they were.
+      resetListPlaces();
       return { ok: true };
     } catch (err) {
       const kind = deleteFailureKind(err);

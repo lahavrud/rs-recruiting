@@ -90,6 +90,19 @@ export const CANDIDATES = {
   next_cursor: null,
 };
 
+/** A long candidates list, 20 a page as the API pages it: `p1`, `p2`, … name the next page. */
+export const LONG_LIST_PAGES = 5;
+const LONG_LIST_PAGE_SIZE = 20;
+
+export function longCandidatesPage(cursor: string | null) {
+  const index = cursor ? Number(cursor.slice(1)) : 0;
+  const first = index * LONG_LIST_PAGE_SIZE + 1;
+  return {
+    items: Array.from({ length: LONG_LIST_PAGE_SIZE }, (_, i) => candidate(first + i, `מועמד ${first + i}`)),
+    next_cursor: index + 1 < LONG_LIST_PAGES ? `p${index + 1}` : null,
+  };
+}
+
 /** One person's page (`/admin/candidates/1`): the profile, one application with a note, and a long-ish history. */
 export const PERSON = {
   id: 1,
