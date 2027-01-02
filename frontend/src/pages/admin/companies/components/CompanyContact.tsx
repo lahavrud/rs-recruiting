@@ -23,6 +23,7 @@ export default function CompanyContact({
     <ContactLinks
       name={person || companyName}
       groupLabel={t("admin:companiesList.contactLabel", { name: companyName })}
+      audience="company"
       greet={person}
       phone={mobile}
       email={email}

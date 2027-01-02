@@ -162,7 +162,7 @@ function NoAccountBody({ job }: { job: JobAdminDetail }) {
   const { t } = useTranslation("admin");
   const { name, phone, email } = job.company_contact;
   // The chat opens about this job, greeting the contact person by first name.
-  const wa = whatsappHref(phone, openingMessage(t, { name, jobTitle: job.title }));
+  const wa = whatsappHref(phone, openingMessage(t, { audience: "company", name, jobTitle: job.title }));
   const tel = telHref(phone);
   return (
     <div className="text-body text-fg">

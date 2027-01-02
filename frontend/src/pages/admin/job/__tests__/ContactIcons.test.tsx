@@ -82,40 +82,40 @@ describe("ContactIcons: one order, and WhatsApp opens with a message (admin audi
   it("opens the chat greeting the candidate by first name, about this job", () => {
     render(<ContactIcons app={app(false)} />);
     const wa = screen.getByRole("link", { name: named("whatsapp") });
-    expect(textOf(wa.getAttribute("href"))).toBe("היי דנה, כאן RS Recruiting בנוגע למשרת מנהלת אחזקה. יש לך כמה דקות לשיחה קצרה?");
+    expect(textOf(wa.getAttribute("href"))).toBe("היי דנה, כאן RS Recruiting בנוגע למועמדות שלך למשרת מנהלת אחזקה. יש לך כמה דקות לשיחה קצרה?");
   });
 });
 
 describe("ContactLinks", () => {
   it("skips what's missing without changing the order", () => {
-    render(<ContactLinks name="דנה לוי" greet="דנה לוי" email="d@x.co" linkedinUrl="https://linkedin.com/in/d" />);
+    render(<ContactLinks name="דנה לוי" audience="candidate" greet="דנה לוי" email="d@x.co" linkedinUrl="https://linkedin.com/in/d" />);
     expect(hrefs(screen.getByRole("group"))).toEqual(["mailto:d@x.co", "https://linkedin.com/in/d"]);
   });
 
   it("greets with a plain message where no job is in context, and greets someone else when asked", () => {
-    const { unmount } = render(<ContactLinks name="דנה לוי" greet="דנה לוי" phone="0501234567" />);
+    const { unmount } = render(<ContactLinks name="דנה לוי" audience="candidate" greet="דנה לוי" phone="0501234567" />);
     expect(textOf(screen.getByRole("link", { name: named("whatsapp") }).getAttribute("href"))).toBe("היי דנה, כאן RS Recruiting.");
     unmount();
-    render(<ContactLinks name="מגן אבטחה" greet="" phone="0501234567" />);
+    render(<ContactLinks name="מגן אבטחה" audience="company" greet="" phone="0501234567" />);
     const wa = screen.getByRole("link", { name: `${i18n.t("admin:jobPage.contact.whatsapp")}: מגן אבטחה` });
-    expect(textOf(wa.getAttribute("href"))).toBe("היי, כאן RS Recruiting.");
+    expect(textOf(wa.getAttribute("href"))).toBe("שלום, כאן RS Recruiting.");
   });
 
   it("never greets by the group's name: with no one to greet, the chat greets no one", () => {
-    render(<ContactLinks name="מגן אבטחה" greet={undefined} phone="0501234567" />);
+    render(<ContactLinks name="מגן אבטחה" audience="company" greet={undefined} phone="0501234567" />);
     const href = screen.getByRole("link", { name: `${i18n.t("admin:jobPage.contact.whatsapp")}: מגן אבטחה` }).getAttribute("href");
-    expect(textOf(href)).toBe("היי, כאן RS Recruiting.");
+    expect(textOf(href)).toBe("שלום, כאן RS Recruiting.");
   });
 
   const tip = (link: HTMLElement) => link.querySelector("span[aria-hidden='true']");
 
   it("opens the tip of the icon at the group's edge inward, whichever icon is there", () => {
-    const { unmount } = render(<ContactLinks name="דנה" greet="דנה" phone="0501234567" email="d@x.co" edge="start" />);
+    const { unmount } = render(<ContactLinks name="דנה" audience="candidate" greet="דנה" phone="0501234567" email="d@x.co" edge="start" />);
     let links = within(screen.getByRole("group")).getAllByRole("link");
     expect(tip(links[0])).toHaveClass("start-0");
     expect(links.slice(1).some((a) => tip(a)?.classList.contains("start-0") || tip(a)?.classList.contains("end-0"))).toBe(false);
     unmount();
-    render(<ContactLinks name="דנה" greet="דנה" email="d@x.co" edge="start" />);
+    render(<ContactLinks name="דנה" audience="candidate" greet="דנה" email="d@x.co" edge="start" />);
     links = within(screen.getByRole("group")).getAllByRole("link");
     expect(tip(links[0])).toHaveClass("start-0");
   });
@@ -142,7 +142,7 @@ describe("ContactIcons: the tip at the content edge opens inward at every width"
   });
 
   it("gives a lone icon both edges, one per layout", () => {
-    render(<ContactLinks name="דנה" greet="דנה" email="d@x.co" edge={{ narrow: "start", wide: "end" }} />);
+    render(<ContactLinks name="דנה" audience="candidate" greet="דנה" email="d@x.co" edge={{ narrow: "start", wide: "end" }} />);
     const link = screen.getByRole("link");
     expect(link).toHaveClass("max-wide:[&>span]:start-0", "wide:[&>span]:end-0");
   });

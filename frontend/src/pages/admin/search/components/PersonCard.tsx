@@ -64,6 +64,7 @@ export default function PersonCard({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <ContactLinks
             name={name}
+            audience="candidate"
             greet={name}
             phone={person.phone}
             email={person.email}

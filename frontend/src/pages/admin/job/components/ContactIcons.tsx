@@ -6,7 +6,7 @@ import Icon, { type IconName } from "@/components/ui/Icon";
 import { buttonClass } from "@/components/ui/interaction";
 import type { ApplicationWithDetails } from "@/types/candidates";
 
-import { CONTACT_ORDER, type ContactKind, openingMessage, whatsappHref } from "../contactUtils";
+import { type ContactAudience, CONTACT_ORDER, type ContactKind, openingMessage, whatsappHref } from "../contactUtils";
 import { telHref } from "../jobPageUtils";
 
 /** The contact ways, by the icon each shows. */
@@ -91,14 +91,15 @@ export function Tip({ label, align }: { label: string; align?: TipAlign }) {
 /**
  * A person's ways to reach them as icon links, always in `CONTACT_ORDER` (WhatsApp, call, mail,
  * LinkedIn), each named for the person; every contact icon group in the admin is this one. The
- * WhatsApp chat opens with a greeting already typed: by the first name of `greet` (the person
- * written to, passed on purpose: a company's group is named for the company, but its chat greets
- * the contact person, or no one) and, with `jobTitle`, about that job. `edge` is the content edge
+ * WhatsApp chat opens with a greeting already typed, worded for `audience`: by the first name of
+ * `greet` (the person written to, passed on purpose: a company's group is named for the company,
+ * but its chat greets the contact person, or no one) and, with `jobTitle`, about that job. `edge` is the content edge
  * the group sits at, or one per layout, so the tip of the icon there opens inward.
  */
 export function ContactLinks({
   name,
   groupLabel,
+  audience,
   greet,
   jobTitle,
   phone,
@@ -111,6 +112,7 @@ export function ContactLinks({
   name: string;
   /** The group's name; "יצירת קשר עם <name>" by default. */
   groupLabel?: string;
+  audience: ContactAudience;
   /** Who the chat greets; null or empty greets no one by name. */
   greet: string | null | undefined;
   jobTitle?: string | null;
@@ -123,7 +125,7 @@ export function ContactLinks({
 }) {
   const { t } = useTranslation("admin");
   const links: Record<ContactKind, string | null> = {
-    whatsapp: whatsappHref(phone, openingMessage(t, { name: greet, jobTitle })),
+    whatsapp: whatsappHref(phone, openingMessage(t, { audience, name: greet, jobTitle })),
     phone: telHref(phone),
     email: email ? `mailto:${email}` : null,
     linkedin: linkedinUrl || null,
@@ -171,6 +173,7 @@ export default function ContactIcons({ app }: { app: ApplicationWithDetails }): 
   const group = (
     <ContactLinks
       name={c.full_name}
+      audience="candidate"
       greet={c.full_name}
       jobTitle={app.job.title}
       phone={c.phone}

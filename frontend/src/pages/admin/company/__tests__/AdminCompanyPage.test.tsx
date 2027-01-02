@@ -131,8 +131,8 @@ describe("the company page", () => {
         .getAllByRole("link")
         .map((a) => a.getAttribute("href")),
     ).toEqual([
-      // No job in context: a plain greeting to the contact person, by first name.
-      `https://wa.me/972501234567?text=${encodeURIComponent("היי דנה, כאן RS Recruiting.")}`,
+      // No job in context: a short, formal greeting to the contact person, by first name.
+      `https://wa.me/972501234567?text=${encodeURIComponent("שלום דנה, כאן RS Recruiting.")}`,
       "tel:0501234567",
       "mailto:dana@magen.co.il",
     ]);

@@ -9,41 +9,77 @@ const t = i18n.getFixedT("he", "admin");
 /** The text a wa.me link will type into the chat, read back the way a browser would. */
 const textOf = (href: string | null) => new URL(href ?? "").searchParams.get("text");
 
-describe("the WhatsApp opening message", () => {
-  it("greets by first name and names the job when there is one", () => {
-    expect(openingMessage(t, { name: "דנה לוי", jobTitle: "מנהלת אחזקה" })).toBe(
-      "היי דנה, כאן RS Recruiting בנוגע למשרת מנהלת אחזקה. יש לך כמה דקות לשיחה קצרה?",
+const CALL = "יש לך כמה דקות לשיחה קצרה?";
+
+describe("the WhatsApp opening message, to a candidate", () => {
+  const candidate = (name?: string | null, jobTitle?: string | null) =>
+    openingMessage(t, { audience: "candidate", name, jobTitle });
+
+  it("greets by first name and says why RS is writing: their application to the job", () => {
+    expect(candidate("דנה לוי", "מנהלת אחזקה")).toBe(
+      `היי דנה, כאן RS Recruiting בנוגע למועמדות שלך למשרת מנהלת אחזקה. ${CALL}`,
     );
   });
 
-  it("is a plain greeting where no job is in context", () => {
-    expect(openingMessage(t, { name: "דנה לוי" })).toBe("היי דנה, כאן RS Recruiting.");
-    expect(openingMessage(t, { name: "דנה לוי", jobTitle: "  " })).toBe(
-      "היי דנה, כאן RS Recruiting.",
-    );
+  it("is a short greeting where no job is in context", () => {
+    expect(candidate("דנה לוי")).toBe("היי דנה, כאן RS Recruiting.");
+    expect(candidate("דנה לוי", "  ")).toBe("היי דנה, כאן RS Recruiting.");
   });
 
   it("leaves no gap in the sentence when the name is missing or blank", () => {
     for (const name of [null, undefined, "", "   "]) {
-      expect(openingMessage(t, { name, jobTitle: "טכנאי מיזוג" })).toBe(
-        "היי, כאן RS Recruiting בנוגע למשרת טכנאי מיזוג. יש לך כמה דקות לשיחה קצרה?",
+      expect(candidate(name, "טכנאי מיזוג")).toBe(
+        `היי, כאן RS Recruiting בנוגע למועמדות שלך למשרת טכנאי מיזוג. ${CALL}`,
       );
-      expect(openingMessage(t, { name })).toBe("היי, כאן RS Recruiting.");
+      expect(candidate(name)).toBe("היי, כאן RS Recruiting.");
     }
   });
 
   it("takes the first name from a name with extra spaces, and trims the job title", () => {
-    expect(
-      openingMessage(t, { name: "  נועה   בר כהן ", jobTitle: " רכז/ת תחזוקה " }),
-    ).toBe(
-      "היי נועה, כאן RS Recruiting בנוגע למשרת רכז/ת תחזוקה. יש לך כמה דקות לשיחה קצרה?",
+    expect(candidate("  נועה   בר כהן ", " רכז/ת תחזוקה ")).toBe(
+      `היי נועה, כאן RS Recruiting בנוגע למועמדות שלך למשרת רכז/ת תחזוקה. ${CALL}`,
     );
   });
 
   it("keeps characters HTML would escape as they are (it's a chat, not markup)", () => {
-    expect(openingMessage(t, { name: "דנה", jobTitle: "R&D <מעבדה>" })).toContain(
-      "בנוגע למשרת R&D <מעבדה>.",
+    expect(candidate("דנה", "R&D <מעבדה>")).toContain("למשרת R&D <מעבדה>.");
+  });
+});
+
+describe("the WhatsApp opening message, to a company's contact person", () => {
+  const company = (name?: string | null, jobTitle?: string | null) =>
+    openingMessage(t, { audience: "company", name, jobTitle });
+
+  it("greets more formally (שלום) and names the company's job, not an application", () => {
+    expect(company("תומר אזולאי", "מהנדס מערכות בניין")).toBe(
+      `שלום תומר, כאן RS Recruiting בנוגע למשרת מהנדס מערכות בניין. ${CALL}`,
     );
+    expect(company("תומר אזולאי", "מהנדס מערכות בניין")).not.toContain("מועמדות");
+  });
+
+  it("is a short greeting where no job is in context", () => {
+    expect(company("תומר אזולאי")).toBe("שלום תומר, כאן RS Recruiting.");
+  });
+
+  it("leaves no gap in the sentence when the name is missing or blank", () => {
+    for (const name of [null, undefined, "", "   "]) {
+      expect(company(name, "רכזת גיוס")).toBe(`שלום, כאן RS Recruiting בנוגע למשרת רכזת גיוס. ${CALL}`);
+      expect(company(name)).toBe("שלום, כאן RS Recruiting.");
+    }
+  });
+});
+
+describe("every template", () => {
+  it("has a sentence with no stray gap or doubled space, in every audience and form", () => {
+    for (const audience of ["candidate", "company"] as const) {
+      for (const name of ["דנה", ""]) {
+        for (const jobTitle of ["מנהל אחזקה", ""]) {
+          const text = openingMessage(t, { audience, name, jobTitle });
+          expect(text).not.toMatch(/ {2}| ,| \.|\{\{|^ | $/);
+          expect(text).toMatch(/^(היי|שלום)[ ,]/);
+        }
+      }
+    }
   });
 });
 
@@ -64,7 +100,7 @@ describe("whatsappHref", () => {
 
   it("encodes the whole message, Hebrew and spaces included, so it arrives as written", () => {
     const text =
-      "היי דנה, כאן RS Recruiting בנוגע למשרת מנהלת אחזקה. יש לך כמה דקות לשיחה קצרה?";
+      "היי דנה, כאן RS Recruiting בנוגע למועמדות שלך למשרת מנהלת אחזקה. יש לך כמה דקות לשיחה קצרה?";
     const href = whatsappHref("0501234567", text);
     expect(href).toBe(`https://wa.me/972501234567?text=${encodeURIComponent(text)}`);
     expect(href).not.toMatch(/[\s֐-׿]/);
@@ -74,7 +110,7 @@ describe("whatsappHref", () => {
   });
 
   it("doesn't let a job title's &, #, ? or + cut the message short or add a parameter", () => {
-    const text = "היי, כאן RS Recruiting בנוגע למשרת R&D #2 + QA? 100%";
+    const text = "שלום, כאן RS Recruiting בנוגע למשרת R&D #2 + QA? 100%";
     const href = whatsappHref("0501234567", text);
     expect(textOf(href)).toBe(text);
     expect(new URL(href ?? "").searchParams.size).toBe(1);

@@ -60,6 +60,7 @@ export default function CompanyHeader({
         <ContactLinks
           name={reach}
           groupLabel={t("admin:companyPage.contact.group", { name: reach })}
+          audience="company"
           greet={person}
           phone={profile.contact_mobile_phone}
           email={profile.contact_email}

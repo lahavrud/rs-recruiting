@@ -66,7 +66,7 @@ function ApplicationItem({
   const { t } = useTranslation("admin");
   const hue = statusHue(app.status);
   const cv = applicationCv(app, person);
-  const wa = person.is_deleted ? null : whatsappHref(person.phone, openingMessage(t, { name: person.full_name, jobTitle: app.job.title }));
+  const wa = person.is_deleted ? null : whatsappHref(person.phone, openingMessage(t, { audience: "candidate", name: person.full_name, jobTitle: app.job.title }));
   return (
     <li className="py-5">
       <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
