@@ -9,7 +9,10 @@
  *
  * Loading can swap the content more than once (a skeleton, then the page), so this keeps watching
  * for a while and puts focus back whenever it falls to <body> again, and stops as soon as the user
- * (or the page itself, such as a title that focuses its h1) has put it somewhere.
+ * (or the page itself, such as a title that focuses its h1) has put it somewhere, or presses anywhere:
+ * a click outside <main> (the sidebar's empty area, the top bar) leaves focus on <body>, which would
+ * otherwise read as fallen and be pulled back. Focus moves without scrolling, so a page the user has
+ * scrolled stays where it is.
  */
 
 const REGION = '[data-load-region], [role="dialog"], section, aside, article, main';
@@ -50,10 +53,17 @@ function fallen(region: HTMLElement | null): boolean {
 export function keepFocusAfterRetry(region: HTMLElement | null): void {
   const stopAt = performance.now() + WATCH_MS;
   let placed: HTMLElement | null = null;
+  let frame = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    document.removeEventListener("pointerdown", stop, true);
+  };
+  // Capture: a press whose handler stops it still means the user chose where to be.
+  document.addEventListener("pointerdown", stop, true);
   const step = () => {
-    if (performance.now() > stopAt) return;
+    if (performance.now() > stopAt) return stop();
     // Focus is somewhere we didn't put it: the user or the page has taken over.
-    if (!fallen(region) && document.activeElement !== placed) return;
+    if (!fallen(region) && document.activeElement !== placed) return stop();
     if (fallen(region)) {
       const root = region?.isConnected
         ? region
@@ -62,11 +72,11 @@ export function keepFocusAfterRetry(region: HTMLElement | null): void {
       if (target) {
         if (target.matches(HEADING) && !target.hasAttribute("tabindex"))
           target.tabIndex = -1;
-        target.focus({ preventScroll: false });
+        target.focus({ preventScroll: true });
         placed = target;
       }
     }
-    requestAnimationFrame(step);
+    frame = requestAnimationFrame(step);
   };
-  requestAnimationFrame(step);
+  frame = requestAnimationFrame(step);
 }

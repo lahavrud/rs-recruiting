@@ -29,7 +29,10 @@ export default function LoadError({ message, onRetry, variant = "block", classNa
   const root = useRef<HTMLDivElement>(null);
   const retried = useRef<HTMLElement | null | undefined>(undefined);
 
-  // Unmounting after a retry means it worked (a failed one leaves the error, and focus on its button).
+  // Unmounting after a retry: it worked, or the hook swapped the error for a skeleton while it
+  // reloads (the lists, the history). Either way the watch puts focus on what the region shows
+  // next, a failed retry's new error included. A hook that keeps the error up while it reloads
+  // (the job) leaves it, and focus on its button, when the retry fails.
   useEffect(
     () => () => {
       if (retried.current !== undefined) keepFocusAfterRetry(retried.current);

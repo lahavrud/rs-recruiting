@@ -108,4 +108,13 @@ describe("the old application record's address", () => {
     expect((await screen.findByTestId("landed")).textContent).toBe("/admin/jobs/7?candidate=5");
     expect(mockGetApplication).toHaveBeenCalledTimes(2);
   });
+
+  it("titles the load error like any admin page: an h1, focused, with the document title", async () => {
+    mockGetApplication.mockRejectedValue(axiosError());
+    renderAt("/admin/applications/5");
+    const h1 = await screen.findByRole("heading", { level: 1, name: "מועמדות" });
+    await waitFor(() => expect(h1).toHaveFocus());
+    expect(document.title).toBe("מועמדות — RS Recruiting");
+    expect(screen.getByRole("alert")).toHaveTextContent("לא הצלחנו לטעון את המועמדות.");
+  });
 });
