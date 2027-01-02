@@ -72,9 +72,11 @@ export default function CandidatePage({ app, isWide, offer, focusNonce, onBack, 
         </div>
       )}
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1.5 pt-3 wide:pt-8">
-        {/* A record title (the h1 is the job): the page-title type, so the name reads as it does on the person's own page. */}
+        {/* A record title (the h1 is the job): the page-title type, so the name reads as it does on the person's own page.
+            The name is its own direction (`dir="auto"` on an isolated span), so a Latin name keeps its
+            punctuation in place and the heading keeps the column's start edge. */}
         <h2 ref={heading} tabIndex={-1} className={`${TITLE_TYPE_CLS} outline-none`}>
-          {c.full_name}
+          <span dir="auto">{c.full_name}</span>
         </h2>
         <div className="max-wide:order-last max-wide:col-span-2 max-wide:mt-2">
           <ContactIcons app={app} />

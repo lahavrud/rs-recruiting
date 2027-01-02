@@ -42,6 +42,7 @@ export default function CompanyHeader({
   return (
     // The title type like every admin page's, in CompanyName's copper (5.0:1 on the page surface).
     <PageTitle
+      dir="auto"
       title={<CompanyName name={profile.name} inheritWeight />}
       back={
         <Link

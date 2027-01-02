@@ -153,7 +153,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
       <div className="py-14">
         <PageTitle title={t("admin:jobPage.notFound.headline")} subtitle={t("admin:jobPage.notFound.description")}>
           <div className="mt-5">
-            <Link to="/admin" state={UP_STATE} className={buttonClass({ variant: "link", size: "control-sm" })}>
+            <Link to="/admin" state={UP_STATE} className={`${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`}>
               {t("admin:jobPage.back")}
             </Link>
           </div>

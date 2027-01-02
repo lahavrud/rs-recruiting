@@ -159,9 +159,10 @@ const G = {
     "Paint with a semantic token (text-fg, text-fg-muted, bg-wash-*, border-line, …), not white/NN or black/NN.",
   ),
   // Any arbitrary size, not only px: a hand-copied `text-[clamp(...)]` or `text-[1.15em]` is off the
-  // scale too. `text-[color:…]` is a colour, not a size.
+  // scale too. An arbitrary colour (`text-[color:…]`, `[#…]`, `[var(…)]`, `[rgb(…)]`) is not a size:
+  // the hex and token guards speak for those.
   arbitraryType: onText(
-    String.raw`/\btext-\[(?!color:)/`,
+    String.raw`/\btext-\[(?!color:|#|var\(|rgba?\(|hsla?\()/`,
     "Use the type scale (text-meta, text-small, text-body, text-lead, text-title, text-headline, text-display); a page title is PageTitle.",
   ),
   surface: onText(

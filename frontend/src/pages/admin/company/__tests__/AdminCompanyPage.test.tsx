@@ -120,9 +120,9 @@ beforeEach(() => {
 describe("the company page", () => {
   it("shows the company, its contact person and its jobs with their stages", async () => {
     renderAt();
-    expect(
-      await screen.findByRole("heading", { level: 1, name: NAME }),
-    ).toBeInTheDocument();
+    const h1 = await screen.findByRole("heading", { level: 1, name: NAME });
+    // A Latin name keeps its punctuation at the right end ("Acme Co." read ".Acme Co" in RTL).
+    expect(h1).toHaveAttribute("dir", "auto");
     expect(mocks.getCompanyPage).toHaveBeenCalledWith(4, expect.any(AbortSignal));
     expect(screen.getByText("דנה לוי")).toBeInTheDocument();
     const contact = screen.getByRole("group", { name: "יצירת קשר עם דנה לוי" });
