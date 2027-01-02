@@ -163,6 +163,7 @@ export const JOB: Schemas["JobAdminDetail"] = {
   updated_at: NOW,
   company_has_account: true,
   company_contact: { name: "ליאת שפירא", email: "company1@example.com", phone: "0500000201" },
+  can_republish: false,
 };
 
 function jobApplication(id: number, full_name: string): Schemas["ApplicationWithDetails"] {
@@ -229,3 +230,17 @@ export function blankPdf(): Buffer {
   body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return Buffer.from(body, "latin1");
 }
+
+/**
+ * Job 3 (`/admin/jobs/3`): a job closed while it was on the site, with no candidates. Its page
+ * shows the closed job's bar ("פרסום מחדש") and, at desktop width, the job's details on the desk.
+ */
+export const CLOSED_JOB: Schemas["JobAdminDetail"] = {
+  ...JOB,
+  id: 3,
+  title: "Senior Facilities Manager.",
+  company_name: "Acme Facilities Co.",
+  status: "CLOSED",
+  closed_at: NOW,
+  can_republish: true,
+};

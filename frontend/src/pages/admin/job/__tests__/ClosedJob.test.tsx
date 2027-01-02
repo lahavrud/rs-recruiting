@@ -39,6 +39,7 @@ const CLOSED = {
   company_name: "Acme Facilities Co.",
   status: "CLOSED",
   closed_at: "2026-12-14T09:00:00Z",
+  can_republish: true,
   short_description: "אחזקה של קמפוס משרדים.",
   description: "ניהול צוות האחזקה.",
   requirements: [{ text: "ניסיון של 3 שנים" }],
@@ -144,6 +145,16 @@ describe("a closed job on the job page", () => {
     press(await screen.findByRole("button", { name: "פרסום מחדש" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("השינוי לא נשמר");
     expect(screen.getByRole("region", { name: "המשרה סגורה" })).toBeInTheDocument();
+  });
+
+  it("offers no republish for a job that was never on the site (rejected or closed while waiting)", async () => {
+    mockGetJob.mockResolvedValue({ ...CLOSED, can_republish: false });
+    renderPage();
+    const bar = await screen.findByRole("region", { name: "המשרה סגורה" });
+    expect(bar).toHaveTextContent("היא לא פורסמה באתר לפני שנסגרה");
+    expect(within(bar).queryByRole("button", { name: "פרסום מחדש" })).toBeNull();
+    expect(await screen.findByRole("article", { name: "פרטי המשרה" })).toBeInTheDocument();
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it("shows no bar for a published job", async () => {

@@ -16,6 +16,8 @@ import ActionButton, { type ActionButtonHandle } from "./ActionButton";
  * does: since when it is closed, that it is off the site, and "פרסום מחדש" to put it back. The
  * press confirms on its own button (like approving), then the page takes the published job. The
  * candidates the close moved to "המשרה נסגרה" stay there: republishing does not reopen them.
+ * Only a job that was on the site when it closed (`can_republish`) offers it: a company's job
+ * rejected or closed while it waited goes live only through approval, which emails the company.
  * `onShowJob` (wide, with a candidate open) brings the job's details back to the desk.
  */
 export default function ClosedJob({
@@ -54,7 +56,11 @@ export default function ClosedJob({
             {job.closed_at
               ? `${t("admin:jobPage.closed.since", { date: formatDateLong(job.closed_at) })} `
               : ""}
-            {t("admin:jobPage.closed.body")}
+            {t(
+              job.can_republish
+                ? "admin:jobPage.closed.body"
+                : "admin:jobPage.closed.bodyNeverLive",
+            )}
           </p>
         </div>
         <div className="flex min-h-[46px] flex-wrap items-center gap-2">
@@ -63,16 +69,18 @@ export default function ClosedJob({
               {t("admin:jobPage.closed.showJob")}
             </Button>
           )}
-          <ActionButton
-            ref={button}
-            label={t("admin:jobPage.closed.republish")}
-            doneLabel={t("admin:jobPage.closed.republishDone")}
-            onPress={press}
-            onSettled={() => {
-              if (published.current) onRepublished(published.current);
-            }}
-            onFailed={(err) => setFailure(approvalErrorKeyFor(err))}
-          />
+          {job.can_republish && (
+            <ActionButton
+              ref={button}
+              label={t("admin:jobPage.closed.republish")}
+              doneLabel={t("admin:jobPage.closed.republishDone")}
+              onPress={press}
+              onSettled={() => {
+                if (published.current) onRepublished(published.current);
+              }}
+              onFailed={(err) => setFailure(approvalErrorKeyFor(err))}
+            />
+          )}
         </div>
       </div>
       <AnimatePresence initial={false}>
