@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import Icon from "@/components/ui/Icon";
+import Tooltip from "@/components/ui/Tooltip";
 import { interactive } from "@/design/interactive";
 import { lazyWithRetry, preloadOnIdle } from "@/utils/lazyWithRetry";
 
@@ -43,12 +44,14 @@ export default function CandidateSearchTrigger({
           {...warm}
           aria-label={label}
           aria-haspopup="dialog"
-          className={`${interactive.item} flex h-10 w-full items-center gap-3 rounded-sm px-3 text-body text-fg-muted ${
+          className={`${interactive.item} group relative flex h-10 w-full items-center gap-3 rounded-sm px-3 text-body text-fg-muted ${
             isCollapsed ? "md:justify-center md:px-0" : ""
           }`}
         >
           <Icon name="search" />
           <span className={isCollapsed ? "md:hidden" : ""}>{label}</span>
+          {/* The rail (md and up) shows the icon alone; the phone's drawer always shows the label. */}
+          {isCollapsed && <Tooltip label={label} side="end" className="max-md:hidden" />}
         </button>
       ) : (
         <button

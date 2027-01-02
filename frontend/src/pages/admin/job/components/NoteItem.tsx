@@ -1,13 +1,13 @@
-import { useRef, useState, type ComponentProps, type Ref } from "react";
+import { useRef, useState, type Ref } from "react";
 
 import { useTranslation } from "react-i18next";
 
 import Icon from "@/components/ui/Icon";
 import { buttonClass } from "@/components/ui/interaction";
+import Tooltip, { type TooltipAlign } from "@/components/ui/Tooltip";
 import { formatDate } from "@/utils/formatDate";
 
 import { noteAuthorLabel, noteWhen, type NoteView } from "../notesUtils";
-import { Tip } from "./ContactIcons";
 import NoteComposer from "./NoteComposer";
 import NoteFailure from "./NoteFailure";
 
@@ -22,12 +22,12 @@ function IconAction({
   label: string;
   onClick: () => void;
   ref?: Ref<HTMLButtonElement>;
-  tipAlign?: ComponentProps<typeof Tip>["align"];
+  tipAlign?: TooltipAlign;
 }) {
   return (
     <button ref={ref} type="button" aria-label={label} onClick={onClick} className={`${buttonClass({ variant: "quiet", size: "icon" })} group relative`}>
       <Icon name={kind} className="size-[18px]" />
-      <Tip label={label} align={tipAlign} />
+      <Tooltip label={label} align={tipAlign} />
     </button>
   );
 }
@@ -71,17 +71,17 @@ export default function NoteItem({ note, mine, changeable, failure, onEdit, onAs
         {author && (
           <span className="group relative font-medium text-fg">
             {author}
-            {note.author_email && <Tip label={note.author_email} align="start" />}
+            {note.author_email && <Tooltip label={note.author_email} align="start" />}
           </span>
         )}
         <time dateTime={note.created_at} className="group relative">
           {noteWhen(note.created_at)}
-          <Tip label={formatDate(note.created_at)} />
+          <Tooltip label={formatDate(note.created_at)} />
         </time>
         {note.edited_at && (
           <span className="group relative">
             {t("admin:jobPage.notes.edited")}
-            <Tip label={formatDate(note.edited_at)} />
+            <Tooltip label={formatDate(note.edited_at)} />
           </span>
         )}
         {note.is_legacy && <span>{t("admin:jobPage.notes.legacy")}</span>}
