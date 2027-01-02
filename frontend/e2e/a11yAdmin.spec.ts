@@ -1,28 +1,36 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { ADMIN_TOKEN, APPLICATION_COUNTS, CANDIDATES, PERSON, PERSON_APPLICATIONS, PERSON_HISTORY, PERSON_NOTES } from "./adminFixtures";
+import { ADMIN_TOKEN, APPLICATION_COUNTS, blankPdf, CANDIDATES, JOB, JOB_APPLICATIONS, PERSON, PERSON_APPLICATIONS, PERSON_HISTORY, PERSON_NOTES } from "./adminFixtures";
 
 /**
  * axe over the admin pages a signed-in admin opens first, with the API mocked in the
  * page (see adminFixtures.ts): the home, whose sidebar and stage links name their
  * counts, and the candidates list (search, sort menu, filters, rows with a match line) and one person's page.
+ * The job page gets a layout check instead (below): its shell must never scroll.
  */
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const BLOCKING = new Set(["serious", "critical"]);
+/** Ten wheel ticks of 1000px: far more than the desk can scroll. */
+const WHEEL_TICKS = 10;
+const WHEEL_PX = 1000;
 
 async function signIn(page: Page): Promise<void> {
   await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) => route.abort());
   await page.route(
     (url) => url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/"),
     (route) => {
-      const { pathname } = new URL(route.request().url());
+      const { pathname, searchParams } = new URL(route.request().url());
       if (pathname === "/api/admin/jobs/application-counts") {
         return route.fulfill({ json: APPLICATION_COUNTS });
       }
       if (pathname === "/api/admin/companies/pending/count") return route.fulfill({ json: { count: 1 } });
       if (pathname === "/api/admin/candidates/1/activity") return route.fulfill({ json: PERSON_HISTORY });
       if (pathname === "/api/admin/candidates/1") return route.fulfill({ json: PERSON });
+      if (pathname === "/api/admin/jobs/1") return route.fulfill({ json: JOB });
+      if (pathname === "/api/admin/applications" && searchParams.get("job_id") === "1") return route.fulfill({ json: JOB_APPLICATIONS });
+      if (/^\/api\/admin\/applications\/[12]\/notes$/.test(pathname)) return route.fulfill({ json: [] });
+      if (/^\/api\/resumes\/candidate[12]\.pdf$/.test(pathname)) return route.fulfill({ contentType: "application/pdf", body: blankPdf() });
       if (pathname === "/api/admin/applications") return route.fulfill({ json: PERSON_APPLICATIONS });
       if (pathname === "/api/admin/applications/10/notes") return route.fulfill({ json: PERSON_NOTES });
       if (pathname === "/api/admin/candidates/list") return route.fulfill({ json: CANDIDATES });
@@ -52,3 +60,29 @@ for (const path of ["/admin", "/admin/candidates", "/admin/candidates?q=אחזק
     ).toEqual([]);
   });
 }
+
+/**
+ * The job page is a split pane: the shell is viewport-tall and only its own panes scroll. An
+ * absolutely positioned element (`sr-only`) with no positioned ancestor inside the desk used to
+ * be placed against the viewport, far down the candidate's page, and stretch the document: the
+ * wheel on the desk then scrolled the whole shell away (the admin audit, 2027-01). Candidate 1
+ * has no notes, so the notes heading is such an element. Layout only exists in a real browser,
+ * so this guard lives here and not in vitest (jsdom).
+ */
+test("/admin/jobs/1: scrolling the desk never scrolls the document", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "the desk is a pane beside the stages only from the wide breakpoint up");
+  await signIn(page);
+  await page.goto("/admin/jobs/1?candidate=1");
+  await page.waitForLoadState("networkidle");
+  const desk = page.locator('[class*="@container/desk"]');
+  await expect(desk.getByRole("heading", { name: "דנה לוי" })).toBeVisible();
+  // How far the document reaches past the viewport, and how far it is scrolled: both stay 0.
+  const shell = () => page.locator("html").evaluate((html) => ({ overflow: html.scrollHeight - html.clientHeight, scrollY: html.scrollTop }));
+  expect(await shell()).toEqual({ overflow: 0, scrollY: 0 });
+  const box = (await desk.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // Far past the desk's end: the wheel chains to the document once the desk has nowhere left to go.
+  for (let i = 0; i < WHEEL_TICKS; i++) await page.mouse.wheel(0, WHEEL_PX);
+  await expect.poll(() => desk.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await shell()).toEqual({ overflow: 0, scrollY: 0 });
+});
