@@ -228,7 +228,8 @@ function JobWorkspace({ jobId }: { jobId: number }) {
           </div>
         </motion.div>
       )}
-      {job?.status === JobStatus.CLOSED && (
+      {/* Phone: only over the stages; an open candidate's page has the room, and says the job closed. */}
+      {job?.status === JobStatus.CLOSED && (isWide || route.candidate == null) && (
         <motion.div
           key="closed"
           exit={reduced ? { opacity: 0, transition: FADE } : { opacity: 0, height: 0, transition: SETTLE }}
