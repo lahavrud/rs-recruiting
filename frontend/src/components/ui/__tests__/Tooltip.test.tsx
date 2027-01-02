@@ -34,6 +34,18 @@ describe("Tooltip", () => {
     );
   });
 
+  it("with touchFocus off, shows on a touch screen only while pressed, not left after the tap", () => {
+    render(
+      <button type="button" aria-label="הגדלה" className="group relative">
+        +
+        <Tooltip label="הגדלה" touchFocus={false} />
+      </button>,
+    );
+    const tip = screen.getByRole("button").querySelector("span") as HTMLElement;
+    expect(tip).toHaveClass("group-active:opacity-100", "group-focus-visible:opacity-100");
+    expect(tip).not.toHaveClass("pointer-coarse:group-focus:opacity-100");
+  });
+
   it("opens under the control, pinned to an edge when asked, or beside it on its end side", () => {
     const { rerender } = render(<Control align="end" />);
     const tip = () => screen.getByRole("button").querySelector("span") as HTMLElement;

@@ -9,7 +9,8 @@ import { formatZoom } from "../cvZoomUtils";
 /**
  * Zoom for the CV: out, the level, in, and back to fit width; and, for a CV of more than one page, the
  * page at the pane's middle ("עמוד 1 מתוך 2"). A quiet strip on top of the sheet, never over the text.
- * `showPage={false}`: the page is said elsewhere (the phone reader's page bar).
+ * `showPage={false}`: the page is said elsewhere (the phone reader's page bar). `touchTips={false}`
+ * (the phone reader): a tapped button's tip shows only while pressed, not left over the CV.
  */
 export default function CvZoomBar({
   zoom,
@@ -21,6 +22,7 @@ export default function CvZoomBar({
   onZoomOut,
   onFit,
   showPage = true,
+  touchTips = true,
 }: {
   zoom: number;
   page: number;
@@ -31,6 +33,7 @@ export default function CvZoomBar({
   onZoomOut: () => void;
   onFit: () => void;
   showPage?: boolean;
+  touchTips?: boolean;
 }) {
   const { t } = useTranslation("admin");
   return (
@@ -52,7 +55,7 @@ export default function CvZoomBar({
         className="group relative"
       >
         <Icon name="zoom-out" />
-        <Tooltip label={t("admin:jobPage.cv.zoom.out")} />
+        <Tooltip label={t("admin:jobPage.cv.zoom.out")} touchFocus={touchTips} />
       </Button>
       <output
         aria-live="polite"
@@ -71,7 +74,7 @@ export default function CvZoomBar({
         className="group relative"
       >
         <Icon name="zoom-in" />
-        <Tooltip label={t("admin:jobPage.cv.zoom.in")} />
+        <Tooltip label={t("admin:jobPage.cv.zoom.in")} touchFocus={touchTips} />
       </Button>
       <div className="ms-auto flex items-center gap-2">
         {pages > 1 && showPage && (

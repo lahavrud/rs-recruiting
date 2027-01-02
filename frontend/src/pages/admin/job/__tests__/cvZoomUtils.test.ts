@@ -5,10 +5,12 @@ import {
   MAX_CANVAS_PIXELS,
   MAX_CANVAS_SIDE,
   PHONE_MAX_CANVAS_PIXELS,
+  READER_MAX_CANVAS_PIXELS,
   ZOOM_FIT,
   ZOOM_LEVELS,
   ZOOM_MAX,
   anchorScroll,
+  readerPixelBudget,
   clampZoom,
   formatZoom,
   pinchZoom,
@@ -198,5 +200,28 @@ describe("the stored level", () => {
     expect(readStoredZoom(throwing)).toBe(ZOOM_FIT);
     expect(() => storeZoom(2, throwing)).not.toThrow();
     expect(throwing.setItem).toHaveBeenCalled();
+  });
+});
+
+describe("readerPixelBudget", () => {
+  const a4 = { pageWidth: 595, pageHeight: 842 };
+
+  it("is the phone budget on a phone", () => {
+    expect(readerPixelBudget({ width: 400, height: 900, dpr: 2 })).toBe(PHONE_MAX_CANVAS_PIXELS);
+    expect(readerPixelBudget({ width: 360, height: 780, dpr: 3 })).toBe(PHONE_MAX_CANVAS_PIXELS);
+  });
+
+  it("grows with a large touch screen, so an iPad zoomed in stays sharper than the phone budget drew it", () => {
+    const ipad = readerPixelBudget({ width: 1024, height: 1366, dpr: 2 });
+    expect(ipad).toBe(Math.round(1024 * 1366 * 4 * 2));
+    const at300 = renderScale({ ...a4, paneWidth: 1024, zoom: 3, dpr: 2, maxPixels: ipad });
+    const cssScale = (1024 / 595) * 3;
+    expect(at300 / cssScale).toBeGreaterThan(0.9); // device px per CSS px; the phone budget gave 0.65
+    const at200 = renderScale({ ...a4, paneWidth: 1024, zoom: 2, dpr: 2, maxPixels: ipad });
+    expect(at200 / ((1024 / 595) * 2)).toBeGreaterThan(1.3);
+  });
+
+  it("never passes iOS's canvas limit", () => {
+    expect(readerPixelBudget({ width: 2560, height: 1600, dpr: 2 })).toBe(READER_MAX_CANVAS_PIXELS);
   });
 });

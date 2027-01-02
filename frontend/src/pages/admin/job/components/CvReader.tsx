@@ -11,7 +11,7 @@ import { useModalFocus } from "@/hooks/useModalFocus";
 import { buildResumeDownloadName, downloadOrShareBlob, isIOS } from "@/utils/resume";
 
 import { cvKindOf } from "../cvReaderUtils";
-import { PHONE_MAX_CANVAS_PIXELS } from "../cvZoomUtils";
+import { readerPixelBudget } from "../cvZoomUtils";
 import {
   fileKeyOf,
   isMissingFile,
@@ -46,7 +46,7 @@ function BarAction({
     <>
       <Icon name={icon} />
       {/* The bar's actions sit at the screen's end edge: the tip opens inward. */}
-      <Tooltip label={label} align="end" />
+      <Tooltip label={label} align="end" touchFocus={false} />
     </>
   );
   if (href) {
@@ -130,6 +130,10 @@ export default function CvReader({
   const [failed, setFailed] = useState(false);
   const [inked, setInked] = useState(false);
   const [late, setLate] = useState(false);
+  // Read once, at open: a rotation keeps the screen's area, and a new budget would redraw every page.
+  const [budget] = useState(() =>
+    readerPixelBudget({ width: window.innerWidth, height: window.innerHeight, dpr: window.devicePixelRatio || 1 }),
+  );
   const notFound = useRef(onNotFound);
   useEffect(() => {
     notFound.current = onNotFound;
@@ -235,7 +239,7 @@ export default function CvReader({
         blob={src.blob}
         title={title}
         pageNav
-        maxPixels={PHONE_MAX_CANVAS_PIXELS}
+        maxPixels={budget}
         onFail={() => setFailed(true)}
         onReady={() => setInked(true)}
       />
@@ -296,7 +300,7 @@ export default function CvReader({
           className="group relative"
         >
           <Icon name="close" />
-          <Tooltip label={t("common:close")} align="end" />
+          <Tooltip label={t("common:close")} align="end" touchFocus={false} />
         </Button>
       </header>
       <div data-theme="paper" className="relative min-h-0 flex-1 bg-surface text-fg">

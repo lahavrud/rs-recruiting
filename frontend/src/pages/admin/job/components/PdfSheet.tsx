@@ -359,7 +359,9 @@ export default function PdfSheet({
             for (const entry of entries) {
               if (entry.isIntersecting) continue;
               const slot = slots.find((s) => s.el === entry.target);
-              if (!slot || slot.scale === null) continue;
+              // Nothing drawn and nothing drawing: nothing to free. A first drawing still in flight is
+              // cancelled too, or it would land on a canvas far from view and stay there.
+              if (!slot || (slot.scale === null && slot.task === null)) continue;
               slot.task?.cancel();
               slot.task = null;
               slot.wanted = null;

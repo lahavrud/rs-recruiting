@@ -35,6 +35,22 @@ export const MAX_CANVAS_PIXELS = 33_554_432; // 2^25
  * drawn at ~1.6 device px per CSS px, still sharper than a 1x screen.
  */
 export const PHONE_MAX_CANVAS_PIXELS = 5_242_880;
+/** The reader's ceiling: iOS Safari refuses a canvas past 2^24 px (16.7M; an empty page, no error). */
+export const READER_MAX_CANVAS_PIXELS = 16_777_216;
+/** A page's canvas may hold this many screens' worth of device pixels. */
+const READER_SCREENS_PER_PAGE = 2;
+
+/**
+ * The full-screen reader's budget for one page's canvas: two screens' worth of device pixels, never
+ * less than the phone budget and never past iOS's canvas limit. A phone gets the phone budget (pdf.js's
+ * own mobile cap); a large touch screen gets more, so zooming in on an iPad stays sharp: 1024x1366 at
+ * dpr 2 is ~11.2M px (~45 MB a page): at 300% that draws ~0.9 device px per CSS px, where the phone
+ * budget gave 0.65, and 200% stays sharper than a 1x screen. Only the pages near the view hold a canvas (PdfSheet), so this bounds a few pages, not ten.
+ */
+export function readerPixelBudget({ width, height, dpr }: { width: number; height: number; dpr: number }): number {
+  const screens = Math.round(width * height * dpr * dpr * READER_SCREENS_PER_PAGE);
+  return Math.min(READER_MAX_CANVAS_PIXELS, Math.max(PHONE_MAX_CANVAS_PIXELS, screens));
+}
 
 export function clampZoom(zoom: number): number {
   if (!Number.isFinite(zoom)) return ZOOM_FIT;

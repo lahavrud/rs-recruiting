@@ -16,16 +16,29 @@ const PANE_PX = 600;
 interface Render {
   scale: number;
   canvas: HTMLCanvasElement;
+  cancel: ReturnType<typeof vi.fn>;
+  finish: () => void;
 }
 
-/** A PDF whose pages render at once; each render is recorded. */
-function fakePdf({ pages = 1 }: { pages?: number } = {}) {
+/**
+ * A PDF whose pages render at once, or (`held`) whose renders after the first wait for `finish()`;
+ * each render is recorded. A cancelled render rejects, as pdf.js's does.
+ */
+function fakePdf({ pages = 1, held = false }: { pages?: number; held?: boolean } = {}) {
   const renders: Render[] = [];
   const page = {
     getViewport: ({ scale }: { scale: number }) => ({ width: 600 * scale, height: 800 * scale }),
     render: ({ canvas, viewport }: { canvas: HTMLCanvasElement; viewport: { width: number } }) => {
-      renders.push({ scale: viewport.width / 600, canvas });
-      return { promise: Promise.resolve(), cancel: vi.fn() };
+      let finish!: () => void;
+      let fail!: (e: Error) => void;
+      const promise = new Promise<void>((resolve, reject) => {
+        finish = resolve;
+        fail = reject;
+      });
+      const cancel = vi.fn(() => fail(new Error("RenderingCancelledException")));
+      renders.push({ scale: viewport.width / 600, canvas, cancel, finish });
+      if (!held || renders.length === 1) finish();
+      return { promise, cancel };
     },
   };
   mockGetDocument.mockReturnValue({ promise: Promise.resolve({ numPages: pages, getPage: () => Promise.resolve(page) }), destroy: vi.fn() });
@@ -122,6 +135,19 @@ describe("CvPane in the phone reader: pages and memory", () => {
     await waitFor(() => expect(page2().width).toBe(600));
   });
 
+  it("cancels a page's first drawing if the page scrolls far away before it lands", async () => {
+    const renders = fakePdf({ pages: 3, held: true });
+    renderPane();
+    await waitFor(() => expect(renders).toHaveLength(1));
+    report(drawObserver(), [1, 2]);
+    await waitFor(() => expect(renders).toHaveLength(2)); // page 2's first drawing, still running
+    report(drawObserver(), [3]);
+    report(keepObserver(), [3]); // page 2 is now far away
+    expect(renders[1].cancel).toHaveBeenCalled();
+    await act(async () => undefined);
+    expect(renders[1].canvas.width).toBe(0); // its canvas was never put on the page, and is freed
+  });
+
   it("keeps a page's canvas inside the pixel budget it is given (a phone's)", async () => {
     const renders = fakePdf();
     // a 600×800 page at fit is 480,000 px; a 120,000 px budget draws it at half scale
@@ -139,5 +165,18 @@ describe("CvPane in the phone reader: zoom is not remembered", () => {
     fireEvent.click(screen.getByRole("button", { name: "הגדלה" }));
     await waitFor(() => expect(scales(renders)).toEqual([1, 1.25]));
     expect(localStorage.getItem("rs:admin:cv-zoom")).toBe("2");
+  });
+});
+
+describe("CvPane in the phone reader: tooltips", () => {
+  it("does not leave a tapped zoom button's tip over the CV (the desk keeps it on touch focus)", async () => {
+    fakePdf();
+    const { unmount } = renderPane();
+    const deskTip = () => screen.getByRole("button", { name: "הגדלה" }).querySelector("[data-tooltip]");
+    await waitFor(() => expect(deskTip()).toHaveClass("pointer-coarse:group-focus:opacity-100"));
+    unmount();
+    render(<CvPane blob={new Blob(["%PDF"])} title="cv" onFail={() => undefined} pageNav />);
+    expect(deskTip()).not.toHaveClass("pointer-coarse:group-focus:opacity-100");
+    expect(deskTip()).toHaveClass("group-active:opacity-100");
   });
 });

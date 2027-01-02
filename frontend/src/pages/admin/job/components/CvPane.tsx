@@ -56,6 +56,7 @@ export default function CvPane({
         onZoomOut={zoom.zoomOut}
         onFit={zoom.fit}
         showPage={!pageNav}
+        touchTips={!pageNav}
       />
       <div className="relative min-h-0 flex-1">
         <PdfSheet

@@ -33,12 +33,18 @@ export default function Tooltip({
   label,
   align,
   side = "bottom",
+  touchFocus = true,
   className = "",
 }: {
   label: string;
   /** `start`/`end`: for a control at that content edge, so the tooltip opens inward (`bottom` only). */
   align?: TooltipAlign;
   side?: TooltipSide;
+  /**
+   * Shown while its control has focus on a touch screen (default). Off where a tap leaves the tip
+   * over what the control acts on (the CV reader's bars, over the CV): it then shows only while pressed.
+   */
+  touchFocus?: boolean;
   /** Where it is off (`max-md:hidden`, for a label that is visible there). */
   className?: string;
 }) {
@@ -49,7 +55,7 @@ export default function Tooltip({
       // A hidden tooltip still takes layout room: one past the end edge made the page scroll
       // sideways, hence `align`. Raised surface and fg: the pair every theme maps, the paper
       // sheet included.
-      className={`${PLACE[side]} ${side === "bottom" && align ? ALIGN[align] : ""} pointer-events-none absolute z-20 whitespace-nowrap rounded-sm bg-surface-raised px-2 py-1 text-meta text-fg opacity-0 shadow-admin-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 pointer-coarse:group-focus:opacity-100 ${className}`}
+      className={`${PLACE[side]} ${side === "bottom" && align ? ALIGN[align] : ""} pointer-events-none absolute z-20 whitespace-nowrap rounded-sm bg-surface-raised px-2 py-1 text-meta text-fg opacity-0 shadow-admin-pop transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 group-active:opacity-100 ${touchFocus ? "pointer-coarse:group-focus:opacity-100" : ""} ${className}`}
     >
       {label}
     </span>

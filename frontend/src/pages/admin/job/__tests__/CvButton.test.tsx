@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
@@ -25,11 +25,17 @@ beforeEach(() => {
   mockLoadResume.mockReturnValue(new Promise(() => undefined));
   mockFetchBlob.mockReturnValue(new Promise(() => undefined));
 });
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
 
+// A new element each time: a rerender with the same element would be skipped, and the width never read.
+const button = () => <CvButton resumePath="resumes/a.pdf" candidateName="דנה" label="פתיחת קורות החיים" />;
 function press() {
-  render(<CvButton resumePath="resumes/a.pdf" candidateName="דנה" label="פתיחת קורות החיים" />);
+  const view = render(button());
   fireEvent.click(screen.getByRole("button", { name: /פתיחת קורות החיים/ }));
+  return view;
 }
 
 describe("CvButton (the person page's CV)", () => {
@@ -47,5 +53,35 @@ describe("CvButton (the person page's CV)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("קובץ קורות חיים")).toBeInTheDocument();
     expect(mockFetchBlob).toHaveBeenCalledWith("a.pdf");
+  });
+
+  it("keeps the phone reader open when the phone turns sideways past the breakpoint", () => {
+    wide.value = false;
+    const { rerender } = press();
+    const dialog = screen.getByRole("dialog", { name: "קורות החיים של דנה" });
+    wide.value = true; // 412x915 → 915x412
+    act(() => rerender(button()));
+    expect(screen.getByRole("dialog", { name: "קורות החיים של דנה" })).toBe(dialog);
+    expect(screen.queryByText("קובץ קורות חיים")).toBeNull(); // not swapped for the ResumeViewer
+    expect(mockFetchBlob).not.toHaveBeenCalled();
+  });
+
+  it("opens the phone reader on a wide touch screen (pointer: coarse), such as an Android tablet", () => {
+    wide.value = true;
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("pointer: coarse"), addEventListener() {}, removeEventListener() {} }));
+    press();
+    expect(screen.getByRole("dialog", { name: "קורות החיים של דנה" })).toBeInTheDocument();
+    expect(mockFetchBlob).not.toHaveBeenCalled();
+  });
+
+  it("chooses again at the next open, once the reader is closed", () => {
+    wide.value = false;
+    const { rerender } = press();
+    fireEvent.click(screen.getByRole("button", { name: "סגירה" }));
+    wide.value = true;
+    act(() => rerender(button()));
+    fireEvent.click(screen.getByRole("button", { name: /פתיחת קורות החיים/ }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("קובץ קורות חיים")).toBeInTheDocument();
   });
 });
