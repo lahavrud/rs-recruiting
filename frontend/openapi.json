@@ -1484,17 +1484,6 @@
             ],
             "title": "Resume Path"
           },
-          "resume_summary": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resume Summary"
-          },
           "tos_accepted_at": {
             "anyOf": [
               {
@@ -1655,17 +1644,6 @@
               }
             ],
             "title": "Resume Path"
-          },
-          "resume_summary": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resume Summary"
           },
           "tos_accepted_at": {
             "anyOf": [
@@ -2275,17 +2253,6 @@
             ],
             "title": "Resume Path"
           },
-          "resume_summary": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resume Summary"
-          },
           "status_emails_off_at": {
             "anyOf": [
               {
@@ -2551,17 +2518,6 @@
       "CompanyApplicationRead": {
         "description": "Company-facing view of an application for a job they own.",
         "properties": {
-          "ai_review": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ai Review"
-          },
           "candidate": {
             "$ref": "#/components/schemas/CompanyApplicationCandidateRead"
           },

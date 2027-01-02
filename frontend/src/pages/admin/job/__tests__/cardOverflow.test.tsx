@@ -39,7 +39,6 @@ function app(phone: string | null): ApplicationWithDetails {
       phone,
       linkedin_url: "https://www.linkedin.com/in/dana",
       resume_path: null,
-      resume_summary: null,
     },
     job: { id: 7, title: "משרה" },
   } as unknown as ApplicationWithDetails;

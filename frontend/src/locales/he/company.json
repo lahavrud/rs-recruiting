@@ -137,8 +137,7 @@
     "drawer": {
       "title": "פרופיל מועמד",
       "close": "סגירה",
-      "appliedOn": "הוגשה ב־",
-      "aiReview": "סיכום AI"
+      "appliedOn": "הוגשה ב־"
     }
   }
 }

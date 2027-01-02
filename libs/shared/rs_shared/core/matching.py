@@ -1,4 +1,4 @@
-"""CV summary task implementation (consumer side).
+"""CV text (and optional summary) task implementation (consumer side).
 
 Split out of ``tasks.py`` to keep that module focused on the SQS
 producer/registry plumbing. The ``enqueue_*`` wrappers and ``TASK_REGISTRY``
@@ -37,30 +37,38 @@ async def embed_job_task(job_id: int) -> None:
 
 
 async def match_candidate_task(candidate_id: int) -> None:
-    """Extract a candidate's CV text and summarize it for the admin.
+    """Extract a candidate's CV text, and summarize it when that is enabled.
 
-    Steps: download resume → extract text → store ``parsed_text`` → summarize
-    (Cohere chat, ``generation.py``) → store ``resume_summary``. Idempotent —
-    safe under SQS at-least-once redelivery (recomputes the same text and a
-    fresh summary). The name is historical: nothing is matched or embedded.
+    Steps: download resume → extract text → store ``parsed_text`` (read by the
+    admin candidates search). Only with ``settings.cv_summary_enabled`` (off
+    since 2027-01-02) does it then summarize (Cohere chat, ``generation.py``)
+    and store ``resume_summary``; with it off no provider is called and
+    ``resume_summary`` is left as it is, so the summaries already stored stay
+    (the upload path still clears a replaced CV's summary). Idempotent — safe
+    under SQS at-least-once redelivery (recomputes the same text, and a fresh
+    summary when enabled). The name is historical: nothing is matched or
+    embedded.
 
     When there is no resume or the file yields no extractable text (e.g.
-    legacy ``.doc``), it clears ``parsed_text``/``resume_summary`` instead: a
-    summary must describe the CV on file, never an earlier one. If the summary
-    call fails the exception propagates, so the transaction rolls back and SQS
-    retries; the upload path has already cleared the old summary. The same goes
-    for a fault of the extraction child that is not the file's (see
-    ``cv_extraction``); a fault of the file itself yields no text.
+    legacy ``.doc``), it clears ``parsed_text`` instead, and ``resume_summary``
+    too when summaries are enabled: a summary must describe the CV on file,
+    never an earlier one. If the summary call fails the exception propagates,
+    so the transaction rolls back and SQS retries; the upload path has already
+    cleared the old summary. The same goes for a fault of the extraction child
+    that is not the file's (see ``cv_extraction``); a fault of the file itself
+    yields no text.
 
     Before writing, the row is re-read under ``FOR UPDATE``. If the CV was
     removed or replaced, or the profile deleted, while this run downloaded and
     summarized, nothing is written: the newer state wins.
     """
+    from rs_shared.core.infrastructure.config import settings
     from rs_shared.core.services.cv_extraction import extract_text
     from rs_shared.core.services.generation import get_generation_provider
     from rs_shared.core.services.storage import get_storage_provider
     from rs_shared.models import CandidateProfile
 
+    summarize = settings.cv_summary_enabled  # one answer for the whole run
     async with async_session() as session:
         async with transactional(session):
             profile = await session.get(CandidateProfile, candidate_id)
@@ -88,7 +96,7 @@ async def match_candidate_task(candidate_id: int) -> None:
                     logger.info(
                         "match_skipped_no_text", extra={"candidate_id": candidate_id}
                     )
-                else:
+                elif summarize:
                     summary = await get_generation_provider().summarize_resume(text)
 
             # Lock only now, after the slow calls. A CV removed or replaced, or
@@ -107,6 +115,8 @@ async def match_candidate_task(candidate_id: int) -> None:
                 return
             # No CV or no text clears what an earlier CV left behind.
             profile.parsed_text = text
+            if not summarize:
+                return  # an existing summary stays as it is
             profile.resume_summary = summary
             if summary is None:
                 return

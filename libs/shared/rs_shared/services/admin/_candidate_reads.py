@@ -26,7 +26,6 @@ def to_admin_read(profile: CandidateProfile) -> CandidateAdminRead:
         email=profile.email,
         phone=profile.phone,
         resume_path=profile.resume_path,
-        resume_summary=profile.resume_summary,
         linkedin_url=profile.linkedin_url,
         consent_given_at=profile.consent_given_at,
         consent_policy_version=profile.consent_policy_version,

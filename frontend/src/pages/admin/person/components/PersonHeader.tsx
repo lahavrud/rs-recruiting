@@ -67,9 +67,6 @@ export default function PersonHeader({ person }: { person: CandidateAdminDetail 
           </>
         )}
       </p>
-      {person.resume_summary && !person.is_deleted && (
-        <p className="mt-3 max-w-[62ch] text-body text-fg">{person.resume_summary}</p>
-      )}
     </header>
   );
 }

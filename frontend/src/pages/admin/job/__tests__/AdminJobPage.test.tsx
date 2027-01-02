@@ -61,7 +61,6 @@ function app(id: number, name: string, status: ApplicationStatus): ApplicationWi
       phone: "0500000000",
       linkedin_url: null,
       resume_path: "resumes/a.pdf",
-      resume_summary: `סיכום ${name}`,
     },
     job: { id: 7, title: "משרה" },
   } as unknown as ApplicationWithDetails;
@@ -193,8 +192,6 @@ describe("AdminJobPage", () => {
     for (let el = page.parentElement; el && el !== desk; el = el.parentElement) {
       expect(el.className).not.toMatch(/overflow-(x-|y-)?(auto|scroll|hidden)\b/);
     }
-    // The summary breaks a long URL instead of widening the page (the 1280px offender).
-    expect(within(page).getByText("סיכום דנה אחת")).toHaveClass("wrap-anywhere");
   });
 
   it("defaults to the first stage with candidates and opens the first one", async () => {

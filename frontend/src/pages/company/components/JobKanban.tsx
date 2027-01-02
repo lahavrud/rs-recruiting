@@ -115,12 +115,6 @@ function Card({ app, floating }: { app: CompanyApplicationRead; floating?: boole
         </div>
       </div>
 
-      {app.ai_review && (
-        <p className="line-clamp-2 text-[11px] leading-relaxed text-white/50 italic">
-          {app.ai_review}
-        </p>
-      )}
-
       <p className="text-[10px] text-white/50">
         {t("company:jobs.kanban.appliedOn")}
         {formatDate(app.created_at)}
