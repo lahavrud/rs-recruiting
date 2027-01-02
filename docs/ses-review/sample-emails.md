@@ -502,7 +502,7 @@ Sent only to the two RS staff members, never to candidates or employers.
 > כותרת המשרה: Property Operations Coordinator
 > מיקום: נתניה
 >
-> צוות RS Recruiting בוחן כל מועמדות, ומועמדים מתאימים יופיעו בעמוד המשרה באזור החברה.
+> צוות RS Recruiting בוחן כל מועמדות, ומועמדים מתאימים יופיעו בעמוד המשרה בחשבון החברה.
 >
 > [לניהול המשרות]
 >
@@ -518,7 +518,7 @@ Sent only to the two RS staff members, never to candidates or employers.
 > Location: Netanya
 >
 > The RS Recruiting team reviews every application, and suitable candidates will appear on the job's page in the
-> company area.
+> company's account.
 >
 > [Manage job postings]
 >
@@ -540,7 +540,7 @@ Sent only to the two RS staff members, never to candidates or employers.
 > כותרת המשרה: Property Operations Coordinator
 > מיקום: נתניה
 >
-> כדי לפרסם אותה מחדש, יש ליצור משרה חדשה עם הפרטים המתוקנים בעמוד המשרות. המשרה החדשה תישלח שוב לאישור.
+> כדי לפרסם את המשרה, יש ליצור משרה חדשה עם הפרטים המתוקנים בעמוד המשרות. גם המשרה החדשה תיבדק לפני פרסומה.
 >
 > [לניהול המשרות]
 >
@@ -555,8 +555,8 @@ Sent only to the two RS staff members, never to candidates or employers.
 > Job title: Property Operations Coordinator
 > Location: Netanya
 >
-> To publish it again, create a new job posting with the corrected details on the job postings page. The new posting
-> will be sent for approval again.
+> To publish the job, create a new job posting with the corrected details on the job postings page. The new posting
+> will also be reviewed before it is published.
 >
 > [Manage job postings]
 >
