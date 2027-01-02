@@ -137,3 +137,40 @@ test("/admin/jobs/1: scrolling the desk never scrolls the document", async ({ pa
   await expect.poll(() => desk.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect(await shell()).toEqual({ overflow: 0, scrollY: 0 });
 });
+
+/**
+ * An outside press on an open menu only closes it, as a modal menu's did: it never acts on what it
+ * lands on. The menus are non-modal (a modal one hid #root, see above), and a row menu at 1440
+ * covers most of the next row's approve button, so a click beside the menu approved a company.
+ * The filter toggle stands in for any button: the press must leave it off, close the menu and
+ * give focus back to the trigger, and the next press must work again.
+ */
+async function openRowMenuThenPressOutside(page: Page, press: (toggle: ReturnType<Page["getByRole"]>) => Promise<void>) {
+  await signIn(page);
+  await page.goto("/admin/candidates");
+  await page.waitForLoadState("networkidle");
+  const trigger = page.getByRole("button", { name: /^פעולות נוספות: / }).first();
+  const toggle = page.getByRole("button", { name: "יש קורות חיים", exact: true });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await trigger.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await press(toggle);
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page).not.toHaveURL(/cv=1/);
+  await expect(trigger).toBeFocused();
+  // Only that one press is swallowed.
+  await press(toggle);
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+}
+
+test("a mouse press outside an open menu closes it and does not press what it lands on", async ({ page }) => {
+  await openRowMenuThenPressOutside(page, (toggle) => toggle.click());
+});
+
+test.describe("touch", () => {
+  test.use({ hasTouch: true });
+  test("a tap outside an open menu closes it and does not press what it lands on", async ({ page }) => {
+    await openRowMenuThenPressOutside(page, (toggle) => toggle.tap());
+  });
+});
