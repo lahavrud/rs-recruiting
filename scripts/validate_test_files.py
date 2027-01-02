@@ -71,6 +71,8 @@ EXCLUDED_SOURCE_FILES: set[str] = {
     "libs/shared/rs_shared/services/admin/_candidates_purge.py",
     "libs/shared/rs_shared/services/admin/_application_status.py",
     "libs/shared/rs_shared/services/admin/_job_close.py",
+    # Split out of jobs.py for the 300-line cap; exercised via test_jobs.py.
+    "libs/shared/rs_shared/services/admin/_job_republish.py",
     # Split out of overview.py and candidates.py for the 300-line cap; exercised
     # end-to-end via tests/services/admin/test_overview.py and test_candidates.py.
     "libs/shared/rs_shared/services/admin/_overview_scalars.py",
