@@ -24,6 +24,7 @@ from rs_shared.services.auth.candidate_registration import (
     _CANDIDATE_ACTIVATION_TTL_HOURS,
 )
 from rs_shared.services.candidate.data_export import DATA_EXPORT_TTL_HOURS
+from rs_shared.services.utils.admin_links import company_jobs_login_url
 
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
@@ -136,6 +137,16 @@ SAMPLES = {
             "Sample Company A Ltd",
             "Sample note from the RS team about this job posting.",
         ),
+        {},
+    ),
+    "15-job-posting-approved": (
+        "job_approved",
+        (JOB, "נתניה", company_jobs_login_url(B)),
+        {},
+    ),
+    "16-job-posting-rejected": (
+        "job_rejected",
+        (JOB, "נתניה", company_jobs_login_url(B)),
         {},
     ),
 }

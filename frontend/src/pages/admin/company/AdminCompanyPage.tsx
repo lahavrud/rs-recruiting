@@ -3,9 +3,9 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import LoadError from "@/components/admin/patterns/LoadError";
 import PageTitle from "@/components/admin/patterns/PageTitle";
 import { UP_STATE } from "@/components/layout/routeDirection";
-import ErrorState from "@/components/ui/ErrorState";
 import { buttonClass } from "@/components/ui/interaction";
 import Skeleton from "@/components/ui/Skeleton";
 import { useJobCounts } from "@/hooks/useJobCounts";
@@ -62,8 +62,7 @@ function CompanyPage({ profileId }: { profileId: number }) {
           tabIndex={-1}
           title={t("admin:companyPage.titleLoading")}
         />
-        <ErrorState
-          variant="plain"
+        <LoadError
           message={t("admin:companyPage.loadError")}
           onRetry={reload}
         />

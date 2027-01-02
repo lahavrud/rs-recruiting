@@ -3,6 +3,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
+import LoadError from "@/components/admin/patterns/LoadError";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
 import { JOB_STAGES, stageLabelKey, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
 import { interactiveRow, pressGive } from "@/components/ui/interaction";
@@ -59,6 +60,21 @@ const GAP_CLOSE_DELAY_S = 0.06;
 /** Fallback when the destination header cannot be found: the last stretch of the flight, in px. */
 const ROW = "flex min-h-11 w-full items-baseline justify-between gap-3 rounded-sm px-3 py-2.5 text-start";
 
+/**
+ * A name in the list. The name is its own direction, isolated inside the RTL row (`dir="auto"` on
+ * an inline span, not on the row or the flex item), so a Latin name keeps its trailing period at
+ * its end while the row, and a wrapped name's lines, stay aligned to the start. A single long word
+ * breaks (`wrap-anywhere`, with `min-w-0` so the flex item may shrink) instead of running past the
+ * column at ~920px.
+ */
+function PersonName({ name, className = "" }: { name: string; className?: string }) {
+  return (
+    <span className={`min-w-0 text-body leading-snug text-fg wrap-anywhere ${className}`}>
+      <span dir="auto">{name}</span>
+    </span>
+  );
+}
+
 function Person({
   name,
   ago,
@@ -90,7 +106,7 @@ function Person({
         style={hidden ? { visibility: "hidden" } : undefined}
         className={`${ROW} ${slot ? "bg-surface-row" : current ? `bg-wash-selected ${pressGive}` : interactiveRow}`}
       >
-        <span className={`text-body leading-snug text-fg ${current ? "font-semibold" : ""}`}>{name}</span>
+        <PersonName name={name} className={current ? "font-semibold" : ""} />
         <time className="whitespace-nowrap text-small text-fg-muted">{ago}</time>
       </button>
     </li>
@@ -136,7 +152,7 @@ function Flyer({
       style={{ top: r.top, left: r.left, width: r.width, height: r.height }}
       className={`${ROW} pointer-events-none fixed ${underHeader ? "z-[5]" : "z-20"} bg-surface-row shadow-admin-lift`}
     >
-      <span className="text-body leading-snug text-fg">{arriving.name}</span>
+      <PersonName name={arriving.name} />
       <time className="whitespace-nowrap text-small text-fg-muted">{arriving.ago}</time>
     </div>
   );
@@ -302,12 +318,7 @@ export default function StageColumn({ ref, ...p }: Props) {
               </button>
               <Unfold show={isOpen} reduced={reduced} fade className="overflow-hidden">
                 {p.error ? (
-                  <div role="alert" className="px-3 pb-2 pt-1 text-body text-fg-muted">
-                    {t("admin:jobPage.listError")}{" "}
-                    <button type="button" onClick={p.onRetry} className={`h-10 text-fg underline underline-offset-4 ${pressGive}`}>
-                      {t("admin:jobPage.retry")}
-                    </button>
-                  </div>
+                  <LoadError variant="inline" className="px-3 pb-2 pt-1" message={t("admin:jobPage.listError")} onRetry={p.onRetry} />
                 ) : p.isLoading ? (
                   <RowsSkeleton rows={skeletonRows} />
                 ) : rows.length === 0 ? (

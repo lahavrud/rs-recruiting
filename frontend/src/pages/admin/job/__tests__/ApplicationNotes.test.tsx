@@ -110,7 +110,7 @@ describe("ApplicationNotes", () => {
     expect(screen.queryByRole("article")).toBeNull();
 
     mockCreate.mockResolvedValueOnce(note(8, "לא ללכת לאיבוד"));
-    press(screen.getByRole("button", { name: t("errors.retry") }));
+    press(screen.getByRole("button", { name: i18n.t("admin:retry") }));
     await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(2));
     expect(await screen.findByRole("button", { name: t("saved") })).toBeInTheDocument();
   });
@@ -180,7 +180,7 @@ describe("ApplicationNotes", () => {
     await waitFor(() => expect(scrolled).toHaveBeenCalled());
 
     mockDelete.mockResolvedValueOnce(undefined);
-    fireEvent.click(screen.getByRole("button", { name: t("errors.retry") }));
+    fireEvent.click(screen.getByRole("button", { name: i18n.t("admin:retry") }));
     await waitFor(() => expect(screen.queryByText("למחיקה")).toBeNull());
   });
 

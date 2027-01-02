@@ -22,6 +22,10 @@ from rs_shared.schemas import (
     JobRead,
 )
 from rs_shared.services.admin._job_close import close_active_applications
+from rs_shared.services.admin._job_republish import (
+    status_move_detail,
+    was_live_when_closed,
+)
 from rs_shared.services.exceptions import CompanyNotFoundError, JobNotFoundError
 from rs_shared.services.utils.application_audit import audit_application_deletes
 from rs_shared.services.utils.audit import (
@@ -32,9 +36,11 @@ from rs_shared.services.utils.audit import (
 
 
 async def get_admin_job(job_id: int, session: AsyncSession) -> JobAdminDetail:
-    """One job for the admin's job page, with whether its company has an account
-    and its contact person. Three constant selects: the job, then its company and
-    the company's user through ``selectinload``."""
+    """One job for the admin's job page, with whether its company has an account,
+    its contact person and, for a closed job, when it closed and whether it may
+    be republished. Three constant selects (the job, then its company and the
+    company's user through ``selectinload``), and for a closed job up to two
+    more (its audit trail, one application)."""
     job = (
         await session.execute(
             select(Job)
@@ -50,6 +56,9 @@ async def get_admin_job(job_id: int, session: AsyncSession) -> JobAdminDetail:
     return JobAdminDetail(
         **JobRead.model_validate(job).model_dump(),
         company_has_account=company.user is not None,
+        closed_at=job.closed_at,
+        can_republish=job.status == JobStatus.CLOSED
+        and await was_live_when_closed(job_id, session),
         company_contact=JobCompanyContact(
             name=name,
             email=company.contact_email or None,
@@ -157,7 +166,12 @@ async def update_job(
             action="job.update",
             target_type="job",
             target_id=job_id,
-            detail=fields_detail(changed),
+            detail=fields_detail(changed)
+            + (
+                f";{status_move_detail(old_status, job.status)}"
+                if job.status != old_status
+                else ""
+            ),
         )
 
     # When a published job is closed, notify all active applicants and

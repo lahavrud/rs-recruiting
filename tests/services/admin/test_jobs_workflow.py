@@ -73,9 +73,15 @@ async def test_approve_job_success(
     # Verify email was sent (defer_after_commit fires after transactional commits)
     mock_enqueue_email.assert_called_once()
     call_args = mock_enqueue_email.call_args
-    assert call_args.kwargs["to"] == "company@test.com"
-    assert "approved" in call_args.kwargs["subject"].lower()
-    assert pending_job.title in call_args.kwargs["body"]
+    message = call_args.kwargs
+    assert message["to"] == "company@test.com"
+    assert message["email_type"] == "job_approved"
+    assert message["subject"] == (
+        "המשרה 'Senior Python Developer' אושרה ופורסמה — RS Recruiting"
+    )
+    assert "Tel Aviv, Israel" in message["body"]
+    assert "/login?redirect=%2Fcompany%2Fjobs" in message["html_body"]
+    assert "headers" not in message  # essential: no unsubscribe headers
 
 
 @pytest.mark.asyncio
@@ -133,9 +139,15 @@ async def test_reject_job_success(
     # Verify email was sent (defer_after_commit fires after transactional commits)
     mock_enqueue_email.assert_called_once()
     call_args = mock_enqueue_email.call_args
-    assert call_args.kwargs["to"] == "company@test.com"
-    assert "rejected" in call_args.kwargs["subject"].lower()
-    assert pending_job.title in call_args.kwargs["body"]
+    message = call_args.kwargs
+    assert message["to"] == "company@test.com"
+    assert message["email_type"] == "job_rejected"
+    assert message["subject"] == (
+        "המשרה 'Senior Python Developer' לא אושרה לפרסום — RS Recruiting"
+    )
+    assert "Tel Aviv, Israel" in message["body"]
+    assert "/login?redirect=%2Fcompany%2Fjobs" in message["html_body"]
+    assert "headers" not in message  # essential: no unsubscribe headers
 
 
 @pytest.mark.asyncio
@@ -168,6 +180,43 @@ async def test_reject_job_already_published(
 
     with pytest.raises(JobNotPendingError, match="not pending"):
         await reject_job(job.id, session)
+
+
+async def _orphan_pending_job(session: AsyncSession, make_job) -> Job:
+    """A pending job of an admin-created company that has no account."""
+    company = CompanyProfile(
+        user_id=None,
+        name="Orphan Ltd",
+        company_id="987654321",
+        address="רח׳ הדוגמה 2, חיפה",
+        contact_email="contact@orphan.test",
+        contact_first_name="דנה",
+        contact_last_name="כהן",
+        contact_mobile_phone="0527654321",
+    )
+    session.add(company)
+    await session.flush()
+    assert company.id is not None
+    job = make_job(company.id, status=JobStatus.PENDING_APPROVAL)
+    session.add(job)
+    await session.flush()
+    return job
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("decide", [approve_job, reject_job])
+@patch("rs_shared.services.admin.jobs_workflow.queue_email")
+async def test_a_decision_on_a_company_without_an_account_sends_nothing(
+    mock_enqueue: AsyncMock, decide, session: AsyncSession, make_job
+):
+    """No account means no inbox: the decision stands, the email is skipped."""
+    job = await _orphan_pending_job(session, make_job)
+
+    async with transactional(session):
+        await decide(job.id, session)
+
+    assert job.status != JobStatus.PENDING_APPROVAL
+    mock_enqueue.assert_not_awaited()
 
 
 # ── contact_job ──────────────────────────────────────────────────────────────
@@ -234,22 +283,7 @@ async def test_contact_job_company_without_account_raises(
     mock_enqueue: AsyncMock, session: AsyncSession, make_job
 ):
     """No account means no inbox: contact_job says so instead of a silent no-op."""
-    company = CompanyProfile(
-        user_id=None,
-        name="Orphan Ltd",
-        company_id="987654321",
-        address="רח׳ הדוגמה 2, חיפה",
-        contact_email="contact@orphan.test",
-        contact_first_name="דנה",
-        contact_last_name="כהן",
-        contact_mobile_phone="0527654321",
-    )
-    session.add(company)
-    await session.flush()
-    assert company.id is not None
-    job = make_job(company.id)
-    session.add(job)
-    await session.flush()
+    job = await _orphan_pending_job(session, make_job)
 
     with pytest.raises(CompanyHasNoAccountError):
         await contact_job(job.id, "note", session)

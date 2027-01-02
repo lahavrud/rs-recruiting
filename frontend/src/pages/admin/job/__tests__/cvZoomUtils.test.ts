@@ -4,10 +4,13 @@ import {
   MAX_CANVAS_AREA,
   MAX_CANVAS_PIXELS,
   MAX_CANVAS_SIDE,
+  PHONE_MAX_CANVAS_PIXELS,
+  READER_MAX_CANVAS_PIXELS,
   ZOOM_FIT,
   ZOOM_LEVELS,
   ZOOM_MAX,
   anchorScroll,
+  readerPixelBudget,
   clampZoom,
   formatZoom,
   pinchZoom,
@@ -100,6 +103,16 @@ describe("renderScale", () => {
     expect(Math.floor(595 * scale) * Math.floor(842 * scale)).toBeLessThanOrEqual(MAX_CANVAS_AREA);
   });
 
+  it("on a phone, is exact at fit width and stays inside the phone budget when zoomed", () => {
+    // A 400px phone at dpr 3: fit is ~1.2M px a page, well inside; 300% would be ~10.6M px.
+    const phone = { ...a4, paneWidth: 400, dpr: 3, maxPixels: PHONE_MAX_CANVAS_PIXELS };
+    expect(renderScale({ ...phone, zoom: 1 })).toBeCloseTo((400 / 595) * 3);
+    const zoomed = renderScale({ ...phone, zoom: 3 });
+    expect(Math.floor(595 * zoomed) * Math.floor(842 * zoomed)).toBeLessThanOrEqual(PHONE_MAX_CANVAS_PIXELS);
+    // still drawn at ~1.6 device px per CSS px: sharper than a 1x screen
+    expect(zoomed / ((400 / 595) * 3)).toBeGreaterThan(1.5);
+  });
+
   it("draws nothing for a page with no size", () => {
     expect(renderScale({ pageWidth: 0, pageHeight: 0, paneWidth: 800, zoom: 1, dpr: 1 })).toBe(0);
   });
@@ -187,5 +200,28 @@ describe("the stored level", () => {
     expect(readStoredZoom(throwing)).toBe(ZOOM_FIT);
     expect(() => storeZoom(2, throwing)).not.toThrow();
     expect(throwing.setItem).toHaveBeenCalled();
+  });
+});
+
+describe("readerPixelBudget", () => {
+  const a4 = { pageWidth: 595, pageHeight: 842 };
+
+  it("is the phone budget on a phone", () => {
+    expect(readerPixelBudget({ width: 400, height: 900, dpr: 2 })).toBe(PHONE_MAX_CANVAS_PIXELS);
+    expect(readerPixelBudget({ width: 360, height: 780, dpr: 3 })).toBe(PHONE_MAX_CANVAS_PIXELS);
+  });
+
+  it("grows with a large touch screen, so an iPad zoomed in stays sharper than the phone budget drew it", () => {
+    const ipad = readerPixelBudget({ width: 1024, height: 1366, dpr: 2 });
+    expect(ipad).toBe(Math.round(1024 * 1366 * 4 * 2));
+    const at300 = renderScale({ ...a4, paneWidth: 1024, zoom: 3, dpr: 2, maxPixels: ipad });
+    const cssScale = (1024 / 595) * 3;
+    expect(at300 / cssScale).toBeGreaterThan(0.9); // device px per CSS px; the phone budget gave 0.65
+    const at200 = renderScale({ ...a4, paneWidth: 1024, zoom: 2, dpr: 2, maxPixels: ipad });
+    expect(at200 / ((1024 / 595) * 2)).toBeGreaterThan(1.3);
+  });
+
+  it("never passes iOS's canvas limit", () => {
+    expect(readerPixelBudget({ width: 2560, height: 1600, dpr: 2 })).toBe(READER_MAX_CANVAS_PIXELS);
   });
 });

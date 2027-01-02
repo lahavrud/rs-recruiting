@@ -74,3 +74,16 @@ export function takeScrollCue(
     return false;
   }
 }
+
+/** The page a "previous" (-1) or "next" (1) press goes to: one away, never past the first or last. */
+export function stepPage(page: number, pages: number, delta: 1 | -1): number {
+  return Math.min(Math.max(1, pages), Math.max(1, page + delta));
+}
+
+/**
+ * The `scrollTop` that puts a page's top edge at the top of the pane, from where both are on screen
+ * now (`getBoundingClientRect().top`) and how far the pane is scrolled. Never negative.
+ */
+export function pageScrollTop({ pageTop, paneTop, scrollTop }: { pageTop: number; paneTop: number; scrollTop: number }): number {
+  return Math.max(0, scrollTop + pageTop - paneTop);
+}

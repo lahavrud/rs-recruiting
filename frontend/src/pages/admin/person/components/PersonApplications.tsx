@@ -5,11 +5,11 @@ import { Link } from "react-router-dom";
 
 import { jobPath, statusHue, statusLabelKey } from "@/components/admin/workspace/workspaceStages";
 import { buttonClass } from "@/components/ui/interaction";
-import ResumeButton from "@/components/ui/ResumeViewer";
 import Skeleton from "@/components/ui/Skeleton";
 import { interactive } from "@/design/interactive";
 import { useAuth } from "@/hooks/useAuth";
 import { ContactItem } from "@/pages/admin/job/components/ContactIcons";
+import CvButton from "@/pages/admin/job/components/CvButton";
 import ReplaceResume from "@/pages/admin/job/components/ReplaceResume";
 import { openingMessage, whatsappHref } from "@/pages/admin/job/contactUtils";
 import { isMine, noteAuthorLabel } from "@/pages/admin/job/notesUtils";
@@ -93,7 +93,7 @@ function ApplicationItem({
         {/* The row's name is its job, as on the CV buttons beside it. Pulled out by the button's inset, so the glyph sits on the content edge like the header's icons. */}
         {wa && <ContactItem kind="whatsapp" href={wa} label={t("admin:person.applications.whatsapp")} name={app.job.title} tipAlign="start" className="-ms-2" />}
         {cv ? (
-          <ResumeButton
+          <CvButton
             resumePath={cv}
             candidateName={person.full_name}
             label={t("admin:person.applications.cv")}

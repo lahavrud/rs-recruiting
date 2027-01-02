@@ -10,6 +10,8 @@ import { isPhoneQueryTooShort, normalizeQuery } from "@/utils/phoneSearch";
 
 /** The search endpoint's minimum (`q` min_length). */
 export const SEARCH_MIN_CHARS = 2;
+/** Its maximum (`q` max_length): the field takes no more, so a long paste is cut, not refused. */
+export const SEARCH_MAX_CHARS = 100;
 
 export type SearchHint = "tooShort" | "phoneTooShort";
 

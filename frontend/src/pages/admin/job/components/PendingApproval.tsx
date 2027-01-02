@@ -134,7 +134,7 @@ export default function PendingApproval({ job, onDecided }: { job: JobRead; onDe
               <span>{t(`admin:jobPage.approval.errors.${failure.code}`)}</span>
               {isRetryable(failure.code) && (
                 <Button type="button" variant="link" size="control-sm" onClick={failure.retry}>
-                  {t("admin:jobPage.errors.retry")}
+                  {t("admin:retry")}
                 </Button>
               )}
             </p>

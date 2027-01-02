@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import axios from "axios";
 
+import { useCursorHistory } from "@/hooks/useCursorHistory";
 import { reloadJobCounts } from "@/hooks/useJobCounts";
 import { getApplications } from "@/services/adminApplications";
 import {
@@ -11,12 +12,10 @@ import {
   getCandidate,
   getCandidateActivity,
 } from "@/services/adminCandidates";
-import type { CandidateActivityEvent } from "@/types/audit";
 import type { ApplicationWithDetails, CandidateAdminDetail } from "@/types/candidates";
 
 /** A person has a handful of applications; this is a ceiling, not a page size. */
 const APPLICATIONS_LIMIT = 100;
-const HISTORY_PAGE = 50;
 
 export type PersonState =
   | { kind: "loading" }
@@ -84,45 +83,7 @@ export function usePersonPage(id: number) {
   return { state, reload, replaced, erase };
 }
 
-/**
- * The person's history, newest first, 50 at a time. A failed first page is `error`; a failed
- * later page is `moreError` and keeps what is already listed, so "more" can simply be pressed
- * again (on a poor connection the admin must not lose what was on screen).
- */
+/** The person's history, newest first, 50 at a time (`useCursorHistory`). */
 export function usePersonHistory(id: number) {
-  const [events, setEvents] = useState<CandidateActivityEvent[] | null>(null);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [error, setError] = useState(false);
-  const [moreError, setMoreError] = useState(false);
-  const [isLoadingMore, setLoadingMore] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getCandidateActivity(id, { limit: HISTORY_PAGE }, controller.signal)
-      .then((page) => {
-        setEvents(page.items);
-        setCursor(page.next_cursor);
-      })
-      .catch((err: unknown) => {
-        if (!axios.isCancel(err)) setError(true);
-      });
-    return () => controller.abort();
-  }, [id]);
-
-  const loadMore = useCallback(async () => {
-    if (cursor == null) return;
-    setLoadingMore(true);
-    setMoreError(false);
-    try {
-      const page = await getCandidateActivity(id, { limit: HISTORY_PAGE, cursor });
-      setEvents((prev) => [...(prev ?? []), ...page.items]);
-      setCursor(page.next_cursor);
-    } catch {
-      setMoreError(true);
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [id, cursor]);
-
-  return { events, error, moreError, hasMore: cursor != null, isLoadingMore, loadMore };
+  return useCursorHistory(id, (params, signal) => getCandidateActivity(id, params, signal));
 }

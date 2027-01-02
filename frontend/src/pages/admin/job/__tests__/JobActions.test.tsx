@@ -144,6 +144,8 @@ describe("PendingApproval on the job page", () => {
 
   it("rejects only after confirming, then says so and leaves", async () => {
     mockReject.mockResolvedValue(undefined);
+    // The reject reloads the job, which is closed by then.
+    mockGetJob.mockResolvedValueOnce(PENDING).mockResolvedValue({ ...PENDING, status: "CLOSED", can_republish: false });
     renderPage();
     const bar = await screen.findByRole("region", { name: "המשרה ממתינה לאישור" });
     fireEvent.click(within(bar).getByRole("button", { name: "דחייה" }));
@@ -157,6 +159,21 @@ describe("PendingApproval on the job page", () => {
       () => expect(screen.queryByRole("region", { name: "המשרה ממתינה לאישור" })).not.toBeInTheDocument(),
       HOLD_WAIT,
     );
+  });
+
+  it("reloads the job after a reject, so the closed bar says when it closed", async () => {
+    mockReject.mockResolvedValue(undefined);
+    mockGetJob
+      .mockResolvedValueOnce(PENDING)
+      .mockResolvedValue({ ...PENDING, status: "CLOSED", closed_at: "2026-12-14T09:00:00Z", can_republish: false });
+    renderPage();
+    const bar = await screen.findByRole("region", { name: "המשרה ממתינה לאישור" });
+    fireEvent.click(within(bar).getByRole("button", { name: "דחייה" }));
+    const dialog = await screen.findByRole("dialog", { name: "דחיית המשרה" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "דחיית המשרה" }));
+    const closed = await screen.findByRole("region", { name: "המשרה סגורה" }, HOLD_WAIT);
+    await waitFor(() => expect(closed).toHaveTextContent("נסגרה ב־14 בדצמבר 2026."), HOLD_WAIT);
+    expect(within(closed).queryByRole("button", { name: "פרסום מחדש" })).toBeNull();
   });
 
   it("says inline what failed, with a retry that approves again", async () => {
