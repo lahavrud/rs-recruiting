@@ -313,7 +313,8 @@ These principles guide all architectural decisions:
 | `/admin` | AdminHomePage | `AdminRoute` | Jobs ledger (open / not open, incl. pending approval) |
 | `/admin/jobs/:jobId` | AdminJobPage | `AdminRoute` | One job's candidates by stage; approve a pending job, contact its company |
 | `/admin/applications/:id` | ApplicationRecordRoute | `AdminRoute` | Old record address (emails, bookmarks): redirects to the job page with the candidate open |
-| `/admin/candidates` | AdminCandidatesPage | `AdminRoute` | Candidate directory |
+| `/admin/candidates` | CandidatesList | `AdminRoute` | Every person, searchable (name, phone, CV text, job), filtered and sorted, the state in the URL |
+| `/admin/candidates/:id` | AdminPersonPage | `AdminRoute` | One person: contact, CV, each application with its notes, history, the privacy delete |
 | `/company/jobs` | CompanyJobsPage | `CompanyRoute` | Company's own jobs |
 | `/candidate/profile` | CandidateProfilePage | `CandidateRoute` | Edit profile + resume upload |
 | `/candidate/applications` | CandidateApplicationsPage | `CandidateRoute` | Submitted applications list |
@@ -326,8 +327,8 @@ frontend/
 │   ├── components/
 │   │   ├── guards/             # AdminRoute, CompanyRoute, CandidateRoute, ProtectedRoute
 │   │   ├── layout/             # AppShell, Header, Sidebar, PublicHeader
-│   │   ├── admin/              # Shared admin components (ActiveFilterChip, AdminField,
-│   │   │                       #   FunnelIcon, MobileEntityCard, workspace/, …)
+│   │   ├── admin/              # Shared admin components (patterns/: list toolbars, row menu,
+│   │   │                       #   settings rows; workspace/: the stage map; ActivityTimeline, …)
 │   │   └── ui/                 # Shared UI primitives (Button, Dialog, Eyebrow, FormField,
 │   │                           #   StatusBadge, AutoGrowTextarea, PageHeader, …)
 │   ├── pages/
