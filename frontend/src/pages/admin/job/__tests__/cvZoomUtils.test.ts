@@ -4,6 +4,7 @@ import {
   MAX_CANVAS_AREA,
   MAX_CANVAS_PIXELS,
   MAX_CANVAS_SIDE,
+  PHONE_MAX_CANVAS_PIXELS,
   ZOOM_FIT,
   ZOOM_LEVELS,
   ZOOM_MAX,
@@ -98,6 +99,16 @@ describe("renderScale", () => {
     const scale = renderScale({ ...a4, paneWidth: 4000, zoom: 3, dpr: 3 });
     expect(Math.floor(842 * scale)).toBeLessThanOrEqual(MAX_CANVAS_SIDE);
     expect(Math.floor(595 * scale) * Math.floor(842 * scale)).toBeLessThanOrEqual(MAX_CANVAS_AREA);
+  });
+
+  it("on a phone, is exact at fit width and stays inside the phone budget when zoomed", () => {
+    // A 400px phone at dpr 3: fit is ~1.2M px a page, well inside; 300% would be ~10.6M px.
+    const phone = { ...a4, paneWidth: 400, dpr: 3, maxPixels: PHONE_MAX_CANVAS_PIXELS };
+    expect(renderScale({ ...phone, zoom: 1 })).toBeCloseTo((400 / 595) * 3);
+    const zoomed = renderScale({ ...phone, zoom: 3 });
+    expect(Math.floor(595 * zoomed) * Math.floor(842 * zoomed)).toBeLessThanOrEqual(PHONE_MAX_CANVAS_PIXELS);
+    // still drawn at ~1.6 device px per CSS px: sharper than a 1x screen
+    expect(zoomed / ((400 / 595) * 3)).toBeGreaterThan(1.5);
   });
 
   it("draws nothing for a page with no size", () => {

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { type ReadingDir, readDirection } from "../cvDirectionUtils";
-import { NO_EDGES, paneEdges, sameEdges } from "../cvScrollUtils";
+import { NO_EDGES, pageScrollTop, paneEdges, sameEdges } from "../cvScrollUtils";
 import {
   anchorScroll,
   readingStart,
@@ -23,6 +23,13 @@ import type { PDFDocumentProxy } from "../pdfjsLoader";
 const CURRENT_PAGE_MARGIN = "-49.5% 0px -49.5% 0px";
 /** Pages this far (px) below the visible area are drawn ahead of the scroll. */
 const PRERENDER_MARGIN_PX = 600;
+/**
+ * Pages further than this (px) from the visible area give their bitmap back, and are drawn again when
+ * they come near: a 10-page CV read to the end holds a few pages' canvases, not ten (a zoomed page can
+ * be 20-130 MB, and a phone's tab dies well before that adds up). Wider than the prerender margin, so a
+ * page scrolled just past is not dropped and drawn again on the way back.
+ */
+const KEEP_MARGIN_PX = 2400;
 const FADE_MS = 150;
 /** A burst of zoom steps (clicks, a wheel spin) is drawn once, at the level it ends on. */
 const REDRAW_DEBOUNCE_MS = 150;
@@ -44,6 +51,11 @@ interface Slot {
   task: { cancel: () => void } | null;
   /** Within the prerender margin of the pane: drawn again when the zoom changes. */
   visible: boolean;
+}
+
+/** Moves the pane to a page (1-based): the phone reader's "previous" and "next". */
+export interface PdfNav {
+  goTo: (page: number) => void;
 }
 
 /** Frees a canvas's bitmap now rather than at GC: a zoomed page can hold 100+ MB. */
@@ -77,7 +89,8 @@ function toReadingStart(root: HTMLElement, docDir: ReadingDir) {
  * times after `load`, flashed on the sheet). The sheet stays paper-coloured until
  * page 1 is drawn, then the pages fade in over 150 ms; later pages are drawn as
  * they scroll into view. pdf.js and its worker are loaded here, on demand.
- * No text layer: "read full screen" opens the ResumeViewer for selecting text.
+ * No text layer: on a wide screen, "read full screen" opens the ResumeViewer (the browser's own PDF
+ * viewer) for selecting text; the phone reader (CvReader) is this sheet again, full screen.
  * `onFail` is called when pdf.js cannot open or draw the file.
  *
  * Zoom (`zoom`, 1 = fit width): the pages are laid out `zoom` times the pane's width and drawn again
@@ -92,6 +105,9 @@ function toReadingStart(root: HTMLElement, docDir: ReadingDir) {
  * top shows when page 1 ends), the edges with more CV beyond them fade (PaneFades), the scrollbar is
  * always shown, `onPage` reports the page at the pane's middle, and the first CV of a session that
  * overflows peeks once (useScrollCue).
+ *
+ * Memory: pages are drawn only near the visible area, and a page that scrolls far away (KEEP_MARGIN_PX)
+ * frees its canvas. `maxPixels` caps one page's canvas (the phone reader passes a phone's budget).
  */
 export default function PdfSheet({
   blob,
@@ -101,6 +117,8 @@ export default function PdfSheet({
   onFail,
   onReady,
   onPage,
+  maxPixels,
+  nav,
 }: {
   blob: Blob;
   title: string;
@@ -110,6 +128,10 @@ export default function PdfSheet({
   onReady?: () => void;
   /** The page at the pane's middle, and how many there are (called when either changes). */
   onPage?: (page: number, pages: number) => void;
+  /** The most device pixels one page's canvas may hold (default: `MAX_CANVAS_PIXELS`). */
+  maxPixels?: number;
+  /** Set once the pages are laid out: moves the pane to a page. */
+  nav?: RefObject<PdfNav | null>;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const pages = useRef<HTMLDivElement>(null);
@@ -126,6 +148,12 @@ export default function PdfSheet({
   const failRef = useRef(onFail);
   const onReadyRef = useRef(onReady);
   const onPageRef = useRef(onPage);
+  const maxPixelsRef = useRef(maxPixels);
+  const navRef = useRef(nav);
+  useEffect(() => {
+    maxPixelsRef.current = maxPixels;
+    navRef.current = nav;
+  }, [maxPixels, nav]);
   useEffect(() => {
     failRef.current = onFail;
     onReadyRef.current = onReady;
@@ -169,6 +197,7 @@ export default function PdfSheet({
     let task: { destroy: () => Promise<void> } | null = null;
     let observer: IntersectionObserver | null = null;
     let pageObserver: IntersectionObserver | null = null;
+    let keepObserver: IntersectionObserver | null = null;
     const slots: Slot[] = [];
 
     /** Draws the page at the current zoom, unless it is already drawn (or being drawn) at that scale. */
@@ -185,6 +214,7 @@ export default function PdfSheet({
         paneWidth: scroller.current?.clientWidth || pages.current?.clientWidth || 0,
         zoom: zoomRef.current,
         dpr: window.devicePixelRatio || 1,
+        maxPixels: maxPixelsRef.current,
       });
       if (scale === slot.wanted) return;
       slot.task?.cancel();
@@ -321,6 +351,39 @@ export default function PdfSheet({
           { root, rootMargin: CURRENT_PAGE_MARGIN },
         );
         if (slots.length > 1) slots.forEach((s) => pageObserver?.observe(s.el));
+
+        // A page far from view gives its bitmap back (its box keeps its size, so nothing moves); the
+        // draw observer above draws it again as it comes near.
+        keepObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) continue;
+              const slot = slots.find((s) => s.el === entry.target);
+              if (!slot || slot.scale === null) continue;
+              slot.task?.cancel();
+              slot.task = null;
+              slot.wanted = null;
+              slot.scale = null;
+              release(slot.canvas);
+            }
+          },
+          { root, rootMargin: `${KEEP_MARGIN_PX}px 0px` },
+        );
+        if (slots.length > 1) slots.forEach((s) => keepObserver?.observe(s.el));
+
+        if (navRef.current) {
+          navRef.current.current = {
+            goTo: (n) => {
+              const slot = slots[Math.min(Math.max(n, 1), slots.length) - 1];
+              if (!slot) return;
+              root.scrollTop = pageScrollTop({
+                pageTop: slot.el.getBoundingClientRect().top,
+                paneTop: root.getBoundingClientRect().top + root.clientTop,
+                scrollTop: root.scrollTop,
+              });
+            },
+          };
+        }
         redraw.current = () =>
           slots
             .filter((s) => s.visible)
@@ -340,6 +403,8 @@ export default function PdfSheet({
       });
       observer?.disconnect();
       pageObserver?.disconnect();
+      keepObserver?.disconnect();
+      if (navRef.current) navRef.current.current = null;
       host?.replaceChildren();
       void task?.destroy();
     };
