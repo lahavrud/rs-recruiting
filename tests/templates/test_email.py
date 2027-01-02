@@ -176,6 +176,26 @@ def test_subject_and_text_match_snapshot(name, frozen_layout):
     assert got == path.read_text(encoding="utf-8")
 
 
+_HR_STYLE = re.compile(r'<div class="hr" style="([^"]*)"')
+# Declarations that set the top border; the last one in a style attribute wins.
+_TOP_BORDER = {"border", "border-top", "border-width", "border-style"}
+
+
+@pytest.mark.parametrize("name", sorted(SNAPSHOT_CASES))
+def test_every_divider_draws_its_line_after_inlining(name, frozen_layout):
+    """The last top-border declaration of each inlined .hr is a visible
+    border-top: a `border:0` after it erased every divider (#1362)."""
+    styles = _HR_STYLE.findall(SNAPSHOT_CASES[name]().html)
+    assert styles, "every email has at least the footer divider"
+    for style in styles:
+        decls = [d.split(":", 1) for d in style.split(";") if ":" in d]
+        top = [(p.strip(), v.strip()) for p, v in decls if p.strip() in _TOP_BORDER]
+        assert top, style
+        prop, value = top[-1]
+        assert prop == "border-top", style
+        assert re.fullmatch(r"1px solid #[0-9A-Fa-f]{3,6}", value), style
+
+
 def test_build_invite_email_contains_url():
     url = "https://example.com/register?token=abc123"
     email = build_invite_email(url)
