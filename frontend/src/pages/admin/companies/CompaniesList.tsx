@@ -219,20 +219,13 @@ export default function CompaniesList() {
       <CreateCompanyDialog
         open={isCreating}
         onClose={() => setIsCreating(false)}
+        onSubmit={companies.create}
         onCreated={(profile) => {
           setIsCreating(false);
           navigate(`/admin/companies/${profile.id}`);
         }}
       />
-      <InviteFormDialog
-        open={isInviting}
-        onClose={() => setIsInviting(false)}
-        onCreated={(invite) => {
-          setIsInviting(false);
-          invites.prepend(invite);
-          companies.reloadCounts();
-        }}
-      />
+      <InviteFormDialog open={isInviting} onClose={() => setIsInviting(false)} onSubmit={invites.create} />
     </div>
   );
 }
