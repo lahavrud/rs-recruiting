@@ -27,14 +27,12 @@ from rs_shared.services.admin.candidates import (
     admin_tombstone_candidate,
     get_candidate,
     list_candidate_activity,
-    list_candidates,
     purge_expired_candidates,
 )
 from rs_shared.services.admin.jobs import update_job
 from rs_shared.services.exceptions import (
     CandidateAlreadyDeletedError,
     CandidateNotFoundError,
-    InvalidCursorError,
 )
 from rs_shared.services.utils.candidate_profiles import lock_candidate_profile
 from tests.conftest import (
@@ -43,255 +41,6 @@ from tests.conftest import (
     recorded_sql,
     wait_for_lock_waiter,
 )
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_empty(session: AsyncSession):
-    """Returns an empty page when no candidates exist."""
-    page = await list_candidates(session)
-    assert page.items == []
-    assert page.next_cursor is None
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_returns_all(
-    session: AsyncSession,
-    candidate_profile: CandidateProfile,
-):
-    """Returns all candidates with correct fields when below the page size."""
-    page = await list_candidates(session)
-    assert len(page.items) == 1
-    assert page.items[0].id == candidate_profile.id
-    assert page.items[0].email == candidate_profile.email
-    assert page.next_cursor is None
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_ordered_newest_first(session: AsyncSession):
-    """Candidates are returned newest-first within a page."""
-    first = CandidateProfile(
-        full_name="First", email="first@test.com", phone="050-1111111"
-    )
-    second = CandidateProfile(
-        full_name="Second", email="second@test.com", phone="050-2222222"
-    )
-    session.add(first)
-    session.add(second)
-    await session.commit()
-
-    page = await list_candidates(session)
-    assert [item.email for item in page.items] == [
-        "second@test.com",
-        "first@test.com",
-    ]
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_paginates_with_cursor(session: AsyncSession):
-    """A multi-page traversal returns each candidate exactly once."""
-    base = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    for i in range(25):
-        session.add(
-            CandidateProfile(
-                full_name=f"User {i:02d}",
-                email=f"user{i:02d}@test.com",
-                phone="050-0000000",
-                created_at=base + timedelta(minutes=i),
-            )
-        )
-    await session.commit()
-
-    seen: list[str] = []
-    cursor: str | None = None
-    pages = 0
-    while True:
-        pages += 1
-        assert pages <= 5  # safety cap (25 / 10 → 3 pages, generous bound)
-        page = await list_candidates(session, cursor=cursor, limit=10)
-        seen.extend(item.email for item in page.items)
-        if page.next_cursor is None:
-            break
-        cursor = page.next_cursor
-
-    assert len(seen) == 25
-    assert len(set(seen)) == 25  # no duplicates across pages
-    # Newest first across the entire traversal
-    assert seen[0] == "user24@test.com"
-    assert seen[-1] == "user00@test.com"
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_sort_by_name_orders_alphabetically(
-    session: AsyncSession,
-):
-    """`sort="name"` orders by full_name, default direction descending."""
-    session.add_all(
-        [
-            CandidateProfile(
-                full_name="Alice", email="alice@test.com", phone="050-1111111"
-            ),
-            CandidateProfile(
-                full_name="Bob", email="bob@test.com", phone="050-2222222"
-            ),
-        ]
-    )
-    await session.commit()
-
-    page = await list_candidates(session, sort="name")
-    assert [item.full_name for item in page.items] == ["Bob", "Alice"]
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_sort_by_name_order_asc(session: AsyncSession):
-    """`order="asc"` reverses the direction."""
-    session.add_all(
-        [
-            CandidateProfile(
-                full_name="Alice", email="alice@test.com", phone="050-1111111"
-            ),
-            CandidateProfile(
-                full_name="Bob", email="bob@test.com", phone="050-2222222"
-            ),
-        ]
-    )
-    await session.commit()
-
-    page = await list_candidates(session, sort="name", order="asc")
-    assert [item.full_name for item in page.items] == ["Alice", "Bob"]
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_paginates_with_cursor_sorted_by_name(
-    session: AsyncSession,
-):
-    """A multi-page traversal sorted by name returns each candidate once."""
-    names = [f"User{i:02d}" for i in range(25)]
-    session.add_all(
-        [
-            CandidateProfile(
-                full_name=name, email=f"{name.lower()}@test.com", phone="050-0000000"
-            )
-            for name in names
-        ]
-    )
-    await session.commit()
-
-    seen: list[str] = []
-    cursor: str | None = None
-    pages = 0
-    while True:
-        pages += 1
-        assert pages <= 5
-        page = await list_candidates(
-            session, cursor=cursor, limit=10, sort="name", order="asc"
-        )
-        seen.extend(item.full_name for item in page.items)
-        if page.next_cursor is None:
-            break
-        cursor = page.next_cursor
-
-    assert seen == sorted(names)
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_cursor_rejects_sort_change(session: AsyncSession):
-    """A cursor minted under one sort can't be replayed against another."""
-    session.add_all(
-        [
-            CandidateProfile(
-                full_name=f"User{i:02d}",
-                email=f"user{i:02d}@test.com",
-                phone="050-0000000",
-            )
-            for i in range(15)
-        ]
-    )
-    await session.commit()
-
-    page = await list_candidates(session, limit=10, sort="created_at")
-    assert page.next_cursor is not None
-
-    with pytest.raises(InvalidCursorError):
-        await list_candidates(session, cursor=page.next_cursor, sort="name")
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_filters_by_q_case_insensitive(session: AsyncSession):
-    """`q` substring-matches name/email/phone, case-insensitively."""
-    session.add_all(
-        [
-            CandidateProfile(
-                full_name="Dana Cohen", email="dana@test.com", phone="0501112233"
-            ),
-            CandidateProfile(
-                full_name="Yossi Levi", email="yossi@test.com", phone="0509998877"
-            ),
-        ]
-    )
-    await session.commit()
-
-    page = await list_candidates(session, q="DANA")
-    assert [item.email for item in page.items] == ["dana@test.com"]
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_filters_by_q_matches_phone(session: AsyncSession):
-    """`q` also matches against the phone column."""
-    session.add_all(
-        [
-            CandidateProfile(
-                full_name="Dana Cohen", email="dana@test.com", phone="0501112233"
-            ),
-            CandidateProfile(
-                full_name="Yossi Levi", email="yossi@test.com", phone="0509998877"
-            ),
-        ]
-    )
-    await session.commit()
-
-    page = await list_candidates(session, q="9998877")
-    assert [item.email for item in page.items] == ["yossi@test.com"]
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_q_matches_phone_digits_only(session: AsyncSession):
-    """A phone typed with separators or +972 finds the number stored either way."""
-    session.add_all(
-        [
-            CandidateProfile(
-                full_name="Dana Cohen", email="dana@test.com", phone="0501112233"
-            ),
-            CandidateProfile(
-                full_name="Yossi Levi", email="yossi@test.com", phone="+972-50-9998877"
-            ),
-        ]
-    )
-    await session.commit()
-
-    for q, email in [
-        ("050-111 2233", "dana@test.com"),
-        ("+972 50 111 2233", "dana@test.com"),
-        ("050-999-8877", "yossi@test.com"),
-    ]:
-        page = await list_candidates(session, q=q)
-        assert [item.email for item in page.items] == [email], q
-    # Too few digits to be a phone search.
-    assert (await list_candidates(session, q="050")).items == []
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_blank_q_returns_all(session: AsyncSession):
-    """A blank/whitespace `q` is treated as no filter."""
-    session.add(
-        CandidateProfile(
-            full_name="Dana Cohen", email="dana@test.com", phone="0501112233"
-        )
-    )
-    await session.commit()
-
-    page = await list_candidates(session, q="   ")
-    assert len(page.items) == 1
-
 
 # ── get_candidate ─────────────────────────────────────────────────────────────
 
@@ -484,82 +233,17 @@ async def test_list_candidate_activity_empty(
     assert page.next_cursor is None
 
 
-# ── list_candidates — new filter params ─────────────────────────────────────
+# ── the admin read's derived fields ──────────────────────────────────────────
 
 
 @pytest.mark.asyncio
-async def test_list_candidates_excludes_deleted_by_default(session: AsyncSession):
-    """Tombstoned profiles are hidden from the default listing."""
-    from datetime import datetime, timezone
-
-    live = CandidateProfile(full_name="Live", email="live@test.com")
-    dead = CandidateProfile(
-        full_name="[מחוק]",
-        email="dead@deleted",
-        deleted_at=datetime.now(timezone.utc),
-    )
-    session.add_all([live, dead])
+async def test_get_candidate_includes_admin_fields(session: AsyncSession):
+    """The read carries the ``has_account`` / ``is_deleted`` derived fields."""
+    profile = CandidateProfile(full_name="Test", email="admin_fields@test.com")
+    session.add(profile)
     await session.commit()
 
-    page = await list_candidates(session)
-    emails = [item.email for item in page.items]
-    assert "live@test.com" in emails
-    assert "dead@deleted" not in emails
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_include_deleted_shows_tombstones(session: AsyncSession):
-    """``include_deleted=True`` surfaces tombstoned profiles."""
-    from datetime import datetime, timezone
-
-    dead = CandidateProfile(
-        full_name="[מחוק]",
-        email="shown@deleted",
-        deleted_at=datetime.now(timezone.utc),
-    )
-    session.add(dead)
-    await session.commit()
-
-    page = await list_candidates(session, include_deleted=True)
-    emails = [item.email for item in page.items]
-    assert "shown@deleted" in emails
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_has_account_filter(session: AsyncSession):
-    """``has_account=True`` returns only profiles with a linked User."""
-    user = User(
-        email="linked@test.com",
-        hashed_password="hashed",
-        role=UserRole.CANDIDATE,
-        is_active=True,
-    )
-    session.add(user)
-    await session.flush()
-    linked = CandidateProfile(
-        user_id=user.id, full_name="Linked", email="linked@test.com"
-    )
-    anon = CandidateProfile(full_name="Anon", email="anon@test.com")
-    session.add_all([linked, anon])
-    await session.commit()
-
-    only_linked = await list_candidates(session, has_account=True)
-    assert all(item.has_account for item in only_linked.items)
-    assert all(item.email == "linked@test.com" for item in only_linked.items)
-
-    only_anon = await list_candidates(session, has_account=False)
-    assert all(not item.has_account for item in only_anon.items)
-    assert all(item.email == "anon@test.com" for item in only_anon.items)
-
-
-@pytest.mark.asyncio
-async def test_list_candidates_items_include_admin_fields(session: AsyncSession):
-    """Response items carry the ``has_account`` / ``is_deleted`` derived fields."""
-    session.add(CandidateProfile(full_name="Test", email="admin_fields@test.com"))
-    await session.commit()
-
-    page = await list_candidates(session)
-    item = next(i for i in page.items if i.email == "admin_fields@test.com")
+    item = await get_candidate(profile.id, session)
     assert item.has_account is False
     assert item.is_deleted is False
     assert item.user_email is None

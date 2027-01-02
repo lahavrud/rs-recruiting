@@ -1,7 +1,6 @@
 """Admin service functions for candidate management."""
 
 import logging
-from typing import Literal
 
 from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,22 +17,16 @@ from rs_shared.models import Application, AuditLog, CandidateProfile, Job, User
 from rs_shared.schemas import (
     CandidateActivityEvent,
     CandidateAdminDetail,
-    CandidateAdminRead,
 )
 from rs_shared.services.admin._candidate_reads import (
     SELECTIN_USER,
     to_admin_detail,
-    to_admin_read,
 )
 from rs_shared.services.admin._candidates_purge import (
     CANDIDATE_RETENTION_DAYS as CANDIDATE_RETENTION_DAYS,
 )
 from rs_shared.services.admin._candidates_purge import (
     purge_expired_candidates as purge_expired_candidates,
-)
-from rs_shared.services.admin._filters import (
-    candidate_matches_search,
-    candidate_not_deleted,
 )
 from rs_shared.services.exceptions import (
     CandidateAlreadyDeletedError,
@@ -52,59 +45,6 @@ from rs_shared.services.utils.resume_upload import (
 )
 
 _logger = logging.getLogger(__name__)
-
-
-async def list_candidates(
-    session: AsyncSession,
-    *,
-    cursor: str | None = None,
-    limit: int | None = None,
-    q: str | None = None,
-    sort: Literal["name", "created_at"] = "created_at",
-    order: Literal["asc", "desc"] = "desc",
-    has_account: bool | None = None,
-    include_deleted: bool = False,
-) -> CursorPage[CandidateAdminRead]:
-    """Return one page of candidate profiles, sorted by `sort`/`order`.
-
-    `q`, when given, case-insensitively substring-matches name/email/phone.
-    `has_account`, when set, filters by account presence (user_id NOT NULL).
-    `include_deleted`, when False (default), excludes tombstoned profiles.
-    """
-    page_size = clamp_limit(limit)
-    base = select(CandidateProfile).options(SELECTIN_USER)
-    if not include_deleted:
-        base = base.where(candidate_not_deleted())
-    if has_account is True:
-        base = base.where(
-            CandidateProfile.user_id.is_not(None)  # pyright: ignore[reportArgumentType]
-        )
-    elif has_account is False:
-        base = base.where(
-            CandidateProfile.user_id.is_(None)  # pyright: ignore[reportArgumentType]
-        )
-    if q and q.strip():
-        base = base.where(candidate_matches_search(q.strip()))
-    sort_col = (
-        CandidateProfile.full_name if sort == "name" else CandidateProfile.created_at
-    )
-    query = apply_cursor(
-        base,
-        sort_col=sort_col,  # pyright: ignore[reportArgumentType]
-        id_col=CandidateProfile.id,  # pyright: ignore[reportArgumentType]
-        cursor=cursor,
-        limit=page_size,
-        sort_key=sort,
-        direction=order,
-    )
-    rows = list((await session.execute(query)).scalars().all())
-    return build_cursor_page(
-        rows,
-        serializer=to_admin_read,
-        cursor_key=lambda c: (c.full_name if sort == "name" else c.created_at, c.id),
-        limit=page_size,
-        sort_key=sort,
-    )
 
 
 async def get_candidate(

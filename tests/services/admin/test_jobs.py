@@ -22,13 +22,11 @@ from rs_shared.services.admin.jobs import (
     admin_create_job,
     delete_job,
     get_admin_job,
-    list_jobs,
     update_job,
 )
 from rs_shared.services.admin.jobs_workflow import approve_job, reject_job
 from rs_shared.services.exceptions import (
     CompanyNotFoundError,
-    InvalidCursorError,
     JobNotFoundError,
 )
 from tests.conftest import audit_rows
@@ -662,134 +660,6 @@ async def test_admin_create_job_as_closed_stamps_closed_at(
     job = await session.get(Job, created.id)
     assert job is not None
     assert job.closed_at is not None
-
-
-# ── list_jobs ─────────────────────────────────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_list_jobs_filters_by_status(
-    session: AsyncSession, company_with_user: CompanyProfile
-):
-    base = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    for i, status in enumerate(
-        [JobStatus.PUBLISHED, JobStatus.PUBLISHED, JobStatus.CLOSED]
-    ):
-        session.add(
-            Job(
-                company_id=company_with_user.id,
-                title=f"Role {i}",
-                short_description="Short blurb for testing.",
-                description="x",
-                requirements=[{"text": "x"}, {"text": "Req 2"}, {"text": "Req 3"}],
-                location="x",
-                status=status,
-                created_at=base + timedelta(minutes=i),
-                salary_min=15000,
-                salary_max=25000,
-            )
-        )
-    await session.commit()
-
-    page = await list_jobs(session, status=JobStatus.PUBLISHED)
-    assert {item.title for item in page.items} == {"Role 0", "Role 1"}
-    assert page.next_cursor is None
-
-
-@pytest.mark.asyncio
-async def test_list_jobs_paginates_through_all(
-    session: AsyncSession, company_with_user: CompanyProfile
-):
-    base = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    for i in range(15):
-        session.add(
-            Job(
-                company_id=company_with_user.id,
-                title=f"Role {i:02d}",
-                short_description="Short blurb for testing.",
-                description="x",
-                requirements=[{"text": "x"}, {"text": "Req 2"}, {"text": "Req 3"}],
-                location="x",
-                status=JobStatus.PUBLISHED,
-                created_at=base + timedelta(minutes=i),
-                salary_min=15000,
-                salary_max=25000,
-            )
-        )
-    await session.commit()
-
-    seen: list[str] = []
-    cursor: str | None = None
-    while True:
-        page = await list_jobs(session, cursor=cursor, limit=5)
-        seen.extend(item.title for item in page.items)
-        if page.next_cursor is None:
-            break
-        cursor = page.next_cursor
-
-    assert len(seen) == 15
-    assert len(set(seen)) == 15
-    # newest-first: last-created (Role 14) appears first
-    assert seen[0] == "Role 14"
-    assert seen[-1] == "Role 00"
-
-
-@pytest.mark.asyncio
-async def test_list_jobs_sort_by_name(
-    session: AsyncSession, company_with_user: CompanyProfile
-):
-    """`sort="name"` orders by title."""
-    for title in ["Charlie Role", "Alpha Role", "Bravo Role"]:
-        session.add(
-            Job(
-                company_id=company_with_user.id,
-                title=title,
-                short_description="Short blurb for testing.",
-                description="x",
-                requirements=[{"text": "x"}, {"text": "Req 2"}, {"text": "Req 3"}],
-                location="x",
-                status=JobStatus.PUBLISHED,
-                salary_min=15000,
-                salary_max=25000,
-            )
-        )
-    await session.commit()
-
-    page = await list_jobs(session, sort="name", order="asc")
-    assert [item.title for item in page.items] == [
-        "Alpha Role",
-        "Bravo Role",
-        "Charlie Role",
-    ]
-
-
-@pytest.mark.asyncio
-async def test_list_jobs_cursor_rejects_sort_change(
-    session: AsyncSession, company_with_user: CompanyProfile
-):
-    base = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    for i in range(15):
-        session.add(
-            Job(
-                company_id=company_with_user.id,
-                title=f"Role {i:02d}",
-                short_description="Short blurb for testing.",
-                description="x",
-                requirements=[{"text": "x"}, {"text": "Req 2"}, {"text": "Req 3"}],
-                location="x",
-                status=JobStatus.PUBLISHED,
-                created_at=base + timedelta(minutes=i),
-                salary_min=15000,
-                salary_max=25000,
-            )
-        )
-    await session.commit()
-
-    page = await list_jobs(session, limit=10, sort="created_at")
-    assert page.next_cursor is not None
-
-    with pytest.raises(InvalidCursorError):
-        await list_jobs(session, cursor=page.next_cursor, sort="name")
 
 
 # ── audit ─────────────────────────────────────────────────────────────────────
