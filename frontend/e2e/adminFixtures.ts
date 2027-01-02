@@ -89,3 +89,55 @@ export const CANDIDATES = {
   ],
   next_cursor: null,
 };
+
+/** One person's page (`/admin/candidates/1`): the profile, one application with a note, and a long-ish history. */
+export const PERSON = {
+  id: 1,
+  full_name: "דנה לוי",
+  email: "candidate1@example.com",
+  phone: "0500000000",
+  resume_path: "resumes/dana.pdf",
+  resume_summary: "מנהלת אחזקה עם שמונה שנות ניסיון במגדלי משרדים.",
+  linkedin_url: null,
+  created_at: NOW,
+  last_activity: NOW,
+  deleted_at: null,
+  is_deleted: false,
+  has_account: true,
+};
+
+export const PERSON_APPLICATIONS = {
+  items: [
+    {
+      id: 10,
+      job_id: 1,
+      candidate_id: 1,
+      status: "PENDING_CONTACT",
+      resume_path: null,
+      created_at: NOW,
+      updated_at: NOW,
+      job: { id: 1, title: "מנהל אחזקה", company_id: 1, company_name: "אלפא נכסים" },
+      candidate: PERSON,
+    },
+  ],
+  next_cursor: null,
+};
+
+export const PERSON_NOTES = [
+  { id: 1, application_id: 10, author_user_id: 1, author_email: "admin@example.com", body: "שוחחנו, מתאימה למשרה.", is_legacy: false, created_at: NOW, edited_at: null },
+];
+
+export const PERSON_HISTORY = {
+  items: Array.from({ length: 30 }, (_, i) => ({
+    id: i + 1,
+    action: i % 3 === 0 ? "candidate.consent" : i % 3 === 1 ? "candidate.resume_view" : "application.status_change",
+    actor_user_id: null,
+    created_at: NOW,
+    detail: i % 3 === 2 ? "PENDING_ADMIN_REVIEW->PENDING_CONTACT" : null,
+    ip_address: null,
+    target_id: 1,
+    target_type: "CandidateProfile",
+    job_title: i % 3 === 2 ? "מנהל אחזקה" : null,
+  })),
+  next_cursor: null,
+};

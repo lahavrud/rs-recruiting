@@ -21,16 +21,20 @@ export default function ReplaceResume({
   app,
   hasResume,
   onReplaced,
+  rowName,
 }: {
   app: ApplicationWithDetails;
   hasResume: boolean;
   onReplaced: (app: ApplicationWithDetails) => void;
+  /** Where several show at once (one person's applications), what tells this one apart: the job. */
+  rowName?: string;
 }) {
-  const { t } = useTranslation("admin");
+  const { t } = useTranslation(["admin", "common"]);
   const toast = useToast();
   const announce = useAnnounce();
   const input = useRef<HTMLInputElement>(null);
   const { replace, pending, errorKey } = useReplaceResume(app.id, onReplaced);
+  const label = hasResume ? t("admin:jobPage.cvReplace.replace") : t("admin:jobPage.cvReplace.upload");
 
   async function onPick(file: File | undefined) {
     if (input.current) input.current.value = "";
@@ -42,8 +46,11 @@ export default function ReplaceResume({
     }
   }
 
+  // `relative` anchors the sr-only input (absolute) here. Without a positioned ancestor it is
+  // placed against the page, past <main>'s scroll box, and stretched the document: on a long
+  // person page the whole shell, header included, scrolled away under <main>.
   return (
-    <div className="mt-2 -mx-3">
+    <div className="relative mt-2 -mx-3">
       <input
         ref={input}
         type="file"
@@ -55,6 +62,8 @@ export default function ReplaceResume({
       />
       <Button
         type="button"
+        // The visible text first, then the row's name (label in name).
+        aria-label={rowName ? t("common:labelFor", { label, name: rowName }) : undefined}
         variant="quiet"
         size="control-sm"
         pending={pending}
@@ -62,7 +71,7 @@ export default function ReplaceResume({
         onClick={() => input.current?.click()}
       >
         <Icon name="upload" />
-        {hasResume ? t("admin:jobPage.cvReplace.replace") : t("admin:jobPage.cvReplace.upload")}
+        {label}
       </Button>
       {errorKey && (
         <p role="alert" className="px-3 pt-1 text-small text-fg">

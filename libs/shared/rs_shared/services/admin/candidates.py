@@ -17,10 +17,12 @@ from rs_shared.core.services.storage import StorageProvider, get_storage_provide
 from rs_shared.models import Application, AuditLog, CandidateProfile, Job, User
 from rs_shared.schemas import (
     CandidateActivityEvent,
+    CandidateAdminDetail,
     CandidateAdminRead,
 )
 from rs_shared.services.admin._candidate_reads import (
     SELECTIN_USER,
+    to_admin_detail,
     to_admin_read,
 )
 from rs_shared.services.admin._candidates_purge import (
@@ -105,7 +107,9 @@ async def list_candidates(
     )
 
 
-async def get_candidate(candidate_id: int, session: AsyncSession) -> CandidateAdminRead:
+async def get_candidate(
+    candidate_id: int, session: AsyncSession
+) -> CandidateAdminDetail:
     candidate = await get_by_id_or_raise(
         session,
         CandidateProfile,
@@ -113,7 +117,7 @@ async def get_candidate(candidate_id: int, session: AsyncSession) -> CandidateAd
         lambda pk: CandidateNotFoundError(f"Candidate {pk} not found"),
         options=[SELECTIN_USER],
     )
-    return to_admin_read(candidate)
+    return await to_admin_detail(session, candidate)
 
 
 async def list_candidate_activity(

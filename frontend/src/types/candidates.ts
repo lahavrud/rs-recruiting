@@ -51,6 +51,14 @@ export interface CandidateAdminRead {
 }
 
 /**
+ * Mirrors backend CandidateAdminDetail (`GET /api/admin/candidates/:id`): the admin read plus the
+ * person's last activity, dated by the candidates list's definition so the page and the row agree.
+ */
+export interface CandidateAdminDetail extends CandidateAdminRead {
+  last_activity: string;
+}
+
+/**
  * Form input shape for the application form — client-only. Submitted as
  * multipart/form-data to POST /api/candidates/apply (the file is handled
  * separately as File | null), so it has no standalone backend schema.

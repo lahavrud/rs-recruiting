@@ -1,4 +1,5 @@
-"""What dates a person on the admin candidates page: their latest activity.
+"""What dates a person in the admin: their latest activity, on the candidates
+list's rows and on the person page alike (one definition, so they agree).
 
 "Activity" is something that happened in the person's record or application
 flow (decided 2026-12-28): their sign-up, a change to one of their applications
@@ -11,6 +12,7 @@ Split out of ``candidate_list.py`` to keep it under the 300-line cap.
 from datetime import datetime
 
 from sqlalchemy import ColumnElement, Select, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.models import Application, ApplicationNote, AuditLog, CandidateProfile
 
@@ -88,3 +90,16 @@ def join_activity(stmt: Select) -> Select:
             activity.c.candidate_id == CandidateProfile.id,  # pyright: ignore[reportArgumentType]
         )
     return stmt
+
+
+async def last_activity_at(session: AsyncSession, candidate_id: int) -> datetime:
+    """One person's last activity, as their list row shows it, in one statement.
+
+    The person page reads it (``GET /api/admin/candidates/{id}``). The filter on
+    the profile id reaches each aggregate through the join, so only that
+    person's rows are read.
+    """
+    stmt = join_activity(
+        select(last_activity_of()).where(CandidateProfile.id == candidate_id)  # pyright: ignore[reportArgumentType]
+    )
+    return (await session.execute(stmt)).scalar_one()

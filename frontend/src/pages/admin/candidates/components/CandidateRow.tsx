@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import RowMenu from "@/components/admin/patterns/RowMenu";
 import { DropdownMenuItem } from "@/components/ui/DropdownMenu";
 import Icon from "@/components/ui/Icon";
 import { interactive } from "@/design/interactive";
+import type { PersonEntryState } from "@/pages/admin/person/personUtils";
 import type { CandidateListRow } from "@/types/candidates";
 import { formatDateLong } from "@/utils/formatDate";
 
@@ -33,12 +34,14 @@ export default function CandidateRow({
   onErase: (row: CandidateListRow) => void;
 }) {
   const { t } = useTranslation(["admin", "common"]);
+  // The list's search and filters travel with the link, so the person page's back link returns here.
+  const entry: PersonEntryState = { listSearch: useLocation().search };
   return (
     <li className={`relative grid gap-y-3 border-b border-line py-4 ${interactive.overlay} wide:items-center ${CANDIDATE_COLS}`}>
       <div className="min-w-0 pe-10 wide:pe-0">
         {/* This link covers the row (the row opens the person). Only the controls in it (the
             application links, contacts and menu) sit above it; text and gaps open the row. */}
-        <Link to={`/admin/candidates/${row.id}`} className={`block ${interactive.cover}`}>
+        <Link to={`/admin/candidates/${row.id}`} state={entry} className={`block ${interactive.cover}`}>
           <span dir="auto" className={`text-lead font-medium ${row.is_deleted ? "text-fg-muted" : "text-fg"}`}>
             {row.full_name}
           </span>

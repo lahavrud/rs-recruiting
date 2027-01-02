@@ -281,7 +281,11 @@ export interface paths {
         };
         /**
          * Get Candidate Endpoint
-         * @description Fetch a single candidate profile by id.
+         * @description Fetch a single candidate profile by id, with their last activity.
+         *
+         *     `last_activity` is dated as on the candidates list: the sign-up, changes to
+         *     their applications, notes and their own audited actions, never an admin
+         *     viewing the record.
          */
         get: operations["get_candidate_endpoint_api_admin_candidates__candidate_id__get"];
         put?: never;
@@ -2419,6 +2423,56 @@ export interface components {
             target_type: string;
         };
         /**
+         * CandidateAdminDetail
+         * @description One person for the admin's person page: the admin read plus their last
+         *     activity, dated by the candidates list's own definition
+         *     (``services/admin/_candidate_activity``), so the page and the list row agree.
+         */
+        CandidateAdminDetail: {
+            /** Consent Given At */
+            consent_given_at: string | null;
+            /** Consent Policy Version */
+            consent_policy_version: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deleted At */
+            deleted_at?: string | null;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Has Account */
+            has_account: boolean;
+            /** Id */
+            id: number;
+            /** Is Deleted */
+            is_deleted: boolean;
+            /**
+             * Last Activity
+             * Format: date-time
+             */
+            last_activity: string;
+            /** Linkedin Url */
+            linkedin_url: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Resume Path */
+            resume_path: string | null;
+            /** Resume Summary */
+            resume_summary?: string | null;
+            /** Tos Accepted At */
+            tos_accepted_at: string | null;
+            /** Tos Version */
+            tos_version: string | null;
+            /** User Email */
+            user_email?: string | null;
+            /** User Is Active */
+            user_is_active?: boolean | null;
+        };
+        /**
          * CandidateAdminRead
          * @description Admin-only candidate profile read.
          *
@@ -4325,7 +4379,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CandidateAdminRead"];
+                    "application/json": components["schemas"]["CandidateAdminDetail"];
                 };
             };
             /** @description Validation Error */

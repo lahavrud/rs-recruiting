@@ -388,19 +388,22 @@ function isPublicShellPath(pathname: string): boolean {
   );
 }
 
-// Record workspaces (/admin/candidates/:id, the job page) are split panes —
+// The job page is a split pane —
 // the rail and the record pane each scroll independently so a long list
 // doesn't push the record content (or the rail itself) out of view. `<main>`
 // must give them a bounded height instead of being the page's scroll
 // container. The old record's address (/admin/applications/:id) shows the
-// job page's skeleton until it lands there, so it shares the layout. The bare
-// list views (/admin/candidates) are regular table pages and scroll with the page.
-// Only a page that has its own scrolling panes belongs here: <main> doesn't scroll
-// for these, so a plain page listed here is cut off at the screen's height. The
-// company page (/admin/companies/:id) is a plain page since #1313, and a long jobs
-// list on it could not be scrolled to while it was still listed.
+// job page's skeleton until it lands there, so it shares the layout. The
+// other admin pages (the candidates list and a person's page included) are plain pages and
+// scroll with the page. Only a page that has its own scrolling panes belongs here: <main>
+// doesn't scroll for these, so a plain page listed here is cut off at the screen's height.
 function isSplitPaneWorkspacePath(pathname: string): boolean {
-  return /^\/admin\/(candidates|applications|jobs)\/\d+$/.test(pathname);
+  return /^\/admin\/(applications|jobs)\/\d+$/.test(pathname);
+}
+
+/** A person's page, /admin/candidates/:id. */
+function isPersonPath(pathname: string): boolean {
+  return /^\/admin\/candidates\/\d+$/.test(pathname);
 }
 
 /* ── Shell ───────────────────────────────────────────────────────────────── */
@@ -446,11 +449,13 @@ function ShellContent({ children }: Props) {
   const isPublicShell = isPublicShellPath(pathname);
 
   if (isAuthenticated && !isPublicShell) {
-    // Strip a trailing numeric :id segment so a record route (e.g.
-    // /admin/candidates/123) shares its key with the list route
-    // (/admin/candidates) — switching between them shouldn't remount the
-    // page and lose list state/scroll position.
-    const pageKey = pathname.replace(/\/\d+$/, "");
+    // <main> is re-keyed when the page family changes, which remounts it at
+    // the top. A trailing numeric id is stripped so a record shares its list's
+    // key: the job page's split pane (/admin/jobs/43 -> /44) keeps its <main>
+    // between jobs. A person's page is a plain page with its own key, so it
+    // always opens at the top, even from a list scrolled far down (a kept
+    // <main> would carry that scrollTop over).
+    const pageKey = isPersonPath(pathname) ? pathname : pathname.replace(/\/\d+$/, "");
     const splitPane = isSplitPaneWorkspacePath(pathname);
     return (
       <>

@@ -6,7 +6,7 @@ import Icon from "@/components/ui/Icon";
 import { buttonClass } from "@/components/ui/interaction";
 import { formatDate } from "@/utils/formatDate";
 
-import { emailName, noteWhen, type NoteView } from "../notesUtils";
+import { noteAuthorLabel, noteWhen, type NoteView } from "../notesUtils";
 import { Tip } from "./ContactIcons";
 import NoteComposer from "./NoteComposer";
 import NoteFailure from "./NoteFailure";
@@ -59,13 +59,7 @@ export default function NoteItem({ note, mine, changeable, failure, onEdit, onAs
     setEditing(false);
     requestAnimationFrame(() => editButton.current?.focus({ preventScroll: true }));
   }
-  const author = mine
-    ? t("admin:jobPage.notes.me")
-    : note.author_email
-      ? emailName(note.author_email)
-      : note.is_legacy
-        ? null
-        : t("admin:jobPage.notes.formerAdmin");
+  const author = noteAuthorLabel(note, mine, t);
 
   return (
     <article

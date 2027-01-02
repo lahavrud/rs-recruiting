@@ -19,6 +19,7 @@ from rs_shared.enums import ApplicationStatus
 from rs_shared.models import User
 from rs_shared.schemas import (
     CandidateActivityEvent,
+    CandidateAdminDetail,
     CandidateAdminRead,
     CandidateListRow,
     CandidateSearchHit,
@@ -139,13 +140,18 @@ async def search_candidates_endpoint(
     return await search_candidates(session, q)
 
 
-@router.get("/candidates/{candidate_id}", response_model=CandidateAdminRead)
+@router.get("/candidates/{candidate_id}", response_model=CandidateAdminDetail)
 async def get_candidate_endpoint(
     candidate_id: int,
     current_admin: User = Depends(get_current_admin),
     session: AsyncSession = Depends(get_session),
-) -> CandidateAdminRead:
-    """Fetch a single candidate profile by id."""
+) -> CandidateAdminDetail:
+    """Fetch a single candidate profile by id, with their last activity.
+
+    `last_activity` is dated as on the candidates list: the sign-up, changes to
+    their applications, notes and their own audited actions, never an admin
+    viewing the record.
+    """
     try:
         return await get_candidate(candidate_id, session)
     except CandidateNotFoundError as e:

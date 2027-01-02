@@ -48,6 +48,22 @@ export function emailName(email: string): string {
   return at > 0 ? email.slice(0, at) : email;
 }
 
+/**
+ * Who wrote a note, as every notes list names them (the job page's and the person page's): the
+ * signed-in admin's own is "אני", another admin's is the name part of their email, a legacy note
+ * (carried over from the old notes field) names no one, because the migration leaves its author
+ * unknown whenever there was more than one admin, and otherwise the author's account is gone.
+ */
+export function noteAuthorLabel(
+  note: Pick<ApplicationNoteRead, "author_email" | "is_legacy">,
+  mine: boolean,
+  t: (key: string) => string,
+): string | null {
+  if (mine) return t("admin:jobPage.notes.me");
+  if (note.author_email) return emailName(note.author_email);
+  return note.is_legacy ? null : t("admin:jobPage.notes.formerAdmin");
+}
+
 /** Recent notes read relative ("לפני 3 שעות"), older ones as a short date. */
 export function noteWhen(iso: string, now = Date.now()): string {
   return now - new Date(iso).getTime() < RELATIVE_DAYS * DAY_MS ? formatTimeAgo(iso) : formatDate(iso);

@@ -21,6 +21,7 @@ from rs_shared.models import (
 )
 from rs_shared.schemas import JobAdminUpdate
 from rs_shared.services.admin.application_resume import replace_application_resume
+from rs_shared.services.admin.candidate_list import list_candidate_rows
 from rs_shared.services.admin.candidates import (
     CANDIDATE_RETENTION_DAYS,
     admin_tombstone_candidate,
@@ -308,6 +309,80 @@ async def test_get_candidate_returns_profile(
 async def test_get_candidate_not_found(session: AsyncSession):
     with pytest.raises(CandidateNotFoundError):
         await get_candidate(99999, session)
+
+
+async def _person_with_a_note_then_a_cv_view(
+    session: AsyncSession, job: Job, applications: int = 1
+) -> tuple[CandidateProfile, datetime]:
+    """A person who signed up 60 days ago, with notes on their applications 10
+    days ago and an admin opening their CV today. Returns the note's time."""
+    now = datetime.now(timezone.utc)
+    noted = now - timedelta(days=10)
+    person = CandidateProfile(
+        full_name="דנה",
+        email="dana-activity@test.com",
+        created_at=now - timedelta(days=60),
+    )
+    session.add(person)
+    await session.flush()
+    for i in range(applications):
+        app = Application(
+            job_id=job.id,
+            candidate_id=person.id,
+            status=ApplicationStatus.PENDING_CONTACT
+            if i == 0
+            else ApplicationStatus.WITHDRAWN,
+            created_at=now - timedelta(days=30),
+            updated_at=now - timedelta(days=30),
+        )
+        session.add(app)
+        await session.flush()
+        session.add(
+            ApplicationNote(application_id=app.id, body="שיחה", created_at=noted)
+        )
+    session.add(
+        AuditLog(
+            action="candidate.resume_view",
+            target_type="CandidateProfile",
+            target_id=person.id,
+            created_at=now,
+        )
+    )
+    await session.flush()
+    return person, noted
+
+
+@pytest.mark.asyncio
+async def test_get_candidate_dates_the_person_as_the_list_does(
+    session: AsyncSession, published_job: Job
+):
+    """The person page's "last activity" is the list row's: a note counts, an
+    admin opening the CV does not (_candidate_activity, decided 2026-12-28)."""
+    person, noted = await _person_with_a_note_then_a_cv_view(session, published_job)
+
+    fetched = await get_candidate(person.id, session)
+
+    assert fetched.last_activity == noted
+    [row] = (await list_candidate_rows(session, q="דנה")).items
+    assert row.id == person.id
+    assert fetched.last_activity == row.last_activity
+
+
+@pytest.mark.asyncio
+async def test_get_candidate_reads_last_activity_in_one_statement(
+    session: AsyncSession, published_job: Job
+):
+    """However many applications and notes a person has, the read is the profile,
+    its user and one activity statement: no query per application."""
+    person, _ = await _person_with_a_note_then_a_cv_view(
+        session, published_job, applications=4
+    )
+
+    with recorded_sql() as statements:
+        await get_candidate(person.id, session)
+
+    selects = [s for s in statements if s.upper().startswith("SELECT")]
+    assert len(selects) <= 3, selects
 
 
 # ── list_candidate_activity ────────────────────────────────────────────────────
