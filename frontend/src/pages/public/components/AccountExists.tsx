@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import EmptyState from "@/components/ui/EmptyState";
 import { buttonClass } from "@/components/ui/interaction";
 import SeoHead from "@/components/ui/SeoHead";
+import { setAuthPrefillEmail } from "@/utils/authPrefill";
 
 import { applyReturnPath } from "./applicationUtils";
 
@@ -35,9 +36,9 @@ export default function AccountExists({
 }: AccountExistsProps) {
   const { t } = useTranslation("publicJobs");
   const loginTo = `/login?redirect=${encodeURIComponent(applyReturnPath(jobId))}`;
-  // The address goes to the sign-in forms in router state, never in the URL:
-  // a query string reaches server logs and analytics page views.
-  const authState = { email };
+  // The address goes to the sign-in forms in memory (utils/authPrefill), never
+  // in the URL or router state: those reach logs, analytics and the dataLayer.
+  const handOverEmail = () => setAuthPrefillEmail(email);
 
   // The submit button the candidate pressed is gone: put focus on the new
   // page's heading, so a screen reader announces it instead of <body>.
@@ -73,12 +74,12 @@ export default function AccountExists({
           <div className="flex flex-col items-center gap-4">
             <Link
               to={loginTo}
-              state={authState}
+              onClick={handOverEmail}
               className={buttonClass({ variant: "primary", size: "md" })}
             >
               {t("publicJobs:accountExists.login")}
             </Link>
-            <Link to="/forgot-password" state={authState} className={secondaryCls}>
+            <Link to="/forgot-password" onClick={handOverEmail} className={secondaryCls}>
               {t("publicJobs:accountExists.forgotPassword")}
             </Link>
             <button type="button" onClick={onUseAnotherEmail} className={secondaryCls}>

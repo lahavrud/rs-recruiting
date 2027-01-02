@@ -1,7 +1,7 @@
-import { type ChangeEvent, type FormEvent, useState } from "react";
+import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
 import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
 import FieldError from "@/components/ui/FieldError";
@@ -11,6 +11,7 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { requestPasswordReset } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { apiErrorKey } from "@/utils/apiError";
+import { clearAuthPrefillEmail, peekAuthPrefillEmail } from "@/utils/authPrefill";
 import { focusFirstError } from "@/utils/focusFirstError";
 import { EMAIL_RE } from "@/utils/validators";
 
@@ -19,12 +20,11 @@ import AuthShell from "./components/AuthShell";
 export default function ForgotPasswordPage() {
   const { t } = useTranslation('auth');
   const { isAuthenticated } = useAuth();
-  // The apply form's "this address has an account" page passes the address in
-  // router state (never the URL), so it needn't be typed again.
-  const navState = useLocation().state as { email?: unknown } | null;
-  const [email, setEmail] = useState(() =>
-    typeof navState?.email === "string" ? navState.email.trim() : "",
-  );
+  // The apply form's "this address has an account" page hands the address over
+  // in memory (utils/authPrefill: never the URL or history state), so it needn't
+  // be typed again. Read once: a later visit starts empty.
+  const [email, setEmail] = useState(peekAuthPrefillEmail);
+  useEffect(clearAuthPrefillEmail, []);
   const [emailError, setEmailError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
