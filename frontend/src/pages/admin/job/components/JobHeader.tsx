@@ -49,7 +49,10 @@ export default function JobHeader({ jobId, title, company, companyId, location, 
           className={`-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-1.5 rounded-sm px-2 text-start ${interactiveRow}`}
         >
           {title ? (
-            <span className="min-w-0 text-title leading-snug font-semibold text-fg">{title}</span>
+            // The title is its own direction inside the RTL button, so "Senior Facilities Manager." keeps its period at its end.
+            <span className="min-w-0 text-title leading-snug font-semibold text-fg wrap-anywhere">
+              <span dir="auto">{title}</span>
+            </span>
           ) : (
             <Skeleton as="span" shape="line" className="h-6 w-40" />
           )}
@@ -57,7 +60,9 @@ export default function JobHeader({ jobId, title, company, companyId, location, 
         </button>
         {switcher && <JobSwitcher jobs={jobs} currentId={jobId} anchorRef={anchor} onClose={() => setSwitcher(false)} />}
       </div>
-      <p className="mt-0.5 min-h-5 text-body text-fg-muted">
+      {/* The company's name is isolated (CompanyName is dir="auto"), so "Acme Facilities Co." keeps its period
+          before the comma; a long word wraps inside the column. */}
+      <p className="mt-0.5 min-h-5 text-body text-fg-muted wrap-anywhere">
         {company &&
           (companyId != null ? (
             <Link to={`/admin/companies/${companyId}`} className={`-mx-1 rounded-sm px-1 hover:underline ${interactiveRow}`}>

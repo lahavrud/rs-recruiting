@@ -1,38 +1,4 @@
-import type { CandidateActivityEvent } from "@/types/audit";
 import type { ApplicationWithDetails, CandidateAdminRead } from "@/types/candidates";
-
-/** The audit action names the history can word; any other still reads ("unknown"). */
-const ACTION_KEYS: Record<string, string> = {
-  "candidate.consent": "consent",
-  "candidate.terms_accept": "termsAccept",
-  candidate_register_via_apply: "registerViaApply",
-  "candidate.delete": "delete",
-  "candidate.purge": "purge",
-  "candidate.resume_replace": "resumeReplace",
-  "candidate.resume_remove": "resumeRemove",
-  "candidate.data_export_request": "dataExportRequest",
-  "candidate.data_export_ready": "dataExportReady",
-  "candidate.data_export_download": "dataExportDownload",
-  "candidate.resume_view": "resumeView",
-  "candidate.profile_update": "profileUpdate",
-  "match.dismiss": "matchDismissed",
-  account_deletion_requested: "deletionRequested",
-  account_deleted: "accountDeleted",
-  "application.edit": "applicationEdited",
-  "application.resume_replace": "applicationResumeReplaced",
-  "application.delete": "applicationDeleted",
-  "application.notes_update": "applicationNotesUpdated",
-};
-
-export function historyLabelKey(event: Pick<CandidateActivityEvent, "action" | "detail">): string {
-  const name =
-    event.action === "application.create"
-      ? event.detail?.includes("source=push_match")
-        ? "applicationPushed"
-        : "applicationCreated"
-      : (ACTION_KEYS[event.action] ?? "unknown");
-  return `admin:person.history.actions.${name}`;
-}
 
 /** The CV an application was sent with; a legacy one has none of its own, so the profile's stands in. */
 export function applicationCv(app: Pick<ApplicationWithDetails, "resume_path">, person: Pick<CandidateAdminRead, "resume_path">) {

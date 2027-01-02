@@ -11,7 +11,6 @@ import { deleteCandidate, getCandidate, getCandidateActivity } from "@/services/
 import type { ApplicationWithDetails, CandidateAdminDetail } from "@/types/candidates";
 
 import AdminPersonPage from "../AdminPersonPage";
-import { historyLabelKey } from "../personUtils";
 
 vi.mock("@/services/adminCandidates", async (orig) => ({
   ...(await orig<typeof import("@/services/adminCandidates")>()),
@@ -169,7 +168,7 @@ describe("AdminPersonPage", () => {
     expect(await screen.findByText("אושרו תנאי השימוש")).toBeInTheDocument();
     expect(screen.getByText("ניתנה הסכמה לעיבוד הפרטים")).toBeInTheDocument();
     expect(screen.queryByText("עוד פעולות לא נטענו.")).toBeNull();
-    expect(getCandidateActivity).toHaveBeenLastCalledWith(person().id, { limit: 50, cursor: "c1" });
+    expect(getCandidateActivity).toHaveBeenLastCalledWith(person().id, { limit: 50, cursor: "c1" }, undefined);
   });
 
   it("names note authors as the job page does, with the email isolated from the date", async () => {
@@ -284,13 +283,5 @@ describe("AdminPersonPage", () => {
     // Not on the applications either: the phone is gone with the rest of the details.
     expect(screen.queryByRole("link", { name: /וואטסאפ/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "מחיקת הפרטים האישיים" })).toBeNull();
-  });
-});
-
-describe("personUtils", () => {
-  it("words a push-match create apart from a plain one, and an unknown action still reads", () => {
-    expect(historyLabelKey({ action: "application.create", detail: "source=push_match" })).toMatch(/applicationPushed$/);
-    expect(historyLabelKey({ action: "application.create", detail: null })).toMatch(/applicationCreated$/);
-    expect(historyLabelKey({ action: "zzz", detail: null })).toMatch(/unknown$/);
   });
 });
