@@ -100,6 +100,7 @@ export const PERSON = {
   resume_summary: "מנהלת אחזקה עם שמונה שנות ניסיון במגדלי משרדים.",
   linkedin_url: null,
   created_at: NOW,
+  last_activity: NOW,
   deleted_at: null,
   is_deleted: false,
   has_account: true,
