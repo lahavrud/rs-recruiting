@@ -58,7 +58,6 @@ const UI_UPWARD_LEGACY = ["src/components/ui/ResumeViewer.tsx", "src/components/
  * Each feature PR moves its files out of this list.
  */
 export const LEGACY_SERVICES = [
-  "src/pages/admin/MfaSetupPage.tsx",
   "src/pages/admin/components/ApplicationActivityPanel.tsx",
   "src/pages/admin/components/JobCreateDialog.tsx",
   "src/pages/admin/components/JobDialog.tsx",
@@ -98,7 +97,6 @@ export const LEGACY = [
   "src/components/ui/SignatureCanvas.tsx",
   "src/components/ui/Toaster.tsx",
   "src/components/ui/interaction.ts",
-  "src/pages/admin/MfaSetupPage.tsx",
   "src/pages/admin/components/ApplicationActivityPanel.tsx",
   "src/pages/admin/components/JobCreateDialog.tsx",
   "src/pages/admin/components/JobDialog.tsx",
