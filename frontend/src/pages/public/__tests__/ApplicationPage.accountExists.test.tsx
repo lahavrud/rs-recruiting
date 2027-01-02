@@ -16,7 +16,7 @@ import LoginPage from "@/pages/LoginPage";
 import ApplicationPage from "@/pages/public/ApplicationPage";
 import { UserRole } from "@/types/enums";
 import type { JobPublicRead } from "@/types/jobs";
-import { clearAuthPrefillEmail } from "@/utils/authPrefill";
+import { clearAuthPrefillEmail, peekAuthPrefillEmail } from "@/utils/authPrefill";
 
 const { mockSubmit, auth } = vi.hoisted(() => ({
   mockSubmit: vi.fn(),
@@ -150,7 +150,7 @@ describe("a guest whose address already has an account (409 email_already_regist
     const login = await screen.findByRole("link", {
       name: t("publicJobs:accountExists.login"),
     });
-    // The address travels in router state, never in the URL.
+    // The address is handed over in memory, never in the URL or router state.
     expect(login).toHaveAttribute("href", "/login?redirect=%2Fjobs%2F11%2Fapply");
     fireEvent.click(login);
 
@@ -194,6 +194,17 @@ describe("a guest whose address already has an account (409 email_already_regist
     // The reset page links back to sign-in; the address was already taken.
     fireEvent.click(screen.getByRole("link", { name: t("auth:forgotPassword.backToLogin") }));
     expect(await screen.findByLabelText(t("auth:login.emailLabel"))).toHaveValue("");
+  });
+
+  it("leaves nothing behind when the sign-in link opens in another tab", async () => {
+    await applyAndSubmit();
+
+    // A modified click opens a new tab, which can't see this tab's memory.
+    fireEvent.click(
+      await screen.findByRole("link", { name: t("publicJobs:accountExists.login") }),
+      { ctrlKey: true },
+    );
+    expect(peekAuthPrefillEmail()).toBe("");
   });
 
   it("can go back to the form, everything kept, to use another address", async () => {
