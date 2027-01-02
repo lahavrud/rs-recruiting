@@ -139,9 +139,14 @@ renders the public shell regardless of auth state.
   `useKeptInfiniteList(scope, …)` (`hooks/useListPlace.ts`; the candidates list today): its
   loaded rows, cursor and `<main>` offset are kept in memory per history entry (`location.key`)
   and restored only on a POP to that entry at the same address, with no request, the offset set
-  before the first paint. A PUSH (a nav link) or a filter (a REPLACE) starts at page 1. Memory,
-  not sessionStorage, so people's details stay out of storage (a reload starts over);
-  `resetListPlaces()` runs on logout and after a person's erase. The person page's "חזרה
+  before the first paint. A PUSH (a nav link) or a filter (a REPLACE) starts at page 1. A list
+  left before page 1 settled (loading, failed, or refetching for a new filter) keeps no place,
+  since seeding that would show a finished list that never fetches. Memory, not sessionStorage,
+  so people's details stay out of storage (a reload starts over); `resetListPlaces()` runs on
+  logout and after every erase (`erasePerson`, the search dialog's and the list's, and the person
+  page's own). Restored rows are as they were when the list was left, like the browser's
+  back-forward cache: a change made elsewhere (a stage move, another admin) shows on the next
+  fresh visit; only an erase or a logout resets them. The person page's "חזרה
   למועמדים" goes Back in history when the page was opened from the list (`listSearch` in its
   state), so it restores too.
 - **`passwordComplexity.ts`** mirrors the backend password rule and returns an i18n key

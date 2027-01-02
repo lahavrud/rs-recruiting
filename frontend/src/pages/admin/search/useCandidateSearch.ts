@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useDebounce } from "@/hooks/useDebounce";
+import { resetListPlaces } from "@/hooks/useListPlace";
 import { deleteCandidate, searchCandidates } from "@/services/adminCandidates";
 import type { CandidateSearchHit } from "@/types/candidates";
 
@@ -65,11 +66,15 @@ export function useCandidateSearch(raw: string): {
 export async function erasePerson(id: number): Promise<"deleted" | "alreadyDeleted"> {
   try {
     await deleteCandidate(id);
-    return "deleted";
   } catch (err) {
     const status = (err as { response?: { status?: number } } | null)?.response?.status;
     // 409: deleted already (another tab, another admin); 404: purged since. Either way, gone.
-    if (status === 409 || status === 404) return "alreadyDeleted";
-    throw err;
+    if (status !== 409 && status !== 404) throw err;
+    resetListPlaces();
+    return "alreadyDeleted";
   }
+  // A kept candidates list (Back to it, #1344) would still show them as they were. The list's own
+  // row menu erases through here too; its place is saved later, at unmount, with the row updated.
+  resetListPlaces();
+  return "deleted";
 }

@@ -1,9 +1,11 @@
 /**
  * The kept list place (#1344): restored on a POP to the entry it was left on, at the same address;
- * never on a PUSH; bounded.
+ * never on a PUSH; never from a list that hadn't settled; bounded.
  */
+import { useCallback } from "react";
+
 import { act, render, screen } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router-dom";
+import { createMemoryRouter, RouterProvider, useSearchParams } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CursorPage } from "@/hooks/useInfiniteList";
@@ -27,10 +29,35 @@ function List({ scope = "a" }: { scope?: string }) {
   return <p data-testid="items">{list.items.join(",")}</p>;
 }
 
+/** Calls to `searched`, each answered (or failed) by the test. */
+const pending: { q: string; resolve: (page: CursorPage<string>) => void; reject: (err: Error) => void }[] = [];
+const searched = vi.fn(
+  (q: string) =>
+    new Promise<CursorPage<string>>((resolve, reject) => {
+      pending.push({ q, resolve, reject });
+    }),
+);
+
+/** A list of the URL's `?q=`, like the candidates list: a new query is a new fetcher. */
+function SearchedList() {
+  const q = useSearchParams()[0].get("q") ?? "";
+  const fetchQ = useCallback(() => searched(q), [q]);
+  const list = useKeptInfiniteList("searched", fetchQ);
+  return (
+    <>
+      <p data-testid="items">{list.items.join(",")}</p>
+      <button type="button" onClick={list.reload}>
+        reload
+      </button>
+    </>
+  );
+}
+
 function routerAt(path: string) {
   return createMemoryRouter(
     [
       { path: "/list", element: <List /> },
+      { path: "/searched", element: <SearchedList /> },
       { path: "/other", element: <List scope="b" /> },
       { path: "/person", element: <p>person</p> },
     ],
@@ -70,6 +97,8 @@ beforeEach(() => {
   vi.stubGlobal("IntersectionObserver", IntersectionObserverStub);
   resetListPlaces();
   fetcher.mockClear();
+  searched.mockClear();
+  pending.length = 0;
 });
 
 afterEach(() => {
@@ -141,3 +170,63 @@ describe("useKeptInfiniteList", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
+
+/** Leave for the person's page, then press Back. */
+async function awayAndBack(router: ReturnType<typeof routerAt>) {
+  await act(() => router.navigate("/person"));
+  await screen.findByText("person");
+  pane().scrollTop = 0;
+  await act(() => router.navigate(-1));
+}
+
+describe("useKeptInfiniteList: no place from a list that hadn't settled", () => {
+  it("left while page 1 was loading: Back loads page 1", async () => {
+    const router = renderAt("/searched?q=a");
+    expect(searched).toHaveBeenCalledTimes(1);
+    await awayAndBack(router);
+    expect(searched).toHaveBeenCalledTimes(2);
+    await act(async () => pending[1].resolve({ items: ["a1"], next_cursor: null }));
+    expect(items()).toBe("a1");
+  });
+
+  it("left after page 1 failed: Back loads page 1 again", async () => {
+    const router = renderAt("/searched?q=a");
+    await act(async () => pending[0].reject(new Error("500")));
+    await awayAndBack(router);
+    expect(searched).toHaveBeenCalledTimes(2);
+    await act(async () => pending[1].resolve({ items: ["a1"], next_cursor: null }));
+    expect(items()).toBe("a1");
+  });
+
+  it("left while a new filter's page 1 was in flight: Back loads that filter, never the old rows", async () => {
+    const router = renderAt("/searched?q=old");
+    await act(async () => pending[0].resolve({ items: ["old1", "old2"], next_cursor: null }));
+    expect(items()).toBe("old1,old2");
+    // The filter changes (the list writes it with replace); its page 1 hasn't landed when a person opens.
+    await act(() => router.navigate("/searched?q=new", { replace: true }));
+    expect(pending.at(-1)?.q).toBe("new");
+    await awayAndBack(router);
+    expect(router.state.location.search).toBe("?q=new");
+    expect(pending.at(-1)?.q).toBe("new");
+    expect(searched).toHaveBeenCalledTimes(3);
+    await act(async () => pending[2].resolve({ items: ["new1"], next_cursor: null }));
+    expect(items()).toBe("new1");
+  });
+
+  it("forgets a place kept earlier for the entry when it is left unsettled", async () => {
+    const router = renderAt("/searched?q=a");
+    await act(async () => pending[0].resolve({ items: ["a1"], next_cursor: null }));
+    pane().scrollTop = MID;
+    await awayAndBack(router);
+    // Restored, with no request.
+    expect(searched).toHaveBeenCalledTimes(1);
+    expect(pane().scrollTop).toBe(MID);
+    // Page 1 reloads on this same entry (a retry) and is in flight when the person opens again.
+    act(() => screen.getByRole("button", { name: "reload" }).click());
+    expect(searched).toHaveBeenCalledTimes(2);
+    await awayAndBack(router);
+    expect(searched).toHaveBeenCalledTimes(3);
+    expect(pane().scrollTop).toBe(0);
+  });
+});
+

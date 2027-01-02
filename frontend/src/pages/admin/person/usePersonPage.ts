@@ -74,11 +74,14 @@ export function usePersonPage(id: number) {
     try {
       await deleteCandidate(id);
       reloadJobCounts();
-      // A kept candidates list (Back to it) would still show them as they were.
+      // A kept candidates list (Back to it) would still show them as they were. This page has its
+      // own delete (its failures are worded apart), so it resets too, as `erasePerson` does.
       resetListPlaces();
       return { ok: true };
     } catch (err) {
       const kind = deleteFailureKind(err);
+      // Gone already (another tab, another admin): a kept list is just as stale.
+      if (kind !== "failed") resetListPlaces();
       return { ok: false, messageKey: kind === "failed" ? "admin:search.person.deleteFailed" : DELETE_FAILURE_KEYS[kind], gone: kind !== "failed" };
     }
   }, [id]);

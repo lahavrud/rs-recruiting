@@ -91,11 +91,11 @@ export function useKeptInfiniteList<T>(
       const scrollTop = pane?.isConnected ? pane.scrollTop : lastTop;
       const id = placeId(scope, where.current.key);
       places.delete(id);
-      places.set(id, {
-        search: where.current.search,
-        list: snapshot.current(),
-        scrollTop,
-      });
+      // Not settled (page 1 loading, failed, or refetching for a new filter): keep no place, so
+      // Back loads this entry afresh instead of seeding a list that would never fetch.
+      const list = snapshot.current();
+      if (!list) return;
+      places.set(id, { search: where.current.search, list, scrollTop });
       while (places.size > MAX_PLACES)
         places.delete(places.keys().next().value as string);
     };

@@ -31,8 +31,12 @@ export interface UseInfiniteListResult<T> {
   updateItem: (predicate: (item: T) => boolean, next: T | ((prev: T) => T)) => void;
   /** Remove all items matching a predicate. */
   removeItem: (predicate: (item: T) => boolean) => void;
-  /** What is loaded now, to hand back later as `initial` (see `useListPlace`). */
-  snapshot: () => ListSnapshot<T>;
+  /**
+   * What is loaded now, to hand back later as `initial` (see `useListPlace`), or null while the
+   * list isn't settled: page 1 loading, failed, or being refetched for a new fetcher. Seeding
+   * that would show a finished list that never fetches (no loading state, no error, no cursor).
+   */
+  snapshot: () => ListSnapshot<T> | null;
 }
 
 /** The loaded items and the cursor to continue from: enough to show a list again exactly as it was. */
@@ -246,8 +250,12 @@ export function useInfiniteList<T>(
     }));
   }, []);
 
-  const snapshot = useCallback((): ListSnapshot<T> => {
+  const snapshot = useCallback((): ListSnapshot<T> | null => {
     const { items, cursor, hasMore } = stateRef.current;
+    // A settled list has `hasMore` exactly when it has a cursor (`next_cursor != null`). More to
+    // load with no cursor is only the state before page 1 lands: a first page loading or failed,
+    // or a refetch in flight (both reset to `initialState`, the refetch keeping the old items).
+    if (hasMore && cursor == null) return null;
     return { items, cursor, hasMore };
   }, []);
 

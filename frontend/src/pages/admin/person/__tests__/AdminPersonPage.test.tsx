@@ -275,6 +275,23 @@ describe("AdminPersonPage", () => {
     expect(resetListPlaces).toHaveBeenCalled();
   });
 
+  it("forgets kept list places when the person was erased meanwhile (409), not when the erase failed", async () => {
+    const httpError = (status: number) => new axios.AxiosError("x", String(status), undefined, undefined, { status } as never);
+    vi.mocked(deleteCandidate).mockRejectedValueOnce(httpError(500)).mockRejectedValueOnce(httpError(409));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "מחיקת הפרטים האישיים" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "דנה לוי" } });
+    const confirm = within(dialog).getByRole("button", { name: "מחיקה לצמיתות" });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await waitFor(() => expect(deleteCandidate).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(confirm).toBeEnabled());
+    expect(resetListPlaces).not.toHaveBeenCalled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(resetListPlaces).toHaveBeenCalled());
+  });
+
   it("shows a deleted person without contact details or a delete action", async () => {
     vi.mocked(getCandidate).mockResolvedValue(person({ is_deleted: true, full_name: "[מחוק]", resume_path: null, email: "x@deleted" }));
     renderPage();
