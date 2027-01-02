@@ -28,7 +28,12 @@ export default function DropdownMenu({
   contentClassName = "min-w-[12rem]",
 }: DropdownMenuProps) {
   return (
-    <RadixDropdown.Root>
+    // Not modal: a modal Radix menu sets aria-hidden on #root while it is open, and axe
+    // reports that as `aria-hidden-focus` (serious): the page's focusable controls sit inside
+    // an aria-hidden region with no modal dialog to excuse it. A menu isn't a dialog (WAI-ARIA
+    // menu button): Escape, an outside press, picking an item or focus leaving still close it,
+    // Tab stays in it, and focus goes back to the trigger unless the press landed elsewhere.
+    <RadixDropdown.Root modal={false}>
       <RadixDropdown.Trigger asChild aria-label={ariaLabel}>
         {trigger}
       </RadixDropdown.Trigger>
