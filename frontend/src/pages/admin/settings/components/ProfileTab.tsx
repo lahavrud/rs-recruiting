@@ -2,10 +2,10 @@ import { useState, type FormEvent } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import LoadError from "@/components/admin/patterns/LoadError";
 import SettingsGroup from "@/components/admin/patterns/SettingsGroup";
 import SettingsRow from "@/components/admin/patterns/SettingsRow";
 import Button from "@/components/ui/Button";
-import ErrorState from "@/components/ui/ErrorState";
 import Skeleton from "@/components/ui/Skeleton";
 import { useToast } from "@/hooks/useToast";
 import { ADMIN_INPUT_CLS } from "@/styles/forms";
@@ -30,10 +30,8 @@ function ProfileBody() {
 
   if (error != null && !profile) {
     return (
-      <ErrorState
-        variant="plain"
+      <LoadError
         message={t("admin:settings.profile.loadError")}
-        retryLabel={t("common:retry")}
         onRetry={reload}
       />
     );

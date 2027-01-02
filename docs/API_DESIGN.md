@@ -201,12 +201,6 @@ Reject a pending company (Deletes the object from the DB).
 * **Response:** `204 No Content` | `404 Not Found` | `400 Bad Request` (Not pending)
 * **Response Body:** None
 
-### `GET /api/admin/jobs/pending`
-List all jobs awaiting approval.
-* **Auth Required:** Yes (Admin)
-* **Response:** `200 OK`
-* **Response Body:** List of `JobRead` objects.
-
 ### `POST /api/admin/jobs/{job_id}/approve`
 Approve a pending job posting.
 * **Auth Required:** Yes (Admin)
@@ -241,7 +235,8 @@ Send the agency-contact email to the company associated with a pending job.
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/admin/candidates` | List all candidate profiles |
+| `GET` | `/api/admin/candidates/list` | The candidates page: people with their applications, searched, filtered and sorted |
+| `GET` | `/api/admin/candidates/search` | The person search: at most 10 people by name or phone, with their applications |
 | `GET` | `/api/admin/applications` | List all applications |
 | `GET` | `/api/admin/applications/{application_id}` | Application detail |
 | `PUT` | `/api/admin/applications/{application_id}/status` | Update application status (triggers candidate email) |

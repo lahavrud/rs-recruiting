@@ -4,12 +4,12 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import ChoiceMenu from "@/components/admin/patterns/ChoiceMenu";
+import LoadError from "@/components/admin/patterns/LoadError";
 import PageTitle from "@/components/admin/patterns/PageTitle";
 import SearchField from "@/components/admin/patterns/SearchField";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import EmptyState from "@/components/ui/EmptyState";
-import ErrorState from "@/components/ui/ErrorState";
 import Skeleton from "@/components/ui/Skeleton";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useJobCounts } from "@/hooks/useJobCounts";
@@ -102,7 +102,7 @@ export default function CandidatesList() {
       </div>
     );
   } else if (list.error) {
-    body = <ErrorState variant="plain" message={t("admin:candidates.loadError")} onRetry={list.reload} />;
+    body = <LoadError message={t("admin:candidates.loadError")} onRetry={list.reload} />;
   } else if (list.rows.length === 0) {
     body = narrowed ? (
       <EmptyState
