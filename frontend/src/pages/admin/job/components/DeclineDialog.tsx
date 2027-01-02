@@ -190,7 +190,7 @@ function Preview({ state, onRetry, hidden }: { state: DeclinePreviewState; onRet
       <p className="mt-3 flex flex-wrap items-center gap-x-3 text-small text-fg-muted">
         <span>{t("admin:jobPage.decline.previewFailed")}</span>
         <Button type="button" variant="link" size="control-sm" onClick={onRetry}>
-          {t("admin:jobPage.errors.retry")}
+          {t("admin:retry")}
         </Button>
       </p>
     );

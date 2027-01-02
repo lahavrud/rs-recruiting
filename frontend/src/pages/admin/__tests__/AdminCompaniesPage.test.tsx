@@ -23,7 +23,6 @@ vi.mock("@/services/adminCompanies", () => svc);
 vi.mock("@/services/adminInvites", () => ({ getInvites: vi.fn().mockResolvedValue({ items: [], next_cursor: null }) }));
 vi.mock("@/services/adminJobs", () => ({
   getJobApplicationCounts: vi.fn().mockResolvedValue([]),
-  getJobs: vi.fn().mockResolvedValue({ items: [], next_cursor: null }),
 }));
 // The overview still counts every company not yet active: the list must not read it.
 vi.mock("@/hooks/useAdminOverview", () => ({

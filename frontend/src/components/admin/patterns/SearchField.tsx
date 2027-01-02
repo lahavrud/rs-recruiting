@@ -33,10 +33,9 @@ interface SearchFieldProps {
 }
 
 /**
- * The admin's list search: a 40px field with a magnifier, quiet (visible, not copper) focus ring
- * and a clear button once something is typed. Controlled: the page owns the value (and decides
- * how it reaches the URL). Unlike the sidebar's person search it narrows a list, so it has no
- * `/` shortcut.
+ * The admin's search field: a 40px field with a magnifier, quiet (visible, not copper) focus ring
+ * and a clear button once something is typed. Controlled: the owner holds the value (a list page
+ * decides how it reaches the URL; the person search dialog debounces it). No `/` shortcut.
  */
 export default function SearchField({ value, onChange, label, placeholder, describedBy, maxLength, className = "" }: SearchFieldProps) {
   const { t } = useTranslation("common");

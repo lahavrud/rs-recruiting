@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import SearchField from "@/components/admin/patterns/SearchField";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
 import Icon from "@/components/ui/Icon";
-import SearchInput from "@/components/ui/SearchInput";
 import type { CandidateSearchHit } from "@/types/candidates";
 
 import PersonCard from "./components/PersonCard";
 import SearchResults from "./components/SearchResults";
+import { SEARCH_MAX_CHARS } from "./searchUtils";
 import { useCandidateSearch } from "./useCandidateSearch";
 
 /**
@@ -37,13 +38,12 @@ export default function CandidateSearchDialog({ onClose }: { onClose: () => void
   const header =
     person == null ? (
       <div ref={searchRef}>
-        <SearchInput
+        <SearchField
           value={query}
           onChange={setQuery}
+          label={t("admin:search.title")}
           placeholder={t("admin:search.placeholder")}
-          ariaLabel={t("admin:search.title")}
-          isShortcutDisabled
-          isClearable
+          maxLength={SEARCH_MAX_CHARS}
         />
       </div>
     ) : (
@@ -61,10 +61,13 @@ export default function CandidateSearchDialog({ onClose }: { onClose: () => void
       }}
       title={t("admin:search.title")}
       size="lg"
+      placement="top"
       headerContent={header}
       preventOutsideClose={isBusy}
     >
-      <div className="min-h-72">
+      {/* A phone's dialog hangs from the top and grows with what it shows, so the field stays put; a
+          wide one is centred and keeps room, so results don't jolt it. */}
+      <div className="sm:min-h-72">
         {person == null ? (
           <SearchResults status={status} hits={hits} hint={hint} onOpen={setPerson} onNavigate={onClose} onRetry={retry} />
         ) : (
