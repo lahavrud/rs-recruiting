@@ -10,7 +10,7 @@ import type { JobApplicationCounts } from "@/types/jobs";
 
 import JobLedgerRow, { LEDGER_COLS } from "./JobLedgerRow";
 
-import type { LedgerTab } from "../homeUtils";
+import { hasPipeline, type LedgerTab } from "../homeUtils";
 
 /** Column titles, aligned over the stage nodes of every row below. */
 function StageHeads() {
@@ -139,13 +139,15 @@ interface LedgerProps {
 export default function JobLedger({ tab, now, waiting, quiet, closed }: LedgerProps) {
   const { t } = useTranslation("admin");
   if (tab === "closed") {
+    // The stage key only over rows that draw a strip; a tab of closed jobs with nobody in a stage has neither.
+    const anyPipeline = closed.some(hasPipeline);
     return (
       <div>
-        <SectionHead heads />
+        {anyPipeline && <SectionHead heads />}
         <ul>
           <AnimatePresence initial={false}>
             {closed.map((j, i) => (
-              <JobLedgerRow key={j.job_id} index={i} job={j} now={now} variant="slim" />
+              <JobLedgerRow key={j.job_id} index={i} job={j} now={now} variant="slim" pipeline={hasPipeline(j)} />
             ))}
           </AnimatePresence>
         </ul>

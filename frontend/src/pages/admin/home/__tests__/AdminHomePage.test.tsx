@@ -151,6 +151,28 @@ describe("AdminHomePage", () => {
       .map((a) => a.getAttribute("href"))
       .filter((h) => /^\/admin\/jobs\/\d+$/.test(h ?? ""));
     expect(order).toEqual(["/admin/jobs/12", "/admin/jobs/10", "/admin/jobs/11"]);
+    // A job with nobody in a stage draws no stage strip; one that still holds someone keeps its strip.
+    const strip = (href: string) => {
+      const row = [...document.querySelectorAll(`a[href="${href}"]`)].map((a) => a.closest("li")).find(Boolean);
+      expect(row).toBeTruthy();
+      return row?.querySelector(".grid-cols-4") ?? null;
+    };
+    expect(strip("/admin/jobs/11")).toBeNull();
+    expect(strip("/admin/jobs/12")).toBeNull();
+    expect(strip("/admin/jobs/10")).not.toBeNull();
+  });
+
+  it("draws no stage key over a closed tab where no job has anyone in a stage", async () => {
+    vi.mocked(getJobApplicationCounts).mockResolvedValue([
+      JOBS[0],
+      job({ job_id: 11, title: "משרה סגורה בלי מועמדים", job_status: "CLOSED" }),
+    ]);
+    renderPage();
+    await screen.findByText("מנהל מבצעי ביטחון");
+    screen.getByRole("button", { name: /סגורות/ }).click();
+    const row = await screen.findByRole("link", { name: /משרה סגורה בלי מועמדים/ });
+    const ledger = row.closest("ul")?.parentElement;
+    expect(ledger?.querySelector(".grid-cols-4")).toBeNull();
   });
 
   it("says in the status line that a job waits for approval, linking to it", async () => {

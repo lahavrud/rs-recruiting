@@ -151,12 +151,15 @@ export default function JobLedgerRow({
   variant,
   index,
   now,
+  pipeline = true,
 }: {
   index: number;
   job: JobApplicationCounts;
   variant: "tall" | "slim";
   /** The page's clock, shared with the status line. */
   now: Date;
+  /** False: a slim row with nobody in a stage (the closed tab) is one line across, with no stage strip. */
+  pipeline?: boolean;
 }) {
   const tall = variant === "tall";
   const to = jobPath(job.job_id);
@@ -230,7 +233,7 @@ export default function JobLedgerRow({
       {...glide}
       {...riseProps}
       {...warm}
-      className={`relative grid items-center gap-y-2 py-3.5 ${interactiveOverlay} wide:pe-[29px] ${LEDGER_COLS}`}
+      className={`relative grid items-center gap-y-2 py-3.5 ${interactiveOverlay} ${pipeline ? `wide:pe-[29px] ${LEDGER_COLS}` : ""}`}
     >
       <Link
         to={to}
@@ -241,9 +244,11 @@ export default function JobLedgerRow({
         {isPendingApproval(job) && <PendingLabel />}
         {job.stale && <StaleLabel job={job} />}
       </Link>
-      <div className="hidden wide:block">
-        <StagePipeline jobId={job.job_id} counts={job.counts} variant="slim" />
-      </div>
+      {pipeline && (
+        <div className="hidden wide:block">
+          <StagePipeline jobId={job.job_id} counts={job.counts} variant="slim" />
+        </div>
+      )}
     </motion.li>
   );
 }
