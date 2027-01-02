@@ -145,6 +145,58 @@ test("/admin/jobs/1: scrolling the desk never scrolls the document", async ({ pa
 });
 
 /**
+ * The create company dialog keeps its actions in a sticky footer, so the line a failed create
+ * focuses under the form must stop above the footer, not behind it (where a sighted user saw
+ * nothing change). The create answers 500: a failure that belongs to no field. The sizes are those where the line fell behind the footer (and two where it didn't).
+ */
+const FAILED_CREATE_SIZES = [
+  { width: 400, height: 900 },
+  { width: 400, height: 700 },
+  { width: 1440, height: 900 },
+  { width: 1440, height: 700 },
+];
+
+test("a failed create's focused line is in view above the dialog's sticky footer", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "it sets each size itself");
+  await signIn(page);
+  // Registered after signIn's handler, so it is asked first; anything else falls through to it.
+  await page.route("**/api/admin/companies", (route) =>
+    route.request().method() === "POST" ? route.fulfill({ status: 500, json: { detail: "internal_error" } }) : route.fallback(),
+  );
+  for (const size of FAILED_CREATE_SIZES) {
+    await page.setViewportSize(size);
+    await page.goto("/admin/companies");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "חברה חדשה", exact: true }).click();
+    const form = page.getByRole("dialog", { name: "יצירת חברה חדשה" });
+    const fields: [string, string][] = [
+      ["שם החברה", "אופק שירותים"],
+      ["ח.פ", "512345678"],
+      ["כתובת", "הרכבת 5, תל אביב"],
+      ["דוא״ל לאיש קשר", "hr@ofek.co.il"],
+      ["שם פרטי", "עידו"],
+      ["שם משפחה", "ברק"],
+      ["טלפון נייד", "0541234567"],
+    ];
+    for (const [label, value] of fields) await form.getByLabel(label, { exact: true }).fill(value);
+    await form.getByRole("button", { name: "יצירת חברה" }).click();
+    await page.getByRole("dialog", { name: "יצירת חברה" }).getByRole("button", { name: "יצירת חברה" }).click();
+    const alert = page.getByRole("alert").filter({ hasText: "יצירת החברה נכשלה" });
+    await expect(alert).toBeFocused();
+    // What is drawn at the line's centre is the line itself, not the footer over it.
+    await expect
+      .poll(() =>
+        alert.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return el.contains(el.ownerDocument.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        }),
+        { message: `${size.width}x${size.height}` },
+      )
+      .toBe(true);
+  }
+});
+
+/**
  * An outside press on an open menu only closes it, as a modal menu's did: it never acts on what it
  * lands on. The menus are non-modal (a modal one hid #root, see above), and a row menu at 1440
  * covers most of the next row's approve button, so a click beside the menu approved a company.

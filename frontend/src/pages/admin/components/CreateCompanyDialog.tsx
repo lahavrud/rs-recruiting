@@ -152,11 +152,12 @@ export default function CreateCompanyDialog({
         <form id={FORM_ID} noValidate onSubmit={requestSave}>
           <CompanyProfileFields form={form} setField={set} errors={errors} />
           {failed && (
+            // Focused when it appears: the scroll margin stops it above the sticky footer, not behind it.
             <p
               ref={alertRef}
               role="alert"
               tabIndex={-1}
-              className="mt-6 text-small text-destructive outline-none"
+              className="mt-6 scroll-mb-24 text-small text-destructive outline-none"
             >
               {t("admin:companies.errors.createFailed")}
             </p>
