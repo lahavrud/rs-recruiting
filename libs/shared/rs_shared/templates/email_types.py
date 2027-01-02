@@ -200,6 +200,67 @@ EMAIL_TYPES: dict[str, EmailType] = dict(
             editable=True,
             fields=("company", "job", "note"),
         ),
+        # Company-facing, about its own posting: essential (no opt-out). Not
+        # editable yet; they may become editable with the stored templates.
+        _t(
+            "job_approved",
+            "המשרה '{job}' אושרה ופורסמה — RS Recruiting",
+            "המשרה מוצגת עכשיו בלוח המשרות ופתוחה להגשת מועמדות.",
+            (
+                Heading("המשרה אושרה ופורסמה"),
+                Para(
+                    "המשרה מוצגת מעכשיו בלוח המשרות של RS Recruiting, ומועמדים יכולים להגיש אליה מועמדות.",
+                    margin="0 0 20px",
+                ),
+                Rule("0 0 20px"),
+                Details(
+                    (
+                        ("כותרת המשרה", "{job}", "title"),
+                        ("מיקום", "{location}", ""),
+                    ),
+                    margin="0 0 20px",
+                ),
+                Para(
+                    "צוות RS Recruiting בוחן כל מועמדות, ומועמדים מתאימים יופיעו בעמוד המשרה באזור החברה.",
+                    margin="0 0 24px",
+                ),
+                Button("לניהול המשרות", "jobs_url", margin=None),
+                Rule("28px 0"),
+                Para(
+                    "ניתן לעדכן את פרטי המשרה בכל עת מעמוד המשרות.",
+                    "note",
+                    "0",
+                ),
+            ),
+        ),
+        _t(
+            "job_rejected",
+            "המשרה '{job}' לא אושרה לפרסום — RS Recruiting",
+            "המשרה לא תוצג בלוח המשרות. ניתן לפרסם אותה מחדש עם פרטים מעודכנים.",
+            (
+                Heading("המשרה לא אושרה לפרסום"),
+                Para(
+                    "המשרה נבדקה ולא אושרה לפרסום בשלב זה, ולכן לא תוצג בלוח המשרות.",
+                    margin="0 0 20px",
+                ),
+                Rule("0 0 20px"),
+                Details(
+                    (
+                        ("כותרת המשרה", "{job}", "title"),
+                        ("מיקום", "{location}", ""),
+                    ),
+                    margin="0 0 20px",
+                ),
+                Para(
+                    "כדי לפרסם אותה מחדש, יש ליצור משרה חדשה עם הפרטים המתוקנים בעמוד המשרות.\n"
+                    "המשרה החדשה תישלח שוב לאישור.",
+                    margin="0 0 24px",
+                ),
+                Button("לניהול המשרות", "jobs_url", margin=None),
+                Rule("28px 0 16px"),
+                SupportLine("לבירור הסיבה או לכל שאלה, ניתן לפנות אלינו:"),
+            ),
+        ),
         _t(
             "invite",
             "הזמנה להרשמה ל-RS Recruiting",

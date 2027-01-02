@@ -1,4 +1,7 @@
-"""Links in admin emails that pass through login on the way to an admin page."""
+"""Email links that pass through login on the way to a signed-in page.
+
+Mostly admin pages; ``company_jobs_login_url`` is the one company page.
+"""
 
 from urllib.parse import quote
 
@@ -25,3 +28,13 @@ def pending_companies_login_url(base: str) -> str:
     needs no parameter to show them.
     """
     return admin_login_url(base, "/admin/companies?view=pending")
+
+
+def company_jobs_login_url(base: str) -> str:
+    """Login link to a company's own jobs page (the job approved/rejected emails).
+
+    Through login because ``CompanyRoute`` sends a signed-out visitor to
+    ``/login`` without remembering the page, and the company's home after
+    sign-in is ``/dashboard``, not its jobs.
+    """
+    return admin_login_url(base, "/company/jobs")
