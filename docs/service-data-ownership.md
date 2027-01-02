@@ -29,7 +29,7 @@ writer. "Other writers" notes cross-service writes that exist today.
 |---|---|---|---|
 | `user` | api | — | Auth identities. |
 | `companyprofile` | api | — | Company accounts + approval state. |
-| `candidateprofile` | api | **worker** | Worker writes `parsed_text` and `resume_summary` (the CV summary); api owns the rest. Worker also purges expired rows (retention). |
+| `candidateprofile` | api | **worker** | Worker writes `parsed_text`, and `resume_summary` (the CV summary) only while `CV_SUMMARY_ENABLED`, off since 2027-01-02; api owns the rest. Worker also purges expired rows (retention). |
 | `job` | api | — | Job postings. |
 | `application` | api | — | Job applications. |
 | `matchsuggestion` | api | — | Unused since the AI matching was removed; dropped in a later migration. |

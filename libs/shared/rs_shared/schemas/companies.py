@@ -234,8 +234,6 @@ class CompanyApplicationRead(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
-    # The candidate's CV summary (CandidateProfile.resume_summary).
-    ai_review: str | None = None
     candidate: CompanyApplicationCandidateRead
 
 

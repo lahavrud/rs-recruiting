@@ -119,9 +119,9 @@ Current tasks: `send_outbox_email_task` (in `core/email_tasks.py`),
 retention purge via EventBridge Scheduler → SQS) and `send_admin_digest_task`
 (08:00 Israel admin digest of new applications, also EventBridge → SQS; the only
 admin email about applications — there is no per-application one), both in
-`core/scheduled_tasks.py`, and `match_candidate_task` (the CV text and its
-Cohere summary, in `core/matching.py`). `embed_job_task` there is a retired
-no-op that only acks leftover messages.
+`core/scheduled_tasks.py`, and `match_candidate_task` (the CV text, in
+`core/matching.py`; its Cohere summary only with `CV_SUMMARY_ENABLED`, off).
+`embed_job_task` there is a retired no-op that only acks leftover messages.
 
 ### Email goes through the outbox
 
