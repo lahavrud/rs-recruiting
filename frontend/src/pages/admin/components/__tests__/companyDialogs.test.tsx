@@ -27,14 +27,21 @@ function httpError(status: number, detail: unknown): AxiosError {
   });
 }
 
-/**
- * A refusal that arrives after a real round trip: the confirm step's focus return (Radix, on a
- * timeout once it closes) has run by then, as it has in a browser, so the test sees where focus
- * ends up rather than which of the two landed last.
- */
+/** A refusal that arrives after a round trip, as a server's does. */
 const ROUND_TRIP_MS = 20;
 const refuse = (err: AxiosError) =>
   vi.fn(() => new Promise((_, reject) => setTimeout(() => reject(err), ROUND_TRIP_MS)));
+
+/**
+ * A send the test answers itself. The create dialog's confirm step hands focus back to the form
+ * when it closes (Radix, on a timeout), so a test that checks where a failure puts focus refuses
+ * only once that has happened, as a real request's answer does, instead of racing it.
+ */
+function held() {
+  let answer: (err: AxiosError) => void = () => undefined;
+  const send = vi.fn(() => new Promise<never>((_, reject) => (answer = reject)));
+  return { send, refuse: (err: AxiosError) => answer(err) };
+}
 
 beforeEach(() => {
   toast.success.mockReset();
@@ -85,6 +92,16 @@ describe("CreateCompanyDialog", () => {
     );
   }
 
+  /** Confirms, then waits until the confirm step has closed and focus is back in the form. */
+  async function confirmAndSettle() {
+    const form = screen.getByRole("dialog", { name: t("admin:companies.newCompanyModalTitle") });
+    await confirm();
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: t("admin:companies.createConfirmTitle") })).toBeNull();
+      expect(form).toContainElement(document.activeElement as HTMLElement);
+    });
+  }
+
   it("groups the fields under the company and its contact, marking only the landline optional", () => {
     renderDialog();
     expect(
@@ -121,10 +138,12 @@ describe("CreateCompanyDialog", () => {
   });
 
   it("puts an email already in use under the email field and focuses it", async () => {
-    renderDialog(refuse(httpError(409, "exists")));
+    const server = held();
+    renderDialog(server.send);
     fillValid();
     submit();
-    await confirm();
+    await confirmAndSettle();
+    server.refuse(httpError(409, "email_already_exists"));
     const email = box("admin:companies.fields.contactEmail");
     await waitFor(() => expect(email).toHaveFocus());
     expect(email).toHaveAccessibleDescription(t("admin:companies.errors.emailExists"));
@@ -132,10 +151,12 @@ describe("CreateCompanyDialog", () => {
   });
 
   it("says any other failure under the form and moves focus to it", async () => {
-    const { onCreated } = renderDialog(refuse(httpError(500, "boom")));
+    const server = held();
+    const { onCreated } = renderDialog(server.send);
     fillValid();
     submit();
-    await confirm();
+    await confirmAndSettle();
+    server.refuse(httpError(500, "boom"));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent(t("admin:companies.errors.createFailed"));
     await waitFor(() => expect(alert).toHaveFocus());
@@ -194,18 +215,29 @@ describe("InviteFormDialog", () => {
     );
   });
 
-  it("puts an address that already has an account under the field", async () => {
-    renderDialog(vi.fn().mockRejectedValue(httpError(409, "Email already registered")));
+  it("puts an address that already has a live invite under the field, as such", async () => {
+    renderDialog(refuse(httpError(409, "invite_pending")));
     fireEvent.change(input(), { target: { value: "hr@keshet.co.il" } });
     submit();
-    await waitFor(() => expect(input()).toHaveFocus());
-    expect(input()).toHaveAccessibleDescription(
-      t("admin:companies.inviteForm.errorEmailExists"),
+    await waitFor(() =>
+      expect(input()).toHaveAccessibleDescription(t("admin:companies.inviteForm.errorPendingInvite")),
     );
+    expect(input()).toHaveFocus();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("puts an address that already has an account under the field", async () => {
+    renderDialog(refuse(httpError(409, "email_already_exists")));
+    fireEvent.change(input(), { target: { value: "hr@keshet.co.il" } });
+    submit();
+    await waitFor(() =>
+      expect(input()).toHaveAccessibleDescription(t("admin:companies.inviteForm.errorEmailExists")),
+    );
+    expect(input()).toHaveFocus();
   });
 
   it("focuses the form-level line for a failure that belongs to no field", async () => {
-    renderDialog(vi.fn().mockRejectedValue(httpError(500, "boom")));
+    renderDialog(refuse(httpError(500, "boom")));
     fireEvent.change(input(), { target: { value: "hr@keshet.co.il" } });
     submit();
     const alert = await screen.findByRole("alert");

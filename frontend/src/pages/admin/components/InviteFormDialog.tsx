@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import axios from "axios";
 import { useTranslation } from "react-i18next";
@@ -18,6 +18,9 @@ const FORM_ID = "invite-form";
 const EMAIL_ID = "invite-email";
 // The backend's limit on the address (InviteTokenCreate.email).
 const EMAIL_MAX = 255;
+// The server's 409 code for an address that already has a live invite; `email_already_exists`,
+// the other 409, is an address with an account.
+const INVITE_PENDING = "invite_pending";
 
 interface InviteFormProps {
   open: boolean;
@@ -47,6 +50,12 @@ export default function InviteFormDialog({ open, onClose, onSubmit }: InviteForm
     setErrorKey(null);
   });
 
+  // The line takes focus once it is on the page (a submit clears it first, so a second failure
+  // focuses it again).
+  useEffect(() => {
+    if (errorKey) alertRef.current?.focus();
+  }, [errorKey]);
+
   function refuseEmail(key: string) {
     setEmailErrorKey(key);
     focusFirstError({ [EMAIL_ID]: key }, [EMAIL_ID]);
@@ -68,9 +77,9 @@ export default function InviteFormDialog({ open, onClose, onSubmit }: InviteForm
       onClose();
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 409) {
-        const detail: unknown = err.response.data?.detail ?? "";
+        const detail: unknown = err.response.data?.detail;
         refuseEmail(
-          typeof detail === "string" && detail.toLowerCase().includes("pending invite")
+          detail === INVITE_PENDING
             ? "admin:companies.inviteForm.errorPendingInvite"
             : "admin:companies.inviteForm.errorEmailExists",
         );
@@ -78,7 +87,6 @@ export default function InviteFormDialog({ open, onClose, onSubmit }: InviteForm
         refuseEmail("admin:companies.validation.email");
       } else {
         setErrorKey("admin:companies.inviteForm.errorMessage");
-        requestAnimationFrame(() => alertRef.current?.focus());
       }
     } finally {
       submittingRef.current = false;

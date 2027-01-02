@@ -72,14 +72,15 @@ describe("InviteFormDialog", () => {
   }
 
   it("puts 'already invited' under the email field and focuses it", async () => {
-    mockCreateInvite.mockRejectedValueOnce(httpError(409, "A pending invite already exists"));
+    mockCreateInvite.mockRejectedValueOnce(httpError(409, "invite_pending"));
     const input = await submit("new@acme.co.il");
 
-    await waitFor(() => expect(input).toHaveFocus());
-    expect(input).toBeInvalid();
-    expect(input).toHaveAccessibleDescription(
-      t("admin:companies.inviteForm.errorPendingInvite"),
+    // Focus starts in the field, so wait for the error, then check focus stayed there.
+    await waitFor(() =>
+      expect(input).toHaveAccessibleDescription(t("admin:companies.inviteForm.errorPendingInvite")),
     );
+    expect(input).toHaveFocus();
+    expect(input).toBeInvalid();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

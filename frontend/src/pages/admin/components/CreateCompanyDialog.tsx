@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useTranslation } from "react-i18next";
 
@@ -54,6 +54,12 @@ export default function CreateCompanyDialog({
     onClose,
   });
 
+  // The line takes focus once it is on the page (a submit clears it first, so a second failure
+  // focuses it again).
+  useEffect(() => {
+    if (failed) alertRef.current?.focus();
+  }, [failed]);
+
   useResetOnTrigger(open, () => {
     setForm({});
     setErrors({});
@@ -108,7 +114,6 @@ export default function CreateCompanyDialog({
         focusFirstError(fieldErrors, COMPANY_PROFILE_FIELD_ORDER);
       } else {
         setFailed(true);
-        requestAnimationFrame(() => alertRef.current?.focus());
       }
     } finally {
       setIsSaving(false);
@@ -125,6 +130,8 @@ export default function CreateCompanyDialog({
         title={t("admin:companies.newCompanyModalTitle")}
         description={t("admin:companies.newCompanyModalDescription")}
         size="lg"
+        // The form is taller than a phone's screen: the actions stay in view while it scrolls.
+        stickyFooter
         footer={
           <>
             <Button

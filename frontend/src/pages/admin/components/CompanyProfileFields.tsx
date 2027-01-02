@@ -10,7 +10,7 @@ type Key = keyof CompanyProfileAdminCreate;
 interface Spec {
   key: Key;
   label: string;
-  /** Typed left to right (numbers, an address), so it reads that way in the field. */
+  /** Typed left to right (ח.פ, the email, the phones), so it reads that way in the field. */
   ltr?: boolean;
   type?: "email" | "tel";
   inputMode?: "numeric";
@@ -28,6 +28,12 @@ const NAME_MAX = 100;
 const ADDRESS_MAX = 200;
 const EMAIL_MAX = 255;
 const LANDLINE_MAX = 20;
+
+/**
+ * The dialog's actions stay in view under the form (a sticky footer): a field brought into view by
+ * focus (Tab, a refused submit) stops above them instead of behind them.
+ */
+const FOCUS_CLEARS_FOOTER = "scroll-mb-24";
 
 /** The id of a field's control, which `focusFirstError` also finds it by (`data-field` is the key). */
 const fieldId = (key: Key) => `new-company-${key}`;
@@ -138,7 +144,7 @@ export default function CompanyProfileFields({
           placeholder={s.placeholder}
           value={form[s.key] ?? ""}
           onChange={(e) => setField(s.key, e.target.value)}
-          className={`${s.ltr ? "text-end " : ""}${ADMIN_INPUT_CLS}`}
+          className={`${s.ltr ? "text-end " : ""}${FOCUS_CLEARS_FOOTER} ${ADMIN_INPUT_CLS}`}
         />
       </Field>
     );
