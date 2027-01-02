@@ -37,7 +37,6 @@ const person = (over: Partial<CandidateAdminDetail> = {}) =>
     email: "dana@test.com",
     phone: "050-1234567",
     resume_path: "resumes/dana.pdf",
-    resume_summary: "מנהלת אחזקה עם ניסיון",
     linkedin_url: null,
     created_at: "2026-11-01T08:00:00Z",
     last_activity: "2026-12-12T08:00:00Z",
@@ -90,7 +89,6 @@ describe("AdminPersonPage", () => {
   it("shows who they are, the CV, each application with its notes, and the history", async () => {
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "דנה לוי" })).toBeInTheDocument();
-    expect(screen.getByText("מנהלת אחזקה עם ניסיון")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /פתיחת קורות החיים/ })).toBeInTheDocument();
     const jobLink = screen.getByRole("link", { name: /מנהל אחזקה/ });
     expect(jobLink).toHaveAttribute("href", expect.stringContaining("/admin/jobs/7"));
