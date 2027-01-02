@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-import { ADMIN_TOKEN, APPLICATION_COUNTS, blankPdf, CANDIDATES, JOB, JOB_APPLICATIONS, PERSON, PERSON_APPLICATIONS, PERSON_HISTORY, PERSON_NOTES } from "./adminFixtures";
+import { ADMIN_TOKEN, APPLICATION_COUNTS, blankPdf, CANDIDATES, CLOSED_JOB, JOB, JOB_APPLICATIONS, PERSON, PERSON_APPLICATIONS, PERSON_HISTORY, PERSON_NOTES } from "./adminFixtures";
 
 /**
  * axe over the admin pages a signed-in admin opens first, with the API mocked in the
@@ -247,3 +247,29 @@ test.describe("touch", () => {
     await openRowMenuThenPressOutside(page, (toggle) => toggle.tap());
   });
 });
+
+/**
+ * A closed job's page: the bar that says it is closed, with "פרסום מחדש" when it was on the site
+ * when it closed, and (desktop) the job's details on the desk. Its own routes, over signIn's.
+ */
+for (const canRepublish of [true, false]) {
+  test(`a closed job's page (${canRepublish ? "republishable" : "never live"}) has no serious or critical axe violations`, async ({ page }, info) => {
+    await signIn(page);
+    await page.route(
+      (url) => url.pathname === "/api/admin/jobs/3" || (url.pathname === "/api/admin/applications" && url.searchParams.get("job_id") === "3"),
+      (route) =>
+        route.fulfill({
+          json: new URL(route.request().url()).pathname.endsWith("/3")
+            ? { ...CLOSED_JOB, can_republish: canRepublish }
+            : { items: [], next_cursor: null },
+        }),
+    );
+    await page.goto("/admin/jobs/3");
+    await page.waitForLoadState("networkidle");
+    const bar = page.getByRole("region", { name: "המשרה סגורה" });
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole("button", { name: "פרסום מחדש" })).toHaveCount(canRepublish ? 1 : 0);
+    if (info.project.name === "desktop") await expect(page.getByRole("article", { name: "פרטי המשרה" })).toBeVisible();
+    expect(await blockingViolations(page)).toEqual([]);
+  });
+}
