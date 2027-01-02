@@ -7,13 +7,13 @@ import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Icon from "@/components/ui/Icon";
 import { buttonClass } from "@/components/ui/interaction";
+import Tooltip from "@/components/ui/Tooltip";
 import { FADE, SETTLE } from "@/design/motion";
 import { useAuth } from "@/hooks/useAuth";
 
 import { useAnnounce } from "../announce";
 import { canChange, isMine, noteErrorKeyFor } from "../notesUtils";
 import { noteDraft, setNoteDraft, useApplicationNotes } from "../useApplicationNotes";
-import { Tip } from "./ContactIcons";
 import NoteComposer from "./NoteComposer";
 import NoteItem from "./NoteItem";
 
@@ -86,7 +86,7 @@ export default function ApplicationNotes({ appId }: { appId: number }) {
         >
           <Icon name="add-note" className="size-[22px]" />
           {/* Hidden while the composer is open: a touch leaves the + hovered, and the tip would cover the field. */}
-          {!composing && <Tip label={t("admin:jobPage.notes.add")} align="start" />}
+          {!composing && <Tooltip label={t("admin:jobPage.notes.add")} align="start" />}
         </button>
         <h3 className={count > 0 || composing ? "text-body font-medium text-fg" : "sr-only"}>
           {t("admin:jobPage.notes.label")}

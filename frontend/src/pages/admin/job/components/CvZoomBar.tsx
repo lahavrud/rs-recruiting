@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
+import Tooltip from "@/components/ui/Tooltip";
 
 import { formatZoom } from "../cvZoomUtils";
 
@@ -33,7 +34,10 @@ export default function CvZoomBar({
     <div
       role="toolbar"
       aria-label={t("admin:jobPage.cv.zoom.bar")}
-      className="flex shrink-0 items-center gap-1 border-b border-line px-2"
+      // Above the sheet (`relative z-10`): a pressed button scales (a transform), which makes it its own
+      // stacking context, so its tooltip's z-index would count only inside it and the PDF canvas, later
+      // in the page, would paint over the tip while it is pressed (a touch's only way to see it).
+      className="relative z-10 flex shrink-0 items-center gap-1 border-b border-line px-2"
     >
       <Button
         type="button"
@@ -42,9 +46,10 @@ export default function CvZoomBar({
         onClick={onZoomOut}
         inactive={!canZoomOut}
         aria-label={t("admin:jobPage.cv.zoom.out")}
-        title={t("admin:jobPage.cv.zoom.out")}
+        className="group relative"
       >
         <Icon name="zoom-out" />
+        <Tooltip label={t("admin:jobPage.cv.zoom.out")} />
       </Button>
       <output
         aria-live="polite"
@@ -60,9 +65,10 @@ export default function CvZoomBar({
         onClick={onZoomIn}
         inactive={!canZoomIn}
         aria-label={t("admin:jobPage.cv.zoom.in")}
-        title={t("admin:jobPage.cv.zoom.in")}
+        className="group relative"
       >
         <Icon name="zoom-in" />
+        <Tooltip label={t("admin:jobPage.cv.zoom.in")} />
       </Button>
       <div className="ms-auto flex items-center gap-2">
         {pages > 1 && (

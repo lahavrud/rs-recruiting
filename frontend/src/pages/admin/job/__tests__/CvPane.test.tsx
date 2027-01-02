@@ -384,6 +384,19 @@ describe("CvPane: focus, render lifecycle and pinch", () => {
     expect(button("הגדלה")).not.toHaveAttribute("data-inactive");
   });
 
+  // Review of #1350: an inactive button is dimmed with opacity, a stacking context of its own, so
+  // its tooltip's z-index counted only inside it and the canvas painted over the tip. The bar is
+  // lifted above the sheet instead (jsdom has no painting: this pins the class; the browser check is
+  // in the PR).
+  it("lifts the zoom bar above the sheet, so an inactive button's tooltip is not painted under the CV", () => {
+    fakePdf();
+    renderPane();
+    expect(screen.getByRole("toolbar")).toHaveClass("relative", "z-10");
+    const zoomOut = screen.getByRole("button", { name: "הקטנה" });
+    expect(zoomOut).toHaveAttribute("data-inactive");
+    expect(zoomOut.querySelector("[data-tooltip]")).toHaveTextContent("הקטנה");
+  });
+
   it("stops watching the pane's size and pixel ratio when it unmounts", async () => {
     const disconnect = vi.fn();
     const removeEventListener = vi.fn();

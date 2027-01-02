@@ -3,7 +3,7 @@ import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
-import { PublicHeader } from "@/components/layout/AppShell";
+import { PublicHeader } from "@/components/layout/PublicShell";
 import { AuthContext, type AuthContextType } from "@/contexts/AuthContext";
 
 const anonymous = {

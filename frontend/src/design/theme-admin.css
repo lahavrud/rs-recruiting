@@ -46,6 +46,14 @@
   --radius-container: 2px;
   --radius-control: 2px;
 
+  /* The bar and sidebar stay the near-black of the site (`chrome`); their text and hairlines are the admin's. */
+  --color-chrome-line: var(--color-line);
+  --color-chrome-fg: var(--color-fg-muted);
+  --color-chrome-fg-hover: var(--color-fg);
+  --color-chrome-wash: var(--color-wash-hover);
+  --color-chrome-border: var(--color-line-strong);
+  --color-chrome-border-hover: color-mix(in oklab, var(--color-fg) 40%, transparent);
+
   --field-label: var(--color-fg-muted);
   --field-hint: var(--color-fg-muted);
   --input-border: var(--color-line-strong);

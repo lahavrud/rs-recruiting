@@ -122,19 +122,19 @@ describe("ContactLinks", () => {
 });
 
 describe("ContactIcons: the tip at the content edge opens inward at every width", () => {
-  const tip = (link: HTMLElement) => link.querySelector("span[aria-hidden='true']");
+  const tip = (link: HTMLElement) => link.querySelector("[data-tooltip]");
 
   it("pins the first icon's tip to the start edge on a phone and the last one's to the end edge when wide", () => {
     render(<ContactIcons app={app(true)} />);
     const links = within(screen.getByRole("group")).getAllByRole("link");
-    expect(links[0]).toHaveClass("max-wide:[&>span]:start-0");
-    expect(links[0]).not.toHaveClass("wide:[&>span]:end-0");
+    expect(tip(links[0])).toHaveClass("max-wide:start-0");
+    expect(tip(links[0])).not.toHaveClass("wide:end-0");
     const last = links[links.length - 1];
     // The suppressed address is last here: its long tip ran off a 400px screen on keyboard focus.
     expect(last).toHaveAccessibleName(/^לא נשלחים מיילים לכתובת הזו:/);
-    expect(last).toHaveClass("wide:[&>span]:end-0");
-    expect(last).not.toHaveClass("max-wide:[&>span]:start-0");
-    // The per-layout edge is on the link, so the tip itself carries no fixed one.
+    expect(tip(last)).toHaveClass("wide:end-0");
+    expect(tip(last)).not.toHaveClass("max-wide:start-0");
+    // The edge is per layout only: no tip carries a fixed one.
     for (const link of links) {
       expect(tip(link)).not.toHaveClass("start-0");
       expect(tip(link)).not.toHaveClass("end-0");
@@ -143,7 +143,13 @@ describe("ContactIcons: the tip at the content edge opens inward at every width"
 
   it("gives a lone icon both edges, one per layout", () => {
     render(<ContactLinks name="דנה" audience="candidate" greet="דנה" email="d@x.co" edge={{ narrow: "start", wide: "end" }} />);
-    const link = screen.getByRole("link");
-    expect(link).toHaveClass("max-wide:[&>span]:start-0", "wide:[&>span]:end-0");
+    expect(tip(screen.getByRole("link"))).toHaveClass("max-wide:start-0", "wide:end-0");
+  });
+
+  it("keeps a single edge fixed for a group at one edge at every width", () => {
+    render(<ContactLinks name="דנה" audience="candidate" greet="דנה" phone="0501234567" email="d@x.co" edge="end" />);
+    const links = within(screen.getByRole("group")).getAllByRole("link");
+    expect(tip(links[links.length - 1])).toHaveClass("end-0");
+    expect(tip(links[0])).not.toHaveClass("end-0");
   });
 });
