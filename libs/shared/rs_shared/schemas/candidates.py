@@ -222,6 +222,14 @@ class CandidateAdminRead(BaseModel):
     user_is_active: bool | None = None
 
 
+class CandidateAdminDetail(CandidateAdminRead):
+    """One person for the admin's person page: the admin read plus their last
+    activity, dated by the candidates list's own definition
+    (``services/admin/_candidate_activity``), so the page and the list row agree."""
+
+    last_activity: datetime
+
+
 class CandidateSearchApplication(BaseModel):
     """One application of a search hit: enough to show it as a job chip."""
 

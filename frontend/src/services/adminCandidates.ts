@@ -1,7 +1,7 @@
 import type { CursorPage } from "@/hooks/useInfiniteList";
 import api from "@/services/api";
 import type { CandidateActivityEvent } from "@/types/audit";
-import type { CandidateAdminRead, CandidateListRow, CandidateSearchHit } from "@/types/candidates";
+import type { CandidateAdminDetail, CandidateListRow, CandidateSearchHit } from "@/types/candidates";
 import type { ApplicationStatus } from "@/types/enums";
 import { apiErrorInfo } from "@/utils/mfa";
 
@@ -48,8 +48,8 @@ export async function searchCandidates(q: string, signal?: AbortSignal): Promise
 export async function getCandidate(
   id: number,
   signal?: AbortSignal,
-): Promise<CandidateAdminRead> {
-  const res = await api.get<CandidateAdminRead>(`/api/admin/candidates/${id}`, {
+): Promise<CandidateAdminDetail> {
+  const res = await api.get<CandidateAdminDetail>(`/api/admin/candidates/${id}`, {
     signal,
   });
   return res.data;

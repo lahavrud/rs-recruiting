@@ -187,6 +187,8 @@ async def test_get_candidate_returns_profile(
     data = response.json()
     assert data["id"] == candidate_profile.id
     assert data["email"] == candidate_profile.email
+    # Nothing happened since the sign-up, so that dates them.
+    assert datetime.fromisoformat(data["last_activity"]) == candidate_profile.created_at
 
 
 @pytest.mark.asyncio

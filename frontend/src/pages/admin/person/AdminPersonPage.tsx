@@ -14,7 +14,6 @@ import PersonApplications from "./components/PersonApplications";
 import PersonCv from "./components/PersonCv";
 import PersonHeader from "./components/PersonHeader";
 import PersonHistory from "./components/PersonHistory";
-import { lastActivityAt } from "./personUtils";
 import { usePersonHistory, usePersonPage } from "./usePersonPage";
 
 const PAGE_CLS = "mx-auto w-full max-w-[1080px] pt-2 sm:pt-6";
@@ -69,7 +68,7 @@ function PersonPage({ id }: { id: number }) {
   const { person, applications } = state;
   return (
     <div className={PAGE_CLS}>
-      <PersonHeader person={person} lastActivity={lastActivityAt(person, applications, history.events ?? [])} />
+      <PersonHeader person={person} />
       <PersonCv person={person} />
       <PersonApplications person={person} applications={applications} onReplaced={replaced} />
       <PersonHistory history={history} />

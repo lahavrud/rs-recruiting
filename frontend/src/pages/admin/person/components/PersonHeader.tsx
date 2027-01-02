@@ -5,7 +5,7 @@ import { UP_STATE } from "@/components/layout/routeDirection";
 import { buttonClass } from "@/components/ui/interaction";
 import { ContactItem } from "@/pages/admin/job/components/ContactIcons";
 import { telHref, whatsappNumber } from "@/pages/admin/job/jobPageUtils";
-import type { CandidateAdminRead } from "@/types/candidates";
+import type { CandidateAdminDetail } from "@/types/candidates";
 import { formatDateLong } from "@/utils/formatDate";
 
 /**
@@ -13,7 +13,7 @@ import { formatDateLong } from "@/utils/formatDate";
  * address printed beside them), and when they joined and were last active. A deleted person
  * shows no contact: their details are gone, only the applications and history stay.
  */
-export default function PersonHeader({ person, lastActivity }: { person: CandidateAdminRead; lastActivity: string }) {
+export default function PersonHeader({ person }: { person: CandidateAdminDetail }) {
   const { t } = useTranslation("admin");
   const name = person.full_name;
   const wa = whatsappNumber(person.phone);
@@ -52,7 +52,7 @@ export default function PersonHeader({ person, lastActivity }: { person: Candida
         <span className="mx-1" aria-hidden="true">
           ·
         </span>
-        {t("admin:person.lastActivity", { date: formatDateLong(lastActivity) })}
+        {t("admin:person.lastActivity", { date: formatDateLong(person.last_activity) })}
         {!person.is_deleted && !person.has_account && <span className="ms-3 text-meta">{t("admin:person.noAccount")}</span>}
       </p>
       {person.resume_summary && !person.is_deleted && (

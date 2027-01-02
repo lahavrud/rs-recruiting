@@ -12,7 +12,7 @@ import {
   getCandidateActivity,
 } from "@/services/adminCandidates";
 import type { CandidateActivityEvent } from "@/types/audit";
-import type { ApplicationWithDetails, CandidateAdminRead } from "@/types/candidates";
+import type { ApplicationWithDetails, CandidateAdminDetail } from "@/types/candidates";
 
 /** A person has a handful of applications; this is a ceiling, not a page size. */
 const APPLICATIONS_LIMIT = 100;
@@ -22,7 +22,7 @@ export type PersonState =
   | { kind: "loading" }
   | { kind: "missing" }
   | { kind: "failed" }
-  | { kind: "ready"; person: CandidateAdminRead; applications: ApplicationWithDetails[] };
+  | { kind: "ready"; person: CandidateAdminDetail; applications: ApplicationWithDetails[] };
 
 /**
  * One person's page data: the profile and their applications (`GET /candidates/:id`, `GET

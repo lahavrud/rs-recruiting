@@ -34,16 +34,6 @@ export function historyLabelKey(event: Pick<CandidateActivityEvent, "action" | "
   return `admin:person.history.actions.${name}`;
 }
 
-/** The latest moment the person did or was done something: the newest history row, else the sign-up. */
-export function lastActivityAt(
-  person: Pick<CandidateAdminRead, "created_at">,
-  applications: readonly Pick<ApplicationWithDetails, "updated_at">[],
-  history: readonly Pick<CandidateActivityEvent, "created_at">[],
-): string {
-  const times = [person.created_at, ...applications.map((a) => a.updated_at), ...history.map((h) => h.created_at)];
-  return times.reduce((latest, t) => (new Date(t) > new Date(latest) ? t : latest));
-}
-
 /** The CV an application was sent with; a legacy one has none of its own, so the profile's stands in. */
 export function applicationCv(app: Pick<ApplicationWithDetails, "resume_path">, person: Pick<CandidateAdminRead, "resume_path">) {
   return app.resume_path ?? person.resume_path ?? null;

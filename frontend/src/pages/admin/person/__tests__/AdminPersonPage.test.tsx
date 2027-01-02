@@ -6,10 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import { getApplications } from "@/services/adminApplications";
 import { deleteCandidate, getCandidate, getCandidateActivity } from "@/services/adminCandidates";
-import type { ApplicationWithDetails, CandidateAdminRead } from "@/types/candidates";
+import type { ApplicationWithDetails, CandidateAdminDetail } from "@/types/candidates";
 
 import AdminPersonPage from "../AdminPersonPage";
-import { historyLabelKey, lastActivityAt } from "../personUtils";
+import { historyLabelKey } from "../personUtils";
 
 vi.mock("@/services/adminCandidates", async (orig) => ({
   ...(await orig<typeof import("@/services/adminCandidates")>()),
@@ -29,7 +29,7 @@ const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn(
 vi.mock("@/hooks/useToast", () => ({ useToast: () => toast }));
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "1", email: "a@rs.test", role: "ADMIN" } }) }));
 
-const person = (over: Partial<CandidateAdminRead> = {}) =>
+const person = (over: Partial<CandidateAdminDetail> = {}) =>
   ({
     id: 5,
     full_name: "דנה לוי",
@@ -39,10 +39,11 @@ const person = (over: Partial<CandidateAdminRead> = {}) =>
     resume_summary: "מנהלת אחזקה עם ניסיון",
     linkedin_url: null,
     created_at: "2026-11-01T08:00:00Z",
+    last_activity: "2026-12-12T08:00:00Z",
     is_deleted: false,
     has_account: true,
     ...over,
-  }) as CandidateAdminRead;
+  }) as CandidateAdminDetail;
 
 const application = {
   id: 11,
@@ -97,6 +98,20 @@ describe("AdminPersonPage", () => {
     expect(screen.getByRole("link", { name: /וואטסאפ/ })).toBeInTheDocument();
   });
 
+  it("dates the last activity as the list does, not by a CV view in the history", async () => {
+    vi.mocked(getCandidate).mockResolvedValue(person({ last_activity: "2026-12-12T08:00:00Z" }));
+    vi.mocked(getCandidateActivity).mockResolvedValue({
+      items: [
+        { id: 2, action: "candidate.resume_view", actor_user_id: 1, created_at: "2027-01-02T08:00:00Z", detail: null, ip_address: null, target_id: 5, target_type: "CandidateProfile", job_title: null },
+      ],
+      next_cursor: null,
+    } as never);
+    renderPage();
+    await screen.findByText("קורות החיים נצפו");
+    expect(screen.getByText(/פעילות אחרונה ב־12 בדצמבר 2026/)).toBeInTheDocument();
+    expect(screen.queryByText(/פעילות אחרונה ב־2 בינואר 2027/)).toBeNull();
+  });
+
   it("says plainly when no one has that id", async () => {
     vi.mocked(getCandidate).mockRejectedValue(new axios.AxiosError("x", "404", undefined, undefined, { status: 404 } as never));
     renderPage();
@@ -139,11 +154,5 @@ describe("personUtils", () => {
     expect(historyLabelKey({ action: "application.create", detail: "source=push_match" })).toMatch(/applicationPushed$/);
     expect(historyLabelKey({ action: "application.create", detail: null })).toMatch(/applicationCreated$/);
     expect(historyLabelKey({ action: "zzz", detail: null })).toMatch(/unknown$/);
-  });
-
-  it("takes the newest of sign-up, applications and history as the last activity", () => {
-    expect(
-      lastActivityAt({ created_at: "2026-11-01T00:00:00Z" }, [{ updated_at: "2026-12-12T00:00:00Z" }], [{ created_at: "2026-12-01T00:00:00Z" }]),
-    ).toBe("2026-12-12T00:00:00Z");
   });
 });
