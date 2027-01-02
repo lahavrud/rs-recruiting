@@ -106,9 +106,11 @@
                   </td>
                 </tr>
 
+                {# No border:0 reset on .hr dividers: premailer puts the class's
+                   border-top first, so a reset would land after it and erase the line (#1362). #}
                 <tr>
                   <td style="padding:0 32px;">
-                    <div class="hr" style="border:0;border-top:1px solid {{ c_border }};"></div>
+                    <div class="hr" style="border-top:1px solid {{ c_border }};"></div>
                   </td>
                 </tr>
 
