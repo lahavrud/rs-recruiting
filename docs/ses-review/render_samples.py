@@ -36,7 +36,7 @@ email_optout.unsubscribe_token = lambda profile_id: "SAMPLE-TOKEN"
 PROFILE_ID = 101
 NEW = STATUS_LABELS[ApplicationStatus.PENDING_ADMIN_REVIEW]
 JOB = "Property Operations Coordinator"
-DIGEST_JOBS = [
+SUMMARY_JOBS = [
     {
         "title": JOB,
         "url": _job_login_url(B, 101),
@@ -104,11 +104,11 @@ SAMPLES = {
             "ip": "203.0.113.7",
         },
     ),
-    "09-admin-digest": (
+    "09-admin-daily-summary": (
         "admin_application_digest",
         # services/admin/application_digest.py: with more than one job, the
         # button opens the admin home.
-        (3, DIGEST_JOBS, f"{B}/login?redirect=/admin"),
+        (3, SUMMARY_JOBS, f"{B}/login?redirect=/admin"),
         {},
     ),
     "10-candidate-welcome": (
