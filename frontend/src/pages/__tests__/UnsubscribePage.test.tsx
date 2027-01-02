@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
+import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,9 +24,11 @@ function httpError(status: number): AxiosError {
 
 function renderAt(url: string) {
   render(
-    <MemoryRouter initialEntries={[url]}>
-      <UnsubscribePage />
-    </MemoryRouter>,
+    <HelmetProvider>
+      <MemoryRouter initialEntries={[url]}>
+        <UnsubscribePage />
+      </MemoryRouter>
+    </HelmetProvider>,
   );
 }
 
@@ -39,6 +42,18 @@ describe("UnsubscribePage", () => {
     renderAt("/unsubscribe?token=42.abc");
     expect(screen.getByText(i18n.t("candidate:unsubscribe.title"))).toBeInTheDocument();
     expect(mockUnsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("asks search engines not to index it, in every state", async () => {
+    const robots = () =>
+      document.head.querySelector('meta[name="robots"]')?.getAttribute("content");
+    renderAt("/unsubscribe?token=42.abc");
+    await waitFor(() => expect(robots()).toBe("noindex,nofollow"));
+
+    mockUnsubscribe.mockRejectedValueOnce(httpError(400));
+    fireEvent.click(confirm());
+    await screen.findByText(i18n.t("candidate:unsubscribe.error.invalidTitle"));
+    expect(robots()).toBe("noindex,nofollow");
   });
 
   it("unsubscribes with the link's token and says it is done", async () => {

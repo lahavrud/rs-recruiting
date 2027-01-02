@@ -6,8 +6,8 @@ import { useSearchParams } from "react-router-dom";
 
 import Button from "@/components/ui/Button";
 import Logo from "@/components/ui/Logo";
+import SeoHead from "@/components/ui/SeoHead";
 import { SUPPORT_EMAIL } from "@/constants/contact";
-import { usePageTitle } from "@/hooks/usePageTitle";
 import { unsubscribeByToken } from "@/services/candidate";
 
 import AuthShell from "./components/AuthShell";
@@ -19,6 +19,9 @@ import AuthShell from "./components/AuthShell";
  * email, so only the button's POST unsubscribes. Public, no login: anonymous
  * applicants get these emails too. A mail client's one-click unsubscribe posts
  * to the same endpoint without ever showing this page.
+ *
+ * `noIndex` as a meta tag, not a robots.txt Disallow: the edge serves the route
+ * 200 to crawlers, and a crawler has to be able to fetch the page to read it.
  */
 
 type State = "confirming" | "submitting" | "success" | "error";
@@ -60,7 +63,8 @@ export default function UnsubscribePage() {
   const [state, setState] = useState<State>(() => (token ? "confirming" : "error"));
   const [errorKind, setErrorKind] = useState<ErrorKind>("invalid");
   const headingRef = useRef<HTMLHeadingElement>(null);
-  usePageTitle(t(titleKey(state, errorKind)));
+  // SeoHead also sets the tab title, which follows the page's heading.
+  const head = <SeoHead title={t(titleKey(state, errorKind))} description="" noIndex />;
 
   // Pull focus to the outcome so the change isn't silent for screen readers.
   useEffect(() => {
@@ -82,6 +86,7 @@ export default function UnsubscribePage() {
   if (state === "success") {
     return (
       <AuthShell>
+        {head}
         <div
           className="w-full max-w-md rounded-xl border border-success/20 bg-success/8 p-10 text-center"
           role="status"
@@ -126,6 +131,7 @@ export default function UnsubscribePage() {
   if (state === "error") {
     return (
       <AuthShell>
+        {head}
         <div
           className="w-full max-w-md rounded-xl border border-danger/20 bg-danger/8 p-10 text-center"
           role="alert"
@@ -167,6 +173,7 @@ export default function UnsubscribePage() {
 
   return (
     <AuthShell>
+      {head}
       <div className="w-full max-w-md rounded-xl border border-white/10 bg-card-raised p-10 text-center">
         <div className="flex justify-center">
           <Logo size={32} isDecorative />
