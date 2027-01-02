@@ -6,12 +6,6 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from rs_shared.core.infrastructure.pagination import (
-    CursorPage,
-    apply_cursor,
-    build_cursor_page,
-    clamp_limit,
-)
 from rs_shared.core.tasks import queue_email
 from rs_shared.enums import JobStatus
 from rs_shared.models import CompanyProfile, Job
@@ -40,32 +34,6 @@ async def _load_job_with_company_and_user(session: AsyncSession, job_id: int) ->
     if job is None:
         raise JobNotFoundError(f"Job with ID {job_id} not found")
     return job
-
-
-async def list_pending_jobs(
-    session: AsyncSession,
-    *,
-    cursor: str | None = None,
-    limit: int | None = None,
-) -> CursorPage[JobRead]:
-    """One page of pending-approval jobs, newest first."""
-    page_size = clamp_limit(limit)
-    query = apply_cursor(
-        select(Job)
-        .options(selectinload(Job.company))
-        .where(Job.status == JobStatus.PENDING_APPROVAL),  # pyright: ignore[reportArgumentType]
-        sort_col=Job.created_at,  # pyright: ignore[reportArgumentType]
-        id_col=Job.id,  # pyright: ignore[reportArgumentType]
-        cursor=cursor,
-        limit=page_size,
-    )
-    rows = list((await session.execute(query)).scalars().all())
-    return build_cursor_page(
-        rows,
-        serializer=JobRead.model_validate,
-        cursor_key=lambda j: (j.created_at, j.id),
-        limit=page_size,
-    )
 
 
 async def approve_job(

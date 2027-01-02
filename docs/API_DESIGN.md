@@ -201,12 +201,6 @@ Reject a pending company (Deletes the object from the DB).
 * **Response:** `204 No Content` | `404 Not Found` | `400 Bad Request` (Not pending)
 * **Response Body:** None
 
-### `GET /api/admin/jobs/pending`
-List all jobs awaiting approval.
-* **Auth Required:** Yes (Admin)
-* **Response:** `200 OK`
-* **Response Body:** List of `JobRead` objects.
-
 ### `POST /api/admin/jobs/{job_id}/approve`
 Approve a pending job posting.
 * **Auth Required:** Yes (Admin)

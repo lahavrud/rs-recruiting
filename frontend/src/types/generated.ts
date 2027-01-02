@@ -608,14 +608,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Jobs
-         * @description List jobs across all statuses, sorted by `sort`/`order`, cursor-paginated.
-         *
-         *     `sort2`/`order2` add a second sort column as a tiebreaker — e.g.
-         *     `sort=status&sort2=created_at` groups by status, then by date within each group.
-         */
-        get: operations["get_jobs_api_admin_jobs_get"];
+        get?: never;
         put?: never;
         /**
          * Create Job
@@ -642,26 +635,6 @@ export interface paths {
          * @description Jobs ordered by what needs attention, each with pipeline counts.
          */
         get: operations["list_job_application_counts_api_admin_jobs_application_counts_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/jobs/pending": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Pending Jobs
-         * @description List PENDING_APPROVAL job postings, cursor-paginated.
-         */
-        get: operations["get_pending_jobs_api_admin_jobs_pending_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4935,45 +4908,6 @@ export interface operations {
             };
         };
     };
-    get_jobs_api_admin_jobs_get: {
-        parameters: {
-            query?: {
-                status?: components["schemas"]["JobStatus"] | null;
-                company_id?: number | null;
-                q?: string | null;
-                cursor?: string | null;
-                limit?: number;
-                sort?: "name" | "created_at" | "status";
-                order?: "asc" | "desc";
-                sort2?: ("name" | "created_at" | "status") | null;
-                order2?: "asc" | "desc";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_JobRead_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     create_job_api_admin_jobs_post: {
         parameters: {
             query?: never;
@@ -5023,38 +4957,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobApplicationCounts"][];
-                };
-            };
-        };
-    };
-    get_pending_jobs_api_admin_jobs_pending_get: {
-        parameters: {
-            query?: {
-                cursor?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CursorPage_JobRead_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
