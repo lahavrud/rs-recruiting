@@ -3,7 +3,6 @@
     "title": "הגדרות",
     "subtitle": "הפרטים שלכם, הסיסמה והגישה לחשבון.",
     "profile": {
-      "title": "פרופיל",
       "email": "דוא״ל התחברות",
       "emailHint": "לא ניתן לשנות כאן. משמש להתחברות ולהודעות האבטחה של החשבון.",
       "name": "שם מלא",
@@ -58,33 +57,13 @@
   },
   "companies": {
     "title": "חברות",
-    "subtitle": "ניהול רישומי חברות והזמנות.",
-    "record": {
-      "eyebrow": "פרופיל חברה",
-      "showList": "הצגת רשימת החברות",
-      "hideList": "הסתרת רשימת החברות",
-      "emptyHeadline": "בחירת חברה לצפייה",
-      "emptyDescription": "יש לבחור חברה מהרשימה כדי לצפות בפרטיה.",
-      "notFound": "החברה לא נמצאה.",
-      "tabs": {
-        "profile": "פרופיל",
-        "jobs": "משרות"
-      },
-      "jobsTab": {
-        "empty": "לחברה זו אין משרות.",
-        "loadError": "טעינת המשרות נכשלה."
-      }
-    },
-    "empty": "אין חברות ממתינות לאישור.",
-    "registeredLabel": "נרשמה",
     "approveError": "אישור החברה נכשל.",
     "rejectError": "דחיית החברה נכשלה.",
     "rejectConfirm": "לדחות ולמחוק לצמיתות את רישום החברה?",
     "loadError": "טעינת החברות הממתינות נכשלה.",
     "tabs": {
       "pending": "ממתינות לאישור",
-      "active": "חברות פעילות",
-      "invites": "הזמנות"
+      "active": "חברות פעילות"
     },
     "searchPlaceholder": "חיפוש לפי שם חברה, איש קשר או דוא״ל…",
     "createSubmit": "יצירת חברה",
@@ -101,26 +80,11 @@
     },
     "active": {
       "empty": "לא נמצאו חברות פעילות.",
-      "loadError": "טעינת החברות נכשלה.",
-      "deleteConfirm": "פעולה זו תמחק לצמיתות את החברה ואת כל הנתונים הקשורים אליה: משרות, מועמדויות, חוזה התקשרות, חתימה ולוגו. לא ניתן לבטל פעולה זו.",
-      "deleteError": "מחיקת החברה נכשלה.",
-      "table": {
-        "company": "חברה",
-        "contact": "איש קשר",
-        "joined": "תאריך הצטרפות"
-      },
-      "sort": {
-        "label": "מיון",
-        "nameAsc": "חברה (א-ת)",
-        "nameDesc": "חברה (ת-א)",
-        "dateDesc": "תאריך הצטרפות (החדש ביותר)",
-        "dateAsc": "תאריך הצטרפות (הישן ביותר)"
-      }
+      "loadError": "טעינת החברות נכשלה."
     },
     "inviteForm": {
       "title": "הזמנה חדשה",
       "description": "לכתובת יישלח קישור הרשמה. חברה שנרשמת ממתינה כאן לאישור, ורק אחריו נכנסת למערכת.",
-      "newInviteButton": "הזמנה חדשה",
       "emailLabel": "כתובת אימייל",
       "emailPlaceholder": "contact@company.com",
       "submitButton": "שליחת הזמנה",
@@ -132,16 +96,11 @@
     "inviteList": {
       "empty": "לא נשלחו הזמנות עדיין.",
       "loadError": "טעינת ההזמנות נכשלה.",
-      "columnEmail": "אימייל",
-      "columnStatus": "סטטוס",
-      "columnCreated": "נוצר",
-      "columnExpires": "תפוגה",
       "revokeConfirm": "לבטל הזמנה זו? הקישור ישבות מיד.",
       "revokeError": "ביטול ההזמנה נכשל.",
       "resendError": "שליחה מחדש נכשלה.",
       "deleteConfirm": "למחוק הזמנה זו לצמיתות? הקישור ישבות והרשומה תוסר מההיסטוריה.",
-      "deleteError": "מחיקת ההזמנה נכשלה.",
-      "searchPlaceholder": "חיפוש לפי אימייל…"
+      "deleteError": "מחיקת ההזמנה נכשלה."
     },
     "inviteStatusLabels": {
       "PENDING": "ממתין",
@@ -151,11 +110,7 @@
     },
     "newCompany": "חברה חדשה",
     "newCompanyModalTitle": "יצירת חברה חדשה",
-    "editModalTitle": "עריכת פרופיל חברה",
-    "emailAction": "שליחת דוא״ל",
-    "deleteAction": "מחיקה",
     "approveAction": "אישור",
-    "approvingButton": "באישור…",
     "resendApprovalAction": "שליחת מייל אישור חדש",
     "invitationSentBadge": "אישור נשלח",
     "linkExpiredNote": "הקישור פג תוקף",
@@ -166,14 +121,11 @@
     "deleteInviteAction": "מחיקת הזמנה",
     "deleteInviteConfirmTitle": "מחיקת הזמנה",
     "rejectConfirmTitle": "דחיית חברה",
-    "deleteConfirmTitle": "מחיקת חברה – {{name}}",
     "revokeConfirmTitle": "ביטול הזמנה",
     "approvedToast": "החברה אושרה – מייל הפעלה נשלח",
     "resendApprovalToast": "מייל האישור נשלח מחדש",
     "rejectedToast": "החברה נדחתה",
-    "deletedToast": "החברה נמחקה",
     "createdToast": "החברה נוצרה",
-    "savedToast": "הפרופיל עודכן",
     "revokedToast": "ההזמנה בוטלה",
     "resentToast": "ההזמנה נשלחה מחדש",
     "reactivatedToast": "ההזמנה הופעלה מחדש ונשלחה",
@@ -199,7 +151,6 @@
     },
     "errors": {
       "createFailed": "יצירת החברה נכשלה. יש לנסות שוב.",
-      "saveFailed": "שמירת הפרופיל נכשלה. יש לנסות שוב.",
       "emailExists": "כתובת הדוא״ל הזו כבר רשומה לחשבון אחר."
     }
   },
@@ -369,10 +320,6 @@
     "record": {
       "notFound": "המועמד לא נמצא."
     }
-  },
-  "reviewQueue": {
-    "approved": "אושר",
-    "rejected": "נדחה"
   },
   "mfa": {
     "setup": {
@@ -724,8 +671,7 @@
     "load": {
       "jobError": "לא הצלחנו לטעון את המשרה.",
       "candidateError": "משהו השתבש בטעינה.",
-      "candidateOffline": "בדקו את החיבור לאינטרנט.",
-      "pick": "בחרו שם מהרשימה."
+      "candidateOffline": "בדקו את החיבור לאינטרנט."
     },
     "deleteDone": "המשרה נמחקה",
     "deleteFailed": "מחיקת המשרה נכשלה. נסו שוב.",
