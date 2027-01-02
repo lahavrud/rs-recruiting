@@ -17,6 +17,9 @@ import { EMAIL_RE, isSafeRedirect } from "@/utils/validators";
 
 import AuthShell from "./components/AuthShell";
 
+/** A job's apply form, the one redirect the success screen names as such. */
+const APPLY_PATH_RE = /^\/jobs\/\d+\/apply$/;
+
 export default function ForgotPasswordPage() {
   const { t } = useTranslation('auth');
   const { isAuthenticated } = useAuth();
@@ -33,6 +36,8 @@ export default function ForgotPasswordPage() {
   const redirect = searchParams.get("redirect");
   const returnTo = isSafeRedirect(redirect) ? redirect : null;
   const loginTo = returnTo ? `/login?redirect=${encodeURIComponent(returnTo)}` : "/login";
+  // The line about the application only when the way back really is one.
+  const isFromApplication = returnTo !== null && APPLY_PATH_RE.test(returnTo);
   const [emailError, setEmailError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -90,7 +95,7 @@ export default function ForgotPasswordPage() {
           <p className="mt-2 text-sm leading-relaxed text-white/50">
             {t("auth:forgotPassword.success.message")}
           </p>
-          {returnTo && (
+          {isFromApplication && (
             <p className="mt-2 text-sm leading-relaxed text-white/50">
               {t("auth:forgotPassword.success.returnToApplication")}
             </p>

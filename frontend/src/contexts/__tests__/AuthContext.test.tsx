@@ -5,7 +5,7 @@ import { vi } from "vitest";
 
 import { AuthContext, AuthProvider } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/enums";
-import { applyDraftReturnJobId, keepApplyDraft } from "@/utils/applyDraft";
+import { keepApplyDraft, peekApplyDraft } from "@/utils/applyDraft";
 
 vi.mock("@sentry/react", () => ({ setUser: vi.fn() }));
 
@@ -214,13 +214,14 @@ describe("AuthContext logout", () => {
       },
       { entryKey: "k1", owner: null },
     );
-    expect(applyDraftReturnJobId()).toBe(11);
+    const backToIt = { entryKey: "k1", isHistoryMove: true, session: null, isCandidate: false };
+    expect(peekApplyDraft(11, backToIt)).not.toBeNull();
     render(
       <AuthProvider>
         <LogoutButton />
       </AuthProvider>,
     );
     screen.getByRole("button", { name: "out" }).click();
-    expect(applyDraftReturnJobId()).toBeNull();
+    expect(peekApplyDraft(11, backToIt)).toBeNull();
   });
 });

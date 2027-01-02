@@ -260,6 +260,30 @@ describe("the apply form across the sign-in and reset pages", () => {
     expect(backToLogin).toHaveAttribute("href", "/login?redirect=%2Fjobs%2F11%2Fapply");
   });
 
+  it("the confirmation names the application only when the way back is one", async () => {
+    render(
+      <HelmetProvider>
+        <MemoryRouter initialEntries={["/forgot-password?redirect=%2Fcandidate%2Fprofile"]}>
+          <Routes>
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          </Routes>
+        </MemoryRouter>
+      </HelmetProvider>,
+    );
+    fireEvent.change(await screen.findByRole("textbox"), {
+      target: { value: "dana@example.com" },
+    });
+    fireEvent.submit(screen.getByRole("textbox").closest("form")!);
+    await screen.findByRole("heading", { name: t("auth:forgotPassword.success.title") });
+    expect(
+      screen.queryByText(t("auth:forgotPassword.success.returnToApplication")),
+    ).toBeNull();
+    // The safe redirect still rides on the sign-in link.
+    expect(
+      screen.getByRole("link", { name: t("auth:forgotPassword.success.backToLogin") }),
+    ).toHaveAttribute("href", "/login?redirect=%2Fcandidate%2Fprofile");
+  });
+
   it("after signing in as that account, the answers and the CV are there, on the last step", async () => {
     await fillAndSubmit();
     await refusalHeading();

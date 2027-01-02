@@ -6,7 +6,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  applyDraftReturnJobId,
   clearApplyDraft,
   clearApplyDrafts,
   DRAFT_TTL_MS,
@@ -88,13 +87,16 @@ describe("applyDraft", () => {
     expect(peekApplyDraft(11, back("k9"))).toBeNull();
   });
 
-  it("is gone after 30 minutes", () => {
+  it("is gone after 30 minutes, and dropped from memory when a read finds it expired", () => {
+    const keptAt = Date.now();
     keepApplyDraft(11, draftOf(), { entryKey: "k1", owner: null });
     vi.advanceTimersByTime(DRAFT_TTL_MS);
     expect(peekApplyDraft(11, back("k1"))).not.toBeNull();
     vi.advanceTimersByTime(1);
     expect(peekApplyDraft(11, back("k1"))).toBeNull();
-    expect(applyDraftReturnJobId()).toBeNull();
+    // Had the read only skipped it, turning the clock back would find it again.
+    vi.setSystemTime(keptAt);
+    expect(peekApplyDraft(11, back("k1"))).toBeNull();
   });
 
   it("is all gone on logout", () => {
@@ -157,16 +159,8 @@ describe("applyDraft", () => {
     ).toBeNull();
   });
 
-  it("names the job a password reset should return to: a guest's, waiting at the account page", () => {
-    expect(applyDraftReturnJobId()).toBeNull();
-    keepApplyDraft(12, draftOf({ refusal: null }), { entryKey: "k2", owner: null });
-    expect(applyDraftReturnJobId()).toBeNull();
-    keepApplyDraft(11, draftOf(), { entryKey: "k1", owner: null });
-    expect(applyDraftReturnJobId()).toBe(11);
-  });
-
   it("ignores a job id that isn't one", () => {
     keepApplyDraft(Number.NaN, draftOf(), { entryKey: "k1", owner: null });
-    expect(applyDraftReturnJobId()).toBeNull();
+    expect(peekApplyDraft(Number.NaN, back("k1"))).toBeNull();
   });
 });

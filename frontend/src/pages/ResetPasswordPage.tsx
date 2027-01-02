@@ -12,23 +12,9 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { resetPassword, validateResetToken } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { apiErrorKey } from "@/utils/apiError";
-import { applyDraftReturnJobId } from "@/utils/applyDraft";
 import { isPasswordTooLong } from "@/utils/passwordComplexity";
 
 import AuthShell from "./components/AuthShell";
-
-/**
- * Sign in after the reset, and back to the application that led here when
- * this tab still holds it (utils/applyDraft; memory only, so only when the
- * link was opened in the same tab: the emailed link usually opens a new one,
- * whose way back is the "check your email" page left in the first).
- */
-function loginAfterReset(): string {
-  const jobId = applyDraftReturnJobId();
-  return jobId === null
-    ? "/login"
-    : `/login?redirect=${encodeURIComponent(`/jobs/${jobId}/apply`)}`;
-}
 
 /** The tab title follows the page's heading: a dead link, done, or the form. */
 function resetTitleKey(tokenState: "checking" | "valid" | "invalid", isSuccess: boolean): string {
@@ -193,7 +179,7 @@ export default function ResetPasswordPage() {
             variant="primary"
             size="lg"
             className="mt-7"
-            onClick={() => navigate(loginAfterReset())}
+            onClick={() => navigate("/login")}
           >
             {t("auth:resetPassword.success.loginButton")}
           </Button>

@@ -93,7 +93,8 @@ interface Arrival {
 
 /**
  * What a mounting form restores, without taking it (a render may run twice;
- * the form clears the job's draft after mounting):
+ * the form clears the job's draft after mounting). An expired draft is
+ * dropped here:
  *
  * - Back/Forward to the entry it was left from, by the same person: the form
  *   exactly as it was left, the refusal page included.
@@ -104,7 +105,11 @@ interface Arrival {
  */
 export function peekApplyDraft(jobId: number, arrival: Arrival): ApplyDraft | null {
   const kept = drafts.get(jobId);
-  if (!kept || Date.now() - kept.savedAt > DRAFT_TTL_MS) return null;
+  if (!kept) return null;
+  if (Date.now() - kept.savedAt > DRAFT_TTL_MS) {
+    drafts.delete(jobId);
+    return null;
+  }
   const { draft, entryKey, owner } = kept;
   if (
     arrival.isHistoryMove &&
@@ -124,20 +129,4 @@ export function peekApplyDraft(jobId: number, arrival: Arrival): ApplyDraft | nu
     return { ...draft, refusal: null };
   }
   return null;
-}
-
-/**
- * Where a password reset should send its sign-in back to: the form of a job
- * whose guest draft is waiting at the account-exists page, or null. Only this
- * tab knows (the emailed link opens a new one, with none).
- */
-export function applyDraftReturnJobId(): number | null {
-  dropExpired(Date.now());
-  let newest: { jobId: number; savedAt: number } | null = null;
-  for (const [jobId, kept] of drafts) {
-    if (kept.owner !== null || kept.draft.refusal?.kind !== "accountExists") continue;
-    if (!newest || kept.savedAt > newest.savedAt)
-      newest = { jobId, savedAt: kept.savedAt };
-  }
-  return newest?.jobId ?? null;
 }
