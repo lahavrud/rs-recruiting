@@ -397,8 +397,10 @@ def _block_html(b: Block, f: Mapping[str, Any], c: Mapping[str, str]) -> str:
                 Markup("בברכה,<br>\n  צוות RS Recruiting"),
             )
         case Rule():
+            # No `border:0` reset: premailer merges the `.hr` class rule first,
+            # so a reset here lands after `border-top` and erases the line (#1362).
             return (
-                f'<div class="hr" style="border:0;border-top:1px solid '
+                f'<div class="hr" style="border-top:1px solid '
                 f'{c["c_border"]};margin:{b.margin};"></div>'
             )
         case Button():
