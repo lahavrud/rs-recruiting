@@ -187,6 +187,9 @@ describe("CompaniesList", () => {
       "href",
       expect.stringContaining("wa.me/972541234567"),
     );
+    // A company's contact person is greeted formally, by first name, never by the company's name.
+    const wa = within(contact).getByRole("link", { name: /וואטסאפ/ }).getAttribute("href") ?? "";
+    expect(new URL(wa).searchParams.get("text")).toBe("שלום שירה, כאן RS Recruiting.");
   });
 
   it("shows when each company joined", async () => {

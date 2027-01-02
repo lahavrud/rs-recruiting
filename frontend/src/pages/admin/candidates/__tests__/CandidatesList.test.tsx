@@ -142,6 +142,9 @@ describe("CandidatesList", () => {
       "שיחת טלפון: נועה כהן",
       "מייל: נועה כהן",
     ]);
+    // A list has no one job in context: the chat opens with a plain greeting.
+    const wa = within(contact).getAllByRole("link")[0].getAttribute("href") ?? "";
+    expect(new URL(wa).searchParams.get("text")).toBe("היי נועה, כאן RS Recruiting.");
     expect(screen.getByRole("button", { name: "פעולות נוספות: נועה כהן" })).toBeInTheDocument();
     expect(screen.getByText("ללא קורות חיים")).toBeInTheDocument();
     expect(screen.getByText("בלי מועמדות", { selector: "p" })).toBeInTheDocument();

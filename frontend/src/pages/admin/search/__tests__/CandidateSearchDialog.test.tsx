@@ -112,7 +112,9 @@ describe("CandidateSearchDialog", () => {
 
     const card = screen.getByRole("article");
     expect(within(card).getByRole("heading", { name: "נועה כהן" })).toBeInTheDocument();
-    expect(within(card).getByRole("link", { name: /וואטסאפ/ })).toHaveAttribute("href", "https://wa.me/972501234567");
+    // A person can have several applications here, so the chat opens with a plain greeting.
+    expect(within(card).getByRole("link", { name: /וואטסאפ/ })).toHaveAttribute("href", `https://wa.me/972501234567?text=${encodeURIComponent("היי נועה, כאן RS Recruiting.")}`);
+    expect(within(card).getAllByRole("link").slice(0, 3).map((a) => a.getAttribute("href")?.split(/[:/]/)[0])).toEqual(["https", "tel", "mailto"]);
     expect(within(card).getByRole("link", { name: /שיחת טלפון/ })).toHaveAttribute("href", "tel:0501234567");
     expect(within(card).getByRole("button", { name: /קורות חיים/ })).toBeInTheDocument();
     expect(within(card).getAllByRole("link", { name: /טכנאית שירות|מתקין/ })).toHaveLength(2);

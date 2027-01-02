@@ -48,18 +48,24 @@ const tipOf = (link: HTMLElement) => link.querySelector("span[aria-hidden='true'
 const contact = (key: string) => new RegExp(`^${i18n.t(`admin:jobPage.contact.${key}`)}:`);
 
 describe("the candidate's page stays inside the desk", () => {
-  it("the last contact icon's tip opens inward from the end edge; the others stay centred", () => {
+  // Wide, the icons end at the desk's end edge; on a phone they start at the start edge.
+  const WIDE_END = "wide:end-0";
+  const NARROW_START = "max-wide:start-0";
+  const tip = (key: string) => tipOf(screen.getByRole("link", { name: contact(key) }));
+
+  it("the last contact icon's tip opens inward from the end edge when wide; the others stay centred", () => {
     render(<ContactIcons app={app("0501234567")} />);
-    expect(tipOf(screen.getByRole("link", { name: contact("phone") }))).toHaveClass("end-0");
-    for (const key of ["linkedin", "email", "whatsapp"]) {
-      expect(tipOf(screen.getByRole("link", { name: contact(key) }))).not.toHaveClass("end-0");
-    }
+    expect(tip("linkedin")).toHaveClass(WIDE_END);
+    expect(tip("whatsapp")).toHaveClass(NARROW_START);
+    for (const key of ["whatsapp", "phone", "email"]) expect(tip(key)).not.toHaveClass(WIDE_END);
+    for (const key of ["phone", "email", "linkedin"]) expect(tip(key)).not.toHaveClass(NARROW_START);
+    expect(tip("linkedin")).not.toHaveClass("end-0");
   });
 
-  it("with no phone, email is the last icon and its tip opens inward", () => {
-    render(<ContactIcons app={app(null)} />);
-    expect(screen.queryByRole("link", { name: contact("phone") })).toBeNull();
-    expect(tipOf(screen.getByRole("link", { name: contact("email") }))).toHaveClass("end-0");
+  it("with no LinkedIn, email is the last icon and its tip opens inward", () => {
+    render(<ContactIcons app={{ ...app(null), candidate: { ...app(null).candidate, linkedin_url: null } }} />);
+    expect(screen.queryByRole("link", { name: contact("linkedin") })).toBeNull();
+    expect(tip("email")).toHaveClass(WIDE_END);
   });
 
   it("answers break a long unbroken word or URL, in the line and in the full list", () => {
