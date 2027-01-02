@@ -23,7 +23,7 @@ export default function CompanyProfileFields({
     <div className="space-y-5">
       {/* Section: Company */}
       <section>
-        <Eyebrow className="mb-3">{t("admin:companies.formSections.company")}</Eyebrow>
+        <Eyebrow color="copper-light" className="mb-3">{t("admin:companies.formSections.company")}</Eyebrow>
         <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           <Field
             label={t("admin:companies.fields.name")}
@@ -79,7 +79,7 @@ export default function CompanyProfileFields({
 
       {/* Section: Contact person */}
       <section>
-        <Eyebrow className="mb-3">{t("admin:companies.formSections.contact")}</Eyebrow>
+        <Eyebrow color="copper-light" className="mb-3">{t("admin:companies.formSections.contact")}</Eyebrow>
         <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           <Field
             label={t("admin:companies.fields.contactEmail")}

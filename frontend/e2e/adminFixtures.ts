@@ -141,7 +141,10 @@ export const PERSON_HISTORY = {
   next_cursor: null,
 };
 
-/** Job 1's page (`/admin/jobs/1`): the job, and two new candidates, neither with a note. */
+/**
+ * Job 1's page (`/admin/jobs/1`): the job, and two new candidates, neither with a note. Its
+ * header's title opens the job switcher, which lists job 2 of APPLICATION_COUNTS.
+ */
 export const JOB: Schemas["JobAdminDetail"] = {
   id: 1,
   company_id: 1,

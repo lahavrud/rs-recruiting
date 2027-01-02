@@ -78,7 +78,7 @@ export default function JobSwitcher({
                 <span className="min-w-0">
                   <span className="block truncate text-body text-fg">{j.title}</span>
                   <span className="block truncate text-small">
-                    <CompanyName name={j.company_name} />
+                    <CompanyName name={j.company_name} surface="raised" />
                   </span>
                 </span>
                 {newCount(j) > 0 && (
