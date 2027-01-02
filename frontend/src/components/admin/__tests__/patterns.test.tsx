@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import "@/i18n";
 import ChoiceMenu from "@/components/admin/patterns/ChoiceMenu";
+import PageTitle from "@/components/admin/patterns/PageTitle";
 import SearchField from "@/components/admin/patterns/SearchField";
 import ToggleButton from "@/components/admin/patterns/ToggleButton";
 
@@ -85,5 +86,22 @@ describe("ToggleButton", () => {
     expect(button).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(button);
     expect(onChange).toHaveBeenCalledWith(false);
+  });
+});
+
+describe("PageTitle", () => {
+  it("is the page's one h1, named by the title alone, and the heading usePageTitle focuses", () => {
+    render(<PageTitle eyebrow="אימות" title="חברות" subtitle="20 חברות פעילות" actions={<button type="button">חברה חדשה</button>} />);
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1).toHaveAccessibleName("חברות");
+    expect(h1).toHaveAttribute("data-page-heading");
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
+    expect(screen.getByText("20 חברות פעילות")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "חברה חדשה" })).toBeInTheDocument();
+  });
+
+  it("leaves arrival focus to the page when asked", () => {
+    render(<PageTitle title="אימות דו-שלבי" focusOnArrival={false} />);
+    expect(screen.getByRole("heading", { level: 1 })).not.toHaveAttribute("data-page-heading");
   });
 });

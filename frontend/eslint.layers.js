@@ -147,6 +147,7 @@ const TITLE_PROP_OK = [
   "EmailFrame",
   "GroupFrame",
   "JobHeader",
+  "PageTitle",
   "SectionHead",
   "SettingsCard",
   "SettingsGroup",

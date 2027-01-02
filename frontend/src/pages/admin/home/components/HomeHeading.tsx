@@ -3,9 +3,11 @@ import { useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import PageTitle from "@/components/admin/patterns/PageTitle";
 import type { NewTotals } from "@/components/admin/workspace/jobCounts";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
 import { jobPath } from "@/components/admin/workspace/workspaceStages";
+import Skeleton from "@/components/ui/Skeleton";
 
 import { PENDING_COMPANIES_PATH, dayPart } from "../homeUtils";
 
@@ -129,27 +131,19 @@ export default function HomeHeading({ totals, pendingIds = [], pendingCompanies 
   }
 
   return (
-    <header className="mb-8 min-h-[84px] sm:mb-10">
-      <h1
-        data-page-heading
-        className="font-display text-[clamp(1.75rem,3.6vw,2.6rem)] leading-[1.1] font-black text-fg focus:outline-none"
-      >
-        {t(`admin:home.greeting.${part}`)}
-      </h1>
-      {status != null ? (
-        <>
-          <p className="mt-3 min-h-7 max-w-[56ch] text-base text-balance text-fg-muted">{status}</p>
-          <span aria-hidden="true" className="brass-hairline mt-5 block h-px w-[min(420px,70%)]" />
-        </>
-      ) : (
-        <>
-          {/* Same box as the status line and hairline, so the page does not move on load. */}
-          <div className="mt-3 flex h-7 items-center" aria-hidden="true">
-            {!failed && <div className="h-4 w-64 animate-pulse rounded-sm bg-white/5" />}
-          </div>
-          <span aria-hidden="true" className="mt-5 block h-px" />
-        </>
-      )}
-    </header>
+    <PageTitle
+      hairline
+      className="min-h-[84px] sm:mb-10"
+      title={t(`admin:home.greeting.${part}`)}
+      subtitle={
+        // Balanced, so the status sentence doesn't leave its last words alone on a line.
+        status != null ? <span className="block text-balance">{status}</span> : (
+          // Same box as the status line, so the page does not move on load.
+          <span className="flex h-7 items-center" aria-hidden="true">
+            {!failed && <Skeleton as="span" shape="line" className="h-4 w-64" />}
+          </span>
+        )
+      }
+    />
   );
 }

@@ -292,7 +292,7 @@ describe("the company page", () => {
     mocks.getCompanyPage.mockRejectedValueOnce(refused(404));
     renderAt();
     expect(
-      await screen.findByText("החברה לא נמצאה. ייתכן שנמחקה."),
+      await screen.findByText("החברה לא נמצאה"),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "לכל החברות" })).toHaveAttribute(
       "href",
@@ -303,7 +303,7 @@ describe("the company page", () => {
   it("treats an id that isn't a number as missing, without a request", async () => {
     renderAt("abc");
     expect(
-      await screen.findByText("החברה לא נמצאה. ייתכן שנמחקה."),
+      await screen.findByText("החברה לא נמצאה"),
     ).toBeInTheDocument();
     expect(mocks.getCompanyPage).not.toHaveBeenCalled();
   });
@@ -399,7 +399,7 @@ describe("the company page", () => {
     renderAt("abc");
     const h1 = await screen.findByRole("heading", {
       level: 1,
-      name: "החברה לא נמצאה. ייתכן שנמחקה.",
+      name: "החברה לא נמצאה",
     });
     await waitFor(() => expect(document.activeElement).toBe(h1));
   });

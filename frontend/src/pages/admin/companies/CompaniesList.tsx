@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import ChoiceMenu from "@/components/admin/patterns/ChoiceMenu";
+import PageTitle from "@/components/admin/patterns/PageTitle";
 import SearchField from "@/components/admin/patterns/SearchField";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
@@ -149,15 +150,13 @@ export default function CompaniesList() {
 
   return (
     <div className="mx-auto max-w-[1180px] pb-16 pt-2 sm:pt-6">
-      <header className="mb-8">
-        <h1 data-page-heading className="font-display text-[clamp(1.75rem,3.6vw,2.6rem)] leading-[1.1] font-black text-fg">
-          {t("admin:companies.title")}
-        </h1>
-        {companies.counts.active != null && (
-          <p className="mt-3 text-body text-fg-muted">{t("admin:companiesList.summary", { count: companies.counts.active })}</p>
-        )}
-        <span aria-hidden="true" className="brass-hairline mt-5 block h-px w-[min(420px,70%)]" />
-      </header>
+      <PageTitle
+        hairline
+        title={t("admin:companies.title")}
+        subtitle={
+          companies.counts.active != null ? t("admin:companiesList.summary", { count: companies.counts.active }) : undefined
+        }
+      />
 
       <div className="mb-8 flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-[1_1_18rem]">

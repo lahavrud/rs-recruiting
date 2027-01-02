@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 
+import PageTitle from "@/components/admin/patterns/PageTitle";
 import { UP_STATE } from "@/components/layout/routeDirection";
 import { buttonClass } from "@/components/ui/interaction";
 import { ContactItem } from "@/pages/admin/job/components/ContactIcons";
@@ -22,14 +23,20 @@ export default function PersonHeader({ person }: { person: CandidateAdminDetail 
   const wa = whatsappNumber(person.phone);
   const tel = telHref(person.phone);
   return (
-    <header className="pb-8">
-      <Link to={candidatesListPath(state)} state={UP_STATE} className={`${buttonClass({ variant: "quiet", size: "nav" })} -mx-3`}>
-        {t("admin:person.back")}
-      </Link>
-      <h1 data-page-heading dir="auto" className="mt-1 text-headline font-semibold leading-tight text-fg outline-none">
-        {name}
-        {person.is_deleted && <span className="ms-3 text-body font-normal text-fg-muted">{t("admin:person.deleted")}</span>}
-      </h1>
+    <PageTitle
+      dir="auto"
+      title={
+        <>
+          {name}
+          {person.is_deleted && <span className="ms-3 text-body font-normal text-fg-muted">{t("admin:person.deleted")}</span>}
+        </>
+      }
+      back={
+        <Link to={candidatesListPath(state)} state={UP_STATE} className={`${buttonClass({ variant: "quiet", size: "nav" })} -mx-3`}>
+          {t("admin:person.back")}
+        </Link>
+      }
+    >
       {!person.is_deleted && (
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <div role="group" aria-label={t("admin:jobPage.contact.label", { name })} className="-mx-2 flex items-center gap-0.5">
@@ -67,6 +74,6 @@ export default function PersonHeader({ person }: { person: CandidateAdminDetail 
           </>
         )}
       </p>
-    </header>
+    </PageTitle>
   );
 }
