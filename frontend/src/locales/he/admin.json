@@ -76,7 +76,6 @@
       }
     },
     "empty": "אין חברות ממתינות לאישור.",
-    "contactLabel": "איש קשר",
     "registeredLabel": "נרשמה",
     "approveError": "אישור החברה נכשל.",
     "rejectError": "דחיית החברה נכשלה.",
@@ -95,10 +94,6 @@
     "placeholders": {
       "name": "לדוגמה: פתרונות מתקנים בע״מ",
       "address": "רח׳ הרכבת 5, תל אביב"
-    },
-    "hints": {
-      "companyId": "9 ספרות, ללא רווחים או מקפים",
-      "mobile": "פורמט ישראלי: 05X-XXXXXXX"
     },
     "formSections": {
       "company": "פרטי חברה",
@@ -124,20 +119,11 @@
     },
     "inviteForm": {
       "title": "הזמנה חדשה",
+      "description": "לכתובת יישלח קישור הרשמה. חברה שנרשמת ממתינה כאן לאישור, ורק אחריו נכנסת למערכת.",
       "newInviteButton": "הזמנה חדשה",
-      "cancelButton": "ביטול",
-      "flow": {
-        "title": "איך זה עובד",
-        "step1": "שליחת הזמנה",
-        "step2": "החברה משלימה הרשמה",
-        "step3": "אישור הפרופיל על ידי מנהל",
-        "step4": "אישור הפרופיל על ידי החברה",
-        "step5": "החברה מפרסמת משרות"
-      },
       "emailLabel": "כתובת אימייל",
       "emailPlaceholder": "contact@company.com",
       "submitButton": "שליחת הזמנה",
-      "submittingButton": "בשליחה…",
       "successMessage": "ההזמנה נשלחה בהצלחה!",
       "errorMessage": "שליחת ההזמנה נכשלה.",
       "errorPendingInvite": "כבר קיימת הזמנה פעילה לכתובת אימייל זו.",
@@ -166,9 +152,6 @@
     "newCompany": "חברה חדשה",
     "newCompanyModalTitle": "יצירת חברה חדשה",
     "editModalTitle": "עריכת פרופיל חברה",
-    "detailDescription": "פרופיל חברה",
-    "viewAction": "פרטים מלאים",
-    "editAction": "עריכת פרופיל",
     "emailAction": "שליחת דוא״ל",
     "deleteAction": "מחיקה",
     "approveAction": "אישור",
@@ -195,13 +178,9 @@
     "resentToast": "ההזמנה נשלחה מחדש",
     "reactivatedToast": "ההזמנה הופעלה מחדש ונשלחה",
     "inviteDeletedToast": "ההזמנה נמחקה",
-    "noCompanyId": "ללא ח.פ",
     "noUserAccount": "אין חשבון משתמש",
-    "jobsSection": "משרות של חברה זו",
-    "noJobs": "אין משרות עבור חברה זו.",
     "fields": {
       "name": "שם החברה",
-      "email": "דוא״ל",
       "contactEmail": "דוא״ל לאיש קשר",
       "companyId": "ח.פ",
       "address": "כתובת",
@@ -212,18 +191,16 @@
     },
     "validation": {
       "companyId": "ח.פ חייב להיות בן 9 ספרות",
-      "mobile": "מספר נייד ישראלי תקין (05X-XXXXXXX)",
+      "mobile": "יש להזין מספר נייד בן 10 ספרות, בלי מקפים, למשל 0501234567.",
       "email": "כתובת דוא״ל תקינה",
       "contactFirstName": "שם פרטי חייב להכיל לפחות שני תווים",
       "contactLastName": "שם משפחה חייב להכיל לפחות שני תווים",
-      "nameMin": "יש להזין לפחות 2 תווים",
-      "fixErrors": "יש לתקן את השגיאות בטופס ולנסות שוב."
+      "nameMin": "יש להזין לפחות 2 תווים"
     },
     "errors": {
       "createFailed": "יצירת החברה נכשלה. יש לנסות שוב.",
       "saveFailed": "שמירת הפרופיל נכשלה. יש לנסות שוב.",
-      "emailExists": "כתובת הדוא״ל הזו כבר רשומה לחשבון אחר.",
-      "jobsLoadFailed": "טעינת המשרות של החברה נכשלה."
+      "emailExists": "כתובת הדוא״ל הזו כבר רשומה לחשבון אחר."
     }
   },
   "companyPage": {

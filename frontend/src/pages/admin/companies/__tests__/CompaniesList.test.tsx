@@ -158,6 +158,15 @@ describe("CompaniesList", () => {
     await waitFor(() => expect(approveCompany).toHaveBeenCalledWith(501));
   });
 
+  it("opens a waiting company's page from its name, and keeps only reject in its menu", async () => {
+    renderList();
+    const pending = await screen.findByRole("region", { name: /ממתינות לאישור/ });
+    expect(within(pending).getByRole("link", { name: "אופק שירותים" })).toHaveAttribute("href", "/admin/companies/9");
+    fireEvent.keyDown(within(pending).getByRole("button", { name: /^פעולות נוספות: / }), { key: "Enter" });
+    const items = await screen.findAllByRole("menuitem");
+    expect(items.map((i) => i.textContent)).toEqual(["דחייה"]);
+  });
+
   it("shows no pending section when none wait", async () => {
     vi.mocked(getPendingCompanies).mockResolvedValue(page([]));
     renderList();

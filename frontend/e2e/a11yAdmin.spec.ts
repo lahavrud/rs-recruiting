@@ -8,7 +8,7 @@ import { ADMIN_TOKEN, APPLICATION_COUNTS, blankPdf, CANDIDATES, JOB, JOB_APPLICA
  * page (see adminFixtures.ts): the home, whose sidebar and stage links name their
  * counts, and the candidates list (search, sort menu, filters, rows with a match line) and one person's page.
  * The job page gets a layout check instead (below): its shell must never scroll.
- * Then the overlays those pages open (menus, a dialog, the job switcher), checked while open:
+ * Then the overlays those pages open (menus, two dialogs, the job switcher), checked while open:
  * axe only sees what is on the page, and every serious finding of the 2027-01 admin audit was
  * in one of them.
  */
@@ -91,6 +91,12 @@ const OVERLAYS: { name: string; path: string; open: (page: Page) => Promise<void
     open: (page) => page.getByRole("button", { name: "חברה חדשה", exact: true }).click(),
   },
   {
+    name: "the invite company dialog",
+    path: "/admin/companies",
+    role: "dialog",
+    open: (page) => page.getByRole("button", { name: "הזמנת חברה", exact: true }).click(),
+  },
+  {
     name: "the job switcher, with a job under the pointer",
     path: "/admin/jobs/1",
     role: "dialog",
@@ -136,6 +142,123 @@ test("/admin/jobs/1: scrolling the desk never scrolls the document", async ({ pa
   for (let i = 0; i < WHEEL_TICKS; i++) await page.mouse.wheel(0, WHEEL_PX);
   await expect.poll(() => desk.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect(await shell()).toEqual({ overflow: 0, scrollY: 0 });
+});
+
+/**
+ * The same rule one level up, on the plain admin pages, where the shell's <main> is the pane that
+ * scrolls. <main> is `relative`, the containing block of anything absolute inside it. Without it,
+ * the candidates list's `sr-only` heading and result count were placed against the viewport: once
+ * they sat below the fold, they stretched the document and the wheel scrolled the header and
+ * the nav away. At 900 tall they sit inside the first screen, so the check runs in a short window
+ * (a phone held sideways, a small laptop), where they don't, and where both pages scroll.
+ */
+const SHORT_WINDOW_PX = 320;
+
+for (const path of ["/admin/candidates", "/admin/candidates/1"]) {
+  test(`${path}: scrolling the page never scrolls the document`, async ({ page }) => {
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: SHORT_WINDOW_PX });
+    await signIn(page);
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const shell = () => page.locator("html").evaluate((html) => ({ overflow: html.scrollHeight - html.clientHeight, scrollY: html.scrollTop }));
+    expect(await shell()).toEqual({ overflow: 0, scrollY: 0 });
+    const main = page.locator("main");
+    const box = (await main.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < WHEEL_TICKS; i++) await page.mouse.wheel(0, WHEEL_PX);
+    await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await shell()).toEqual({ overflow: 0, scrollY: 0 });
+  });
+}
+
+/**
+ * The rule itself, independent of the window and the data: every absolutely positioned element
+ * inside <main> has its containing block inside <main> (or <main> itself). Its nearest ancestor
+ * that is positioned, transformed, filtered or contained is that block; an element with none
+ * inside <main> is placed against the viewport, wherever it sits today.
+ */
+const PAGE_READY_MS = 15_000;
+
+for (const path of ["/admin", "/admin/candidates", "/admin/candidates/1", "/admin/companies", "/admin/jobs/1?candidate=1"]) {
+  test(`${path}: <main> is the containing block of everything absolute inside it`, async ({ page }) => {
+    await signIn(page);
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    // The first visit to a lazy route compiles it on a cold dev server.
+    await expect(page.getByRole("heading", { level: 1 })).toBeAttached({ timeout: PAGE_READY_MS });
+    const escaped = await page.locator("main").evaluate((main) => {
+      // This file is typed without the DOM lib, so the page's own getComputedStyle.
+      const view = main.ownerDocument.defaultView!;
+      const style = view.getComputedStyle.bind(view);
+      const makesContainingBlock = (el: Parameters<typeof style>[0]) => {
+        const s = style(el);
+        return s.position !== "static" || s.transform !== "none" || s.filter !== "none" || /layout|paint|strict|content/.test(s.contain) || s.willChange.includes("transform");
+      };
+      const out: string[] = [];
+      for (const el of main.querySelectorAll("*")) {
+        if (style(el).position !== "absolute") continue;
+        let block = el.parentElement;
+        while (block && block !== main && !makesContainingBlock(block)) block = block.parentElement;
+        if (block !== main || makesContainingBlock(main)) continue;
+        out.push(`${el.tagName.toLowerCase()}.${String(el.className)} "${(el.textContent ?? "").trim()}"`);
+      }
+      return out;
+    });
+    expect(escaped).toEqual([]);
+  });
+}
+
+/**
+ * The create company dialog keeps its actions in a sticky footer, so the line a failed create
+ * focuses under the form must stop above the footer, not behind it (where a sighted user saw
+ * nothing change). The create answers 500: a failure that belongs to no field. The sizes are those where the line fell behind the footer (and two where it didn't).
+ */
+const FAILED_CREATE_SIZES = [
+  { width: 400, height: 900 },
+  { width: 400, height: 700 },
+  { width: 1440, height: 900 },
+  { width: 1440, height: 700 },
+];
+
+test("a failed create's focused line is in view above the dialog's sticky footer", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "it sets each size itself");
+  await signIn(page);
+  // Registered after signIn's handler, so it is asked first; anything else falls through to it.
+  await page.route("**/api/admin/companies", (route) =>
+    route.request().method() === "POST" ? route.fulfill({ status: 500, json: { detail: "internal_error" } }) : route.fallback(),
+  );
+  for (const size of FAILED_CREATE_SIZES) {
+    await page.setViewportSize(size);
+    await page.goto("/admin/companies");
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "חברה חדשה", exact: true }).click();
+    const form = page.getByRole("dialog", { name: "יצירת חברה חדשה" });
+    const fields: [string, string][] = [
+      ["שם החברה", "אופק שירותים"],
+      ["ח.פ", "512345678"],
+      ["כתובת", "הרכבת 5, תל אביב"],
+      ["דוא״ל לאיש קשר", "hr@ofek.co.il"],
+      ["שם פרטי", "עידו"],
+      ["שם משפחה", "ברק"],
+      ["טלפון נייד", "0541234567"],
+    ];
+    for (const [label, value] of fields) await form.getByLabel(label, { exact: true }).fill(value);
+    await form.getByRole("button", { name: "יצירת חברה" }).click();
+    await page.getByRole("dialog", { name: "יצירת חברה" }).getByRole("button", { name: "יצירת חברה" }).click();
+    const alert = page.getByRole("alert").filter({ hasText: "יצירת החברה נכשלה" });
+    await expect(alert).toBeFocused();
+    // What is drawn at the line's centre is the line itself, not the footer over it.
+    await expect
+      .poll(() =>
+        alert.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          return el.contains(el.ownerDocument.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        }),
+        { message: `${size.width}x${size.height}` },
+      )
+      .toBe(true);
+  }
 });
 
 /**

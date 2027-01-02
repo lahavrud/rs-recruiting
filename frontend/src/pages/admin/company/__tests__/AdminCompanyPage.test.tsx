@@ -212,7 +212,7 @@ describe("the company page", () => {
     fireEvent.change(mobile, { target: { value: "123" } });
     fireEvent.click(save);
     expect(
-      await screen.findByText("מספר נייד ישראלי תקין (05X-XXXXXXX)"),
+      await screen.findByText("יש להזין מספר נייד בן 10 ספרות, בלי מקפים, למשל 0501234567."),
     ).toBeInTheDocument();
     expect(mobile).toHaveAttribute("aria-invalid", "true");
     await waitFor(() => expect(document.activeElement).toBe(mobile));
