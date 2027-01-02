@@ -13,6 +13,7 @@ import { errorAlertClsLg } from "@/styles/forms";
 import AccountDeletionSection from "./components/AccountDeletionSection";
 import ApplyAutofillSection from "./components/ApplyAutofillSection";
 import DataExportSection from "./components/DataExportSection";
+import EmailPreferencesSection from "./components/EmailPreferencesSection";
 import IdentitySection from "./components/IdentitySection";
 import SecuritySection from "./components/SecuritySection";
 
@@ -31,6 +32,7 @@ import SecuritySection from "./components/SecuritySection";
  *  3. Resume           — current file + upload (replace) + remove
  *  4. Security         — change-password (current + new + confirm)
  *  5. Your data        — request GDPR export (emailed download link)
+ *  6. Emails           — the status-update emails on or off (#1287)
  */
 export default function CandidateProfilePage() {
   const { t } = useTranslation('candidate');
@@ -136,6 +138,9 @@ export default function CandidateProfilePage() {
                 <DataExportSection />
                 <AccountDeletionSection />
               </div>
+            </div>
+            <div className="mt-3">
+              <EmailPreferencesSection me={me} onChange={setMe} />
             </div>
             <div className="mt-3">
               <SessionsSection reloadKey={sessionsKey} />

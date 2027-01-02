@@ -54,6 +54,7 @@ const RegisterCandidatePage = lazyWithRetry(
 const ActivatePage = lazyWithRetry(() => import("@/pages/ActivatePage"));
 const ForgotPasswordPage = lazyWithRetry(() => import("@/pages/ForgotPasswordPage"));
 const ResetPasswordPage = lazyWithRetry(() => import("@/pages/ResetPasswordPage"));
+const UnsubscribePage = lazyWithRetry(() => import("@/pages/UnsubscribePage"));
 const DashboardPage = lazyWithRetry(() => import("@/pages/DashboardPage"));
 const NotFoundPage = lazyWithRetry(() => import("@/pages/NotFoundPage"));
 const MfaSetupPage = lazyWithRetry(() => import("@/pages/admin/MfaSetupPage"));
@@ -148,6 +149,8 @@ export default function App() {
                 <Route path="/activate" element={<ActivatePage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
+                {/* The unsubscribe link in the status emails: public, no login */}
+                <Route path="/unsubscribe" element={<UnsubscribePage />} />
 
                 {/* Public landing page */}
                 <Route path="/" element={<LandingPage />} />
