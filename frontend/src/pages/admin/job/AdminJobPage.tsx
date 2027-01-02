@@ -179,7 +179,10 @@ function JobWorkspace({ jobId }: { jobId: number }) {
 
   // Skeleton until the candidate can mount: loading, or the first one is about to be chosen for the admin.
   const awaitingFirst = isWide && (!statusKnown || !holdsDesk) && route.candidate == null && firstId != null;
-  const showPreview = holdsDesk && route.candidate == null;
+  // Wide, with nobody to open in the stage on screen (an empty job, or one just republished): the desk shows the
+  // job's details rather than nothing.
+  const nobodyToOpen = isWide && job != null && !list.isLoading && firstId == null;
+  const showPreview = (holdsDesk || nobodyToOpen) && route.candidate == null;
   // A linked candidate that is not on the loaded pages is being fetched, or turned out not to exist.
   const linkedGone = route.candidate != null && openApp == null && list.linkedGone;
   const linkedFailed = route.candidate != null && openApp == null && list.linkedFailed;
@@ -242,6 +245,10 @@ function JobWorkspace({ jobId }: { jobId: number }) {
               onRepublished={(next) => {
                 setJob(next);
                 reloadCounts();
+                // The bar and its button leave: keep the keyboard on the page, at the open stage.
+                requestAnimationFrame(() =>
+                  document.querySelector<HTMLElement>('[data-stage-head][aria-expanded="true"]')?.focus({ preventScroll: true }),
+                );
               }}
               onShowJob={isWide && openApp ? () => selectInUrl(null, stage) : undefined}
             />
@@ -331,7 +338,7 @@ function JobWorkspace({ jobId }: { jobId: number }) {
             <CandidateSwap reduced={reduced} onSwapped={resetScroll}>
               {showPreview && job ? (
                 <motion.div key="preview" {...pageMotion} exit={{ opacity: 0, transition: { duration: PAGE_OUT_S } }}>
-                  <JobPreview job={job} label={closed ? t("admin:jobPage.preview.closedLabel") : undefined} className="mx-auto" />
+                  <JobPreview job={job} label={pending ? undefined : t("admin:jobPage.preview.detailsLabel")} className="mx-auto" />
                 </motion.div>
               ) : openApp && (
                 <motion.div

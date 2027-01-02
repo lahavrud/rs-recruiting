@@ -132,6 +132,10 @@ describe("a closed job on the job page", () => {
     expect(mockUpdate).toHaveBeenCalledWith(9, { status: "PUBLISHED" });
     expect(await screen.findByText("המשרה פורסמה")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("region", { name: "המשרה סגורה" })).not.toBeInTheDocument(), HOLD_WAIT);
+    // Nobody new to open on the published job: the desk keeps the job's details, never blank.
+    expect(screen.getByRole("article", { name: "פרטי המשרה" })).toBeInTheDocument();
+    // The keyboard stays on the page, at the open stage.
+    await waitFor(() => expect(document.activeElement).toHaveAttribute("data-stage-head", "new"));
   });
 
   it("says a failed republish under the button and offers another try", async () => {

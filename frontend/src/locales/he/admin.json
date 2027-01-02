@@ -830,7 +830,7 @@
       "salary": "שכר",
       "location": "מיקום",
       "noSalary": "לא צוין",
-      "closedLabel": "פרטי המשרה"
+      "detailsLabel": "פרטי המשרה"
     }
   },
   "notFound": {
