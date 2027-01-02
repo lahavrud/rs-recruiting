@@ -139,6 +139,34 @@ test("/admin/jobs/1: scrolling the desk never scrolls the document", async ({ pa
 });
 
 /**
+ * The same rule one level up, on the plain admin pages, where the shell's <main> is the pane that
+ * scrolls. <main> is `relative`, the containing block of anything absolute inside it. Without it,
+ * the candidates list's `sr-only` heading and result count were placed against the viewport: once
+ * they sat below the fold, they stretched the document and the wheel scrolled the header and
+ * the nav away. At 900 tall they sit inside the first screen, so the check runs in a short window
+ * (a phone held sideways, a small laptop), where they don't, and where both pages scroll.
+ */
+const SHORT_WINDOW_PX = 320;
+
+for (const path of ["/admin/candidates", "/admin/candidates/1"]) {
+  test(`${path}: scrolling the page never scrolls the document`, async ({ page }) => {
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: SHORT_WINDOW_PX });
+    await signIn(page);
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const shell = () => page.locator("html").evaluate((html) => ({ overflow: html.scrollHeight - html.clientHeight, scrollY: html.scrollTop }));
+    expect(await shell()).toEqual({ overflow: 0, scrollY: 0 });
+    const main = page.locator("main");
+    const box = (await main.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    for (let i = 0; i < WHEEL_TICKS; i++) await page.mouse.wheel(0, WHEEL_PX);
+    await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await shell()).toEqual({ overflow: 0, scrollY: 0 });
+  });
+}
+
+/**
  * An outside press on an open menu only closes it, as a modal menu's did: it never acts on what it
  * lands on. The menus are non-modal (a modal one hid #root, see above), and a row menu at 1440
  * covers most of the next row's approve button, so a click beside the menu approved a company.

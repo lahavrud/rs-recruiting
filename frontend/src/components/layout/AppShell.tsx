@@ -121,12 +121,17 @@ function ShellContent({ children }: Props) {
           <Header onMenuToggle={() => setIsSidebarOpen((o) => !o)} isMenuOpen={isSidebarOpen} />
           <div className="flex flex-1 overflow-hidden">
             <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
-            {/* In the admin the scrollbar's room is reserved, so a centred column does not shift between a short and a long page. */}
+            {/* In the admin the scrollbar's room is reserved, so a centred column does not shift between a short and a long page.
+                `relative` makes <main> the containing block of anything absolute inside it: an `sr-only`
+                heading or live region with no positioned ancestor was placed against the viewport, at its
+                spot far down the page, and stretched the document, so the whole shell scrolled away
+                (the job desk, #1345). It adds no z-index: <main> is no stacking context, and everything
+                that overlaps it (sidebar, scrim, drawer, dialogs, menus, toasts, skip link) has its own. */}
             <main
               key={pageKey}
               id="main-content"
               tabIndex={-1}
-              className={`${isAdminPath ? "" : "page-enter "}flex-1 focus:outline-none bg-surface p-4 sm:p-6 ${
+              className={`${isAdminPath ? "" : "page-enter "}relative flex-1 focus:outline-none bg-surface p-4 sm:p-6 ${
                 splitPane
                   ? "flex min-h-0 flex-col overflow-hidden"
                   : `overflow-y-auto ${isAdminPath ? "[scrollbar-gutter:stable]" : ""}`
