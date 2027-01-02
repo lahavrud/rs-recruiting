@@ -3,13 +3,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
+import LoadError from "@/components/admin/patterns/LoadError";
 import RowMenu from "@/components/admin/patterns/RowMenu";
 import { stageByKey } from "@/components/admin/workspace/workspaceStages";
 import Button from "@/components/ui/Button";
 import CompanyName from "@/components/ui/CompanyName";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { DropdownMenuItem } from "@/components/ui/DropdownMenu";
-import ErrorState from "@/components/ui/ErrorState";
 import Skeleton from "@/components/ui/Skeleton";
 import { interactive } from "@/design/interactive";
 import type { PendingCompanyRead } from "@/types/companies";
@@ -58,7 +58,7 @@ export default function PendingSection({
   if (error) {
     return (
       <div className="mb-10">
-        <ErrorState variant="plain" message={t("admin:companies.loadError")} onRetry={pending.reload} />
+        <LoadError message={t("admin:companies.loadError")} onRetry={pending.reload} />
       </div>
     );
   }

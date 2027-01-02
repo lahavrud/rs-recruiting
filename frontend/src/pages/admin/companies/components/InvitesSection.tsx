@@ -3,11 +3,11 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
+import LoadError from "@/components/admin/patterns/LoadError";
 import RowMenu from "@/components/admin/patterns/RowMenu";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import DisclosureChevron from "@/components/ui/DisclosureChevron";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/DropdownMenu";
-import ErrorState from "@/components/ui/ErrorState";
 import Skeleton from "@/components/ui/Skeleton";
 import { interactive } from "@/design/interactive";
 import { useMotion } from "@/design/motion";
@@ -166,8 +166,7 @@ export default function InvitesSection({
     );
   } else if (invites.error) {
     body = (
-      <ErrorState
-        variant="plain"
+      <LoadError
         message={t("admin:companies.inviteList.loadError")}
         onRetry={invites.reload}
       />

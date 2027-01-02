@@ -184,7 +184,7 @@ export default function Verdict({ app, bar = false, inert = false, canReopen = f
               <span>{t(`admin:jobPage.errors.${failure.code}`)}</span>
               {isRetryable(failure.code) && (
                 <Button type="button" variant="link" size="control-sm" onClick={failure.retry}>
-                  {t("admin:jobPage.errors.retry")}
+                  {t("admin:retry")}
                 </Button>
               )}
             </p>

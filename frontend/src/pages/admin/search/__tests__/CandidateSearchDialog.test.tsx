@@ -74,6 +74,18 @@ describe("CandidateSearchDialog", () => {
     expect(mockSearch).toHaveBeenCalledWith("+972 50 123", expect.any(AbortSignal));
   });
 
+  it("is the admin's search field: named, capped at the API's length, and cleared back into focus", async () => {
+    renderDialog();
+    const box = screen.getByRole("searchbox", { name: "חיפוש מועמד" });
+    expect(box).toHaveAttribute("maxlength", "100");
+    // On a phone the dialog hangs from the top, so the field stays put as results come and go.
+    expect(screen.getByRole("dialog")).toHaveClass("top-3", "sm:top-1/2");
+    await search("נועה");
+    fireEvent.click(screen.getByRole("button", { name: "ניקוי" }));
+    expect(box).toHaveValue("");
+    expect(box).toHaveFocus();
+  });
+
   it("does not search a phone of under four digits, and says why", async () => {
     renderDialog();
     await search("05");
@@ -101,7 +113,7 @@ describe("CandidateSearchDialog", () => {
 
     mockSearch.mockRejectedValueOnce(new Error("down"));
     await search("אין כזו");
-    fireEvent.click(await screen.findByRole("button", { name: "ניסיון נוסף" }));
+    fireEvent.click(await screen.findByRole("button", { name: "נסו שוב" }));
     expect(await screen.findByRole("button", { name: /נועה כהן/ })).toBeInTheDocument();
   });
 

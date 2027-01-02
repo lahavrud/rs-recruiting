@@ -3,6 +3,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, u
 import { animate, AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useTranslation } from "react-i18next";
 
+import LoadError from "@/components/admin/patterns/LoadError";
 import RollingNumber from "@/components/admin/workspace/RollingNumber";
 import { JOB_STAGES, stageLabelKey, type JobStageKey } from "@/components/admin/workspace/workspaceStages";
 import { interactiveRow, pressGive } from "@/components/ui/interaction";
@@ -317,12 +318,7 @@ export default function StageColumn({ ref, ...p }: Props) {
               </button>
               <Unfold show={isOpen} reduced={reduced} fade className="overflow-hidden">
                 {p.error ? (
-                  <div role="alert" className="px-3 pb-2 pt-1 text-body text-fg-muted">
-                    {t("admin:jobPage.listError")}{" "}
-                    <button type="button" onClick={p.onRetry} className={`h-10 text-fg underline underline-offset-4 ${pressGive}`}>
-                      {t("admin:jobPage.retry")}
-                    </button>
-                  </div>
+                  <LoadError variant="inline" className="px-3 pb-2 pt-1" message={t("admin:jobPage.listError")} onRetry={p.onRetry} />
                 ) : p.isLoading ? (
                   <RowsSkeleton rows={skeletonRows} />
                 ) : rows.length === 0 ? (

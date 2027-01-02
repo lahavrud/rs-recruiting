@@ -23,6 +23,8 @@ export interface HistoryState<T> {
   hasMore: boolean;
   isLoadingMore: boolean;
   loadMore: () => Promise<void>;
+  /** Asks for the first page again, after it failed. */
+  reload: () => void;
 }
 
 /**
@@ -41,6 +43,7 @@ export function useCursorHistory<T>(
   const [error, setError] = useState(false);
   const [moreError, setMoreError] = useState(false);
   const [isLoadingMore, setLoadingMore] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const fetchRef = useRef(fetchPage);
   useEffect(() => {
     fetchRef.current = fetchPage;
@@ -58,7 +61,13 @@ export function useCursorHistory<T>(
         if (!axios.isCancel(err)) setError(true);
       });
     return () => controller.abort();
-  }, [key]);
+  }, [key, attempt]);
+
+  const reload = useCallback(() => {
+    setError(false);
+    setEvents(null);
+    setAttempt((n) => n + 1);
+  }, []);
 
   const loadMore = useCallback(async () => {
     if (cursor == null) return;
@@ -75,5 +84,5 @@ export function useCursorHistory<T>(
     }
   }, [cursor]);
 
-  return { events, error, moreError, hasMore: cursor != null, isLoadingMore, loadMore };
+  return { events, error, moreError, hasMore: cursor != null, isLoadingMore, loadMore, reload };
 }

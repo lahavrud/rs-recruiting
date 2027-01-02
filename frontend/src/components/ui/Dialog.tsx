@@ -15,6 +15,12 @@ interface DialogProps {
   footer?: ReactNode;
   size?: Size;
   /**
+   * "top": on a phone the dialog hangs from the top of the screen instead of its middle, so a
+   * dialog whose height follows its content (a search's results) keeps its field in place as the
+   * content comes and goes. Centred from `sm` up either way.
+   */
+  placement?: "center" | "top";
+  /**
    * When `true`, clicks on the overlay (or interactions outside the content)
    * will NOT close the dialog. Useful when a child opens its own confirm
    * dialog in a separate portal — Radix would otherwise treat that confirm
@@ -91,6 +97,7 @@ export default function Dialog({
   children,
   footer,
   size = "md",
+  placement = "center",
   preventOutsideClose = false,
   headerContent,
   stickyFooter = false,
@@ -146,7 +153,8 @@ export default function Dialog({
             preventOutsideClose ? (e) => e.preventDefault() : undefined
           }
           className={[
-            `fixed left-1/2 top-1/2 ${isStacked ? "z-[56]" : "z-50"} w-[calc(100vw-1.5rem)] -translate-x-1/2 -translate-y-1/2 sm:w-[calc(100vw-2rem)]`,
+            `fixed left-1/2 ${isStacked ? "z-[56]" : "z-50"} w-[calc(100vw-1.5rem)] -translate-x-1/2 sm:w-[calc(100vw-2rem)]`,
+            placement === "top" ? "top-3 sm:top-1/2 sm:-translate-y-1/2" : "top-1/2 -translate-y-1/2",
             "rounded-container border border-(--dialog-border) bg-surface-raised p-4 text-(--dialog-text) shadow-(--shadow-container) sm:p-6",
             "max-h-[calc(100vh-1.5rem)] overflow-y-auto sm:max-h-[calc(100vh-2rem)]",
             // Focused itself only to start inside (above): a container, so no ring.

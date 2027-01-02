@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import AdminRouteFallback from "@/components/admin/AdminRouteFallback";
-import ErrorState from "@/components/ui/ErrorState";
+import LoadError from "@/components/admin/patterns/LoadError";
 
 import AdminNotFoundPage from "./AdminNotFoundPage";
 import { isUnresolvedRecordState, UNRESOLVED_RECORD_STATE } from "./legacyRoutes";
@@ -35,7 +35,7 @@ export default function ApplicationRecordRoute() {
     case "notFound":
       return <AdminNotFoundPage />;
     case "failed":
-      return <ErrorState variant="plain" message={t("admin:oldRecord.failed")} onRetry={target.retry} />;
+      return <LoadError message={t("admin:oldRecord.failed")} onRetry={target.retry} />;
     default:
       // The job page's own skeleton (AdminRouteFallback reads this address as the job page's), so nothing jumps when it lands.
       return <AdminRouteFallback />;

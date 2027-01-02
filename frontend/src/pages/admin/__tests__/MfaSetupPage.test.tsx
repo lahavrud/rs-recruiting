@@ -112,11 +112,13 @@ describe("MfaSetupPage", () => {
     // MFA is on at once: leaving now can't bounce back here and lose the codes.
     expect(refreshUserFromToken).toHaveBeenCalledTimes(1);
 
-    // Continue stays disabled until the codes are acknowledged as saved.
+    // Continue stays unavailable (focusable, aria-disabled) until the codes are acknowledged as saved.
     const proceed = screen.getByRole("button", { name: /המשך/ });
-    expect(proceed).toBeDisabled();
+    expect(proceed).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(proceed);
+    expect(screen.getByTestId("recovery-codes")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("checkbox"));
-    expect(proceed).toBeEnabled();
+    expect(proceed).not.toHaveAttribute("aria-disabled");
   });
 
   it("continues to the admin home once the codes are saved", async () => {
@@ -170,14 +172,34 @@ describe("MfaSetupPage", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("keeps the scan step with an error for a wrong code", async () => {
+  it("keeps the scan step with a wrong code's error under the field, and focuses the field", async () => {
     mockConfirm.mockRejectedValue(apiError(401, "invalid_mfa_code"));
     renderPage();
 
     await confirmWith("000000");
 
-    expect((await screen.findByRole("alert")).textContent).toMatch(/הקוד שגוי/);
+    const field = screen.getByRole("textbox", { name: "קוד אימות" });
+    await waitFor(() => expect(field).toHaveAccessibleDescription(/הקוד שגוי/));
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(field).toHaveFocus();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByTestId("recovery-codes")).toBeNull();
+
+    // Typing the next code clears the old refusal.
+    fireEvent.change(field, { target: { value: "1" } });
+    expect(field).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("doesn't send a code that isn't whole, from the button or from Enter", async () => {
+    renderPage();
+    await screen.findByTestId("mfa-secret");
+    const field = screen.getByRole("textbox", { name: "קוד אימות" });
+    fireEvent.change(field, { target: { value: "123" } });
+    const submit = screen.getByRole("button", { name: /הפעלת אימות/ });
+    expect(submit).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(submit);
+    fireEvent.submit(field.closest("form")!);
+    expect(mockConfirm).not.toHaveBeenCalled();
   });
 
   it("does not blame the code for other failures", async () => {
@@ -186,7 +208,10 @@ describe("MfaSetupPage", () => {
 
     await confirmWith("000000");
 
-    expect((await screen.findByRole("alert")).textContent).toMatch(/לא הצלחנו להפעיל/);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/לא הצלחנו להפעיל/);
+    // Focus moves to the failure, not to <body>.
+    await waitFor(() => expect(alert).toHaveFocus());
   });
 
   it("explains the hourly limit on a 429", async () => {
@@ -198,9 +223,10 @@ describe("MfaSetupPage", () => {
     expect(await screen.findByText(/יותר מדי ניסיונות/)).toBeDefined();
   });
 
-  it("shows an error when enrolment can't start", async () => {
+  it("shows an error with a retry when enrolment can't start", async () => {
     mockStart.mockRejectedValue(new Error("down"));
     renderPage();
-    await waitFor(() => expect(screen.getByText(/לא הצלחנו להתחיל/)).toBeDefined());
+    expect(await screen.findByRole("alert")).toHaveTextContent("לא הצלחנו להתחיל את ההגדרה.");
+    expect(screen.getByRole("button", { name: "נסו שוב" })).toBeInTheDocument();
   });
 });
