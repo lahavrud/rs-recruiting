@@ -21,6 +21,7 @@ import {
 } from "@/services/auth";
 import type { JwtPayload, LoginRequest, MfaSecondFactor } from "@/types/auth";
 import type { UserRole } from "@/types/enums";
+import { clearApplyDrafts } from "@/utils/applyDraft";
 import { getToken, inspectToken, removeToken } from "@/utils/token";
 
 export interface AuthUser {
@@ -200,6 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resetJobCountsCache();
     resetPendingCompaniesCache();
     resetApplicationNotesCache();
+    clearApplyDrafts();
     setUser(null);
     window.location.replace("/");
     // Safety valve: if navigation is blocked (e.g. browser extension), reset

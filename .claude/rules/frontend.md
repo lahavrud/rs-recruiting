@@ -136,6 +136,15 @@ renders the public shell regardless of auth state.
   (e.g. `AdminJobRoute` in `preloadJobPage.ts`), not a bare `import()`.
 - **`useInfiniteList`** pairs with the backend's `CursorPage[T]` keyset-pagination
   envelope; use both ends together.
+- **Apply draft** (`utils/applyDraft`, `pages/public/components/useApplyDraft`): the apply
+  form is kept in module memory when it unmounts (one per job, against its history entry)
+  and comes back only on Back/Forward to that entry, the refusal page included, or after a
+  guest refused with "account exists" signs in as that account (answers and CV, on the last
+  step). Read once, gone after 30 minutes, on a send, on logout and on reload. It holds a
+  person's details and their CV `File`: never localStorage, sessionStorage, the URL or
+  router state (`history.state` reaches GA4's dataLayer), and never the claim password. The
+  job's path, not the address, rides `?redirect=` from the refusal to `/forgot-password` and
+  on to `/login`. The test setup clears it before each test (every first entry is "default").
 - **`passwordComplexity.ts`** mirrors the backend password rule and returns an i18n key
   for the first failing rule; change both sides together.
 

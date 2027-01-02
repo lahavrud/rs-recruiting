@@ -137,3 +137,50 @@ for (const { path, submit } of ERROR_STATES) {
     expect(await blockingViolations(page)).toEqual([]);
   });
 }
+
+/**
+ * #1366: a guest refused because the address has an account follows "שכחת סיסמה?" and
+ * presses the browser's Back. The form comes back as it was left, the refusal page
+ * included (kept in memory only), and that page still passes axe with its heading focused.
+ */
+test("Back from the password reset brings the application back, refusal page included", async ({
+  page,
+}) => {
+  await open(page, `/jobs/${JOB.id}/apply`);
+  await page.route(`**/api/jobs/${JOB.id}/apply`, (route) =>
+    route.fulfill({ status: 409, json: { detail: { error_code: "email_already_registered" } } }),
+  );
+  const next = () => page.getByRole("button", { name: "המשך", exact: true }).click();
+  await page.locator("#full_name").fill("דנה כהן");
+  await page.locator("#email").fill("dana@example.com");
+  await page.locator("#phone").fill("0501234567");
+  await next();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "dana-cv.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\n%%EOF\n"),
+  });
+  await next();
+  await page.locator("#service_concept").fill("שירות מכל הלב");
+  for (const name of ["תנאי השימוש", "מדיניות הפרטיות"]) {
+    await page.getByRole("checkbox", { name: new RegExp(name) }).check();
+  }
+  await page.getByRole("button", { name: "שליחת מועמדות" }).click();
+  const refusal = page.getByRole("heading", { level: 1, name: "כבר יש חשבון עם הכתובת הזו" });
+  await expect(refusal).toBeVisible();
+
+  await page.getByRole("link", { name: "שכחת סיסמה?" }).click();
+  await expect(page.locator("#email")).toHaveValue("dana@example.com");
+  expect(page.url()).not.toContain("example.com");
+  await page.goBack();
+
+  await expect(refusal).toBeFocused();
+  expect(await blockingViolations(page)).toEqual([]);
+  await page.getByRole("button", { name: "הגשה עם כתובת אימייל אחרת" }).click();
+  await expect(page.locator("#full_name")).toHaveValue("דנה כהן");
+  await expect(page.locator("#email")).toHaveValue("dana@example.com");
+  await next();
+  await expect(page.getByText("dana-cv.pdf")).toBeVisible();
+  await next();
+  await expect(page.locator("#service_concept")).toHaveValue("שירות מכל הלב");
+});

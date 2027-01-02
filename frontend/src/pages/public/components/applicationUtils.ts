@@ -1,5 +1,6 @@
 import axios from "axios";
 
+import type { ApplyRefusal } from "@/utils/applyDraft";
 import { checkPasswordComplexity } from "@/utils/passwordComplexity";
 import { RESUME_MAX_FILE_SIZE_MB } from "@/utils/resume";
 import { EMAIL_RE, MOBILE_RE } from "@/utils/validators";
@@ -143,14 +144,18 @@ export function applyReturnPath(jobId: number): string {
   return `/jobs/${jobId}/apply`;
 }
 
-/**
- * A 409 that no field can fix, so a page replaces the wizard: the job already
- * has an application from this address (`duplicate`; `editable` while it is
- * still new), or a guest typed the address of a candidate account.
- */
-export type ApplyRefusal =
-  | { kind: "duplicate"; applicationId: number | null; editable: boolean }
-  | { kind: "accountExists"; email: string };
+// A 409 no field can fix (defined with the draft store, which keeps it across Back).
+export type { ApplyRefusal };
+
+/** Which consent is still unticked ("both", "terms", "privacy"), or null. */
+export function missingConsentOf(
+  isTermsAccepted: boolean,
+  isPrivacyAccepted: boolean,
+): "both" | "terms" | "privacy" | null {
+  if (!isTermsAccepted && !isPrivacyAccepted) return "both";
+  if (!isTermsAccepted) return "terms";
+  return isPrivacyAccepted ? null : "privacy";
+}
 
 /** Reads an apply 409 into an `ApplyRefusal`; null for anything else. */
 export function applyRefusal(err: unknown, email: string): ApplyRefusal | null {

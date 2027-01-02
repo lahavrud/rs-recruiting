@@ -41,6 +41,7 @@ import {
   STEP_HEADING_ID,
   validateField,
   describeServerError,
+  missingConsentOf,
   type ApplyRefusal,
   type ClaimSubmitError,
 } from "./components/applicationUtils";
@@ -53,6 +54,7 @@ import ResumeStep from "./components/ResumeStep";
 import StepNav from "./components/StepNav";
 import Stepper from "./components/Stepper";
 import SuccessScreen from "./components/SuccessScreen";
+import { useKeepApplyDraft, useRestoredApplyDraft } from "./components/useApplyDraft";
 
 
 const TOTAL_STEPS = 3;
@@ -100,19 +102,22 @@ export default function ApplicationPage() {
   // since consent was captured at activation (Sprint 11 / #605, #606).
   const isLoggedInCandidate = user?.role === UserRole.CANDIDATE;
   const loggedInCandidateEmail = isLoggedInCandidate ? user.email : null;
+  const sessionEmail = user?.email ?? null;
+  // The form as it was left, on Back to it or after signing in from the
+  // account-exists page (utils/applyDraft: memory only, read once).
+  const draft = useRestoredApplyDraft(jobId, { email: sessionEmail, isCandidate: isLoggedInCandidate });
 
-  const [form, setForm] = useState<Omit<CandidateApplicationForm, "job_id">>(() =>
-    loggedInCandidateEmail !== null
-      ? { ...EMPTY_FORM, email: loggedInCandidateEmail }
-      : EMPTY_FORM,
-  );
+  const [form, setForm] = useState<Omit<CandidateApplicationForm, "job_id">>(() => {
+    const start = draft?.form ?? EMPTY_FORM;
+    return loggedInCandidateEmail !== null ? { ...start, email: loggedInCandidateEmail } : start;
+  });
   // Anonymous-only claim toggle: when checked we send password +
   // password_confirm with the apply submission.
   const [isClaimingAccount, setIsClaimingAccount] = useState(false);
   const [claimPassword, setClaimPassword] = useState("");
   const [claimPasswordConfirm, setClaimPasswordConfirm] = useState("");
   const [claimError, setClaimError] = useState<ClaimSubmitError | null>(null);
-  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [resumeFile, setResumeFile] = useState<File | null>(draft?.resumeFile ?? null);
   const [resumeError, setResumeError] = useState<string | null>(null);
   // Sprint 11 PR B: logged-in candidates can apply with their existing
   // profile-resume snapshot (no re-upload). When this is set and the user
@@ -127,20 +132,24 @@ export default function ApplicationPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   // A 409 that a field error can't fix (applied already, or the address has an
   // account): a page saying what to do next replaces the form.
-  const [refusal, setRefusal] = useState<ApplyRefusal | null>(null);
+  const [refusal, setRefusal] = useState<ApplyRefusal | null>(draft?.refusal ?? null);
   const submitErrorRef = useRef<HTMLDivElement>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  const [isPrivacyAccepted, setIsPrivacyAccepted] = useState(false);
+  const [isPrivacyAccepted, setIsPrivacyAccepted] = useState(draft?.isPrivacyAccepted ?? false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
-  const [isTermsAccepted, setIsTermsAccepted] = useState(false);
+  const [isTermsAccepted, setIsTermsAccepted] = useState(draft?.isTermsAccepted ?? false);
   const [isTermsOpen, setIsTermsOpen] = useState(false);
 
   // Wizard state — track current step + the highest step reached so the
   // stepper only lets candidates jump back to steps they've completed.
-  const [step, setStep] = useState<Step>(1);
-  const [maxStep, setMaxStep] = useState<Step>(1);
+  const [step, setStep] = useState<Step>(draft?.step ?? 1);
+  const [maxStep, setMaxStep] = useState<Step>(draft?.maxStep ?? 1);
+
+  // Kept when the form is left (memory only), so Back brings it back.
+  const kept = { form, resumeFile, step, maxStep, isPrivacyAccepted, isTermsAccepted, refusal };
+  useKeepApplyDraft(jobId, sessionEmail, isSuccess, kept);
 
   // ── Validation ──────────────────────────────────────────────────────────
 
@@ -380,12 +389,15 @@ export default function ApplicationPage() {
   // focus to the new step's heading, so a screen reader says where they are;
   // focus left on "המשך" announced nothing. A step change forced by a failed
   // check instead focuses the invalid field (`validateStep(…, true)`).
-  const isHeadingFocusPending = useRef(false);
+  // A form restored by Back or after signing in announces its step too,
+  // once the job has loaded and the form is there.
+  const isHeadingFocusPending = useRef(draft !== null && draft.refusal === null);
   useEffect(() => {
-    if (!isHeadingFocusPending.current) return;
+    const heading = document.getElementById(STEP_HEADING_ID);
+    if (!isHeadingFocusPending.current || !heading) return;
     isHeadingFocusPending.current = false;
-    document.getElementById(STEP_HEADING_ID)?.focus({ preventScroll: true });
-  }, [step]);
+    heading.focus({ preventScroll: true });
+  }, [step, job]);
 
   function goToStep(target: Step) {
     isHeadingFocusPending.current = true;
@@ -605,13 +617,7 @@ export default function ApplicationPage() {
   const missingConsent =
     step !== TOTAL_STEPS || isLoggedInCandidate
       ? null
-      : !isTermsAccepted && !isPrivacyAccepted
-        ? "both"
-        : !isTermsAccepted
-          ? "terms"
-          : !isPrivacyAccepted
-            ? "privacy"
-            : null;
+      : missingConsentOf(isTermsAccepted, isPrivacyAccepted);
 
   // The tab title names the step too, so it changes as the candidate moves on.
   const stepTitle = `${t("publicJobs:application.steps.indicator", {

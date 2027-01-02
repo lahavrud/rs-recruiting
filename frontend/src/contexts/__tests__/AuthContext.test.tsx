@@ -5,6 +5,7 @@ import { vi } from "vitest";
 
 import { AuthContext, AuthProvider } from "@/contexts/AuthContext";
 import { UserRole } from "@/types/enums";
+import { applyDraftReturnJobId, keepApplyDraft } from "@/utils/applyDraft";
 
 vi.mock("@sentry/react", () => ({ setUser: vi.fn() }));
 
@@ -188,5 +189,38 @@ describe("AuthContext logout", () => {
     screen.getByRole("button", { name: "out" }).click();
     expect(mockResetJobCounts).toHaveBeenCalledTimes(1);
     expect(mockResetPendingCompanies).toHaveBeenCalledTimes(1);
+  });
+
+  it("forgets every half-filled application (names, CVs) left in this tab", () => {
+    keepApplyDraft(
+      11,
+      {
+        form: {
+          full_name: "דנה כהן",
+          email: "dana@example.com",
+          phone: "",
+          linkedin_url: "",
+          service_concept: "",
+          salary_expectations: "",
+          growth_area: "",
+          strength: "",
+        },
+        resumeFile: null,
+        step: 3,
+        maxStep: 3,
+        isPrivacyAccepted: true,
+        isTermsAccepted: true,
+        refusal: { kind: "accountExists", email: "dana@example.com" },
+      },
+      { entryKey: "k1", owner: null },
+    );
+    expect(applyDraftReturnJobId()).toBe(11);
+    render(
+      <AuthProvider>
+        <LogoutButton />
+      </AuthProvider>,
+    );
+    screen.getByRole("button", { name: "out" }).click();
+    expect(applyDraftReturnJobId()).toBeNull();
   });
 });
