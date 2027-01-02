@@ -136,6 +136,26 @@ function fillJob() {
 }
 
 describe("creating a job", () => {
+  it("opens on the company, the first field, and Tab walks the fields in visual order", async () => {
+    // The companies are still loading when the dialog opens: the picker is already there.
+    let answer!: (page: object) => void;
+    api.getActiveCompanies.mockImplementation(() => new Promise((r) => (answer = r)));
+    renderCreate();
+    const company = await screen.findByRole("button", { name: /^חברה/ });
+    await waitFor(() => expect(company).toHaveFocus());
+    expect(company).toHaveAttribute("aria-busy", "true");
+    answer({ items: COMPANIES, next_cursor: null });
+    // Loaded in place: the same button, still focused, now naming the choice to make.
+    await waitFor(() =>
+      expect(company).toHaveAccessibleName(`${t("admin:jobs.fields.company")} ${t("admin:jobs.form.companyPlaceholder")}`),
+    );
+    expect(company).toHaveFocus();
+    const order = [...screen.getByRole("dialog").querySelectorAll<HTMLElement>("button, input, textarea")]
+      .filter((el) => el.tabIndex >= 0)
+      .map((el) => el.id || el.getAttribute("name") || el.textContent);
+    expect(order.indexOf(company.id)).toBeLessThan(order.indexOf("job-title"));
+  });
+
   it("sends the body POST /api/admin/jobs takes, from plain fields", async () => {
     api.createJob.mockImplementation(async (body: object) => ({
       ...JOB,
@@ -246,11 +266,16 @@ describe("creating a job", () => {
   });
 
   it("says when the companies failed to load, and retries", async () => {
-    api.getActiveCompanies.mockRejectedValueOnce(http(500));
+    let fail!: (err: unknown) => void;
+    api.getActiveCompanies.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
     renderCreate();
-    fireEvent.click(
-      await screen.findByRole("button", { name: t("admin:jobPage.errors.retry") }),
-    );
+    // The dialog opens on the (still loading) picker; then the load fails.
+    await waitFor(() => expect(screen.getByRole("button", { name: /^חברה/ })).toHaveFocus());
+    fail(http(500));
+    const retry = await screen.findByRole("button", { name: t("admin:jobPage.errors.retry") });
+    // The focused picker gave way to the retry: focus went with it, not to <body>.
+    await waitFor(() => expect(retry).toHaveFocus());
+    fireEvent.click(retry);
     expect(await screen.findByRole("button", { name: /^חברה/ })).toBeInTheDocument();
     expect(api.getActiveCompanies).toHaveBeenCalledTimes(2);
   });

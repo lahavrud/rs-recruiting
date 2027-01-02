@@ -1,17 +1,17 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import { useTranslation } from "react-i18next";
 
 import Button from "@/components/ui/Button";
 import CompanyName from "@/components/ui/CompanyName";
 import DropdownMenu, {
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@/components/ui/DropdownMenu";
 import { fieldErrorId, fieldErrorProps } from "@/components/ui/fieldA11y";
 import FieldError from "@/components/ui/FieldError";
 import Icon from "@/components/ui/Icon";
-import Skeleton from "@/components/ui/Skeleton";
 
 import type { CompaniesState } from "../useJobForm";
 
@@ -44,40 +44,49 @@ export default function CompanyPicker({
   const labelId = useId();
   const buttonId = useId();
 
+  // The trigger is there from the first frame (while the companies load, too), so the dialog's
+  // opening focus lands on it, the first field, and stays on the same button once they arrive.
+  // If the load fails (or there is no company) the button goes: focus moves to what replaces it.
+  const wrapper = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const triggerHadFocus = useRef(false);
+  // Called with null as the button is taken out, while it is still in the document: that is
+  // the moment to know whether it had focus (removing it moves focus to <body>, with no blur).
+  const triggerRef = (el: HTMLButtonElement | null) => {
+    if (el) trigger.current = el;
+    else triggerHadFocus.current = trigger.current != null && document.activeElement === trigger.current;
+  };
+  const hasTrigger = state.kind === "loading" || (state.kind === "ready" && state.companies.length > 0);
+  useEffect(() => {
+    if (hasTrigger || !triggerHadFocus.current) return;
+    triggerHadFocus.current = false;
+    // Where removal left it: <body>, or the dialog itself (its focus trap catches it). Not a
+    // control the admin has moved to since.
+    const active = document.activeElement;
+    if (!active || !active.matches("input, textarea, select, button, a[href]"))
+      wrapper.current?.querySelector<HTMLElement>("[data-error-focus]")?.focus();
+  }, [hasTrigger]);
+
   let control;
-  if (state.kind === "loading") {
-    control = (
-      <div role="status" aria-label={t("admin:jobs.form.companiesLoading")}>
-        <Skeleton className="h-control w-full" />
-      </div>
-    );
-  } else if (state.kind === "failed") {
+  if (state.kind === "failed") {
     control = (
       <p className="flex min-h-control flex-wrap items-center gap-x-3 text-small text-fg">
         <span>{t("admin:jobs.errors.companiesLoadFailed")}</span>
-        <Button
-          type="button"
-          variant="link"
-          size="control-sm"
-          onClick={onRetry}
-          data-error-focus
-        >
+        <Button type="button" variant="link" size="control-sm" onClick={onRetry} data-error-focus>
           {t("admin:jobPage.errors.retry")}
         </Button>
       </p>
     );
-  } else if (state.companies.length === 0) {
+  } else if (!hasTrigger) {
     control = (
-      <p
-        className="flex min-h-control items-center text-small text-fg"
-        tabIndex={-1}
-        data-error-focus
-      >
+      <p className="flex min-h-control items-center text-small text-fg" tabIndex={-1} data-error-focus>
         {t("admin:jobs.form.noCompanies")}
       </p>
     );
   } else {
-    const current = state.companies.find((c) => c.company_profile.id === value);
+    const isLoading = state.kind === "loading";
+    const companies = state.kind === "ready" ? state.companies : [];
+    const current = companies.find((c) => c.company_profile.id === value);
     control = (
       <DropdownMenu
         align="start"
@@ -87,7 +96,10 @@ export default function CompanyPicker({
             id={buttonId}
             type="button"
             aria-labelledby={`${labelId} ${buttonId}`}
+            aria-busy={isLoading || undefined}
             data-error-focus
+            data-dialog-field
+            ref={triggerRef}
             {...fieldErrorProps(FIELD, error)}
             className={TRIGGER_CLS}
           >
@@ -96,7 +108,7 @@ export default function CompanyPicker({
                 <CompanyName name={current.company_profile.name} />
               ) : (
                 <span className="text-placeholder">
-                  {t("admin:jobs.form.companyPlaceholder")}
+                  {t(isLoading ? "admin:jobs.form.companiesLoading" : "admin:jobs.form.companyPlaceholder")}
                 </span>
               )}
             </span>
@@ -104,25 +116,25 @@ export default function CompanyPicker({
           </button>
         }
       >
-        <DropdownMenuRadioGroup
-          value={value == null ? "" : String(value)}
-          onValueChange={(v) => onChange(Number(v))}
-        >
-          {state.companies.map((c) => (
-            <DropdownMenuRadioItem
-              key={c.company_profile.id}
-              value={String(c.company_profile.id)}
-            >
-              {c.company_profile.name}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+        {isLoading ? (
+          <DropdownMenuItem disabled onSelect={() => undefined}>
+            {t("admin:jobs.form.companiesLoading")}
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuRadioGroup value={value == null ? "" : String(value)} onValueChange={(v) => onChange(Number(v))}>
+            {companies.map((c) => (
+              <DropdownMenuRadioItem key={c.company_profile.id} value={String(c.company_profile.id)}>
+                {c.company_profile.name}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        )}
       </DropdownMenu>
     );
   }
 
   return (
-    <div data-field={FIELD} className="sm:col-span-2">
+    <div ref={wrapper} data-field={FIELD} className="sm:col-span-2">
       <span
         id={labelId}
         className="flex items-center text-xs text-(--field-label) sm:text-sm"
