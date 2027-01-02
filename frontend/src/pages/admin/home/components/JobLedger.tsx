@@ -8,9 +8,9 @@ import { pressGive } from "@/components/ui/interaction";
 import { SPRING } from "@/design/motion";
 import type { JobApplicationCounts } from "@/types/jobs";
 
+import { hasPipeline, type LedgerTab } from "../homeUtils";
 import JobLedgerRow, { LEDGER_COLS } from "./JobLedgerRow";
 
-import { hasPipeline, type LedgerTab } from "../homeUtils";
 
 /** Column titles, aligned over the stage nodes of every row below. */
 function StageHeads() {
