@@ -21,19 +21,22 @@ export default function ApplicationRecord({ app }: { app: ApplicationWithDetails
   return (
     <section aria-label={t("admin:jobPage.record.label")} className="mt-6">
       <ApplicationNotes appId={app.id} />
-      <div className="-mx-3 mt-4 flex flex-wrap items-center gap-x-1">
-        <Button
-          type="button"
-          variant="quiet"
-          size="control-sm"
-          onClick={() => setHistory((s) => !s)}
-          aria-expanded={history}
-          aria-controls={history ? listId : undefined}
-        >
-          {history ? t("admin:jobPage.history.hide") : t("admin:jobPage.history.show")}
-        </Button>
+      {/* The history reloads alone: after a retry, focus goes back to its toggle (`loadErrorFocus`). */}
+      <div data-load-region>
+        <div className="-mx-3 mt-4 flex flex-wrap items-center gap-x-1">
+          <Button
+            type="button"
+            variant="quiet"
+            size="control-sm"
+            onClick={() => setHistory((s) => !s)}
+            aria-expanded={history}
+            aria-controls={history ? listId : undefined}
+          >
+            {history ? t("admin:jobPage.history.hide") : t("admin:jobPage.history.show")}
+          </Button>
+        </div>
+        {history && <ApplicationHistory key={app.id} applicationId={app.id} listId={listId} />}
       </div>
-      {history && <ApplicationHistory key={app.id} applicationId={app.id} listId={listId} />}
     </section>
   );
 }
