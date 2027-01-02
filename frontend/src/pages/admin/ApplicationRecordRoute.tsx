@@ -5,6 +5,8 @@ import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom"
 
 import AdminRouteFallback from "@/components/admin/AdminRouteFallback";
 import LoadError from "@/components/admin/patterns/LoadError";
+import PageTitle from "@/components/admin/patterns/PageTitle";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 import AdminNotFoundPage from "./AdminNotFoundPage";
 import { isUnresolvedRecordState, UNRESOLVED_RECORD_STATE } from "./legacyRoutes";
@@ -17,7 +19,6 @@ import { useApplicationJobPath } from "./useApplicationJobPath";
  * entry so Back does not bounce through it.
  */
 export default function ApplicationRecordRoute() {
-  const { t } = useTranslation("admin");
   const { id } = useParams();
   const { pathname, search, state } = useLocation();
   const navigate = useNavigate();
@@ -35,9 +36,21 @@ export default function ApplicationRecordRoute() {
     case "notFound":
       return <AdminNotFoundPage />;
     case "failed":
-      return <LoadError message={t("admin:oldRecord.failed")} onRetry={target.retry} />;
+      return <Failed retry={target.retry} />;
     default:
       // The job page's own skeleton (AdminRouteFallback reads this address as the job page's), so nothing jumps when it lands.
       return <AdminRouteFallback />;
   }
+}
+
+/** Titled like any admin page, so the failure has an h1 (focused on arrival) and a document title. */
+function Failed({ retry }: { retry: () => void }) {
+  const { t } = useTranslation("admin");
+  usePageTitle(t("admin:oldRecord.title"));
+  return (
+    <div className="pt-2 sm:pt-6">
+      <PageTitle title={t("admin:oldRecord.title")} />
+      <LoadError message={t("admin:oldRecord.failed")} onRetry={retry} />
+    </div>
+  );
 }

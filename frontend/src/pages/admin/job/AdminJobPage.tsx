@@ -72,6 +72,12 @@ function JobWorkspace({ jobId }: { jobId: number }) {
       ? t("admin:jobPage.notFound.headline")
       : (job?.title ?? countsRow?.title ?? t("admin:jobPage.title"));
   usePageTitle(pageTitle);
+  // The load-error page has a heading but no title change to focus it (the title is the job's, or "משרה", while
+  // loading too), so it takes focus itself.
+  const failedHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (jobError === "failed") failedHeading.current?.focus({ preventScroll: true });
+  }, [jobError]);
   // The job's status, from the counts row until the job itself arrives (the stage and the desk are decided early).
   const jobStatus = job?.status ?? countsRow?.job_status ?? null;
   // A job waiting for approval: the desk shows the job itself, since approving publishes it.
@@ -174,7 +180,12 @@ function JobWorkspace({ jobId }: { jobId: number }) {
     );
   }
   if (jobError) {
-    return <LoadError message={t("admin:jobPage.load.jobError")} onRetry={reloadJob} />;
+    return (
+      <div className="pt-2 sm:pt-6">
+        <PageTitle headingRef={failedHeading} tabIndex={-1} dir="auto" title={pageTitle} />
+        <LoadError message={t("admin:jobPage.load.jobError")} onRetry={reloadJob} />
+      </div>
+    );
   }
 
   // Skeleton until the candidate can mount: loading, or the first one is about to be chosen for the admin.

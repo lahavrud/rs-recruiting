@@ -518,6 +518,18 @@ describe("AdminJobPage", () => {
     expect(screen.queryByRole("heading", { name: "המשרה לא נמצאה" })).not.toBeInTheDocument();
   });
 
+  it("titles the load error like any admin page: a visible h1, focused, with the document title", async () => {
+    mockGetJob.mockRejectedValue(new Error("network"));
+    renderPage();
+    await screen.findByRole("alert");
+    // The counts row already names the job, so the title is the job's, as it was while loading.
+    const h1 = screen.getByRole("heading", { level: 1, name: "מנהל מתקנים" });
+    expect(h1).not.toHaveClass("sr-only");
+    await waitFor(() => expect(h1).toHaveFocus());
+    expect(document.title).toBe("מנהל מתקנים — RS Recruiting");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
   it("holds the state line with the question during the confirmation", async () => {
     renderPage();
     const page = await screen.findByRole("article", { name: "דנה אחת" });
