@@ -1,11 +1,13 @@
 """Tests for HTML email template builders."""
 
 import os
+import re
 from pathlib import Path
 
 import pytest
 
 from rs_shared.core.services.email_mime import validate_headers
+from rs_shared.core.services.email_optout import profile_id_from_token
 from rs_shared.templates import email as email_module
 from rs_shared.templates.email import (
     build_account_deletion_confirmation_email,
@@ -127,6 +129,16 @@ def frozen_layout(monkeypatch):
     )
     monkeypatch.setattr(email_module._settings, "frontend_base_url", "https://rs.test")
     monkeypatch.setattr(email_module._settings, "support_email", "support@rs.test")
+    # A placeholder, as docs/ses-review/render_samples.py uses: a real token is an
+    # HMAC under the test JWT key, which scanners flag as a secret and which would
+    # tie the snapshots to that key. The real round trip is tested below.
+    monkeypatch.setattr(
+        email_module,
+        "unsubscribe_page_url",
+        lambda profile_id: (
+            f"https://rs.test/unsubscribe?token=SNAPSHOT-TOKEN-{profile_id}"
+        ),
+    )
 
 
 @pytest.mark.parametrize("name", sorted(SNAPSHOT_CASES))
@@ -247,7 +259,7 @@ def test_an_opt_out_email_carries_the_link_and_one_click_headers(
         type_id, {"name": "דנה", "job": "מפתח"}, unsubscribe_profile_id=42
     )
 
-    page = "https://rs.test/unsubscribe?token=42."
+    page = "https://rs.test/unsubscribe?token=SNAPSHOT-TOKEN-42"
     assert page in email.html
     assert page in email.text
     assert email.headers["List-Unsubscribe"].startswith(
@@ -266,7 +278,7 @@ def test_a_stored_template_cannot_drop_the_unsubscribe_line(frozen_layout):
     )
 
     assert email_module.UNSUBSCRIBE_LINK_TEXT in email.html
-    assert "/unsubscribe?token=42." in email.text
+    assert "/unsubscribe?token=SNAPSHOT-TOKEN-42" in email.text
 
 
 def test_an_essential_email_has_no_unsubscribe(frozen_layout):
@@ -275,3 +287,28 @@ def test_an_essential_email_has_no_unsubscribe(frozen_layout):
     assert "unsubscribe" not in email.html
     assert "unsubscribe" not in email.text
     assert email.headers == {}
+
+
+# A signed unsubscribe token as the app makes them: "<id>.<22 base64url chars>".
+_REAL_TOKEN = re.compile(r"token=\d+\.[A-Za-z0-9_-]{22}(?![A-Za-z0-9_-])")
+
+
+def test_no_snapshot_commits_a_signed_token():
+    """Snapshots use a placeholder: a real-format MAC reads as a leaked secret
+    to scanners, and would tie the files to the test JWT key (review of #1342)."""
+    offenders = [
+        path.name
+        for path in SNAPSHOT_DIR.parent.rglob("*")
+        if path.is_file() and _REAL_TOKEN.search(path.read_text(encoding="utf-8"))
+    ]
+    assert offenders == []
+
+
+def test_the_footer_link_carries_a_token_that_opens_its_profile(monkeypatch):
+    """The real round trip, outside the snapshots: link token -> profile id."""
+    monkeypatch.setattr(email_module._settings, "frontend_base_url", "https://rs.test")
+    email = build_application_rejection_email("דנה", "מפתח", 42)
+
+    [token] = re.findall(r"https://rs\.test/unsubscribe\?token=([^\s\"]+)", email.text)
+    assert profile_id_from_token(token) == 42
+    assert f"token={token}" in email.html

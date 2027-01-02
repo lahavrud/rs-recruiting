@@ -15,4 +15,4 @@ Subject: עדכון בנוגע למועמדותך למשרת מפתח Backend �
 
 לשאלות נוספות, ניתן לפנות אלינו ישירות: support@rs.test
 
-לא מעוניינים לקבל עדכונים על מועמדויות באימייל? להפסקת העדכונים: https://rs.test/unsubscribe?token=42.Iq_LUDkwUAU54Fwf8-pSKA
+לא מעוניינים לקבל עדכונים על מועמדויות באימייל? להפסקת העדכונים: https://rs.test/unsubscribe?token=SNAPSHOT-TOKEN-42
