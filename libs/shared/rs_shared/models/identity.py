@@ -205,6 +205,15 @@ class CandidateProfile(SQLModel, table=True):
     )
     tos_version: str | None = Field(default=None, max_length=20)
 
+    # When the candidate stopped the status-update emails (decline, job
+    # closed: the ``opt_out="status_updates"`` types in templates/
+    # email_types.py), by the link in those emails or the profile toggle.
+    # NULL = they are sent. Checked when the email is queued and again when
+    # it is sent (core/services/email_optout.py).
+    status_emails_off_at: datetime | None = Field(
+        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+    )
+
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc),
         sa_column=Column(DateTime(timezone=True), nullable=False),

@@ -14,7 +14,12 @@ from rs_shared.core.infrastructure.database import get_session
 from rs_shared.core.infrastructure.transactions import transactional
 from rs_shared.core.services.storage import get_storage_provider
 from rs_shared.models import CandidateProfile, User
-from rs_shared.schemas import CandidateMeRead, CandidateMeUpdate
+from rs_shared.schemas import (
+    CandidateEmailPreferencesUpdate,
+    CandidateMeRead,
+    CandidateMeUpdate,
+)
+from rs_shared.services.candidate.email_preferences import set_status_emails
 from rs_shared.services.candidate.profile import (
     apply_identity_patch,
     remove_resume,
@@ -38,6 +43,7 @@ def _to_me_read(user: User, profile: CandidateProfile) -> CandidateMeRead:
         consent_given_at=profile.consent_given_at,
         consent_policy_version=profile.consent_policy_version,
         created_at=profile.created_at,
+        status_emails_off_at=profile.status_emails_off_at,
     )
 
 
@@ -96,6 +102,26 @@ async def patch_me(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(e),
         ) from e
+    return _to_me_read(user, profile)
+
+
+@router.patch("/me/email-preferences", response_model=CandidateMeRead)
+async def patch_email_preferences(
+    request: Request,
+    body: CandidateEmailPreferencesUpdate,
+    current: tuple[User, CandidateProfile] = Depends(get_current_candidate),
+    session: AsyncSession = Depends(get_session),
+) -> CandidateMeRead:
+    """Turn the status-update emails (decline, job closed) on or off."""
+    user, profile = current
+    async with transactional(session):
+        await set_status_emails(
+            profile,
+            body.status_emails,
+            session,
+            actor_user_id=user.id,
+            ip_address=client_ip(request),
+        )
     return _to_me_read(user, profile)
 
 

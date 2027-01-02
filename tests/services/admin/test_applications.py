@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_shared.core.services.email_optout import unsubscribe_token
 from rs_shared.core.services.email_suppression import Suppression, suppress
 from rs_shared.enums import ApplicationStatus, EmailSuppressionReason, JobStatus
 from rs_shared.models import (
@@ -1095,3 +1096,66 @@ async def test_update_status_expected_status_guards_stale_undo(
         expected_status=ApplicationStatus.IN_ADMIN_REVIEW,
     )
     assert result.status == ApplicationStatus.PENDING_CONTACT
+
+
+# ==================== status-email opt-out (#1287) ====================
+
+
+@pytest.mark.asyncio
+async def test_decline_of_an_opted_out_candidate_sends_nothing(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """Forced "no email", whatever the admin chose, and audited as such."""
+    candidate = await _make_candidate(session)
+    candidate.status_emails_off_at = datetime.now(timezone.utc)
+    app = await _make_application(session, company_with_user, candidate)
+
+    _, email_payloads = await update_application_status(
+        app.id,
+        ApplicationStatus.REJECTED_BY_ADMIN,
+        session,
+        expected_status=ApplicationStatus.PENDING_ADMIN_REVIEW,
+        notify_candidate=True,
+    )
+
+    assert email_payloads == []
+    assert app.decline_emailed_at is None
+    detail = (
+        await session.execute(
+            select(AuditLog.detail).where(
+                AuditLog.action == "application.status_change"  # pyright: ignore[reportArgumentType]
+            )
+        )
+    ).scalar_one()
+    assert detail == "PENDING_ADMIN_REVIEW->REJECTED_BY_ADMIN (no email)"
+
+
+@pytest.mark.asyncio
+async def test_decline_email_carries_the_candidates_unsubscribe_link(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    candidate = await _make_candidate(session)
+    app = await _make_application(session, company_with_user, candidate)
+
+    _, [email] = await update_application_status(
+        app.id, ApplicationStatus.REJECTED_BY_ADMIN, session
+    )
+
+    token = unsubscribe_token(candidate.id)  # pyright: ignore[reportArgumentType]
+    assert f"token={token}" in email["headers"]["List-Unsubscribe"]
+    assert f"/unsubscribe?token={token}" in email["body"]
+
+
+@pytest.mark.asyncio
+async def test_the_opt_out_reaches_the_admin_views(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """The decline step reads it to show the note and force "no email"."""
+    candidate = await _make_candidate(session)
+    candidate.status_emails_off_at = datetime.now(timezone.utc)
+    app = await _make_application(session, company_with_user, candidate)
+    await session.commit()
+
+    detail = await get_application(app.id, session)
+
+    assert detail.candidate.status_emails_off_at is not None

@@ -163,6 +163,11 @@ ends `SUPPRESSED`, never sent. SES events reach the worker on their own queue
 dispatcher can't read them. Unsuppressing is manual:
 `docs/runbooks/email-suppression.md`.
 
+Status emails a candidate can stop (decline, job closed: `EmailType.opt_out`)
+skip an opted-out profile at insert and at claim, like suppression; the token,
+links and reasons are in `core/services/email_optout.py`. Rotating
+`JWT_SECRET_KEY` breaks the unsubscribe links in emails already sent.
+
 ### Email content is blocks, defined once
 
 Each email is an `EmailBlocks` (subject, preheader, blocks) in

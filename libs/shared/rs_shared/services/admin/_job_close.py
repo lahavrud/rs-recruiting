@@ -82,7 +82,9 @@ async def close_active_applications(
             session,
             to=candidate.email,
             **build_job_closed_candidate_email(
-                candidate_name=name, job_title=job_title
+                candidate_name=name,
+                job_title=job_title,
+                candidate_profile_id=candidate.id,  # pyright: ignore[reportArgumentType]
             ).as_message(),
             dedup_key=f"job_closed:{app.id}",
         )

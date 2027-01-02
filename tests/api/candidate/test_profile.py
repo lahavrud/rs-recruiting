@@ -287,3 +287,48 @@ async def test_resume_upload_rejects_oversized_file(test_db):
     assert resp.status_code == 413
     assert resp.json()["detail"] == "file_too_large"
     mock_storage.upload_file.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# PATCH /api/candidate/me/email-preferences (#1287)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_email_preferences_turn_status_emails_off_and_back_on(test_db):
+    async with TestSessionLocal() as session:
+        user, profile = await _seed_candidate(session, "prefs@test.com")
+        _override_user(user.id, user.email)
+    url = "/api/candidate/me/email-preferences"
+
+    async with await _client() as client:
+        assert (await client.get("/api/candidate/me")).json()[
+            "status_emails_off_at"
+        ] is None
+        off = await client.patch(url, json={"status_emails": False})
+        on = await client.patch(url, json={"status_emails": True})
+
+    assert off.status_code == 200
+    assert off.json()["status_emails_off_at"] is not None
+    assert on.status_code == 200
+    assert on.json()["status_emails_off_at"] is None
+    assert [r.detail for r in await audit_rows("candidate.status_emails_off")] == [
+        "via profile"
+    ]
+    assert len(await audit_rows("candidate.status_emails_on")) == 1
+
+
+@pytest.mark.asyncio
+async def test_email_preferences_take_only_the_status_emails_switch(test_db):
+    async with TestSessionLocal() as session:
+        user, _ = await _seed_candidate(session, "prefs-extra@test.com")
+        _override_user(user.id, user.email)
+
+    async with await _client() as client:
+        extra = await client.patch(
+            "/api/candidate/me/email-preferences",
+            json={"status_emails": False, "security_emails": False},
+        )
+        empty = await client.patch("/api/candidate/me/email-preferences", json={})
+
+    assert extra.status_code == empty.status_code == 422

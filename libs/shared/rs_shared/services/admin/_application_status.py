@@ -54,7 +54,8 @@ async def update_application_status(
             "no email" in the decline step, or the move takes an earlier one
             back (an undo). Honoured only together with ``expected_status``
             (the job page sends it with both). The endpoint is admin-only, and
-            every skipped email is audited as "(no email)".
+            every skipped email is audited as "(no email)". A candidate who
+            opted out of status emails is never emailed, whatever this says.
 
     Returns:
         Tuple of (updated ApplicationRead, the emails queued). Each email dict
@@ -102,7 +103,11 @@ async def update_application_status(
         new_status == ApplicationStatus.REJECTED_BY_ADMIN
         and old_status != ApplicationStatus.REJECTED_BY_ADMIN
     )
-    notify = notify_candidate or expected_status is None
+    # A candidate who opted out of status emails gets no decline email,
+    # whatever the caller asked: the outbox would drop it anyway, and this way
+    # the audit row says "(no email)" like any other skipped one.
+    opted_out = application.candidate.status_emails_off_at is not None
+    notify = (notify_candidate or expected_status is None) and not opted_out
     newly_rejected_by_admin = rejection_due and notify
 
     if old_status != new_status:

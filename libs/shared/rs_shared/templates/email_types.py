@@ -11,6 +11,7 @@ blocks. ``subject`` is what is sent (and the HTML ``<title>``).
 """
 
 from rs_shared.templates.email_blocks import (
+    STATUS_UPDATES,
     Button,
     Details,
     DigestJobs,
@@ -36,8 +37,11 @@ def _t(
     *,
     editable: bool = False,
     fields: tuple[str, ...] = (),
+    opt_out: str | None = None,
 ) -> tuple[str, EmailType]:
-    return id, EmailType(id, EmailBlocks(subject, preheader, blocks), editable, fields)
+    return id, EmailType(
+        id, EmailBlocks(subject, preheader, blocks), editable, fields, opt_out
+    )
 
 
 EMAIL_TYPES: dict[str, EmailType] = dict(
@@ -87,6 +91,7 @@ EMAIL_TYPES: dict[str, EmailType] = dict(
             ),
             editable=True,
             fields=("name", "job"),
+            opt_out=STATUS_UPDATES,
         ),
         _t(
             "job_closed_candidate",
@@ -113,6 +118,7 @@ EMAIL_TYPES: dict[str, EmailType] = dict(
             ),
             editable=True,
             fields=("name", "job"),
+            opt_out=STATUS_UPDATES,
         ),
         _t(
             "candidate_welcome",

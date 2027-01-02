@@ -1,3 +1,5 @@
+List-Unsubscribe: <https://rs-recruiting.com/api/email/unsubscribe?token=SAMPLE-TOKEN>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
 Subject: עדכון בנוגע למועמדותך למשרת Property Operations Coordinator — RS Recruiting
 
 עדכון בנוגע למועמדותך
@@ -16,3 +18,5 @@ Dana Sample שלום,
 צוות RS Recruiting
 
 סבורים שחלה טעות? ניתן לפנות אלינו ישירות: support@rs-recruiting.com
+
+לא מעוניינים לקבל עדכונים על מועמדויות באימייל? להפסקת העדכונים: https://rs-recruiting.com/unsubscribe?token=SAMPLE-TOKEN

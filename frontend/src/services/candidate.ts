@@ -8,6 +8,8 @@
  *   DELETE /api/candidate/me/resume
  *   POST   /auth/me/password                  (role-agnostic in-session change)
  *   POST   /api/candidate/me/export           (async build → emailed link)
+ *   PATCH  /api/candidate/me/email-preferences (status-update emails on/off)
+ *   POST   /api/email/unsubscribe             (the emailed link, no login)
  */
 
 import api from "@/services/api";
@@ -30,6 +32,9 @@ export interface CandidateMeRead {
   consent_given_at: string | null;
   consent_policy_version: string | null;
   created_at: string;
+  // When the candidate stopped the status-update emails (decline, job
+  // closed); null while they are sent.
+  status_emails_off_at?: string | null;
 }
 
 export interface CandidateMeUpdate {
@@ -48,6 +53,19 @@ export async function getMe(): Promise<CandidateMeRead> {
 export async function patchMe(patch: CandidateMeUpdate): Promise<CandidateMeRead> {
   const res = await api.patch<CandidateMeRead>("/api/candidate/me", patch);
   return res.data;
+}
+
+/** Turn the status-update emails (decline, job closed) on or off. */
+export async function setStatusEmails(enabled: boolean): Promise<CandidateMeRead> {
+  const res = await api.patch<CandidateMeRead>("/api/candidate/me/email-preferences", {
+    status_emails: enabled,
+  });
+  return res.data;
+}
+
+/** The unsubscribe link in a status email: the token is the proof, no login. */
+export async function unsubscribeByToken(token: string): Promise<void> {
+  await api.post("/api/email/unsubscribe", null, { params: { token } });
 }
 
 export async function uploadResume(file: File): Promise<CandidateMeRead> {
