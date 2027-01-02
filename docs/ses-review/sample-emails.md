@@ -488,7 +488,82 @@ Sent only to the two RS staff members, never to candidates or employers.
 
 ---
 
+## 15. Job posting approved ([html](sample-emails/15-job-posting-approved.html), [text](sample-emails/15-job-posting-approved.txt))
+
+**Subject:** המשרה 'Property Operations Coordinator' אושרה ופורסמה — RS Recruiting
+*The job posting 'Property Operations Coordinator' was approved and published, RS Recruiting*
+
+**Hebrew**
+
+> המשרה אושרה ופורסמה
+>
+> המשרה מוצגת מעכשיו בלוח המשרות של RS Recruiting, ומועמדים יכולים להגיש אליה מועמדות.
+>
+> כותרת המשרה: Property Operations Coordinator
+> מיקום: נתניה
+>
+> צוות RS Recruiting בוחן כל מועמדות, ומועמדים מתאימים יופיעו בעמוד המשרה באזור החברה.
+>
+> [לניהול המשרות]
+>
+> ניתן לעדכן את פרטי המשרה בכל עת מעמוד המשרות.
+
+**English**
+
+> The job posting was approved and published
+>
+> The job posting now appears on the RS Recruiting job board, and candidates can apply to it.
+>
+> Job title: Property Operations Coordinator
+> Location: Netanya
+>
+> The RS Recruiting team reviews every application, and suitable candidates will appear on the job's page in the
+> company area.
+>
+> [Manage job postings]
+>
+> The job details can be updated at any time from the job postings page.
+
+---
+
+## 16. Job posting not approved ([html](sample-emails/16-job-posting-rejected.html), [text](sample-emails/16-job-posting-rejected.txt))
+
+**Subject:** המשרה 'Property Operations Coordinator' לא אושרה לפרסום — RS Recruiting
+*The job posting 'Property Operations Coordinator' was not approved for publication, RS Recruiting*
+
+**Hebrew**
+
+> המשרה לא אושרה לפרסום
+>
+> המשרה נבדקה ולא אושרה לפרסום בשלב זה, ולכן לא תוצג בלוח המשרות.
+>
+> כותרת המשרה: Property Operations Coordinator
+> מיקום: נתניה
+>
+> כדי לפרסם אותה מחדש, יש ליצור משרה חדשה עם הפרטים המתוקנים בעמוד המשרות. המשרה החדשה תישלח שוב לאישור.
+>
+> [לניהול המשרות]
+>
+> לבירור הסיבה או לכל שאלה, ניתן לפנות אלינו: support@rs-recruiting.com
+
+**English**
+
+> The job posting was not approved for publication
+>
+> The job posting was reviewed and not approved for publication at this stage, so it will not appear on the job board.
+>
+> Job title: Property Operations Coordinator
+> Location: Netanya
+>
+> To publish it again, create a new job posting with the corrected details on the job postings page. The new posting
+> will be sent for approval again.
+>
+> [Manage job postings]
+>
+> To ask about the reason, or with any other question, you can contact us: support@rs-recruiting.com
+
+---
+
 ## Not sampled
 
 - **Internal, to RS staff only:** new company registration, new job awaiting approval, job posting updated. See the table in [site-summary-en.md](site-summary-en.md).
-- **Job posting approved / rejected** (to the employer): short plain-text messages in English, with no HTML template.
