@@ -225,8 +225,9 @@ async def purge_expired_activation_tokens(session: AsyncSession) -> int:
 async def redact_expired_email_outbox(session: AsyncSession) -> int:
     """Strip the content from terminal outbox rows past the redact window.
 
-    Clears subject, body, html_body, attachments and last_error, which hold
-    the rendered email (candidate names, job titles, contract PDFs). Keeps
+    Clears subject, body, html_body, attachments, headers and last_error,
+    which hold the rendered email (candidate names, job titles, contract PDFs,
+    a personal unsubscribe link). Keeps
     the delivery record (``to_addrs``, status, timestamps,
     ``provider_message_id``) so "did they get it, and when?" stays answerable
     until ``purge_expired_email_outbox`` deletes the row.
@@ -248,7 +249,14 @@ async def redact_expired_email_outbox(session: AsyncSession) -> int:
             EmailOutbox.created_at < cutoff,  # type: ignore[operator]
             EmailOutbox.body != "",
         )
-        .values(subject="", body="", html_body=None, attachments=None, last_error=None)
+        .values(
+            subject="",
+            body="",
+            html_body=None,
+            attachments=None,
+            headers=None,
+            last_error=None,
+        )
         .execution_options(synchronize_session=False)
     )
     count = result.rowcount

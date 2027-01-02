@@ -56,7 +56,10 @@ async def _stamp(session_local_factory, app_id: int):
 
 def test_build_decline_email_names_the_job_and_escapes_the_name():
     email = build_decline_email(
-        to="x@test.com", candidate_name="<b>דנה</b>", job_title="מנהלת חשבונות"
+        to="x@test.com",
+        candidate_name="<b>דנה</b>",
+        job_title="מנהלת חשבונות",
+        candidate_profile_id=7,
     )
 
     assert email["to"] == "x@test.com"

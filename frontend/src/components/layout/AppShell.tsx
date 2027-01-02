@@ -434,6 +434,8 @@ function ShellContent({ children }: Props) {
     // so a signed-in candidate confirms deletion inside the dashboard chrome —
     // sidebar, and a "log out" button, wrapped around a full-screen auth card.
     pathname === "/candidate/delete-account" ||
+    // The unsubscribe link in a status email: same reasoning, own AuthShell.
+    pathname === "/unsubscribe" ||
     // The forced MFA enrolment is a gate, not a page among others: no nav
     // that could leave the one-time recovery codes behind (#1177).
     pathname === MFA_SETUP_PATH

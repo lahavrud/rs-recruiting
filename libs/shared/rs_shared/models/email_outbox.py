@@ -69,6 +69,15 @@ class EmailOutbox(SQLModel, table=True):
         default=None, sa_column=Column(JSONB, nullable=True)
     )
     from_email: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    # The ``EMAIL_TYPES`` key the email was rendered from (``templates/
+    # email_types.py``); NULL for the few emails built outside the registry
+    # and for rows queued before the column existed.
+    email_type: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    # Extra message headers for this email only, {name: value}, rendered at
+    # queue time with the body (e.g. ``List-Unsubscribe``). NULL = none.
+    headers: dict[str, str] | None = Field(
+        default=None, sa_column=Column(JSONB, nullable=True)
+    )
 
     status: EmailStatus = Field(
         default=EmailStatus.PENDING,

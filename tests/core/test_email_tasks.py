@@ -58,6 +58,30 @@ async def test_send_marks_row_sent_and_records_when(session, outbox_db, fake_pro
     assert row.attempts == 1
 
 
+async def test_send_passes_the_rows_headers_to_the_provider(
+    session, outbox_db, fake_provider
+):
+    """Headers rendered at queue time go out with the email, whichever
+    provider sends it."""
+    headers = {"List-Unsubscribe": "<https://example.com/u?token=x>"}
+    outbox_id = await _queue_row(session, headers=headers, email_type="x")
+
+    await send_outbox_email_task(outbox_id)
+
+    assert fake_provider.send_email.call_args.kwargs["headers"] == headers
+
+
+async def test_send_of_a_row_without_headers_passes_none(
+    session, outbox_db, fake_provider
+):
+    """A row queued before the column existed (NULL) sends as before."""
+    outbox_id = await _queue_row(session)
+
+    await send_outbox_email_task(outbox_id)
+
+    assert fake_provider.send_email.call_args.kwargs["headers"] is None
+
+
 async def test_send_stores_the_provider_message_id(session, outbox_db, fake_provider):
     """The provider's id for the message is kept, so a delivery can be traced
     in the provider's logs later."""

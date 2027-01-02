@@ -77,6 +77,7 @@ from rs_api.api.company import jobs as company_jobs
 from rs_api.api.company import profile as companies
 from rs_api.api.company import resumes
 from rs_api.api.public import applications as candidates
+from rs_api.api.public import email_preferences as public_email_preferences
 from rs_api.api.public import jobs as public
 from rs_api.infrastructure.dependencies import client_ip
 from rs_api.infrastructure.middleware import (
@@ -277,6 +278,7 @@ app.include_router(candidate_applications.router)
 app.include_router(public.router)
 app.include_router(candidates.router)
 app.include_router(candidates.jobs_apply_router)
+app.include_router(public_email_preferences.router)
 app.include_router(resumes.router)
 app.include_router(sentry_tunnel.router)
 app.include_router(analytics.router)

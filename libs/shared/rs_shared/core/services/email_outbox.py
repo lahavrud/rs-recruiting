@@ -16,6 +16,7 @@ State machine (see ``enums.EmailStatus``)::
 Suppressed addresses (``email_suppression``, fed by SES bounce and complaint
 events) are dropped from a row twice: when it is inserted, and again when it is
 claimed, so an address that bounced after the email was queued is still skipped.
+Status emails to a candidate who opted out (``email_optout``) are dropped alike.
 
 ``claim_for_send`` is the idempotency guard. SQS is at-least-once, so the same
 ``outbox_id`` can arrive more than once; only a row in PENDING is claimable,
@@ -30,6 +31,8 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.config import settings
+from rs_shared.core.services.email_mime import validate_headers
+from rs_shared.core.services.email_optout import split_opted_out
 from rs_shared.core.services.email_quota import increment_and_alert
 from rs_shared.core.services.email_suppression import split_suppressed
 from rs_shared.core.task_contract import Attachment, encode_attachments
@@ -44,8 +47,9 @@ logger = logging.getLogger(__name__)
 # here keeps the reason queryable next to the payload.
 MAX_SEND_ATTEMPTS = 5
 
-# ``last_error`` of a row that was never sent because its recipients are suppressed.
+# ``last_error`` of a row never sent: its recipients are suppressed, or opted out.
 _SUPPRESSED_ERROR = "recipient suppressed (SES bounce or complaint)"
+_OPTED_OUT_ERROR = "recipient opted out of status emails"
 
 
 def _now() -> datetime:
@@ -75,6 +79,8 @@ async def insert_email(
     attachments: list[Attachment] | None = None,
     from_email: str | None = None,
     dedup_key: str | None = None,
+    email_type: str | None = None,
+    headers: dict[str, str] | None = None,
 ) -> int | None:
     """Insert a PENDING outbox row in the caller's transaction.
 
@@ -93,23 +99,30 @@ async def insert_email(
     conflicts (Postgres treats NULLs as distinct), so opting out is the
     default.
     """
+    # Before any write, so a bad header fails the caller's transaction, not a
+    # committed row after the worker's retries.
+    validate_headers(headers)
     now = _now()
     to_addrs, suppressed = await split_suppressed(
         session, [to] if isinstance(to, str) else list(to)
     )
+    to_addrs, opted_out = await split_opted_out(session, email_type, to_addrs)
     status = EmailStatus.PENDING if to_addrs else EmailStatus.SUPPRESSED
+    error = _OPTED_OUT_ERROR if opted_out and not suppressed else _SUPPRESSED_ERROR
     stmt = (
         pg_insert(EmailOutbox.__table__)
         .values(
             dedup_key=dedup_key if status == EmailStatus.PENDING else None,
-            to_addrs=to_addrs or suppressed,
+            to_addrs=to_addrs or suppressed + opted_out,
             subject=subject,
             body=body,
             html_body=html_body,
             attachments=encode_attachments(attachments),
             from_email=from_email,
+            email_type=email_type,
+            headers=headers or None,
             status=status.value,
-            last_error=_SUPPRESSED_ERROR if status == EmailStatus.SUPPRESSED else None,
+            last_error=error if status == EmailStatus.SUPPRESSED else None,
             attempts=0,
             created_at=now,
             updated_at=now,
@@ -124,7 +137,11 @@ async def insert_email(
     if status == EmailStatus.SUPPRESSED:
         logger.warning(
             "email_skipped_suppressed",
-            extra={"outbox_id": outbox_id, "to": mask_email(suppressed)},
+            extra={
+                "outbox_id": outbox_id,
+                "to": mask_email(suppressed + opted_out),
+                "reason": error,
+            },
         )
         return None
     return outbox_id
@@ -184,17 +201,22 @@ async def claim_for_send(session: AsyncSession, outbox_id: int) -> EmailOutbox |
         return None
 
     to_addrs, suppressed = await split_suppressed(session, list(row.to_addrs))
+    to_addrs, opted_out = await split_opted_out(session, row.email_type, to_addrs)
     if not to_addrs:
         row.status = EmailStatus.SUPPRESSED
-        row.last_error = _SUPPRESSED_ERROR
+        row.last_error = _OPTED_OUT_ERROR if opted_out else _SUPPRESSED_ERROR
         row.dedup_key = None
         row.updated_at = _now()
         logger.warning(
             "email_skipped_suppressed",
-            extra={"outbox_id": outbox_id, "to": mask_email(suppressed)},
+            extra={
+                "outbox_id": outbox_id,
+                "to": mask_email(suppressed + opted_out),
+                "reason": row.last_error,
+            },
         )
         return None
-    if suppressed:
+    if suppressed or opted_out:
         row.to_addrs = to_addrs
 
     row.status = EmailStatus.SENDING

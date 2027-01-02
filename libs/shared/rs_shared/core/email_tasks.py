@@ -50,11 +50,18 @@ async def send_outbox_email_task(outbox_id: int) -> bool:
             html_body = row.html_body
             attachments = decode_attachments(row.attachments)
             from_email = row.from_email
+            headers = dict(row.headers or {})
+            email_type = row.email_type
             attempts = row.attempts
 
     logger.info(
         "sending_email",
-        extra={"outbox_id": outbox_id, "to": mask_email(to_addrs), "subject": subject},
+        extra={
+            "outbox_id": outbox_id,
+            "to": mask_email(to_addrs),
+            "subject": subject,
+            "email_type": email_type,
+        },
     )
     try:
         provider = get_email_provider()
@@ -65,6 +72,7 @@ async def send_outbox_email_task(outbox_id: int) -> bool:
             html_body=html_body,
             attachments=attachments,
             from_email=from_email,
+            headers=headers or None,
         )
         if not result.sent:
             raise RuntimeError(

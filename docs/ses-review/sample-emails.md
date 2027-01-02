@@ -10,7 +10,14 @@ The quotes below follow the HTML. The English text is a translation for reviewer
 The subject lines are the ones the app actually sends. Every HTML email has the same frame: a header with the RS
 Recruiting logo; a footer with three links (open jobs "משרות פתוחות", about "אודות", support "תמיכה"); and the line
 "RS Recruiting · נתניה, ישראל" ("RS Recruiting, Netanya, Israel") with a copyright line. The plain-text part ends with
-the support address instead. The text is right-to-left. All are sent from noreply@rs-recruiting.com.
+the support address instead. The text is right-to-left. All are sent from noreply@rs-recruiting.com, with
+`Reply-To: support@rs-recruiting.com`, so a reply reaches a monitored inbox.
+
+The two status emails a candidate can stop (4 and 5, re-rendered on 2027-01-01 when the opt-out was added) also carry
+a locked footer line with an unsubscribe link, and the RFC 8058 one-click headers (`List-Unsubscribe` with an HTTPS
+link, `List-Unsubscribe-Post: List-Unsubscribe=One-Click`; shown at the top of their `.txt`). The link opens a confirm
+page; a one-click POST from the mail client unsubscribes directly. Every other email here is sent only in answer to the
+person's own action, or is a security, account or legal notice, and has no unsubscribe.
 
 ---
 
@@ -131,6 +138,8 @@ the support address instead. The text is right-to-left. All are sent from norepl
 > צוות RS Recruiting
 >
 > סבורים שחלה טעות? ניתן לפנות אלינו ישירות: support@rs-recruiting.com
+>
+> לא מעוניינים לקבל עדכונים על מועמדויות באימייל? [להפסקת העדכונים](https://rs-recruiting.com/unsubscribe?token=SAMPLE-TOKEN)
 
 **English**
 
@@ -152,6 +161,8 @@ the support address instead. The text is right-to-left. All are sent from norepl
 > The RS Recruiting team
 >
 > Think there was a mistake? You can contact us directly: support@rs-recruiting.com
+>
+> Don't want application updates by email? [Stop these updates](https://rs-recruiting.com/unsubscribe?token=SAMPLE-TOKEN)
 
 ---
 
@@ -176,6 +187,8 @@ the support address instead. The text is right-to-left. All are sent from norepl
 > צוות RS Recruiting
 >
 > לשאלות נוספות, ניתן לפנות אלינו ישירות: support@rs-recruiting.com
+>
+> לא מעוניינים לקבל עדכונים על מועמדויות באימייל? [להפסקת העדכונים](https://rs-recruiting.com/unsubscribe?token=SAMPLE-TOKEN)
 
 **English**
 
@@ -194,6 +207,8 @@ the support address instead. The text is right-to-left. All are sent from norepl
 > The RS Recruiting team
 >
 > For further questions, you can contact us directly: support@rs-recruiting.com
+>
+> Don't want application updates by email? [Stop these updates](https://rs-recruiting.com/unsubscribe?token=SAMPLE-TOKEN)
 
 ---
 

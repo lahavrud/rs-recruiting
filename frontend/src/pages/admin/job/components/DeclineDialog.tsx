@@ -34,20 +34,24 @@ interface Props {
 /**
  * The decline step: send the decline email or not, in one dialog, with the email itself a click
  * away. A candidate who already got a decline for this job (and was reopened) is said so, and the
- * step defaults to no email; otherwise it defaults to sending. An address SES suppressed gets no
- * email at all, so sending isn't offered for it. The reason for a decline stays internal: nothing
- * here changes what the candidate reads.
+ * step defaults to no email; otherwise it defaults to sending. An address SES suppressed, or a
+ * candidate who turned the status emails off (#1287), gets no email at all, so sending isn't
+ * offered and the hint says why. The reason for a decline stays internal: nothing here changes
+ * what the candidate reads.
  */
 export default function DeclineDialog({ app, open, onOpenChange, pending, onConfirm }: Props) {
   const { t } = useTranslation("admin");
   // The server would drop the email anyway (the outbox row ends SUPPRESSED): never offer it.
   const suppressed = app.candidate_email_suppressed;
-  const { state, retry } = useDeclineEmailPreview(app.id, open && !suppressed);
+  // The candidate stopped the status emails: the server forces "no email" too.
+  const optedOut = Boolean(app.candidate.status_emails_off_at);
+  const noEmail = suppressed || optedOut;
+  const { state, retry } = useDeclineEmailPreview(app.id, open && !noEmail);
   const fresh = state.kind === "ready" ? state.preview.decline_emailed_at : undefined;
   const emailedAt = fresh === undefined ? (app.decline_emailed_at ?? null) : fresh;
   // Null until the admin picks: the default follows what the server says, even if it answers late.
   const [picked, setPicked] = useState<Choice | null>(null);
-  const choice: Choice = suppressed ? "skip" : (picked ?? (emailedAt ? "skip" : "send"));
+  const choice: Choice = noEmail ? "skip" : (picked ?? (emailedAt ? "skip" : "send"));
   const name = "decline-email";
   const legendId = useId();
   const fieldset = useRef<HTMLFieldSetElement>(null);
@@ -103,12 +107,14 @@ export default function DeclineDialog({ app, open, onOpenChange, pending, onConf
           name={name}
           checked={choice === "send"}
           onPick={() => setPicked("send")}
-          disabled={suppressed}
+          disabled={noEmail}
           label={t("admin:jobPage.decline.send")}
           hint={
             suppressed
               ? t("admin:jobPage.contact.emailSuppressed")
-              : t("admin:jobPage.decline.sendHint", { email: app.candidate.email })
+              : optedOut
+                ? t("admin:jobPage.decline.optedOut")
+                : t("admin:jobPage.decline.sendHint", { email: app.candidate.email })
           }
         />
         <Option
@@ -120,7 +126,7 @@ export default function DeclineDialog({ app, open, onOpenChange, pending, onConf
         />
       </fieldset>
       {/* Kept in place while "no email" is chosen, so the dialog doesn't change height. */}
-      {!suppressed && <Preview state={state} onRetry={retry} hidden={choice !== "send"} />}
+      {!noEmail && <Preview state={state} onRetry={retry} hidden={choice !== "send"} />}
     </Dialog>
   );
 }

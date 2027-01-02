@@ -40,11 +40,18 @@ vi.mock("@/hooks/useToast", () => ({ useToast: () => mockToast }));
 const FRESH = 1;
 const REOPENED = 2;
 const SUPPRESSED = 3;
+const OPTED_OUT = 4;
 const EMAILED_AT = "2026-12-01T08:00:00Z";
 const SEND = "דחייה ושליחת מייל";
 const SKIP = "דחייה בלי מייל";
 
-function app(id: number, name: string, declineEmailedAt: string | null, suppressed = false): ApplicationWithDetails {
+function app(
+  id: number,
+  name: string,
+  declineEmailedAt: string | null,
+  suppressed = false,
+  statusEmailsOffAt: string | null = null,
+): ApplicationWithDetails {
   return {
     id,
     job_id: 7,
@@ -60,7 +67,15 @@ function app(id: number, name: string, declineEmailedAt: string | null, suppress
     strength: null,
     growth_area: null,
     pushed_by_admin_id: null,
-    candidate: { id, full_name: name, email: `${id}@example.com`, phone: "0500000000", linkedin_url: null, resume_path: null },
+    candidate: {
+      id,
+      full_name: name,
+      email: `${id}@example.com`,
+      phone: "0500000000",
+      linkedin_url: null,
+      resume_path: null,
+      status_emails_off_at: statusEmailsOffAt,
+    },
     job: { id: 7, title: "מנהל מתקנים" },
   } as unknown as ApplicationWithDetails;
 }
@@ -110,6 +125,7 @@ beforeEach(() => {
       app(FRESH, "דנה אחת", null),
       app(REOPENED, "נועה שתיים", EMAILED_AT),
       app(SUPPRESSED, "רון שלוש", null, true),
+      app(OPTED_OUT, "טל ארבע", null, false, EMAILED_AT),
     ],
     next_cursor: null,
   });
@@ -185,6 +201,20 @@ describe("the decline step", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: SKIP }));
     await waitFor(() =>
       expect(mockUpdateStatus).toHaveBeenCalledWith(SUPPRESSED, expect.objectContaining({ notify_candidate: false })),
+    );
+  });
+
+  it("never offers the email to a candidate who stopped the status emails, and says why", async () => {
+    const { dialog } = await openDecline(OPTED_OUT, "טל ארבע");
+    const send = within(dialog).getByRole("radio", { name: /שליחת מייל דחייה/ });
+    expect(send).toBeDisabled();
+    expect(within(dialog).getByRole("radio", { name: /בלי מייל/ })).toBeChecked();
+    expect(within(dialog).getByText(/הופסקו לבקשת המועמד/)).toBeInTheDocument();
+    expect(mockPreview).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: SKIP }));
+    await waitFor(() =>
+      expect(mockUpdateStatus).toHaveBeenCalledWith(OPTED_OUT, expect.objectContaining({ notify_candidate: false })),
     );
   });
 

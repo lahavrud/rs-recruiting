@@ -171,6 +171,15 @@ class EmailType:
     # The placeholders customised text may use. Other fields (links, ids) are
     # only ever read by locked blocks.
     fields: tuple[str, ...]
+    # The opt-out group a recipient can stop (``STATUS_UPDATES``), or None
+    # for an essential email. An opt-out email carries a locked unsubscribe
+    # line in the footer and the RFC 8058 List-Unsubscribe headers.
+    opt_out: str | None = None
+
+
+# The candidate status emails a candidate can stop (#1287): sent when RS
+# decides, about their own application. Everything else is essential.
+STATUS_UPDATES = "status_updates"
 
 
 # ---------------------------------------------------------------------------

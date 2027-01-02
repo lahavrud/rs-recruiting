@@ -1957,6 +1957,22 @@
         "title": "CandidateApplicationState",
         "type": "string"
       },
+      "CandidateEmailPreferencesUpdate": {
+        "additionalProperties": false,
+        "description": "The candidate's email preferences: only the status-update emails today.\n\nEvery other email (confirmations, security, account) is essential and\ncan't be turned off (#1287).",
+        "properties": {
+          "status_emails": {
+            "description": "Send the status-update emails (decline, job closed).",
+            "title": "Status Emails",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status_emails"
+        ],
+        "title": "CandidateEmailPreferencesUpdate",
+        "type": "object"
+      },
       "CandidateListMatch": {
         "description": "Why a row matched the page search, when the name, email and phone didn't.\n\n``field`` says where the hit is (the CV text or a job title the person applied\nto); ``snippet`` is one trimmed line of text around the first hit, never HTML.",
         "properties": {
@@ -2142,6 +2158,19 @@
               }
             ],
             "title": "Resume Path"
+          },
+          "status_emails_off_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the candidate stopped the status-update emails (decline, job closed); null while they are sent.",
+            "title": "Status Emails Off At"
           }
         },
         "required": [
@@ -2256,6 +2285,19 @@
               }
             ],
             "title": "Resume Summary"
+          },
+          "status_emails_off_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the candidate stopped the status-update emails (decline, job closed); null while they are sent.",
+            "title": "Status Emails Off At"
           },
           "tos_accepted_at": {
             "anyOf": [
@@ -8430,6 +8472,53 @@
         ]
       }
     },
+    "/api/candidate/me/email-preferences": {
+      "patch": {
+        "description": "Turn the status-update emails (decline, job closed) on or off.",
+        "operationId": "patch_email_preferences_api_candidate_me_email_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CandidateEmailPreferencesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateMeRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Patch Email Preferences",
+        "tags": [
+          "candidate"
+        ]
+      }
+    },
     "/api/candidate/me/export": {
       "post": {
         "description": "Enqueue the GDPR export build for the calling candidate.\n\nExisting unused request \u2192 429 (one active export at a time per\nuser \u2014 the row itself acts as the rate limit, no Redis needed).",
@@ -8741,6 +8830,94 @@
         "summary": "Get My Company Stats",
         "tags": [
           "companies"
+        ]
+      }
+    },
+    "/api/email/unsubscribe": {
+      "get": {
+        "description": "Send a browser to the site's confirm page. Changes nothing.",
+        "operationId": "unsubscribe_page_api_email_unsubscribe_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unsubscribe Page",
+        "tags": [
+          "email"
+        ]
+      },
+      "post": {
+        "description": "Stop the status-update emails of the candidate the token was made for.\n\nIdempotent. 400 ``invalid_unsubscribe_token`` when the token is not ours.",
+        "operationId": "unsubscribe_api_email_unsubscribe_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "token",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Unsubscribe Api Email Unsubscribe Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unsubscribe",
+        "tags": [
+          "email"
         ]
       }
     },

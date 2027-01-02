@@ -595,6 +595,7 @@ async def _make_outbox_row(
         body="Hi Dana, about your application...",
         html_body="<p>Hi Dana</p>",
         attachments=[["contract.pdf", "SGVsbG8=", "application/pdf"]],
+        headers={"List-Unsubscribe": "<https://example.com/u?token=x>"},
         status=status,
         last_error="smtp: 550 candidate@example.com"
         if status == EmailStatus.FAILED
@@ -626,6 +627,7 @@ async def test_redact_outbox_clears_content_of_old_terminal_rows(session, status
     assert got is not None
     assert (got.subject, got.body) == ("", "")
     assert got.html_body is None and got.attachments is None
+    assert got.headers is None
     assert got.last_error is None
     # The delivery record survives, and the sweeper's clock is untouched.
     assert got.to_addrs == ["candidate@example.com"]

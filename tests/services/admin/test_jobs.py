@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from rs_shared.core.services.email_optout import unsubscribe_token
 from rs_shared.core.tasks import queue_email
 from rs_shared.enums import ApplicationStatus, JobStatus
 from rs_shared.models import Application, CandidateProfile, CompanyProfile, Job
@@ -1008,3 +1009,24 @@ async def test_editing_published_job_does_not_move_published_at(
     await session.refresh(job)
     assert job.title == "Corrected Title"
     assert job.published_at == published_at
+
+
+@pytest.mark.asyncio
+async def test_close_email_carries_the_candidates_unsubscribe_link(
+    session: AsyncSession, company_with_user: CompanyProfile, make_application
+):
+    """#1287: the job-closed email is a status email the candidate can stop."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    await session.flush()
+    app = await make_application(session, job_id, "dana@test.com")
+    await session.commit()
+
+    with patch(_PATCH_EMAIL, new_callable=AsyncMock) as mock_email:
+        await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)
+        await session.commit()
+
+    [call] = mock_email.call_args_list
+    token = unsubscribe_token(app.candidate_id)
+    assert call.kwargs["email_type"] == "job_closed_candidate"
+    assert f"token={token}" in call.kwargs["headers"]["List-Unsubscribe"]
+    assert f"/unsubscribe?token={token}" in call.kwargs["body"]

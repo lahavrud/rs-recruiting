@@ -12,6 +12,7 @@ wraps ``queue_decline_email``.
 """
 
 from datetime import datetime, timezone
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -25,27 +26,34 @@ from rs_shared.templates.email import build_application_rejection_email
 
 
 def build_decline_email(
-    *, to: str, candidate_name: str, job_title: str
-) -> dict[str, str]:
-    """The decline email as ``queue_email`` takes it: to, subject, body, html_body."""
+    *, to: str, candidate_name: str, job_title: str, candidate_profile_id: int
+) -> dict[str, Any]:
+    """The decline email as ``queue_email`` takes it: to, subject, body, html_body.
+
+    ``candidate_profile_id`` signs the unsubscribe link and headers: the
+    decline is a status email a candidate can stop (#1287).
+    """
     email = build_application_rejection_email(
-        candidate_name=candidate_name, job_title=job_title
+        candidate_name=candidate_name,
+        job_title=job_title,
+        candidate_profile_id=candidate_profile_id,
     )
     return {"to": to, **email.as_message()}
 
 
-def _decline_email_for(application: Application) -> dict[str, str]:
+def _decline_email_for(application: Application) -> dict[str, Any]:
     candidate = application.candidate
     return build_decline_email(
         to=candidate.email,
         candidate_name=candidate.full_name,
         job_title=application.job.title,
+        candidate_profile_id=candidate.id,  # pyright: ignore[reportArgumentType]
     )
 
 
 async def queue_decline_email(
     session: AsyncSession, application: Application
-) -> dict[str, str]:
+) -> dict[str, Any]:
     """Queue the decline email for ``application`` and record that it was sent.
 
     Call inside the decline's ``transactional()`` block, with the application's

@@ -118,6 +118,35 @@ class TestSMTPEmailProvider:
                 body="Test Body",
             )
 
+    @pytest.mark.asyncio
+    @patch("rs_shared.core.services.email.aiosmtplib.send", new_callable=AsyncMock)
+    async def test_reply_to_and_extra_headers_go_on_the_message(self, mock_send):
+        """#1204: replies reach support@, and per-email headers are sent."""
+        provider = SMTPEmailProvider(
+            smtp_host="localhost",
+            smtp_port=587,
+            from_email="sender@example.com",
+            reply_to="support@example.com",
+        )
+
+        await provider.send_email(
+            to="recipient@example.com",
+            subject="s",
+            body="b",
+            headers={"List-Unsubscribe": "<https://example.com/u>"},
+        )
+
+        msg = mock_send.await_args.args[0]
+        assert msg["Reply-To"] == "support@example.com"
+        assert msg["List-Unsubscribe"] == "<https://example.com/u>"
+
+    @pytest.mark.asyncio
+    @patch("rs_shared.core.services.email.aiosmtplib.send", new_callable=AsyncMock)
+    async def test_no_reply_to_when_unset(self, mock_send, provider: SMTPEmailProvider):
+        await provider.send_email(to="recipient@example.com", subject="s", body="b")
+
+        assert mock_send.await_args.args[0]["Reply-To"] is None
+
 
 class TestSESEmailProvider:
     """Tests for SESEmailProvider."""
@@ -227,6 +256,64 @@ class TestSESEmailProvider:
             mock_ses.send_raw_email.assert_awaited_once()
 
     @pytest.mark.asyncio
+    async def test_simple_send_sets_reply_to(self):
+        """A text-only email keeps the simple call, with ReplyToAddresses."""
+        provider = SESEmailProvider(
+            region="us-east-1",
+            from_email="sender@example.com",
+            reply_to="support@example.com",
+        )
+        with patch.object(provider.session, "client") as mock_client:
+            mock_ses = AsyncMock()
+            mock_ses.send_email = AsyncMock(return_value={})
+            mock_client.return_value.__aenter__.return_value = mock_ses
+
+            await provider.send_email(to="r@example.com", subject="s", body="b")
+
+            call_args = mock_ses.send_email.call_args[1]
+            assert call_args["ReplyToAddresses"] == ["support@example.com"]
+
+    @pytest.mark.asyncio
+    async def test_simple_send_without_reply_to_sets_none(
+        self, provider: SESEmailProvider
+    ):
+        with patch.object(provider.session, "client") as mock_client:
+            mock_ses = AsyncMock()
+            mock_ses.send_email = AsyncMock(return_value={})
+            mock_client.return_value.__aenter__.return_value = mock_ses
+
+            await provider.send_email(to="r@example.com", subject="s", body="b")
+
+            assert "ReplyToAddresses" not in mock_ses.send_email.call_args[1]
+
+    @pytest.mark.asyncio
+    async def test_text_email_with_headers_goes_raw(self):
+        """SendEmail can't carry custom headers, so a text-only email that has
+        them is sent as a raw MIME message, with Reply-To in it."""
+        provider = SESEmailProvider(
+            region="us-east-1",
+            from_email="sender@example.com",
+            reply_to="support@example.com",
+        )
+        with patch.object(provider.session, "client") as mock_client:
+            mock_ses = AsyncMock()
+            mock_ses.send_raw_email = AsyncMock(return_value={"MessageId": "m"})
+            mock_client.return_value.__aenter__.return_value = mock_ses
+
+            result = await provider.send_email(
+                to="r@example.com",
+                subject="s",
+                body="b",
+                headers={"List-Unsubscribe": "<https://example.com/u>"},
+            )
+
+            assert result == SendResult(sent=True, message_id="m")
+            mock_ses.send_email.assert_not_called()
+            raw = mock_ses.send_raw_email.call_args[1]["RawMessage"]["Data"]
+            assert b"List-Unsubscribe: <https://example.com/u>" in raw
+            assert b"Reply-To: support@example.com" in raw
+
+    @pytest.mark.asyncio
     async def test_send_email_failure(self, provider: SESEmailProvider):
         """Test email sending failure via SES."""
         from botocore.exceptions import ClientError
@@ -263,6 +350,7 @@ class TestEmailProviderFactory:
         provider = get_email_provider()
         assert isinstance(provider, SMTPEmailProvider)
         assert provider.smtp_host == "smtp.example.com"
+        assert provider.reply_to == settings.support_email
 
     def test_get_email_provider_ses(self, monkeypatch):
         """Test getting SES email provider."""
@@ -273,6 +361,7 @@ class TestEmailProviderFactory:
         provider = get_email_provider()
         assert isinstance(provider, SESEmailProvider)
         assert provider.from_email == "sender@example.com"
+        assert provider.reply_to == settings.support_email
 
     def test_get_email_provider_ses_missing_from_email(self, monkeypatch):
         """Test SES provider requires from email."""

@@ -9,13 +9,14 @@ import logging
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from sqlalchemy import delete, select
 
 from rs_shared.core.services import email_outbox
 from rs_shared.core.services.email_suppression import Suppression, suppress
 from rs_shared.core.tasks import sweep_email_outbox_task
 from rs_shared.enums import EmailStatus, EmailSuppressionReason
-from rs_shared.models import EmailOutbox, EmailSuppression
+from rs_shared.models import CandidateProfile, EmailOutbox, EmailSuppression
 
 
 async def _queue_row(session, **overrides) -> int:
@@ -269,3 +270,135 @@ async def test_claim_sends_to_the_recipients_left(session):
     assert row is not None
     assert row.status == EmailStatus.SENDING
     assert row.to_addrs == ["ok@test.com"]
+
+
+# ---------------------------------------------------------------------------
+# Email type and per-email headers
+# ---------------------------------------------------------------------------
+
+
+async def test_insert_stores_the_email_type_and_headers(session):
+    headers = {"List-Unsubscribe": "<https://example.com/u?token=x>"}
+    outbox_id = await _queue_row(
+        session, email_type="application_rejection", headers=headers
+    )
+
+    row = await _get(session, outbox_id)
+    assert row.email_type == "application_rejection"
+    assert row.headers == headers
+
+
+async def test_insert_stores_no_headers_as_null(session):
+    """An email with no extra headers stores NULL, not an empty object, like
+    every row queued before the column existed."""
+    outbox_id = await _queue_row(session, headers={})
+
+    row = await _get(session, outbox_id)
+    assert row.headers is None
+    assert row.email_type is None
+
+
+# ---------------------------------------------------------------------------
+# Status-email opt-out (#1287): dropped like suppression, for the status types
+# ---------------------------------------------------------------------------
+
+
+async def _opt_out(session, address: str) -> None:
+    session.add(
+        CandidateProfile(
+            full_name="Dana",
+            email=address,
+            status_emails_off_at=datetime.now(timezone.utc),
+        )
+    )
+    await session.commit()
+
+
+async def test_insert_records_a_status_email_to_an_opted_out_candidate_unsent(
+    session, caplog
+):
+    caplog.set_level(logging.WARNING)
+    await _opt_out(session, "off@test.com")
+
+    outbox_id = await _queue_row(
+        session,
+        to="off@test.com",
+        email_type="application_rejection",
+        dedup_key="decline:1",
+    )
+
+    assert outbox_id is None  # no nudge
+    row = (await session.execute(select(EmailOutbox))).scalar_one()
+    assert row.status == EmailStatus.SUPPRESSED
+    assert row.last_error == "recipient opted out of status emails"
+    assert row.dedup_key is None
+    [record] = [r for r in caplog.records if r.msg == "email_skipped_suppressed"]
+    assert record.reason == "recipient opted out of status emails"
+
+
+async def test_an_opt_out_never_stops_an_essential_email(session):
+    await _opt_out(session, "off@test.com")
+
+    outbox_id = await _queue_row(
+        session, to="off@test.com", email_type="application_received"
+    )
+
+    assert (await _get(session, outbox_id)).status == EmailStatus.PENDING
+
+
+async def test_suppression_wins_the_reason_when_both_apply(session):
+    await _opt_out(session, "both@test.com")
+    await _suppress(session, "both@test.com")
+
+    await _queue_row(session, to="both@test.com", email_type="job_closed_candidate")
+
+    row = (await session.execute(select(EmailOutbox))).scalar_one()
+    assert row.status == EmailStatus.SUPPRESSED
+    assert row.last_error and "SES" in row.last_error
+
+
+async def test_claim_skips_a_candidate_who_opted_out_after_queueing(session):
+    """An opt-out between queueing and sending still stops the send."""
+    outbox_id = await _queue_row(
+        session,
+        to="late@test.com",
+        email_type="job_closed_candidate",
+        dedup_key="job_closed:9",
+    )
+    await _opt_out(session, "late@test.com")
+
+    assert await email_outbox.claim_for_send(session, outbox_id) is None
+    await session.commit()
+
+    row = await _get(session, outbox_id)
+    assert row.status == EmailStatus.SUPPRESSED
+    assert row.last_error == "recipient opted out of status emails"
+    assert row.dedup_key is None
+    assert row.attempts == 0
+
+
+async def test_a_bad_header_fails_in_the_callers_transaction(session):
+    """Review of #1341, S2: refused when queued, not after 5 worker retries,
+    so the domain change that queued it rolls back too."""
+    with pytest.raises(ValueError, match="not an allowed per-email header"):
+        await email_outbox.insert_email(
+            session,
+            to="candidate@test.com",
+            subject="s",
+            body="b",
+            headers={"Resent-To": "other@test.com"},
+        )
+    await session.rollback()
+
+    assert (await session.execute(select(EmailOutbox))).first() is None
+
+
+async def test_a_header_value_with_a_line_break_fails_when_queued(session):
+    with pytest.raises(ValueError, match="line break"):
+        await email_outbox.insert_email(
+            session,
+            to="candidate@test.com",
+            subject="s",
+            body="b",
+            headers={"List-Unsubscribe": "<https://x>\r\nBcc: a@test.com"},
+        )

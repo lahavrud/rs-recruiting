@@ -1018,6 +1018,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/candidate/me/email-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Email Preferences
+         * @description Turn the status-update emails (decline, job closed) on or off.
+         */
+        patch: operations["patch_email_preferences_api_candidate_me_email_preferences_patch"];
+        trace?: never;
+    };
     "/api/candidate/me/export": {
         parameters: {
             query?: never;
@@ -1165,6 +1185,32 @@ export interface paths {
         get: operations["get_my_company_stats_api_companies_me_stats_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/email/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unsubscribe Page
+         * @description Send a browser to the site's confirm page. Changes nothing.
+         */
+        get: operations["unsubscribe_page_api_email_unsubscribe_get"];
+        put?: never;
+        /**
+         * Unsubscribe
+         * @description Stop the status-update emails of the candidate the token was made for.
+         *
+         *     Idempotent. 400 ``invalid_unsubscribe_token`` when the token is not ours.
+         */
+        post: operations["unsubscribe_api_email_unsubscribe_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2583,6 +2629,20 @@ export interface components {
          */
         CandidateApplicationState: "received" | "in_process" | "closed" | "hired";
         /**
+         * CandidateEmailPreferencesUpdate
+         * @description The candidate's email preferences: only the status-update emails today.
+         *
+         *     Every other email (confirmations, security, account) is essential and
+         *     can't be turned off (#1287).
+         */
+        CandidateEmailPreferencesUpdate: {
+            /**
+             * Status Emails
+             * @description Send the status-update emails (decline, job closed).
+             */
+            status_emails: boolean;
+        };
+        /**
          * CandidateListMatch
          * @description Why a row matched the page search, when the name, email and phone didn't.
          *
@@ -2663,6 +2723,11 @@ export interface components {
             resume_filename: string | null;
             /** Resume Path */
             resume_path: string | null;
+            /**
+             * Status Emails Off At
+             * @description When the candidate stopped the status-update emails (decline, job closed); null while they are sent.
+             */
+            status_emails_off_at?: string | null;
         };
         /**
          * CandidateProfileRead
@@ -2704,6 +2769,11 @@ export interface components {
             resume_path: string | null;
             /** Resume Summary */
             resume_summary?: string | null;
+            /**
+             * Status Emails Off At
+             * @description When the candidate stopped the status-update emails (decline, job closed); null while they are sent.
+             */
+            status_emails_off_at?: string | null;
             /** Tos Accepted At */
             tos_accepted_at: string | null;
             /** Tos Version */
@@ -5623,6 +5693,39 @@ export interface operations {
             };
         };
     };
+    patch_email_preferences_api_candidate_me_email_preferences_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CandidateEmailPreferencesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateMeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     request_export_api_candidate_me_export_post: {
         parameters: {
             query?: never;
@@ -5851,6 +5954,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CompanyStats"];
+                };
+            };
+        };
+    };
+    unsubscribe_page_api_email_unsubscribe_get: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            303: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unsubscribe_api_email_unsubscribe_post: {
+        parameters: {
+            query?: {
+                token?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
