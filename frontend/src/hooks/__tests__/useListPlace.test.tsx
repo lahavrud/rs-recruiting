@@ -259,6 +259,16 @@ describe("useKeptInfiniteList: places reset while the list is on screen (an eras
     expect(pane().scrollTop).toBe(MID);
   });
 
+  it("keeps no place when its own change follows another reset (a dialog erase, then its own)", async () => {
+    const router = await settled();
+    act(() => resetListPlaces());
+    act(() => resetListPlaces());
+    act(() => screen.getByRole("button", { name: "current" }).click());
+    await awayAndBack(router);
+    expect(searched).toHaveBeenCalledTimes(2);
+    expect(pane().scrollTop).toBe(0);
+  });
+
   it("keeps its place once page 1 has loaded again after the reset", async () => {
     const router = await settled();
     act(() => resetListPlaces());

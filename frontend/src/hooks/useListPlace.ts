@@ -62,6 +62,7 @@ export interface KeptInfiniteListResult<T> extends UseInfiniteListResult<T> {
   /**
    * The rows on screen are current after a reset of the kept places: call it once the list has
    * applied a change itself (its own row menu's erase), so it keeps its place when it leaves.
+   * It covers that one reset only: rows already stale from an earlier one stay stale.
    */
   markCurrent: () => void;
 }
@@ -97,7 +98,10 @@ export function useKeptInfiniteList<T>(
     initial: restored?.list as ListSnapshot<T> | undefined,
   });
   const markCurrent = useCallback(() => {
-    seen.current = generation;
+    // Re-arm only if the reset this change caused is the one reset since the rows were current. An
+    // earlier one (an erase from the search dialog over the list) left a row on screen as it was,
+    // and this list's own change doesn't make that row current.
+    if (seen.current === generation - 1) seen.current = generation;
   }, []);
 
   // The entry the list is on when it leaves: a filter change replaces the entry (a new key).
