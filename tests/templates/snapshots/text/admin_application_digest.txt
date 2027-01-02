@@ -1,0 +1,21 @@
+Subject: סיכום מועמדויות יומי — 13 מועמדויות חדשות
+
+סיכום מועמדויות יומי
+
+התקבלו 13 מועמדויות חדשות מאז הסיכום הקודם.
+
+Backend <Engineer> (Acme & Sons) — 12
+  https://rs.test/login?redirect=%2Fadmin%2Fjobs%2F1
+  • Dana Levi — ממתין לבדיקה
+  ועוד 11
+
+מעצבת (Beta) — 1
+  https://rs.test/login?redirect=%2Fadmin%2Fjobs%2F2
+  • נועה כהן — נדחתה
+
+ועוד 2 משרות
+
+מעבר לניהול מועמדויות:
+https://rs.test/login?redirect=/admin
+
+לשאלות ופניות: support@rs.test

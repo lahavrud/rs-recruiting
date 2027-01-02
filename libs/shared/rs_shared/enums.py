@@ -232,3 +232,15 @@ class EmailSuppressionReason(str, Enum):
 
     BOUNCE = "BOUNCE"
     COMPLAINT = "COMPLAINT"
+
+
+class RetainedDocumentKind(str, Enum):
+    """What a ``retained_document`` row holds (kept after its company is deleted).
+
+    CONTRACT_PDF: the signed service agreement generated at approval.
+    AGREEMENT_SIGNATURE: the signature image the company drew at registration,
+    which the PDF embeds; kept so the signature can be shown on its own.
+    """
+
+    CONTRACT_PDF = "CONTRACT_PDF"
+    AGREEMENT_SIGNATURE = "AGREEMENT_SIGNATURE"

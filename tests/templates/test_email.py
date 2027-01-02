@@ -1,36 +1,181 @@
 """Tests for HTML email template builders."""
 
+import os
+from pathlib import Path
+
+import pytest
+
+from rs_shared.templates import email as email_module
 from rs_shared.templates.email import (
-    build_admin_application_digest_html,
-    build_approval_html,
-    build_invite_html,
-    build_mfa_security_notice_html,
+    build_account_deletion_confirmation_email,
+    build_admin_application_digest_email,
+    build_application_received_email,
+    build_application_rejection_email,
+    build_approval_email,
+    build_candidate_activation_email,
+    build_candidate_welcome_email,
+    build_data_export_ready_email,
+    build_invite_email,
+    build_job_closed_candidate_email,
+    build_job_contact_email,
+    build_job_updated_email,
+    build_mfa_security_notice_email,
+    build_new_job_email,
+    build_new_registration_email,
+    build_password_reset_email,
+    build_rejection_email,
 )
 
+SNAPSHOT_DIR = Path(__file__).parent / "snapshots" / "html"
 
-def test_build_invite_html_contains_url():
+_DIGEST_JOBS = [
+    {
+        "title": "Backend <Engineer>",
+        "url": "https://rs.test/login?redirect=%2Fadmin%2Fjobs%2F1",
+        "company_name": "Acme & Sons",
+        "count": 12,
+        "applicants": [{"name": "Dana Levi", "status_label": "ממתין לבדיקה"}],
+        "more": 11,
+    },
+    {
+        "title": "מעצבת",
+        "url": "https://rs.test/login?redirect=%2Fadmin%2Fjobs%2F2",
+        "company_name": "Beta",
+        "count": 1,
+        "applicants": [{"name": "נועה כהן", "status_label": "נדחתה"}],
+        "more": 0,
+    },
+]
+
+# One sample per builder. Names carry markup/quotes so escaping is pinned too.
+SNAPSHOT_CASES = {
+    "invite": lambda: build_invite_email("https://rs.test/register?t=1&x=2"),
+    "invite_named": lambda: build_invite_email("https://rs.test/register", "דנה <b>"),
+    "approval": lambda: build_approval_email("אקמה & בניו", "https://rs.test/act?t=1"),
+    "candidate_activation": lambda: build_candidate_activation_email(
+        "https://rs.test/activate?t=1", 24
+    ),
+    "candidate_welcome": lambda: build_candidate_welcome_email(
+        "https://rs.test/login?redirect=/jobs",
+        "https://rs.test/login?redirect=/candidate/profile",
+    ),
+    "rejection": lambda: build_rejection_email("אקמה & בניו"),
+    "application_rejection": lambda: build_application_rejection_email(
+        "דנה לוי", 'מפתח "Backend" <senior>'
+    ),
+    "job_closed_candidate": lambda: build_job_closed_candidate_email(
+        "דנה לוי", "מפתח Backend"
+    ),
+    "new_registration": lambda: build_new_registration_email(
+        "אקמה & בניו",
+        "515151515",
+        "הרצל 1, תל אביב",
+        "דנה לוי",
+        "dana@example.com",
+        "050-1234567",
+        "https://rs.test/login?redirect=/admin/companies",
+    ),
+    "password_reset": lambda: build_password_reset_email("https://rs.test/reset?t=1"),
+    "new_job": lambda: build_new_job_email(
+        "מפתח Backend", "אקמה", "תל אביב", 7, "https://rs.test/admin/jobs/7"
+    ),
+    "job_updated": lambda: build_job_updated_email(
+        "מפתח Backend", "אקמה", "תל אביב", 7, "OPEN", "https://rs.test/admin/jobs/7"
+    ),
+    "job_contact": lambda: build_job_contact_email(
+        "מפתח Backend", "אקמה & בניו", "נא לעדכן <שכר>\nתודה"
+    ),
+    "job_contact_no_note": lambda: build_job_contact_email("מפתח Backend", "אקמה", ""),
+    "application_received": lambda: build_application_received_email(
+        "דנה לוי", "מפתח Backend"
+    ),
+    "admin_application_digest": lambda: build_admin_application_digest_email(
+        13, _DIGEST_JOBS, "https://rs.test/login?redirect=/admin", "ועוד 2 משרות"
+    ),
+    "admin_application_digest_single": lambda: build_admin_application_digest_email(
+        1, _DIGEST_JOBS[:1], "https://rs.test/login?redirect=/admin/jobs/1"
+    ),
+    "data_export_ready": lambda: build_data_export_ready_email(
+        "https://rs.test/export/abc", 48
+    ),
+    "account_deletion_confirmation": lambda: build_account_deletion_confirmation_email(
+        "https://rs.test/delete?t=1"
+    ),
+    "mfa_security_notice": lambda: build_mfa_security_notice_email(
+        title="אימות דו-שלבי הופעל",
+        message="הופעל אימות דו-שלבי בחשבונך.",
+        occurred_at="21/11/2026 10:00 (שעון ישראל)",
+        ip="1.2.3.4",
+    ),
+    "mfa_security_notice_no_ip": lambda: build_mfa_security_notice_email(
+        title="x", message="<b>y</b>", occurred_at="t", ip=None
+    ),
+}
+
+
+@pytest.fixture
+def frozen_layout(monkeypatch):
+    """Pin the parts of the base layout that vary by clock or environment."""
+    real = email_module._base_ctx
+    monkeypatch.setattr(
+        email_module, "_base_ctx", lambda: {**real(), "footer_year": 2026}
+    )
+    monkeypatch.setattr(
+        email_module._settings, "logo_public_url", "https://rs.test/l.png"
+    )
+    monkeypatch.setattr(email_module._settings, "frontend_base_url", "https://rs.test")
+    monkeypatch.setattr(email_module._settings, "support_email", "support@rs.test")
+
+
+@pytest.mark.parametrize("name", sorted(SNAPSHOT_CASES))
+def test_html_matches_snapshot(name, frozen_layout):
+    """Every email renders to exactly the bytes stored in snapshots/html/."""
+    html = SNAPSHOT_CASES[name]().html
+    path = SNAPSHOT_DIR / f"{name}.html"
+    if os.environ.get("UPDATE_SNAPSHOTS"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(html, encoding="utf-8")
+    assert html == path.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("name", sorted(SNAPSHOT_CASES))
+def test_subject_and_text_match_snapshot(name, frozen_layout):
+    """The sent subject and plain text, from the same blocks as the HTML."""
+    email = SNAPSHOT_CASES[name]()
+    got = f"Subject: {email.subject}\n\n{email.text}\n"
+    path = SNAPSHOT_DIR.parent / "text" / f"{name}.txt"
+    if os.environ.get("UPDATE_SNAPSHOTS"):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(got, encoding="utf-8")
+    assert got == path.read_text(encoding="utf-8")
+
+
+def test_build_invite_email_contains_url():
     url = "https://example.com/register?token=abc123"
-    html = build_invite_html(url)
+    email = build_invite_email(url)
+    html = email.html
     assert url in html
     assert "RS" in html
     assert 'dir="rtl"' in html
 
 
-def test_build_invite_html_with_contact_name():
-    html = build_invite_html("https://example.com", contact_name="ישראל")
+def test_build_invite_email_with_contact_name():
+    email = build_invite_email("https://example.com", contact_name="ישראל")
+    html = email.html
     assert "ישראל" in html
 
 
-def test_build_approval_html_contains_company_and_url():
+def test_build_approval_email_contains_company_and_url():
     url = "https://example.com/activate?token=xyz"
-    html = build_approval_html("חברת בדיקה", url)
+    email = build_approval_email("חברת בדיקה", url)
+    html = email.html
     assert "חברת בדיקה" in html
     assert url in html
     assert 'dir="rtl"' in html
 
 
-def test_build_admin_application_digest_html_lists_jobs_and_overflow():
-    html = build_admin_application_digest_html(
+def test_build_admin_application_digest_email_lists_jobs_and_overflow():
+    email = build_admin_application_digest_email(
         total=13,
         jobs=[
             {
@@ -55,6 +200,7 @@ def test_build_admin_application_digest_html_lists_jobs_and_overflow():
         admin_url="https://rs.test/login?redirect=/admin",
     )
 
+    html = email.html
     assert 'dir="rtl"' in html
     assert "13" in html
     assert "Backend &lt;Engineer&gt;" in html  # autoescaped
@@ -70,10 +216,11 @@ def test_build_admin_application_digest_html_lists_jobs_and_overflow():
     assert "/admin/applications" not in html
 
 
-def test_build_mfa_security_notice_html_escapes_and_shows_ip():
-    html = build_mfa_security_notice_html(
+def test_build_mfa_security_notice_email_escapes_and_shows_ip():
+    email = build_mfa_security_notice_email(
         title="כותרת", message="<b>x</b>", occurred_at="21/11/2026 10:00", ip="1.2.3.4"
     )
+    html = email.html
     assert 'dir="rtl"' in html and "כותרת" in html
     assert "&lt;b&gt;x&lt;/b&gt;" in html
     assert "21/11/2026 10:00" in html and "1.2.3.4" in html

@@ -3843,6 +3843,85 @@
         "title": "JobApplicationCounts",
         "type": "object"
       },
+      "JobCategoryRead": {
+        "description": "A hub page: its copy and its open jobs, featured first.",
+        "properties": {
+          "article_slugs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Article Slugs",
+            "type": "array"
+          },
+          "h1": {
+            "title": "H1",
+            "type": "string"
+          },
+          "intro": {
+            "title": "Intro",
+            "type": "string"
+          },
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobPublicRead"
+            },
+            "title": "Jobs",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "seo_description": {
+            "title": "Seo Description",
+            "type": "string"
+          },
+          "seo_title": {
+            "title": "Seo Title",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "h1",
+          "intro",
+          "seo_title",
+          "seo_description",
+          "article_slugs",
+          "jobs"
+        ],
+        "title": "JobCategoryRead",
+        "type": "object"
+      },
+      "JobCategorySummary": {
+        "description": "A hub for the links on /jobs and the home page.",
+        "properties": {
+          "job_count": {
+            "title": "Job Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "job_count"
+        ],
+        "title": "JobCategorySummary",
+        "type": "object"
+      },
       "JobCompanyContact": {
         "description": "The company's contact person, as captured on its profile.",
         "properties": {
@@ -3956,6 +4035,17 @@
       "JobPublicRead": {
         "description": "Schema for public job board responses.\n\nExcludes internal fields (company_id, status, updated_at) that should\nnot be exposed to unauthenticated users. Status is omitted because the\npublic endpoint only ever returns PUBLISHED jobs \u2014 it carries no\ninformation and leaks an internal enum.\n\n``my_application`` is populated only for the per-job detail endpoint\nwhen the request bears a candidate JWT and that candidate has a\nnon-withdrawn application for the job. Anonymous responses\nand list-endpoint responses leave it ``None``.",
         "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -8903,6 +8993,75 @@
         "summary": "Apply To Job By Path",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/public/job-categories": {
+      "get": {
+        "description": "The job hubs with their open-job counts (links on /jobs and the home page).",
+        "operationId": "get_job_categories_api_public_job_categories_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobCategorySummary"
+                  },
+                  "title": "Response Get Job Categories Api Public Job Categories Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Job Categories",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/api/public/job-categories/{slug}": {
+      "get": {
+        "description": "One hub: its copy and open jobs. 404 for an unknown slug, 200 when empty.",
+        "operationId": "get_job_category_api_public_job_categories__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCategoryRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Job Category",
+        "tags": [
+          "public"
         ]
       }
     },

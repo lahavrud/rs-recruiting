@@ -41,7 +41,7 @@ from rs_shared.services.utils.resume_upload import (
     candidate_resume_keys,
     discard_resume_files,
 )
-from rs_shared.templates.email import build_account_deletion_confirmation_html
+from rs_shared.templates.email import build_account_deletion_confirmation_email
 
 logger = logging.getLogger(__name__)
 
@@ -119,17 +119,10 @@ async def request_account_deletion(
     confirm_url = (
         f"{settings.frontend_base_url}/candidate/delete-account?token={raw_token}"
     )
-    plain = (
-        "קיבלנו בקשה למחיקת חשבונכם ב-RS Recruiting.\n"
-        f"לאישור המחיקה לחצו על הקישור (תקף ל-24 שעות):\n{confirm_url}\n\n"
-        "אם לא ביקשתם למחוק את החשבון — התעלמו מהמייל הזה."
-    )
     await queue_email(
         session,
         to=profile.email,
-        subject="בקשה למחיקת החשבון שלכם — יש לאשר",
-        body=plain,
-        html_body=build_account_deletion_confirmation_html(confirm_url=confirm_url),
+        **build_account_deletion_confirmation_email(confirm_url).as_message(),
     )
 
 

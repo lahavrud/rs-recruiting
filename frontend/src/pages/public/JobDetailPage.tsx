@@ -14,8 +14,10 @@ import type { JobPublicRead } from "@/types/jobs";
 import { trackEvent } from "@/utils/analytics";
 import { formatDateLong as formatDate } from "@/utils/formatDate";
 import { formatSalary } from "@/utils/salary";
+import { clean, jobDescription, jobTitleTag, normalizeCity } from "@/utils/seoMeta";
 
 import JobLoadError from "./components/JobLoadError";
+import MoreInCategory from "./components/MoreInCategory";
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -203,7 +205,7 @@ export default function JobDetailPage() {
 
   const jobPosting = {
     "@type": "JobPosting",
-    title: job.title,
+    title: clean(job.title),
     description: buildDescriptionHtml(job),
     // No validThrough: a job has no planned end date, and Google says to omit it then.
     datePosted: job.published_at ?? job.created_at,
@@ -220,7 +222,7 @@ export default function JobDetailPage() {
       "@type": "Place",
       address: {
         "@type": "PostalAddress",
-        addressLocality: job.location,
+        addressLocality: normalizeCity(job.location),
         addressCountry: "IL",
       },
     },
@@ -268,8 +270,9 @@ export default function JobDetailPage() {
     // pb-24 leaves room for the mobile fixed apply bar; cleared on lg.
     <div className="mx-auto max-w-4xl px-6 pt-24">
       <SeoHead
-        title={job.title}
-        description={job.short_description || job.description.slice(0, 160)}
+        title={jobTitleTag(job.title, job.location)}
+        brand={false}
+        description={jobDescription(job)}
         canonical={`${SITE_URL}/jobs/${job.id}`}
         ogType="article"
         structuredData={structuredData}
@@ -419,6 +422,8 @@ export default function JobDetailPage() {
           </div>
         </aside>
       </div>
+
+      {job.category && <MoreInCategory slug={job.category} jobId={job.id} />}
 
       {/* ── Mobile apply bar, pinned to the bottom of the screen ──
           Portaled to <body> like MobileFilterDrawer: inside the route's

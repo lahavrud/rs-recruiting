@@ -13,7 +13,6 @@ import logging
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
 from rs_shared.core.infrastructure.transactions import defer_after_commit
 from rs_shared.core.services.file_validation import clean_display_filename
 from rs_shared.core.services.storage import StorageProvider
@@ -135,25 +134,22 @@ async def replace_resume(
     independent and not touched by this operation.
 
     Raises ``CandidateNotFoundError`` when the profile was erased while the
-    upload waited for its lock (the uploaded file is deleted).
+    request waited for its lock (nothing is uploaded).
 
     Raises ``ValueError`` on validation failure (extension, magic bytes,
     size). The previous file is removed best-effort AFTER the new upload
     succeeds so a failed upload doesn't leave the candidate with no resume.
     """
-    new_key, new_hash = await validate_and_upload_resume(content, filename, storage)
-
     # Re-read under the lock: an admin replace may have moved the CV since the
     # request loaded the profile (see ``lock_candidate_profile``).
     locked = await lock_candidate_profile(session, profile_id=profile.id)
     if locked is None or locked.deleted_at is not None:
         # An erase (the candidate's, the admin's or the purge's) committed while
-        # this waited: don't attach a CV to what it removed. The new file is
-        # referenced by no row, so it is deleted at once.
-        await delete_file_best_effort(
-            storage, new_key, logger, context="replace_resume on an erased profile"
-        )
+        # this waited: don't attach a CV to what it removed. Checked before the
+        # upload, so no file is stored for it.
         raise CandidateNotFoundError("Candidate not found")
+
+    new_key, new_hash = await validate_and_upload_resume(content, filename, storage)
     old_key = profile.resume_path
     profile.resume_path = new_key
     # The candidate's own filename is the display label, cleaned (no bidi

@@ -3,13 +3,38 @@ import { AxiosError } from "axios";
 import type { CursorPage } from "@/hooks/useInfiniteList";
 import api from "@/services/api";
 import type { ApplicationSubmitted, CandidateApplicationForm } from "@/types/candidates";
-import type { JobPublicRead } from "@/types/jobs";
+import type { JobCategoryRead, JobCategorySummary, JobPublicRead } from "@/types/jobs";
 /** Fetch one page of published jobs for the public job board. */
 export async function getPublicJobs(cursor: string | null = null): Promise<CursorPage<JobPublicRead>> {
   const params: Record<string, string> = {};
   if (cursor) params.cursor = cursor;
   const response = await api.get<CursorPage<JobPublicRead>>("/api/public/jobs", { params });
   return response.data;
+}
+
+/** The job hubs with their open-job counts. */
+export async function getJobCategories(): Promise<JobCategorySummary[]> {
+  const response = await api.get<JobCategorySummary[]>("/api/public/job-categories");
+  return response.data;
+}
+
+/** One hub with its open jobs. Throws AxiosError 404 for an unknown slug; an empty hub is a 200. */
+export async function getJobCategory(slug: string): Promise<JobCategoryRead> {
+  const response = await api.get<JobCategoryRead>(
+    `/api/public/job-categories/${encodeURIComponent(slug)}`,
+  );
+  // Same CloudFront quirk as getPublicJob: an API 404 can arrive as an HTML 200.
+  const data: unknown = response.data;
+  if (typeof data !== "object" || data === null || !Array.isArray((data as { jobs?: unknown }).jobs)) {
+    throw new AxiosError(
+      "category not found",
+      AxiosError.ERR_BAD_RESPONSE,
+      response.config,
+      response.request,
+      { ...response, status: 404, statusText: "Not Found" },
+    );
+  }
+  return data as JobCategoryRead;
 }
 
 /** Fetch a single published job by ID. Throws AxiosError 404 if not found. */

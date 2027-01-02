@@ -63,7 +63,7 @@ def test_build_decline_email_names_the_job_and_escapes_the_name():
     assert "מנהלת חשבונות" in email["subject"]
     assert "&lt;b&gt;דנה&lt;/b&gt;" in email["html_body"]
     assert "<b>דנה</b>" not in email["html_body"]
-    assert email["body"].startswith("<b>דנה</b> שלום,")
+    assert email["body"].splitlines()[2] == "<b>דנה</b> שלום,"
 
 
 @pytest.mark.asyncio

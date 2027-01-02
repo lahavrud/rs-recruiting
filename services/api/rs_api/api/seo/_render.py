@@ -52,6 +52,7 @@ def render_page(
     og_type: str,
     body_html: str,
     graph: list[dict],
+    noindex: bool = False,
 ) -> HTMLResponse:
     e = html.escape
     site_url = settings.frontend_base_url
@@ -62,6 +63,8 @@ def render_page(
     if len(truncated) > OG_DESCRIPTION_LIMIT:
         truncated = truncated[: OG_DESCRIPTION_LIMIT - 1].rstrip() + "…"
 
+    robots = '<meta name="robots" content="noindex,follow">\n' if noindex else ""
+
     body = (
         "<!doctype html>\n"
         '<html lang="he" dir="rtl">\n'
@@ -70,6 +73,7 @@ def render_page(
         '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
         f"<title>{e(title)}</title>\n"
         f'<meta name="description" content="{e(truncated)}">\n'
+        f"{robots}"
         f'<link rel="canonical" href="{e(canonical)}">\n'
         f'<meta property="og:title" content="{e(title)}">\n'
         f'<meta property="og:description" content="{e(truncated)}">\n'

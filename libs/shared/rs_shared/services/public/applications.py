@@ -8,7 +8,6 @@ module.
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from rs_shared.core.infrastructure.transactions import defer_after_commit
 from rs_shared.core.services.file_validation import clean_display_filename
@@ -21,12 +20,13 @@ from rs_shared.core.tasks import (
     enqueue_match_candidate_task,
     queue_email,  # noqa: F401
 )
-from rs_shared.enums import JobStatus
-from rs_shared.models import CandidateProfile, Job, User
+from rs_shared.models import CandidateProfile, User
 from rs_shared.schemas import CandidateProfileCreate, CandidateProfileRead
-from rs_shared.services.exceptions import EmailAlreadyExistsError, JobNotFoundError
+from rs_shared.services.exceptions import EmailAlreadyExistsError
 from rs_shared.services.public._application_helpers import (
     CandidateApplicationPayload,
+    find_apply_target,
+    get_published_job,
     send_application_emails,
     upsert_candidate_and_application,
 )
@@ -38,30 +38,6 @@ from rs_shared.services.utils.legal import (
     CURRENT_TERMS_OF_SERVICE_VERSION,
 )
 from rs_shared.services.utils.resume_upload import validate_and_upload_resume
-
-
-async def _get_published_job(session: AsyncSession, job_id: int) -> Job:
-    """Look up a job, restricting apply to PUBLISHED jobs only.
-
-    PENDING_APPROVAL / CLOSED / REJECTED rows are not visible on the public
-    job board but a candidate who has a stale link, brute-forces sequential
-    IDs, or replays an old URL must not be able to slip an application past
-    them. Pending / closed / rejected rows behave identically to "not found"
-    from the public surface; we collapse them all into JobNotFoundError so
-    the response is opaque about why the apply was rejected.
-    """
-    job_row = await session.execute(
-        select(Job)
-        .options(selectinload(Job.company))
-        .where(
-            Job.id == job_id,  # pyright: ignore[reportArgumentType]
-            Job.status == JobStatus.PUBLISHED,
-        )
-    )
-    job = job_row.scalar_one_or_none()
-    if not job:
-        raise JobNotFoundError(f"Job with ID {job_id} not found or not published")
-    return job
 
 
 async def _resolve_resume(
@@ -249,7 +225,7 @@ async def create_candidate_profile(
     if session is None:
         raise ValueError("Database session is required")
 
-    job = await _get_published_job(session, job_id)
+    job = await get_published_job(session, job_id)
 
     # Logged-in candidates ignore the form's email field (it could mismatch
     # their session email and would let one user spoof another's submission).
@@ -269,6 +245,10 @@ async def create_candidate_profile(
             fallback_resume_path = locked.resume_path
             fallback_resume_filename = locked.resume_filename
             fallback_resume_hash = locked.resume_hash
+
+    # What can still refuse the apply is checked before the CV is stored, so a
+    # 409 uploads nothing; a later failure rolls the upload back with it.
+    existing = await find_apply_target(session, candidate_data, job_id, candidate_user)
 
     resume_path, resume_filename, resume_hash = await _resolve_resume(
         resume_file,
@@ -293,6 +273,7 @@ async def create_candidate_profile(
         candidate_user=candidate_user,
         resume_filename=resume_filename,
         resume_hash=resume_hash,
+        existing_profile=existing,
     )
 
     if candidate_user is not None:

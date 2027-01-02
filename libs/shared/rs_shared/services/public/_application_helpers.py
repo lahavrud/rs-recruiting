@@ -1,10 +1,12 @@
 """Helpers for the public apply-to-job flow.
 
 Carved out of ``applications.py`` to keep the main module under the
-``src/services`` 300-line cap. Three responsibilities live here:
+``src/services`` 300-line cap. What lives here:
 
-* ``check_no_blocking_application`` — duplicate-apply pre-check, raising
-  the editable / locked variants.
+* ``get_published_job`` — the job lookup, refusing anything not published.
+* ``find_apply_target`` — the apply's pre-checks (email taken, duplicate
+  apply via ``check_no_blocking_application``), run before the CV upload so a
+  rejected apply stores nothing; returns the matching profile, if any.
 * ``upsert_candidate_and_application`` — the find-or-create profile +
   Application row pair, with consent-write and resume-snapshot semantics.
 * ``send_application_emails`` — the candidate-confirmation email. (Admins
@@ -27,15 +29,17 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from rs_shared.core.tasks import queue_email
-from rs_shared.enums import ApplicationStatus, UserRole
+from rs_shared.enums import ApplicationStatus, JobStatus, UserRole
 from rs_shared.models import Application, CandidateProfile, Job, User
 from rs_shared.schemas import CandidateProfileCreate
 from rs_shared.services.exceptions import (
     ApplicationAlreadyEditableError,
     ApplicationAlreadyLockedError,
     EmailAlreadyExistsError,
+    JobNotFoundError,
 )
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.candidate_profiles import (
@@ -46,7 +50,7 @@ from rs_shared.services.utils.legal import (
     CURRENT_PRIVACY_POLICY_VERSION,
     CURRENT_TERMS_OF_SERVICE_VERSION,
 )
-from rs_shared.templates.email import build_application_received_html
+from rs_shared.templates.email import build_application_received_email
 
 logger = logging.getLogger(__name__)
 
@@ -115,28 +119,49 @@ class CandidateApplicationPayload:
     candidate_user: User | None = None
     resume_filename: str | None = None
     resume_hash: str | None = None
+    # What ``find_apply_target`` returned for this request: the profile the
+    # application attaches to, its pre-checks already passed.
+    existing_profile: CandidateProfile | None = None
 
 
-async def upsert_candidate_and_application(
+async def get_published_job(session: AsyncSession, job_id: int) -> Job:
+    """Look up a job, restricting apply to PUBLISHED jobs only.
+
+    PENDING_APPROVAL / CLOSED / REJECTED rows are not visible on the public
+    job board but a candidate who has a stale link, brute-forces sequential
+    IDs, or replays an old URL must not be able to slip an application past
+    them. Pending / closed / rejected rows behave identically to "not found"
+    from the public surface; we collapse them all into JobNotFoundError so
+    the response is opaque about why the apply was rejected.
+    """
+    job_row = await session.execute(
+        select(Job)
+        .options(selectinload(Job.company))
+        .where(
+            Job.id == job_id,  # pyright: ignore[reportArgumentType]
+            Job.status == JobStatus.PUBLISHED,
+        )
+    )
+    job = job_row.scalar_one_or_none()
+    if not job:
+        raise JobNotFoundError(f"Job with ID {job_id} not found or not published")
+    return job
+
+
+async def find_apply_target(
     session: AsyncSession,
     candidate_data: CandidateProfileCreate,
     job_id: int,
-    payload: CandidateApplicationPayload,
-) -> CandidateProfile:
-    """Find-or-create the candidate profile and create the Application row.
+    candidate_user: User | None,
+) -> CandidateProfile | None:
+    """Run the apply's pre-checks and return the profile it attaches to, if any.
 
-    Order matters: pre-checks fire before any profile mutation so a 409
-    doesn't leave the profile half-updated with the new request's values.
-
-    A guest (no ``candidate_user``) whose email matches an existing profile
-    gets the new Application attached to that profile, but the profile itself
-    is left untouched: nothing proves the submitter owns the address, so an
-    unauthenticated request must not rewrite someone's name, phone or consent
-    record. The application keeps its own resume snapshot, and the guest's
-    consent for this submission is recorded in the audit log by the caller.
-    Only a logged-in candidate (their own profile) updates profile fields.
+    Raises ``EmailAlreadyExistsError`` (a guest using an active candidate's
+    address) or the ``check_no_blocking_application`` errors. Writes nothing:
+    call it before the CV upload and before any profile mutation, so a 409
+    neither stores a file nor leaves the profile half-updated.
     """
-    if payload.candidate_user is None:
+    if candidate_user is None:
         user_result = await session.execute(
             select(User).where(User.email == candidate_data.email)  # type: ignore[arg-type]  # SQLAlchemy column comparison; stubs incomplete
         )
@@ -148,16 +173,40 @@ async def upsert_candidate_and_application(
         ):
             raise EmailAlreadyExistsError(candidate_data.email)
 
-    now = datetime.now(timezone.utc)
     # A logged-in candidate's own profile wins over a case variant of it.
     existing = await find_candidate_by_email(
         email=candidate_data.email,
         session=session,
-        user_id=payload.candidate_user.id if payload.candidate_user else None,
+        user_id=candidate_user.id if candidate_user else None,
     )
-    if existing and existing.id is not None:
-        await check_no_blocking_application(session, job_id, existing.id)
+    if existing is None or existing.id is None:
+        return None
+    await check_no_blocking_application(session, job_id, existing.id)
+    return existing
 
+
+async def upsert_candidate_and_application(
+    session: AsyncSession,
+    candidate_data: CandidateProfileCreate,
+    job_id: int,
+    payload: CandidateApplicationPayload,
+) -> CandidateProfile:
+    """Find-or-create the candidate profile and create the Application row.
+
+    Run ``find_apply_target`` first (same transaction) and pass its result as
+    ``payload.existing_profile``.
+
+    A guest (no ``candidate_user``) whose email matches an existing profile
+    gets the new Application attached to that profile, but the profile itself
+    is left untouched: nothing proves the submitter owns the address, so an
+    unauthenticated request must not rewrite someone's name, phone or consent
+    record. The application keeps its own resume snapshot, and the guest's
+    consent for this submission is recorded in the audit log by the caller.
+    Only a logged-in candidate (their own profile) updates profile fields.
+    """
+    now = datetime.now(timezone.utc)
+    existing = payload.existing_profile
+    if existing is not None:
         candidate = existing
         if payload.candidate_user is not None:
             # Logged-in candidate: their own profile, so sync identity fields.
@@ -259,14 +308,8 @@ async def _queue_candidate_confirmation(
     await queue_email(
         session,
         to=candidate.email,
-        subject=f"מועמדותך למשרת '{job.title}' התקבלה",
-        body=(
-            f"שלום {candidate.full_name},\n\n"
-            f"קיבלנו את מועמדותך למשרת '{job.title}'. צוות RS Recruiting "
-            "יבחן את הפרטים בקרוב ויחזור אליך עם עדכון."
-        ),
-        html_body=build_application_received_html(
+        **build_application_received_email(
             candidate_name=candidate.full_name,
             job_title=job.title,
-        ),
+        ).as_message(),
     )

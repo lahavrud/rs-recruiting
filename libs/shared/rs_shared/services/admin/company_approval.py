@@ -16,6 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.config import settings
 from rs_shared.core.infrastructure.security import hash_token
+from rs_shared.core.infrastructure.storage_helpers import delete_file_best_effort
+from rs_shared.core.infrastructure.transactions import defer_on_rollback
 from rs_shared.core.services.storage import get_storage_provider
 from rs_shared.core.tasks import queue_email
 from rs_shared.models import ActivationToken
@@ -23,7 +25,7 @@ from rs_shared.schemas import CompanyProfileRead, UserRead
 from rs_shared.services.admin._helpers import validate_company_user_pending
 from rs_shared.services.utils.audit import record_audit_event
 from rs_shared.services.utils.contract_pdf import generate_signed_contract
-from rs_shared.templates.email import build_approval_html
+from rs_shared.templates.email import build_approval_email
 
 _ACTIVATION_TTL_HOURS = 48
 _logger = logging.getLogger(__name__)
@@ -102,6 +104,13 @@ async def approve_company(
                     f"contracts/{company_profile.company_id}_contract.pdf",
                     "application/pdf",
                 )
+                # Regenerated from the stored signature: if the approval
+                # rolls back, no row points at this copy.
+                defer_on_rollback(
+                    lambda: delete_file_best_effort(
+                        storage, pdf_key, _logger, context="failed approval"
+                    )
+                )
                 company_profile.contract_pdf_url = pdf_key
                 await session.flush()
     except Exception:
@@ -111,18 +120,11 @@ async def approve_company(
         )
 
     company_name = company_profile.name or ""
-    plain = (
-        f"שלום,\n\n"
-        f"בקשת ההרשמה של {company_name} אושרה.\n\n"
-        f"לחצו על הקישור להפעלת החשבון:\n{activation_url}\n\n"
-        "בברכה,\nצוות RS Recruiting"
-    )
+    message = build_approval_email(company_name, activation_url)
     await queue_email(
         session,
         to=user.email,
-        subject="בקשת ההרשמה שלכם אושרה – RS Recruiting",
-        body=plain,
-        html_body=build_approval_html(company_name, activation_url),
+        **message.as_message(),
         attachments=(
             [("חוזה-RS.pdf", pdf_bytes, "application/pdf")] if pdf_bytes else None
         ),

@@ -466,3 +466,86 @@ async def test_edit_waiting_behind_an_erase_refuses_and_attaches_no_cv(
             )
         ).scalar_one()
         assert stored is None
+
+
+async def _edit_with_cv(application_id: int, candidate_id: int, storage) -> None:
+    from rs_shared.core.infrastructure.transactions import transactional
+    from rs_shared.services.candidate.applications import (
+        ApplicationEditData,
+        edit_my_application,
+    )
+
+    async with TestSessionLocal() as s, transactional(s):
+        await edit_my_application(
+            s,
+            candidate_id=candidate_id,
+            application_id=application_id,
+            data=ApplicationEditData(
+                service_concept=None,
+                salary_expectations=None,
+                strength=None,
+                growth_area=None,
+                resume_bytes=b"%PDF-1.4" + b"\x00" * 50,
+                resume_filename="cv.pdf",
+            ),
+            storage=storage,
+        )
+
+
+@pytest.mark.asyncio
+async def test_a_refused_edit_stores_no_cv(test_db, tmp_path):
+    """The editable check runs before the upload."""
+    from rs_shared.core.services.storage_local import LocalStorageProvider
+    from rs_shared.services.exceptions import ApplicationNotEditableError
+
+    async with TestSessionLocal() as session:
+        job = await _company_and_job(session)
+        cand = await _candidate(session, "locked.cv@test.com")
+        app = await _app(
+            session,
+            candidate_id=cand.id,  # type: ignore[arg-type]
+            job_id=job.id,  # type: ignore[arg-type]
+            status=ApplicationStatus.APPROVED_BY_ADMIN,
+        )
+        await session.commit()
+    storage = LocalStorageProvider(storage_path=str(tmp_path))
+
+    with pytest.raises(ApplicationNotEditableError):
+        await _edit_with_cv(app.id, cand.id, storage)  # type: ignore[arg-type]
+
+    assert list((tmp_path / "resumes").iterdir()) == []
+
+
+@pytest.mark.asyncio
+async def test_an_edit_failing_after_the_upload_removes_the_new_cv(test_db, tmp_path):
+    from unittest.mock import AsyncMock, patch
+
+    from rs_shared.core.services.storage_local import LocalStorageProvider
+
+    async with TestSessionLocal() as session:
+        job = await _company_and_job(session)
+        cand = await _candidate(session, "late.cv@test.com")
+        app = await _app(
+            session,
+            candidate_id=cand.id,  # type: ignore[arg-type]
+            job_id=job.id,  # type: ignore[arg-type]
+            resume_path="resumes/old.pdf",
+        )
+        await session.commit()
+    storage = LocalStorageProvider(storage_path=str(tmp_path))
+
+    with (
+        patch(
+            "rs_shared.services.candidate.applications.record_audit_event",
+            AsyncMock(side_effect=RuntimeError("audit down")),
+        ),
+        pytest.raises(RuntimeError, match="audit down"),
+    ):
+        await _edit_with_cv(app.id, cand.id, storage)  # type: ignore[arg-type]
+
+    assert list((tmp_path / "resumes").iterdir()) == []
+    async with TestSessionLocal() as s:
+        stored = await s.scalar(
+            select(Application.resume_path).where(Application.id == app.id)  # pyright: ignore[reportArgumentType]
+        )
+    assert stored == "resumes/old.pdf"

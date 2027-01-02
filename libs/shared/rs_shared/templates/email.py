@@ -1,26 +1,37 @@
-"""Transactional email builder — Jinja2 templates + premailer CSS inlining.
+"""Transactional email builder — blocks, one Jinja2 base layout, premailer.
 
-Each build_* function is a thin wrapper that passes typed data to the
-corresponding Jinja2 template under src/templates/emails/. premailer
-inlines the <style> block into each element for broad email-client
-compatibility; @media queries (dark/light mode) are preserved in a
+An email's content is ``EmailBlocks`` (see ``email_blocks``): ``render_email``
+turns one into the subject, the HTML and the plain text, so no wording lives
+twice. The HTML goes inside ``emails/_base.html`` (the locked logo, footer and
+legal links); premailer inlines its <style> block into each element for broad
+email-client compatibility, keeping the @media (dark/light) rules in a
 retained <style> tag.
 
-Call sites are unchanged from the previous Python-string approach —
-all build_* signatures are identical.
+Each ``build_*_email`` takes the typed data of one email type and returns a
+``RenderedEmail``; its ``as_message()`` is what ``queue_email`` takes. Every
+builder renders the type's built-in blocks unless given ``blocks=``, which is
+how a stored template will be used.
 """
 
 import base64
 import logging
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
-from markupsafe import Markup, escape
+from markupsafe import Markup
 from premailer import transform as _premailer_transform
 
 from rs_shared.core.infrastructure.config import settings as _settings
-
-logger = logging.getLogger(__name__)
+from rs_shared.templates.email_blocks import (
+    EmailBlocks,
+    fill,
+    render_html,
+    render_text,
+)
+from rs_shared.templates.email_types import EMAIL_TYPES
 
 # ---------------------------------------------------------------------------
 # Jinja2 environment
@@ -34,17 +45,6 @@ _env = Environment(
     trim_blocks=True,
     lstrip_blocks=True,
 )
-
-
-def _company_filter(name: str) -> Markup:
-    """Copper-accent company name — mirrors <CompanyName> in the frontend."""
-    copper = PALETTE["c_copper"]  # accessed lazily; PALETTE is built at module load
-    return Markup(
-        f'<span style="color:{copper};font-weight:500;">{escape(name)}</span>'
-    )
-
-
-_env.filters["company"] = _company_filter
 
 
 _LOGO_PATH = Path(__file__).parent.parent / "assets" / "rs-logo-email.png"
@@ -146,10 +146,10 @@ def _base_ctx() -> dict:
     }
 
 
-def _render(template_name: str, **kwargs) -> str:
+def _render(*, subject: str, preheader: str, content_html: Markup) -> str:
     ctx = _base_ctx()
-    ctx.update(kwargs)
-    html = _env.get_template(template_name).render(**ctx)
+    ctx.update(subject=subject, preheader=preheader, content_html=content_html)
+    html = _env.get_template("_base.html").render(**ctx)
     return _premailer_transform(
         html,
         keep_style_tags=True,
@@ -161,80 +161,115 @@ def _render(template_name: str, **kwargs) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Public build_* functions  (signatures unchanged from previous version)
+# Rendering
 # ---------------------------------------------------------------------------
 
 
-def build_invite_html(registration_url: str, contact_name: str | None = None) -> str:
-    return _render(
-        "invite.html",
-        subject="הזמנה להרשמה — RS Recruiting",
-        preheader="הוזמנתם להצטרף לפלטפורמת RS Recruiting. הקישור תקף לשעתיים.",
-        registration_url=registration_url,
-        contact_name=contact_name,
+@dataclass(frozen=True)
+class RenderedEmail:
+    """One email as sent: subject, plain text and HTML, from the same blocks."""
+
+    subject: str
+    text: str
+    html: str
+
+    def as_message(self) -> dict[str, str]:
+        """The keyword arguments ``queue_email`` takes (without ``to``)."""
+        return {"subject": self.subject, "body": self.text, "html_body": self.html}
+
+
+def render_email(
+    type_id: str,
+    fields: Mapping[str, Any],
+    *,
+    blocks: EmailBlocks | None = None,
+) -> RenderedEmail:
+    """Render email type ``type_id`` with ``fields``.
+
+    ``blocks`` replaces the type's built-in content (a stored template, later);
+    the fields and locked layout stay the same.
+    """
+    blocks = blocks or EMAIL_TYPES[type_id].default
+    ctx = _base_ctx()
+    fields = {**fields, "support_email": ctx["footer_support_email"]}
+    subject = fill(blocks.subject, fields)
+    html = _render(
+        subject=subject,
+        preheader=fill(blocks.preheader, fields),
+        content_html=render_html(blocks.blocks, fields, ctx),
+    )
+    return RenderedEmail(subject, render_text(blocks.blocks, fields), html)
+
+
+def build_invite_email(
+    registration_url: str,
+    contact_name: str | None = None,
+    *,
+    blocks: EmailBlocks | None = None,
+) -> RenderedEmail:
+    return render_email(
+        "invite",
+        {"registration_url": registration_url, "contact_name": contact_name or ""},
+        blocks=blocks,
     )
 
 
-def build_approval_html(company_name: str, activation_url: str) -> str:
-    return _render(
-        "approval.html",
-        subject=f"הבקשה של {company_name} אושרה — RS Recruiting",
-        preheader=f"בקשת ההרשמה של {company_name} אושרה. לחצו להפעלת החשבון.",
-        company_name=company_name,
-        activation_url=activation_url,
+def build_approval_email(
+    company_name: str, activation_url: str, *, blocks: EmailBlocks | None = None
+) -> RenderedEmail:
+    return render_email(
+        "approval",
+        {"company": company_name, "activation_url": activation_url},
+        blocks=blocks,
     )
 
 
-def build_candidate_activation_html(activation_url: str, ttl_hours: int) -> str:
-    return _render(
-        "candidate_activation.html",
-        subject="הפעלת חשבון מועמד — RS Recruiting",
-        preheader="עוד צעד אחד — לחצו להפעלת החשבון ולתחילת השימוש בפלטפורמה.",
-        activation_url=activation_url,
-        ttl_hours=ttl_hours,
+def build_candidate_activation_email(
+    activation_url: str, ttl_hours: int
+) -> RenderedEmail:
+    return render_email(
+        "candidate_activation",
+        {"activation_url": activation_url, "ttl_hours": ttl_hours},
     )
 
 
-def build_candidate_welcome_html(jobs_url: str, profile_url: str) -> str:
-    return _render(
-        "candidate_welcome.html",
-        subject="ברוכים הבאים ל-RS Recruiting",
-        preheader="החשבון שלכם פעיל. עיינו במשרות הפתוחות והתחילו להגיש.",
-        jobs_url=jobs_url,
-        profile_url=profile_url,
+def build_candidate_welcome_email(
+    jobs_url: str, profile_url: str, *, blocks: EmailBlocks | None = None
+) -> RenderedEmail:
+    return render_email(
+        "candidate_welcome",
+        {"jobs_url": jobs_url, "profile_url": profile_url},
+        blocks=blocks,
     )
 
 
-def build_rejection_html(company_name: str) -> str:
-    return _render(
-        "rejection.html",
-        subject="עדכון בנוגע לבקשת ההרשמה — RS Recruiting",
-        preheader=f"עדכון בנוגע לבקשת ההרשמה של {company_name}.",
-        company_name=company_name,
+def build_rejection_email(
+    company_name: str, *, blocks: EmailBlocks | None = None
+) -> RenderedEmail:
+    return render_email("rejection", {"company": company_name}, blocks=blocks)
+
+
+def build_application_rejection_email(
+    candidate_name: str, job_title: str, *, blocks: EmailBlocks | None = None
+) -> RenderedEmail:
+    return render_email(
+        "application_rejection",
+        {"name": candidate_name, "job": job_title},
+        blocks=blocks,
     )
 
 
-def build_application_rejection_html(candidate_name: str, job_title: str) -> str:
-    return _render(
-        "application_rejection.html",
-        subject=f"עדכון בנוגע למועמדותך למשרת {job_title} — RS Recruiting",
-        preheader=f"עדכון בנוגע למועמדותך למשרת {job_title}.",
-        candidate_name=candidate_name,
-        job_title=job_title,
+def build_job_closed_candidate_email(
+    candidate_name: str, job_title: str, *, blocks: EmailBlocks | None = None
+) -> RenderedEmail:
+    return render_email(
+        "job_closed_candidate",
+        {"name": candidate_name, "job": job_title},
+        blocks=blocks,
     )
 
 
-def build_job_closed_candidate_html(candidate_name: str, job_title: str) -> str:
-    return _render(
-        "job_closed_candidate.html",
-        subject=f"עדכון בנוגע למועמדותך למשרת {job_title} — RS Recruiting",
-        preheader=f"המשרה {job_title} נסגרה.",
-        candidate_name=candidate_name,
-        job_title=job_title,
-    )
-
-
-def build_new_registration_html(
+def build_new_registration_email(
     company_name: str,
     company_id: str,
     address: str,
@@ -242,152 +277,136 @@ def build_new_registration_html(
     email: str,
     mobile: str,
     admin_url: str,
-) -> str:
-    return _render(
-        "new_registration.html",
-        subject=f"בקשת הרשמה חדשה — {company_name}",
-        preheader=f"{company_name} השלימה את ההרשמה וממתינה לאישור.",
-        company_name=company_name,
-        company_id=company_id,
-        address=address,
-        contact_name=contact_name,
-        email=email,
-        mobile=mobile,
-        admin_url=admin_url,
+) -> RenderedEmail:
+    return render_email(
+        "new_registration",
+        {
+            "company": company_name,
+            "company_id": company_id,
+            "address": address,
+            "contact_name": contact_name,
+            "email": email,
+            "mobile": mobile,
+            "admin_url": admin_url,
+        },
     )
 
 
-def build_password_reset_html(reset_url: str) -> str:
+def build_password_reset_email(reset_url: str) -> RenderedEmail:
     from rs_shared.services.auth.password_reset import _RESET_TOKEN_TTL
 
     ttl_minutes = int(_RESET_TOKEN_TTL.total_seconds() // 60)
-    return _render(
-        "password_reset.html",
-        subject="איפוס סיסמה — RS Recruiting",
-        preheader=f"לחצו להגדרת סיסמה חדשה. הקישור תקף ל-{ttl_minutes} דקות.",
-        reset_url=reset_url,
-        ttl_minutes=ttl_minutes,
+    return render_email(
+        "password_reset", {"reset_url": reset_url, "ttl_minutes": ttl_minutes}
     )
 
 
-def build_new_job_html(
+def build_new_job_email(
     job_title: str,
     company_name: str,
     location: str,
     job_id: int,
     admin_url: str,
-) -> str:
-    return _render(
-        "new_job.html",
-        subject=f"משרה חדשה לאישור — {job_title}",
-        preheader=f"{company_name} פרסמה משרה חדשה: {job_title}.",
-        job_title=job_title,
-        company_name=company_name,
-        location=location,
-        job_id=job_id,
-        admin_url=admin_url,
+) -> RenderedEmail:
+    return render_email(
+        "new_job",
+        {
+            "job": job_title,
+            "company": company_name,
+            "location": location,
+            "job_id": job_id,
+            "admin_url": admin_url,
+        },
     )
 
 
-def build_job_updated_html(
+def build_job_updated_email(
     job_title: str,
     company_name: str,
     location: str,
     job_id: int,
     status: str,
     admin_url: str,
-) -> str:
-    return _render(
-        "job_updated.html",
-        subject=f"עדכון משרה — {job_title}",
-        preheader=f"המשרה {job_title} של {company_name} עודכנה.",
-        job_title=job_title,
-        company_name=company_name,
-        location=location,
-        job_id=job_id,
-        status=status,
-        admin_url=admin_url,
+) -> RenderedEmail:
+    return render_email(
+        "job_updated",
+        {
+            "job": job_title,
+            "company": company_name,
+            "location": location,
+            "job_id": job_id,
+            "status": status,
+            "admin_url": admin_url,
+        },
     )
 
 
-def build_job_contact_html(
+def build_job_contact_email(
     job_title: str,
     company_name: str,
     admin_note: str,
-) -> str:
-    return _render(
-        "job_contact.html",
-        subject=f"פנייה בנוגע למשרה — {job_title}",
-        preheader=f"פנייה ממנהל המערכת בנוגע למשרת {job_title}.",
-        job_title=job_title,
-        company_name=company_name,
-        admin_note=admin_note,
+    *,
+    blocks: EmailBlocks | None = None,
+) -> RenderedEmail:
+    return render_email(
+        "job_contact",
+        {"job": job_title, "company": company_name, "note": admin_note},
+        blocks=blocks,
     )
 
 
-def build_application_received_html(
+def build_application_received_email(
     candidate_name: str,
     job_title: str,
-    company_name: str = "",  # kept for call-site compatibility; never rendered
-) -> str:
-    return _render(
-        "application_received.html",
-        subject=f"מועמדותך למשרת {job_title} התקבלה — RS Recruiting",
-        preheader=f"קיבלנו את מועמדותך למשרת {job_title}. נחזור אליך בקרוב.",
-        candidate_name=candidate_name,
-        job_title=job_title,
+    *,
+    blocks: EmailBlocks | None = None,
+) -> RenderedEmail:
+    return render_email(
+        "application_received",
+        {"name": candidate_name, "job": job_title},
+        blocks=blocks,
     )
 
 
-def build_admin_application_digest_html(
+def build_admin_application_digest_email(
     total: int,
     jobs: list[dict],
     admin_url: str,
     others: str | None = None,
-) -> str:
+) -> RenderedEmail:
     """Daily admin digest. ``jobs``: dicts with title, url, company_name, count,
     applicants (``[{name, status_label}]``) and more (names not listed).
     ``others``: optional summary line for jobs not listed."""
-    count = "מועמדות חדשה אחת" if total == 1 else f"{total} מועמדויות חדשות"
-    return _render(
-        "admin_application_digest.html",
-        subject=f"סיכום מועמדויות יומי — {count}",
-        preheader=f"{count} מאז הסיכום הקודם.",
-        total=total,
-        jobs=jobs,
-        others=others,
-        admin_url=admin_url,
+    return render_email(
+        "admin_application_digest",
+        {
+            "count": ("מועמדות חדשה אחת" if total == 1 else f"{total} מועמדויות חדשות"),
+            "received": "התקבלה" if total == 1 else "התקבלו",
+            "jobs": jobs,
+            "others": others,
+            "admin_url": admin_url,
+        },
     )
 
 
-def build_data_export_ready_html(download_url: str, ttl_hours: int) -> str:
-    return _render(
-        "data_export_ready.html",
-        subject="ייצוא הנתונים שלכם מוכן — RS Recruiting",
-        preheader="הנתונים האישיים שביקשתם מוכנים להורדה. הקישור תקף לשעות ספורות.",
-        download_url=download_url,
-        ttl_hours=ttl_hours,
+def build_data_export_ready_email(download_url: str, ttl_hours: int) -> RenderedEmail:
+    return render_email(
+        "data_export_ready", {"download_url": download_url, "ttl_hours": ttl_hours}
     )
 
 
-def build_account_deletion_confirmation_html(confirm_url: str) -> str:
-    return _render(
-        "account_deletion_confirmation.html",
-        subject="בקשה למחיקת החשבון שלכם — יש לאשר",
-        preheader="קיבלנו בקשה למחיקת חשבונכם. לחצו לאישור — הפעולה בלתי הפיכה.",
-        confirm_url=confirm_url,
-    )
+def build_account_deletion_confirmation_email(confirm_url: str) -> RenderedEmail:
+    return render_email("account_deletion_confirmation", {"confirm_url": confirm_url})
 
 
-def build_mfa_security_notice_html(
+def build_mfa_security_notice_email(
     *, title: str, message: str, occurred_at: str, ip: str | None
-) -> str:
-    return _render(
-        "mfa_security_notice.html",
-        subject=f"{title} — RS Recruiting",
-        preheader=message,
-        title=title,
-        message=message,
-        occurred_at=occurred_at,
-        ip=ip,
+) -> RenderedEmail:
+    return render_email(
+        "mfa_security_notice",
+        {
+            "title": title,
+            "message": message,
+            "when": f"{occurred_at} · {ip}" if ip else occurred_at,
+        },
     )

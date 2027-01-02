@@ -339,3 +339,26 @@ async def test_export_carries_coarse_state_never_internal_status(
     # No internal status name anywhere in the file, not just this field.
     for internal in ApplicationStatus:
         assert internal.value not in raw
+
+
+@pytest.mark.asyncio
+async def test_an_export_that_never_commits_deletes_its_zip(
+    session: AsyncSession, company_with_user
+):
+    """The ZIP is a full copy of the candidate's data: if its row (or the
+    email that carries the link) doesn't commit, nothing would ever find it."""
+    from rs_shared.core.infrastructure.transactions import transactional
+    from tests.conftest import TestSessionLocal
+
+    user, _, _ = await _seed_candidate(session, company_with_user, "undo@test.com")
+    user_id = user.id
+    storage = AsyncMock()
+    storage.upload_file = AsyncMock(return_value=f"exports/{user_id}/k.zip")
+    storage.delete_file = AsyncMock(return_value=True)
+
+    with pytest.raises(RuntimeError, match="email queue down"):
+        async with TestSessionLocal() as s, transactional(s):
+            await build_and_persist_export(user_id, s, storage)
+            raise RuntimeError("email queue down")
+
+    storage.delete_file.assert_awaited_once_with(f"exports/{user_id}/k.zip")

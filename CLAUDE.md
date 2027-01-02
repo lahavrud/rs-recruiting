@@ -85,6 +85,16 @@ Non-obvious constraints in `core/`:
   log correlation.
 - Storage and email are ABC + provider factories (`storage_local` for dev/test,
   `storage_s3` for prod) — code against the abstraction, never a provider.
+  Nothing may delete a key referenced by `retained_document`: a deleted
+  company's signed contract and signature stay at their original keys,
+  belong to no live row, and only the nightly purge deletes them
+  (`services/admin/retained_documents.py`, `docs/runbooks/retained-contracts.md`).
+- An upload made inside a request registers its own delete with
+  `defer_on_rollback` (`transactions.py`) right after it lands: a request that
+  fails later leaves no row pointing at the file, and nothing else would ever
+  find it. `validate_and_upload_resume` does it for every CV path; a new
+  upload path must too. Run the checks that can refuse the request before the
+  upload where you can.
 - `health.py` backs the public `/health`, which is the ECS container health
   check, the Grafana Synthetic Monitoring uptime probe and the deploy smoke
   check. It returns 503 if any
@@ -143,6 +153,20 @@ ends `SUPPRESSED`, never sent. SES events reach the worker on their own queue
 (`SES_EVENTS_QUEUE_URL`, a second poll loop), never the task queue, whose
 dispatcher can't read them. Unsuppressing is manual:
 `docs/runbooks/email-suppression.md`.
+
+### Email content is blocks, defined once
+
+Each email is an `EmailBlocks` (subject, preheader, blocks) in
+`rs_shared/templates/email_types.py`, keyed by email type. `email.render_email`
+renders the HTML (inside `emails/_base.html`, which holds the locked logo and
+footer) and the plain text from the same blocks, so wording
+never lives in two places; services call `build_*_email(...)` and pass
+`.as_message()` to `queue_email`. Never add a plain-text literal at a call
+site. Whitespace in the HTML is pinned byte for byte by
+`tests/templates/snapshots/` (`UPDATE_SNAPSHOTS=1 pytest tests/templates` to
+regenerate, then read the diff); the `Para.layout` modes exist only to keep
+two old templates' spacing. `EmailType.editable`/`fields` say which types and
+placeholders a stored template may use later; nothing reads them yet.
 
 ## Frontend architecture
 

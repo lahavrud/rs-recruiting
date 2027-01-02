@@ -73,7 +73,10 @@ async def test_og_job_published_returns_meta_html(
     assert "text/html" in response.headers["content-type"]
     body = response.text
     assert published_job.title in body
-    assert f"<title>{published_job.title} — RS Recruiting</title>" in body
+    assert (
+        f"<title>דרושים {published_job.title} ב-{published_job.location}</title>"
+        in body
+    )
     assert 'property="og:title"' in body
     assert 'property="og:type" content="article"' in body
     assert 'property="og:locale" content="he_IL"' in body
@@ -362,6 +365,7 @@ async def test_og_job_trims_title_and_location(
         await session.commit()
 
     body = (await public_client.get(f"/api/og/jobs/{published_job.id}")).text
-    assert "<title>חשמלאי אחזקה — RS Recruiting</title>" in body
+    assert "<title>דרושים חשמלאי אחזקה בבני ברק | RS Recruiting</title>" in body
     assert "<h1>חשמלאי אחזקה</h1>" in body
-    assert "<strong>מיקום:</strong> בני-ברק</p>" in body
+    assert "<strong>מיקום:</strong> בני ברק</p>" in body
+    assert 'addressLocality": "\\u05d1\\u05e0\\u05d9 \\u05d1\\u05e8\\u05e7"' in body
