@@ -141,3 +141,24 @@ export const PERSON_HISTORY = {
   })),
   next_cursor: null,
 };
+
+/** Job 1's page (`/admin/jobs/1`): enough for its header, whose title opens the job switcher (job 2 is listed there). */
+export const JOB: Schemas["JobAdminDetail"] = {
+  id: 1,
+  company_id: 1,
+  company_name: "פתרונות מתקנים בע״מ",
+  title: "מנהל מתקנים בכיר",
+  short_description: "ניהול תחזוקה של מגדל משרדים.",
+  description: "ניהול צוות התחזוקה, ספקים ותקציב של מגדל משרדים בתל אביב.",
+  requirements: [{ text: "חמש שנות ניסיון בניהול מתקנים" }],
+  tags: [],
+  is_featured: false,
+  location: "תל אביב",
+  salary_min: 18000,
+  salary_max: 22000,
+  status: "PUBLISHED",
+  created_at: NOW,
+  updated_at: NOW,
+  company_has_account: true,
+  company_contact: { name: "מיכל כהן", email: "contact@example.com", phone: "0500000000" },
+};
