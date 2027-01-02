@@ -32,7 +32,12 @@ export type PersonState =
 export function usePersonPage(id: number) {
   const [state, setState] = useState<PersonState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  // A retry shows the loading state at once, so the press visibly does something and a second
+  // failure is a new change (the failed heading takes focus again).
+  const reload = useCallback(() => {
+    setState({ kind: "loading" });
+    setAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,11 +84,16 @@ export function usePersonPage(id: number) {
   return { state, reload, replaced, erase };
 }
 
-/** The person's history, newest first, 50 at a time. */
+/**
+ * The person's history, newest first, 50 at a time. A failed first page is `error`; a failed
+ * later page is `moreError` and keeps what is already listed, so "more" can simply be pressed
+ * again (on a poor connection the admin must not lose what was on screen).
+ */
 export function usePersonHistory(id: number) {
   const [events, setEvents] = useState<CandidateActivityEvent[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [moreError, setMoreError] = useState(false);
   const [isLoadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
@@ -102,16 +112,17 @@ export function usePersonHistory(id: number) {
   const loadMore = useCallback(async () => {
     if (cursor == null) return;
     setLoadingMore(true);
+    setMoreError(false);
     try {
       const page = await getCandidateActivity(id, { limit: HISTORY_PAGE, cursor });
       setEvents((prev) => [...(prev ?? []), ...page.items]);
       setCursor(page.next_cursor);
     } catch {
-      setError(true);
+      setMoreError(true);
     } finally {
       setLoadingMore(false);
     }
   }, [id, cursor]);
 
-  return { events, error, hasMore: cursor != null, isLoadingMore, loadMore };
+  return { events, error, moreError, hasMore: cursor != null, isLoadingMore, loadMore };
 }

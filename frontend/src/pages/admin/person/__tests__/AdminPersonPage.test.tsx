@@ -112,6 +112,25 @@ describe("AdminPersonPage", () => {
     expect(screen.queryByText(/פעילות אחרונה ב־2 בינואר 2027/)).toBeNull();
   });
 
+  it("keeps the loaded history when more fails, says so beside the button, and retries", async () => {
+    const event = (id: number, action: string) => ({ id, action, actor_user_id: null, created_at: "2026-11-01T08:00:00Z", detail: null, ip_address: null, target_id: 5, target_type: "CandidateProfile", job_title: null });
+    vi.mocked(getCandidateActivity)
+      .mockResolvedValueOnce({ items: [event(1, "candidate.consent")], next_cursor: "c1" } as never)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ items: [event(2, "candidate.terms_accept")], next_cursor: null } as never);
+    renderPage();
+    const more = await screen.findByRole("button", { name: "הצגת עוד" });
+    fireEvent.click(more);
+    expect(await screen.findByText("עוד פעולות לא נטענו.")).toBeInTheDocument();
+    expect(screen.getByText("ניתנה הסכמה לעיבוד הפרטים")).toBeInTheDocument();
+    expect(screen.queryByText("ההיסטוריה לא נטענה.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "הצגת עוד" }));
+    expect(await screen.findByText("אושרו תנאי השימוש")).toBeInTheDocument();
+    expect(screen.getByText("ניתנה הסכמה לעיבוד הפרטים")).toBeInTheDocument();
+    expect(screen.queryByText("עוד פעולות לא נטענו.")).toBeNull();
+    expect(getCandidateActivity).toHaveBeenLastCalledWith(5, { limit: 50, cursor: "c1" });
+  });
+
   it("says plainly when no one has that id", async () => {
     vi.mocked(getCandidate).mockRejectedValue(new axios.AxiosError("x", "404", undefined, undefined, { status: 404 } as never));
     renderPage();
@@ -123,6 +142,19 @@ describe("AdminPersonPage", () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /ניסיון|נסו|שוב/ }));
     expect(await screen.findByRole("heading", { level: 1, name: "דנה לוי" })).toBeInTheDocument();
+  });
+
+  it("shows the retry is under way, then the failure again if it fails again", async () => {
+    let fail!: (e: Error) => void;
+    vi.mocked(getCandidate)
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /ניסיון|נסו|שוב/ }));
+    expect(await screen.findByRole("status", { name: "פרטי המועמד נטענים…" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ניסיון|נסו|שוב/ })).toBeNull();
+    fail(new Error("again"));
+    expect(await screen.findByRole("button", { name: /ניסיון|נסו|שוב/ })).toBeInTheDocument();
   });
 
   it("deletes only after the full name is typed, then returns to the list", async () => {

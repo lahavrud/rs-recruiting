@@ -12,7 +12,7 @@ import type { usePersonHistory } from "../usePersonPage";
 /** The history: consent and terms, CV changes, each application's moves, newest first. */
 export default function PersonHistory({ history }: { history: ReturnType<typeof usePersonHistory> }) {
   const { t } = useTranslation("admin");
-  const { events, error, hasMore, isLoadingMore, loadMore } = history;
+  const { events, error, moreError, hasMore, isLoadingMore, loadMore } = history;
   let body;
   if (error) body = <p className="mt-2 text-small text-fg-muted">{t("admin:person.history.error")}</p>;
   else if (events == null) {
@@ -44,9 +44,16 @@ export default function PersonHistory({ history }: { history: ReturnType<typeof 
           ))}
         </ol>
         {hasMore && (
-          <Button variant="quiet" size="control-sm" className="mt-4 -mx-3" pending={isLoadingMore} onClick={() => void loadMore()}>
-            {t("admin:person.history.more")}
-          </Button>
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Button variant="quiet" size="control-sm" className="-mx-3" pending={isLoadingMore} onClick={() => void loadMore()}>
+              {t("admin:person.history.more")}
+            </Button>
+            {moreError && (
+              <p role="status" className="text-small text-fg">
+                {t("admin:person.history.moreError")}
+              </p>
+            )}
+          </div>
         )}
       </>
     );
