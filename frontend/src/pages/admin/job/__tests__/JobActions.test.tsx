@@ -230,9 +230,10 @@ describe("contacting the company from the job page", () => {
     expect(dialog).toHaveTextContent(CONTACT.name);
     expect(within(dialog).getByRole("link", { name: CONTACT.phone })).toHaveAttribute("href", `tel:${CONTACT.phone}`);
     expect(within(dialog).getByRole("link", { name: CONTACT.email })).toHaveAttribute("href", `mailto:${CONTACT.email}`);
+    // The chat opens about this job, greeting the contact person by first name.
     expect(within(dialog).getByRole("link", { name: `וואטסאפ: ${CONTACT.name}` })).toHaveAttribute(
       "href",
-      "https://wa.me/972527654321",
+      `https://wa.me/972527654321?text=${encodeURIComponent("היי דנה, כאן RS Recruiting בנוגע למשרת רכזת גיוס. יש לך כמה דקות לשיחה קצרה?")}`,
     );
     expect(within(dialog).queryByRole("button", { name: "שליחת המייל" })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();

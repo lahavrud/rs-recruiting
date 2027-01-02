@@ -9,7 +9,9 @@ import ResumeButton from "@/components/ui/ResumeViewer";
 import Skeleton from "@/components/ui/Skeleton";
 import { interactive } from "@/design/interactive";
 import { useAuth } from "@/hooks/useAuth";
+import { ContactItem } from "@/pages/admin/job/components/ContactIcons";
 import ReplaceResume from "@/pages/admin/job/components/ReplaceResume";
+import { openingMessage, whatsappHref } from "@/pages/admin/job/contactUtils";
 import { isMine, noteAuthorLabel } from "@/pages/admin/job/notesUtils";
 import { useApplicationNotes } from "@/pages/admin/job/useApplicationNotes";
 import type { ApplicationWithDetails, CandidateAdminRead } from "@/types/candidates";
@@ -20,7 +22,8 @@ import { applicationCv } from "../personUtils";
 /**
  * Every application, newest first: the job (opens the job page on this person, in their stage),
  * its company, the stage in the stage's hue, when it was sent, the admin's notes (read here;
- * written on the job page) and the CV it was sent with, which can be replaced.
+ * written on the job page), a WhatsApp chat that opens about that job, and the CV it was sent
+ * with, which can be replaced.
  */
 export default function PersonApplications({
   person,
@@ -63,6 +66,7 @@ function ApplicationItem({
   const { t } = useTranslation("admin");
   const hue = statusHue(app.status);
   const cv = applicationCv(app, person);
+  const wa = person.is_deleted ? null : whatsappHref(person.phone, openingMessage(t, { name: person.full_name, jobTitle: app.job.title }));
   return (
     <li className="py-5">
       <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
@@ -86,6 +90,8 @@ function ApplicationItem({
       </p>
       <Notes appId={app.id} />
       <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+        {/* The row's name is its job, as on the CV buttons beside it. */}
+        {wa && <ContactItem kind="whatsapp" href={wa} label={t("admin:person.applications.whatsapp")} name={app.job.title} tipAlign="start" />}
         {cv ? (
           <ResumeButton
             resumePath={cv}

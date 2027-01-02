@@ -12,7 +12,8 @@ import { contactJob } from "@/services/adminJobs";
 import { TEXTAREA_CLS } from "@/styles/forms";
 import type { JobAdminDetail } from "@/types/jobs";
 
-import { approvalErrorKeyFor, isNoAccountError, telHref, whatsappNumber } from "../jobPageUtils";
+import { openingMessage, whatsappHref } from "../contactUtils";
+import { approvalErrorKeyFor, isNoAccountError, telHref } from "../jobPageUtils";
 import ActionButton from "./ActionButton";
 import { ContactItem } from "./ContactIcons";
 
@@ -160,7 +161,8 @@ const LINK_CLS = `${buttonClass({ variant: "link", size: "control-sm" })} -mx-3`
 function NoAccountBody({ job }: { job: JobAdminDetail }) {
   const { t } = useTranslation("admin");
   const { name, phone, email } = job.company_contact;
-  const wa = whatsappNumber(phone);
+  // The chat opens about this job, greeting the contact person by first name.
+  const wa = whatsappHref(phone, openingMessage(t, { name, jobTitle: job.title }));
   const tel = telHref(phone);
   return (
     <div className="text-body text-fg">
@@ -189,7 +191,7 @@ function NoAccountBody({ job }: { job: JobAdminDetail }) {
               {wa && (
                 <ContactItem
                   kind="whatsapp"
-                  href={`https://wa.me/${wa}`}
+                  href={wa}
                   label={t("admin:jobPage.contact.whatsapp")}
                   name={name}
                 />

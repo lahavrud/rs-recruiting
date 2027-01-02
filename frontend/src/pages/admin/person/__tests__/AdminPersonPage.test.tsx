@@ -92,11 +92,36 @@ describe("AdminPersonPage", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "דנה לוי" })).toBeInTheDocument();
     expect(screen.getByText("מנהלת אחזקה עם ניסיון")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /פתיחת קורות החיים/ })).toBeInTheDocument();
-    const jobLink = screen.getByRole("link", { name: /מנהל אחזקה/ });
+    const jobLink = screen.getByRole("link", { name: "מנהל אחזקה" });
     expect(jobLink).toHaveAttribute("href", expect.stringContaining("/admin/jobs/7"));
     expect(await screen.findByText("דיברנו, מתאים למשרה")).toBeInTheDocument();
     expect(await screen.findByText("ניתנה הסכמה לעיבוד הפרטים")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /וואטסאפ/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "וואטסאפ: דנה לוי" })).toBeInTheDocument();
+  });
+
+  it("opens WhatsApp with a plain greeting from the header, and about the job from each application", async () => {
+    const second = { ...application, id: 12, job_id: 8, job: { id: 8, title: "טכנאי מיזוג", company_name: "בטא" } } as unknown as ApplicationWithDetails;
+    vi.mocked(getApplications).mockResolvedValue({ items: [application, second], next_cursor: null });
+    renderPage();
+    const header = await screen.findByRole("group", { name: "יצירת קשר עם דנה לוי" });
+    const text = (a: HTMLElement) => new URL(a.getAttribute("href") ?? "").searchParams.get("text");
+    const links = within(header).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("aria-label")?.split(":")[0])).toEqual(["וואטסאפ", "שיחת טלפון", "מייל"]);
+    expect(text(links[0])).toBe("היי דנה, כאן RS Recruiting.");
+    // Repeated per application, each named by its job.
+    expect(text(screen.getByRole("link", { name: "וואטסאפ על המשרה: מנהל אחזקה" }))).toBe(
+      "היי דנה, כאן RS Recruiting בנוגע למשרת מנהל אחזקה. יש לך כמה דקות לשיחה קצרה?",
+    );
+    expect(text(screen.getByRole("link", { name: "וואטסאפ על המשרה: טכנאי מיזוג" }))).toBe(
+      "היי דנה, כאן RS Recruiting בנוגע למשרת טכנאי מיזוג. יש לך כמה דקות לשיחה קצרה?",
+    );
+  });
+
+  it("offers no WhatsApp for an application when there is no phone", async () => {
+    vi.mocked(getCandidate).mockResolvedValue(person({ phone: null }));
+    renderPage();
+    await screen.findByRole("link", { name: "מנהל אחזקה" });
+    expect(screen.queryByRole("link", { name: /וואטסאפ/ })).toBeNull();
   });
 
   it("dates the last activity as the list does, not by a CV view in the history", async () => {
@@ -218,6 +243,8 @@ describe("AdminPersonPage", () => {
     renderPage();
     await screen.findByRole("heading", { level: 1 });
     expect(screen.queryByRole("link", { name: /מייל/ })).toBeNull();
+    // Not on the applications either: the phone is gone with the rest of the details.
+    expect(screen.queryByRole("link", { name: /וואטסאפ/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "מחיקת הפרטים האישיים" })).toBeNull();
   });
 });

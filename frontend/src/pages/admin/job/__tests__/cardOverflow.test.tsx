@@ -51,15 +51,15 @@ const contact = (key: string) => new RegExp(`^${i18n.t(`admin:jobPage.contact.${
 describe("the candidate's page stays inside the desk", () => {
   it("the last contact icon's tip opens inward from the end edge; the others stay centred", () => {
     render(<ContactIcons app={app("0501234567")} />);
-    expect(tipOf(screen.getByRole("link", { name: contact("phone") }))).toHaveClass("end-0");
-    for (const key of ["linkedin", "email", "whatsapp"]) {
+    expect(tipOf(screen.getByRole("link", { name: contact("linkedin") }))).toHaveClass("end-0");
+    for (const key of ["whatsapp", "phone", "email"]) {
       expect(tipOf(screen.getByRole("link", { name: contact(key) }))).not.toHaveClass("end-0");
     }
   });
 
-  it("with no phone, email is the last icon and its tip opens inward", () => {
-    render(<ContactIcons app={app(null)} />);
-    expect(screen.queryByRole("link", { name: contact("phone") })).toBeNull();
+  it("with no LinkedIn, email is the last icon and its tip opens inward", () => {
+    render(<ContactIcons app={{ ...app(null), candidate: { ...app(null).candidate, linkedin_url: null } }} />);
+    expect(screen.queryByRole("link", { name: contact("linkedin") })).toBeNull();
     expect(tipOf(screen.getByRole("link", { name: contact("email") }))).toHaveClass("end-0");
   });
 

@@ -6,7 +6,8 @@ import Icon, { type IconName } from "@/components/ui/Icon";
 import { buttonClass } from "@/components/ui/interaction";
 import type { ApplicationWithDetails } from "@/types/candidates";
 
-import { telHref, whatsappNumber } from "../jobPageUtils";
+import { CONTACT_ORDER, type ContactKind, openingMessage, whatsappHref } from "../contactUtils";
+import { telHref } from "../jobPageUtils";
 
 /** The contact ways, by the icon each shows. */
 const ICONS = {
@@ -66,32 +67,86 @@ export function Tip({ label, align }: { label: string; align?: TipAlign }) {
 }
 
 /**
- * Contact as icons with tooltips and labels, not as printed numbers. The link
- * set is plain `tel:`/`mailto:`/`wa.me`; PR 4 replaces the phone and WhatsApp
- * links with its call and opening-message actions (an `onClick` form of `Item`).
+ * A person's ways to reach them as icon links, always in `CONTACT_ORDER` (WhatsApp, call, mail,
+ * LinkedIn), each named for the person; every contact icon group in the admin is this one. The
+ * WhatsApp chat opens with a greeting already typed: by first name (`greet`, when it isn't the
+ * person in `name`) and, with `jobTitle`, about that job. `edge` is the content edge the group
+ * sits at, so the tip of the icon there opens inward.
+ */
+export function ContactLinks({
+  name,
+  groupLabel,
+  greet = name,
+  jobTitle,
+  phone,
+  email,
+  emailSuppressed = false,
+  linkedinUrl,
+  edge,
+  className = "flex items-center gap-0.5",
+}: {
+  name: string;
+  /** The group's name; "יצירת קשר עם <name>" by default. */
+  groupLabel?: string;
+  greet?: string | null;
+  jobTitle?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  emailSuppressed?: boolean;
+  linkedinUrl?: string | null;
+  edge?: TipAlign;
+  className?: string;
+}) {
+  const { t } = useTranslation("admin");
+  const links: Record<ContactKind, string | null> = {
+    whatsapp: whatsappHref(phone, openingMessage(t, { name: greet, jobTitle })),
+    phone: telHref(phone),
+    email: email ? `mailto:${email}` : null,
+    linkedin: linkedinUrl || null,
+  };
+  const shown = CONTACT_ORDER.filter((kind) => links[kind]);
+  const tipAlign = (i: number): TipAlign | undefined => {
+    if (edge === "start" && i === 0) return "start";
+    return edge === "end" && i === shown.length - 1 ? "end" : undefined;
+  };
+  return (
+    <div role="group" aria-label={groupLabel ?? t("admin:jobPage.contact.label", { name })} className={className}>
+      {shown.map((kind, i) => {
+        // SES bounced the address hard or the candidate complained: the app no longer emails it (#1286).
+        const suppressed = kind === "email" && emailSuppressed;
+        return (
+          <ContactItem
+            key={kind}
+            kind={suppressed ? "emailSuppressed" : kind}
+            href={links[kind] as string}
+            label={t(suppressed ? "admin:jobPage.contact.emailSuppressed" : `admin:jobPage.contact.${kind}`)}
+            name={name}
+            tipAlign={tipAlign(i)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The job page's contact for the open candidate: the chat opens about this job. On a wide screen
+ * the icons end at the page's end edge, so the last one's tip opens inward.
  */
 export default function ContactIcons({ app }: { app: ApplicationWithDetails }): ReactNode {
   const { t } = useTranslation("admin");
   const c = app.candidate;
-  const wa = whatsappNumber(c.phone);
-  const tel = telHref(c.phone);
-  // Wide: the icons end at the page's end edge, so the last one's tip opens inward.
-  const last = tel ? "phone" : wa ? "whatsapp" : "email";
   const suppressed = app.candidate_email_suppressed;
   const group = (
-    <div role="group" aria-label={t("admin:jobPage.contact.label", { name: c.full_name })} className="flex items-center gap-0.5">
-      {c.linkedin_url && <ContactItem kind="linkedin" href={c.linkedin_url} label={t("admin:jobPage.contact.linkedin")} name={c.full_name} />}
-      {/* SES bounced it hard or the candidate complained: the app no longer emails it (#1286). */}
-      <ContactItem
-        kind={suppressed ? "emailSuppressed" : "email"}
-        href={`mailto:${c.email}`}
-        label={t(suppressed ? "admin:jobPage.contact.emailSuppressed" : "admin:jobPage.contact.email")}
-        name={c.full_name}
-        tipAlign={last === "email" ? "end" : undefined}
-      />
-      {wa && <ContactItem kind="whatsapp" href={`https://wa.me/${wa}`} label={t("admin:jobPage.contact.whatsapp")} name={c.full_name} tipAlign={last === "whatsapp" ? "end" : undefined} />}
-      {tel && <ContactItem kind="phone" href={tel} label={t("admin:jobPage.contact.phone")} name={c.full_name} tipAlign="end" />}
-    </div>
+    <ContactLinks
+      name={c.full_name}
+      jobTitle={app.job.title}
+      phone={c.phone}
+      email={c.email}
+      emailSuppressed={suppressed}
+      linkedinUrl={c.linkedin_url}
+      edge="end"
+    />
   );
   if (!suppressed) return group;
   // A phone or a touch screen never shows the tip, so the state is written out there. The
