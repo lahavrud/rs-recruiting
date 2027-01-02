@@ -1119,6 +1119,62 @@ async def test_two_old_status_edits_leave_it_unknown_so_no_republish(
     assert (await get_admin_job(job_id, session)).can_republish is False
 
 
+async def _unrecorded_status_edit(
+    session: AsyncSession, job_id: int, to: JobStatus | None = None
+) -> None:
+    """A status edit by older code: the audit row names the field, not the values."""
+    if to is not None:
+        job = await session.get(Job, job_id)
+        assert job is not None
+        job.status = to
+    session.add(
+        AuditLog(
+            actor_user_id=1,
+            action="job.update",
+            target_type="job",
+            target_id=job_id,
+            detail="fields=status",
+        )
+    )
+    await session.commit()
+
+
+@pytest.mark.asyncio
+async def test_a_recorded_close_from_waiting_decides_over_an_older_unrecorded_edit(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """Live with an applicant, back to waiting by older code, then closed now: the
+    close records PENDING_APPROVAL->CLOSED, so no republish (review of #1356, D1)."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    person = CandidateProfile(user_id=None, full_name="דנה לוי", email="w@example.test")
+    session.add(person)
+    await session.flush()
+    session.add(
+        Application(
+            job_id=job_id, candidate_id=person.id, status=ApplicationStatus.JOB_CLOSED
+        )
+    )
+    await session.commit()
+    await _unrecorded_status_edit(session, job_id, JobStatus.PENDING_APPROVAL)
+    await _close(session, job_id)
+
+    assert (await get_admin_job(job_id, session)).can_republish is False
+
+
+@pytest.mark.asyncio
+async def test_a_recorded_close_from_live_decides_over_an_older_unrecorded_edit(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """The mirror: the close records PUBLISHED->CLOSED, so republish, with no
+    application to fall back on."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    await session.commit()
+    await _unrecorded_status_edit(session, job_id)
+    await _close(session, job_id)
+
+    assert (await get_admin_job(job_id, session)).can_republish is True
+
+
 @pytest.mark.asyncio
 async def test_get_admin_job_not_found(session: AsyncSession):
     with pytest.raises(JobNotFoundError):

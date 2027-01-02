@@ -32,8 +32,11 @@ async def was_live_when_closed(job_id: int, session: AsyncSession) -> bool:
     - live: an admin create as PUBLISHED, an approval, an edit to PUBLISHED;
     - not live: a company create, an admin create in another status, a
       rejection at approval, an edit back to PENDING_APPROVAL;
-    - an edit to CLOSED changes nothing; an older ``job.update`` that changed
-      the status without recording the values leaves it unknown.
+    - a recorded edit also says where it came from: the close's own
+      "PUBLISHED->CLOSED" is live and "PENDING_APPROVAL->CLOSED" is not,
+      whatever came before; from CLOSED it says nothing;
+    - an older ``job.update`` that changed the status without recording the
+      values leaves it unknown.
 
     Unknown at the end: with no trail at all (jobs older than it) or exactly
     one such edit (it was the close), a candidate's own application (not an
@@ -71,11 +74,17 @@ async def was_live_when_closed(job_id: int, session: AsyncSession) -> bool:
         else:  # job.update: "fields=a,status;status=OLD->NEW"
             fields, _, move = text.partition(";")
             if move.startswith(_STATUS_MOVE_PREFIX):
-                target = move.rsplit("->", 1)[-1]
-                if target == JobStatus.PUBLISHED.value:
-                    live = True
-                elif target == JobStatus.PENDING_APPROVAL.value:
-                    live = False
+                # A recorded move says the state on both sides: where it came from
+                # (so the close's own "X->CLOSED" decides, whatever unrecorded
+                # edits came before), then where it went.
+                source, _, target = move.removeprefix(_STATUS_MOVE_PREFIX).partition(
+                    "->"
+                )
+                for status in (source, target):
+                    if status == JobStatus.PUBLISHED.value:
+                        live = True
+                    elif status == JobStatus.PENDING_APPROVAL.value:
+                        live = False
             elif "status" in fields.removeprefix("fields=").split(","):
                 live = None
                 unrecorded += 1
