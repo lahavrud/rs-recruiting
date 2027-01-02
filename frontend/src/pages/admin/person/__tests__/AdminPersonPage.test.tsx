@@ -162,6 +162,16 @@ describe("AdminPersonPage", () => {
     expect(await screen.findByRole("link", { name: "חזרה למועמדים" })).toHaveAttribute("href", "/admin/candidates");
   });
 
+  it("names each application's CV controls by its job, so fifteen of them can be told apart", async () => {
+    const second = { ...application, id: 12, job_id: 8, job: { id: 8, title: "טכנאי מיזוג", company_name: "בטא" } } as unknown as ApplicationWithDetails;
+    vi.mocked(getApplications).mockResolvedValue({ items: [application, second], next_cursor: null });
+    renderPage();
+    expect(await screen.findByRole("button", { name: "קורות החיים שנשלחו: מנהל אחזקה" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "קורות החיים שנשלחו: טכנאי מיזוג" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "החלפת קורות חיים: מנהל אחזקה" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "החלפת קורות חיים: טכנאי מיזוג" })).toBeInTheDocument();
+  });
+
   it("says plainly when no one has that id", async () => {
     vi.mocked(getCandidate).mockRejectedValue(new axios.AxiosError("x", "404", undefined, undefined, { status: 404 } as never));
     renderPage();

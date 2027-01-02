@@ -275,6 +275,7 @@ export default function ResumeButton({
   resumePath,
   candidateName,
   label,
+  rowName,
   className,
   onOpenChange,
 }: {
@@ -282,6 +283,9 @@ export default function ResumeButton({
   candidateName: string;
   /** Override the default trigger label (defaults to `t('resume.triggerLabel')`). */
   label?: string;
+  /** What tells this button apart from the others like it on the page, in its accessible name
+   *  (defaults to the candidate: one button per person). One person's applications pass the job. */
+  rowName?: string;
   className?: string;
   /** Called whenever the viewer opens or closes — lets a parent Dialog lock
    *  its preventOutsideClose while the viewer is visible. */
@@ -305,7 +309,7 @@ export default function ResumeButton({
           handleSetOpen(true);
         }}
         // Several rows each have one: the name carries the candidate, and the visible text comes first.
-        aria-label={t("common:labelFor", { label: text, name: candidateName })}
+        aria-label={t("common:labelFor", { label: text, name: rowName ?? candidateName })}
         className={
           className ??
           "text-copper hover:text-gold transition-colors"

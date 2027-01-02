@@ -91,6 +91,7 @@ function ApplicationItem({
             resumePath={cv}
             candidateName={person.full_name}
             label={t("admin:person.applications.cv")}
+            rowName={app.job.title}
             className={buttonClass({ variant: "quiet", size: "control-sm" })}
           />
         ) : (
@@ -98,7 +99,7 @@ function ApplicationItem({
         )}
         {!person.is_deleted && (
           <div className="-mt-2">
-            <ReplaceResume app={app} hasResume={cv != null} onReplaced={onReplaced} />
+            <ReplaceResume app={app} hasResume={cv != null} onReplaced={onReplaced} rowName={app.job.title} />
           </div>
         )}
       </div>
