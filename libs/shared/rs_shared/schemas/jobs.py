@@ -233,11 +233,15 @@ class JobAdminDetail(JobRead):
 
     ``company_has_account`` is False for a company profile with no user (one the
     admin created). Such a company has no inbox the system emails, so the job
-    page offers the contact person's details instead of sending.
+    page offers the contact person's details instead of sending. ``closed_at``
+    is when a closed job closed.
     """
 
     company_has_account: bool
     company_contact: JobCompanyContact
+    # When the job entered CLOSED (None while it is not closed): the job page says
+    # when a closed job closed. Maintained by the job_closed_at_stamp trigger.
+    closed_at: datetime | None = None
 
 
 class MyApplicationInfo(BaseModel):

@@ -67,9 +67,10 @@ def _sort_value(job: Job, column: JobSortColumn) -> SortValue:
 
 
 async def get_admin_job(job_id: int, session: AsyncSession) -> JobAdminDetail:
-    """One job for the admin's job page, with whether its company has an account
-    and its contact person. Three constant selects: the job, then its company and
-    the company's user through ``selectinload``."""
+    """One job for the admin's job page, with whether its company has an account,
+    its contact person and, for a closed job, when it closed. Three constant
+    selects: the job, then its company and the company's user through
+    ``selectinload``."""
     job = (
         await session.execute(
             select(Job)
@@ -85,6 +86,7 @@ async def get_admin_job(job_id: int, session: AsyncSession) -> JobAdminDetail:
     return JobAdminDetail(
         **JobRead.model_validate(job).model_dump(),
         company_has_account=company.user is not None,
+        closed_at=job.closed_at,
         company_contact=JobCompanyContact(
             name=name,
             email=company.contact_email or None,

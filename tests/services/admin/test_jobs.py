@@ -927,6 +927,27 @@ async def test_get_admin_job_company_without_account(session: AsyncSession, make
 
 
 @pytest.mark.asyncio
+async def test_get_admin_job_says_when_a_closed_job_closed(
+    session: AsyncSession, company_with_user: CompanyProfile
+):
+    """The job page says when a closed job closed; an open one has no date."""
+    job_id = (await admin_create_job(_payload(company_with_user.id), session)).id
+    await session.commit()
+    assert (await get_admin_job(job_id, session)).closed_at is None
+
+    with patch(_PATCH_EMAIL, new_callable=AsyncMock):
+        await update_job(job_id, JobAdminUpdate(status=JobStatus.CLOSED), session)
+        await session.commit()
+    session.expire_all()
+
+    detail = await get_admin_job(job_id, session)
+    job = await session.get(Job, job_id)
+    assert job is not None
+    assert detail.closed_at is not None
+    assert detail.closed_at == job.closed_at
+
+
+@pytest.mark.asyncio
 async def test_get_admin_job_not_found(session: AsyncSession):
     with pytest.raises(JobNotFoundError):
         await get_admin_job(99999, session)
