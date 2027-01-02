@@ -7,6 +7,7 @@ import PageTitle from "@/components/admin/patterns/PageTitle";
 import { WORKSPACE_STAGES } from "@/components/admin/workspace/workspaceStages";
 import { UP_STATE } from "@/components/layout/routeDirection";
 import Button from "@/components/ui/Button";
+import CompanyName from "@/components/ui/CompanyName";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { buttonClass } from "@/components/ui/interaction";
 import { useToast } from "@/hooks/useToast";
@@ -39,10 +40,9 @@ export default function CompanyHeader({
   const person = contactName(profile);
   const reach = person || profile.name;
   return (
-    // The name is the page's title, in the title type like every admin page's, not CompanyName's
-    // copper: copper marks a company named inside other text.
+    // The title type like every admin page's, in CompanyName's copper (5.0:1 on the page surface).
     <PageTitle
-      title={profile.name}
+      title={<CompanyName name={profile.name} inheritWeight />}
       back={
         <Link
           to="/admin/companies"
