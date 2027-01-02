@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useTranslation } from "react-i18next";
 
+import ApplicationLink from "@/components/admin/patterns/ApplicationLink";
 import Button from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import { buttonClass } from "@/components/ui/interaction";
@@ -12,7 +13,6 @@ import { telHref, whatsappNumber } from "@/pages/admin/job/jobPageUtils";
 import type { CandidateSearchHit } from "@/types/candidates";
 
 import { erasePerson } from "../useCandidateSearch";
-import ApplicationLink from "./ApplicationLink";
 
 /**
  * A person, from the search: how to reach them, every application they made (each opens

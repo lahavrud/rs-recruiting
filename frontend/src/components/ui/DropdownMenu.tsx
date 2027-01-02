@@ -2,19 +2,23 @@ import type { ReactNode } from "react";
 
 import * as RadixDropdown from "@radix-ui/react-dropdown-menu";
 
+import Icon from "@/components/ui/Icon";
+
 interface DropdownMenuProps {
   trigger: ReactNode;
   children: ReactNode;
   ariaLabel?: string;
   align?: "start" | "center" | "end";
-  /** Extra classes for the content panel — e.g. to match a full-width trigger. */
+  /** Extra classes for the content panel: a width to match a trigger, a height to scroll. */
   contentClassName?: string;
 }
 
+const COLLISION_PADDING_PX = 8;
+
 /**
- * Standardized kebab/dropdown menu wrapper around Radix DropdownMenu with
- * the dark/luxury surface. Compose by rendering `<DropdownMenuItem>`
- * elements as children.
+ * Standardized dropdown menu around Radix DropdownMenu, painted with the semantic tokens
+ * (the admin theme maps them to its warm values). Compose by rendering `<DropdownMenuItem>`
+ * elements, or a `<DropdownMenuRadioGroup>` of `<DropdownMenuRadioItem>` for a choice.
  */
 export default function DropdownMenu({
   trigger,
@@ -32,7 +36,9 @@ export default function DropdownMenu({
         <RadixDropdown.Content
           align={align}
           sideOffset={6}
-          className={`z-50 rounded-md border border-white/10 bg-card-raised p-1 text-sm text-white/85 shadow-xl shadow-black/50 ${contentClassName}`}
+          // Shifted inward when it would cross the screen, it keeps a margin instead of touching the edge.
+          collisionPadding={COLLISION_PADDING_PX}
+          className={`z-50 rounded-container border border-line-strong bg-surface-raised p-1 text-small text-fg shadow-admin-pop ${contentClassName}`}
         >
           {children}
         </RadixDropdown.Content>
@@ -48,31 +54,52 @@ interface ItemProps {
   disabled?: boolean;
 }
 
-export function DropdownMenuItem({
-  children,
-  onSelect,
-  variant = "default",
-  disabled,
-}: ItemProps) {
-  const cls =
-    variant === "danger"
-      ? "text-danger hover:bg-danger/10"
-      : "text-white/85 hover:bg-white/8";
+const ITEM_CLS =
+  "flex min-h-control-sm cursor-pointer select-none items-center rounded-control px-3 py-2 outline-none " +
+  "data-[highlighted]:bg-wash-hover data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50";
+
+export function DropdownMenuItem({ children, onSelect, variant = "default", disabled }: ItemProps) {
   return (
     <RadixDropdown.Item
       disabled={disabled}
       onSelect={onSelect}
-      className={[
-        "flex cursor-pointer select-none items-center rounded-sm px-3 py-2 outline-none",
-        "data-[highlighted]:bg-white/8 data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed",
-        cls,
-      ].join(" ")}
+      className={`${ITEM_CLS} ${variant === "danger" ? "text-destructive" : "text-fg"}`}
     >
       {children}
     </RadixDropdown.Item>
   );
 }
 
+/** A single choice among options: the checked one is announced as such (menuitemradio). */
+export function DropdownMenuRadioGroup({
+  value,
+  onValueChange,
+  children,
+}: {
+  value: string;
+  onValueChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <RadixDropdown.RadioGroup value={value} onValueChange={onValueChange}>
+      {children}
+    </RadixDropdown.RadioGroup>
+  );
+}
+
+export function DropdownMenuRadioItem({ value, children }: { value: string; children: ReactNode }) {
+  return (
+    <RadixDropdown.RadioItem value={value} className={`${ITEM_CLS} gap-2 text-fg data-[state=checked]:font-medium`}>
+      <span aria-hidden="true" className="w-4 shrink-0">
+        <RadixDropdown.ItemIndicator>
+          <Icon name="check" size="sm" />
+        </RadixDropdown.ItemIndicator>
+      </span>
+      {children}
+    </RadixDropdown.RadioItem>
+  );
+}
+
 export function DropdownMenuSeparator() {
-  return <RadixDropdown.Separator className="my-1 h-px bg-white/10" />;
+  return <RadixDropdown.Separator className="my-1 h-px bg-line" />;
 }
