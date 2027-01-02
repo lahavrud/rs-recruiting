@@ -74,6 +74,16 @@ describe("CandidateSearchDialog", () => {
     expect(mockSearch).toHaveBeenCalledWith("+972 50 123", expect.any(AbortSignal));
   });
 
+  it("is the admin's search field: named, capped at the API's length, and cleared back into focus", async () => {
+    renderDialog();
+    const box = screen.getByRole("searchbox", { name: "חיפוש מועמד" });
+    expect(box).toHaveAttribute("maxlength", "100");
+    await search("נועה");
+    fireEvent.click(screen.getByRole("button", { name: "ניקוי" }));
+    expect(box).toHaveValue("");
+    expect(box).toHaveFocus();
+  });
+
   it("does not search a phone of under four digits, and says why", async () => {
     renderDialog();
     await search("05");
