@@ -9,6 +9,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from sqlalchemy import delete, select
 
 from rs_shared.core.services import email_outbox
@@ -374,3 +375,30 @@ async def test_claim_skips_a_candidate_who_opted_out_after_queueing(session):
     assert row.last_error == "recipient opted out of status emails"
     assert row.dedup_key is None
     assert row.attempts == 0
+
+
+async def test_a_bad_header_fails_in_the_callers_transaction(session):
+    """Review of #1341, S2: refused when queued, not after 5 worker retries,
+    so the domain change that queued it rolls back too."""
+    with pytest.raises(ValueError, match="not an allowed per-email header"):
+        await email_outbox.insert_email(
+            session,
+            to="candidate@test.com",
+            subject="s",
+            body="b",
+            headers={"Resent-To": "other@test.com"},
+        )
+    await session.rollback()
+
+    assert (await session.execute(select(EmailOutbox))).first() is None
+
+
+async def test_a_header_value_with_a_line_break_fails_when_queued(session):
+    with pytest.raises(ValueError, match="line break"):
+        await email_outbox.insert_email(
+            session,
+            to="candidate@test.com",
+            subject="s",
+            body="b",
+            headers={"List-Unsubscribe": "<https://x>\r\nBcc: a@test.com"},
+        )

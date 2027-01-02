@@ -18,7 +18,10 @@ updates outbox rows on every send; waiting behind one would block every
 queued email, while a timeout just fails the migrate gate, which can be rerun.
 
 Downgrade drops both columns (their content is a copy of what each email was
-rendered with, and is redacted after 30 days anyway).
+rendered with, and is redacted after 30 days anyway). Roll the app back to the
+previous release first: this release inserts and selects both columns, so
+running the downgrade under it fails every ``queue_email``, and with it the
+transaction of the registration, application or decline that queued it.
 """
 
 from typing import Sequence, Union

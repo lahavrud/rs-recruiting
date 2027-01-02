@@ -31,6 +31,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from rs_shared.core.infrastructure.config import settings
+from rs_shared.core.services.email_mime import validate_headers
 from rs_shared.core.services.email_optout import split_opted_out
 from rs_shared.core.services.email_quota import increment_and_alert
 from rs_shared.core.services.email_suppression import split_suppressed
@@ -98,6 +99,9 @@ async def insert_email(
     conflicts (Postgres treats NULLs as distinct), so opting out is the
     default.
     """
+    # Before any write, so a bad header fails the caller's transaction, not a
+    # committed row after the worker's retries.
+    validate_headers(headers)
     now = _now()
     to_addrs, suppressed = await split_suppressed(
         session, [to] if isinstance(to, str) else list(to)
