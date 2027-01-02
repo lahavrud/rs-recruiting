@@ -21,6 +21,7 @@ import { resendCandidateActivation } from "@/services/auth";
 import { errorAlertCls, INPUT_CLS } from "@/styles/forms";
 import { UserRole } from "@/types/enums";
 import { apiErrorKey } from "@/utils/apiError";
+import { clearAuthPrefillEmail, peekAuthPrefillEmail } from "@/utils/authPrefill";
 import { focusFirstError } from "@/utils/focusFirstError";
 import { retryAfterMinutes } from "@/utils/mfa";
 import { EMAIL_RE, isSafeRedirect } from "@/utils/validators";
@@ -44,7 +45,11 @@ export default function LoginPage() {
   const from = requested ?? "/dashboard";
   // Admins (the only role with a code step) land on the jobs home, not a hop through /dashboard's redirect.
   const adminHome = requested ?? ADMIN_HOME_PATH;
-  const [email, setEmail] = useState("");
+  // The apply form's "this address has an account" page hands the address over
+  // in memory (utils/authPrefill: never the URL or history state), so it needn't
+  // be typed twice. Read once: a later visit starts empty.
+  const [email, setEmail] = useState(peekAuthPrefillEmail);
+  useEffect(clearAuthPrefillEmail, []);
   const [password, setPassword] = useState("");
   const [isRememberMeChecked, setIsRememberMeChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
